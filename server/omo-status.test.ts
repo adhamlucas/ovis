@@ -173,15 +173,15 @@ describe("OmO panes' status in place of herdr's", () => {
     }), completions);
     expect((await served()).panes.find((pane) => pane.pane_id === "omo")).toMatchObject({ agent_status: "working", finish_id: 0 });
     append(message("assistant", "stop", LATER));
-    omo.poll();
+    await omo.poll();
     const first = await served();
     expect(first.panes.find((pane) => pane.pane_id === "omo")).toMatchObject({ agent_status: "done", finish_id: 1 });
     expect(first.agents.find((agent) => agent.pane_id === "omo")?.state_change_seq).toBe(5);
     append(runtime("omo-senpi:wake"));
-    omo.poll();
+    await omo.poll();
     await served();
     append(message("assistant", "stop", "2026-10-02T00:03:00.000Z"));
-    omo.poll();
+    await omo.poll();
     expect((await served()).panes.find((pane) => pane.pane_id === "omo")).toMatchObject({ agent_status: "done", finish_id: 2 });
   });
 
@@ -202,7 +202,7 @@ describe("OmO panes' status in place of herdr's", () => {
     state.background = 1;
     await omo.refresh(herdr().panes);
     append(detached(), message("assistant", "stop", LATER));
-    omo.poll();
+    await omo.poll();
     expect(told.at(-1)).toEqual(["omo", "idle", 2, true]);
     expect(omo.backgroundOf("omo")).toBe(2);
   });
@@ -213,9 +213,9 @@ describe("OmO panes' status in place of herdr's", () => {
       await omo.refresh(herdr().panes);
       expect(omo.backgroundOf("omo")).toBe(1);
       append(cellEnded("cell-one", outcome));
-      omo.poll();
+      await omo.poll();
       append(message("assistant", "stop", LATER));
-      omo.poll();
+      await omo.poll();
       expect(told.slice(-2)).toEqual([["omo", "working", 0, true], ["omo", "idle", 0, true]]);
       expect(omo.backgroundOf("omo")).toBe(0);
     });
@@ -225,10 +225,10 @@ describe("OmO panes' status in place of herdr's", () => {
     const { omo, append, told } = setup(lines(message("user")));
     await omo.refresh(herdr().panes);
     append(detached(), detached("cell-two", undefined, true), detached(), message("assistant", "stop"));
-    omo.poll();
+    await omo.poll();
     expect(omo.backgroundOf("omo")).toBe(2);
     append(cellEnded("cell-one"), message("assistant", "stop", LATER));
-    omo.poll();
+    await omo.poll();
     expect(told.at(-1)).toEqual(["omo", "idle", 1, false]);
   });
 
@@ -271,7 +271,7 @@ describe("OmO panes' status in place of herdr's", () => {
       ] } }),
       runtime("senpi-monitor:notification"), message("assistant", "stop"),
     );
-    omo.poll();
+    await omo.poll();
     expect(told.at(-1)).toEqual(["omo", "idle", 0, true]);
   });
 
@@ -280,7 +280,7 @@ describe("OmO panes' status in place of herdr's", () => {
     await omo.refresh(herdr().panes);
     expect(omo.backgroundOf("omo")).toBe(1);
     replace(message("user"), detached(), cellEnded("cell-one"), message("assistant", "stop", LATER));
-    omo.poll();
+    await omo.poll();
     expect(omo.backgroundOf("omo")).toBe(0);
   });
 
@@ -302,12 +302,12 @@ describe("OmO panes' status in place of herdr's", () => {
     expect(omo.sessionOf("omo")?.cwd).toBe("/session-project");
     expect(backgroundCwds.at(-1)).toBe("/session-project");
     replace(JSON.stringify({ type: "session", cwd: "/another-project" }), message("assistant", "stop"));
-    omo.poll();
+    await omo.poll();
     expect(omo.sessionOf("omo")?.cwd).toBe("/another-project");
     expect(backgroundCwds.at(-1)).toBe("/another-project");
     for (const header of ["{torn", JSON.stringify({ type: "session", cwd: 42 }), JSON.stringify({ type: "session", cwd: "" })]) {
       replace(header, message("assistant", "stop"));
-      omo.poll();
+      await omo.poll();
       expect(omo.sessionOf("omo")?.cwd).toBe("/work");
       expect(backgroundCwds.at(-1)).toBe("/work");
     }
@@ -345,7 +345,7 @@ describe("OmO panes' status in place of herdr's", () => {
     await omo.refresh(herdr().panes);
     expect(omo.sessionOf("omo")?.cwd).toBe("/work");
     append('"/session-project"}', message("assistant", "stop"));
-    omo.poll();
+    await omo.poll();
     expect(omo.sessionOf("omo")?.cwd).toBe("/session-project");
     expect(backgroundCwds.at(-1)).toBe("/session-project");
   });
@@ -357,20 +357,20 @@ describe("OmO panes' status in place of herdr's", () => {
     expect(statuses(await served())).toEqual({ omo: "omo/idle", lost: "omo/idle", claude: "claude/working", shell: "null/unknown" });
     expect([omo.tracks("omo"), omo.tracks("lost"), omo.runs("lost"), omo.runs("claude")]).toEqual([true, false, true, false]);
     append(message("user"));
-    omo.poll();
+    await omo.poll();
     expect(told).toEqual([["omo", "working", 0, true]]);
     expect(completions.observe("omo", "working", "omo")).toBe("working");
     for (let i = 0; i < 3; i++) { state.clock += 10_000; expect(statuses(await served())["omo"]).toBe("omo/working"); }
     append(message("assistant", "toolUse"), message("toolResult"));
-    omo.poll();
+    await omo.poll();
     expect(told).toHaveLength(1);
     append(message("assistant", "stop"));
-    omo.poll();
+    await omo.poll();
     expect(told.at(-1)).toEqual(["omo", "idle", 0, true]);
     expect(completions.observe("omo", "idle", "omo")).toBe("done");
     for (let i = 0; i < 3; i++) { state.clock += 10_000; expect(statuses(await served())["omo"]).toBe("omo/done"); }
     append(runtime("omo-senpi:wake"));
-    omo.poll();
+    await omo.poll();
     expect(completions.observe("omo", told.at(-1)![1], "omo")).toBe("working");
     expect(statuses(await served())["omo"]).toBe("omo/working");
   });
@@ -384,13 +384,13 @@ describe("OmO panes' status in place of herdr's", () => {
     const settle = () => { for (const [id, status, , turn, rest] of told.splice(0)) if (id === "omo" && turn) shown.push(completions.observe(id, status, "omo", rest)); };
     const fallback = JSON.stringify({ type: "model_change", timestamp: "2026-10-02T00:01:00.050Z", provider: "eons", modelId: "GLM-5.3", reason: "fallback", originalModelId: "DeepSeek-V4.1-Flash" });
     append(message("user"), message("assistant", "toolUse"), message("toolResult"));
-    omo.poll(); settle();
+    await omo.poll(); settle();
     append(failure("The model provider could not complete the request after 5 retries. Try again or choose another model with /model."), bookkeeping("senpi.hooks.stop-state"), fallback);
-    omo.poll(); settle();
+    await omo.poll(); settle();
     append(message("assistant", "toolUse"), message("toolResult"));
-    omo.poll(); settle();
+    await omo.poll(); settle();
     append(failure("Request timed out."), bookkeeping("senpi.hooks.stop-state"));
-    omo.poll(); settle();
+    await omo.poll(); settle();
     // back at the prompt: READY, never DONE, so nothing alerts a finish; not in events and not in any snapshot
     expect(shown).toEqual(["working", "idle", "working", "idle"]);
     for (let i = 0; i < 3; i++) { state.clock += 10_000; expect(statuses(await served())["omo"]).toBe("omo/idle"); }
@@ -399,13 +399,13 @@ describe("OmO panes' status in place of herdr's", () => {
     // goes straight to DONE: a RUN told just before would make it a turn of no length, which the
     // default alerts (a finish after a long turn) leave untold; a turn whose start was not seen is told
     append(message("assistant", "stop", LATER));
-    omo.poll(); settle();
+    await omo.poll(); settle();
     expect(shown.slice(4)).toEqual(["done"]);
     expect(statuses(await served())["omo"]).toBe("omo/done");
     append(message("user"));
-    omo.poll(); settle();
+    await omo.poll(); settle();
     append(message("assistant", "stop"));
-    omo.poll(); settle();
+    await omo.poll(); settle();
     expect(shown.slice(5)).toEqual(["working", "done"]);
   });
 
@@ -418,21 +418,21 @@ describe("OmO panes' status in place of herdr's", () => {
     for (let retry = 0; retry < 5; retry++) {
       append(failure("Connection error."), bookkeeping("senpi.hooks.stop-state"));
       state.clock += 9_000;
-      omo.poll();
+      await omo.poll();
     }
     expect(told).toHaveLength(1);
     omo.told("omo", "ended");
-    omo.poll();
+    await omo.poll();
     expect(told.at(-1)).toEqual(["omo", "idle", 0, true, "failed"]);
     // a retry that answers: no failure is told at all
     append(message("user"));
     omo.told("omo", "began");
-    omo.poll();
+    await omo.poll();
     append(failure("Connection error."));
-    omo.poll();
+    await omo.poll();
     append(message("assistant", "stop", LATER));
     omo.told("omo", "ended");
-    omo.poll();
+    await omo.poll();
     expect(told.slice(2)).toEqual([["omo", "working", 0, true], ["omo", "idle", 0, true]]);
   });
 
@@ -441,15 +441,15 @@ describe("OmO panes' status in place of herdr's", () => {
     await omo.refresh(herdr().panes);
     omo.told("omo", "began");
     append(failure("Connection error."));
-    omo.poll();
+    await omo.poll();
     // the retry answered; the read after its end was told fails, and sees only the error
     append(message("assistant", "stop", LATER));
     state.failing = true;
     omo.told("omo", "ended");
-    omo.poll();
+    await omo.poll();
     expect(told).toEqual([["omo", "working", 0, true]]);
     state.failing = false;
-    omo.poll();
+    await omo.poll();
     expect(told).toEqual([["omo", "working", 0, true], ["omo", "idle", 0, true]]);
   });
 
@@ -457,18 +457,18 @@ describe("OmO panes' status in place of herdr's", () => {
     const { omo, told, append } = setup(lines(message("user")));
     await omo.refresh(herdr().panes);
     append(message("assistant", "stop"));
-    omo.poll();
+    await omo.poll();
     omo.told("omo", "began");
-    omo.poll();
+    await omo.poll();
     omo.told("omo", "ended");
-    omo.poll();
+    await omo.poll();
     expect(told).toEqual([["omo", "working", 0, true], ["omo", "idle", 0, true]]);
     // a start told late in a turn that went on: its rest is held
     omo.told("omo", "began");
     append(message("user"));
-    omo.poll();
+    await omo.poll();
     append(failure("Connection error."));
-    omo.poll();
+    await omo.poll();
     expect(told.slice(2)).toEqual([["omo", "working", 0, true]]);
   });
 
@@ -477,17 +477,17 @@ describe("OmO panes' status in place of herdr's", () => {
     await omo.refresh(herdr().panes);
     omo.told("omo", "began");
     append(failure("Connection error."));
-    omo.poll();
+    await omo.poll();
     for (let retry = 0; retry < 5; retry++) {
       state.clock += 11_000;
       omo.told("omo", "began");
-      omo.poll();
+      await omo.poll();
     }
     state.clock += 59_000;
-    omo.poll();
+    await omo.poll();
     expect(told).toHaveLength(1);
     state.clock += 1_000;
-    omo.poll();
+    await omo.poll();
     expect(told.at(-1)).toEqual(["omo", "idle", 0, true, "failed"]);
   });
 
@@ -496,7 +496,7 @@ describe("OmO panes' status in place of herdr's", () => {
     await omo.refresh(herdr().panes);
     omo.told("omo", "began");
     append(failure("Connection error."));
-    omo.poll();
+    await omo.poll();
     expect(told).toHaveLength(1);
     // OmO started anew in the pane, on another session file, which reads a turn that ran and ended
     const other = "/s/2026_01a0f88b-0000-7139-8125-c9cd453b9e17.jsonl";
@@ -512,12 +512,12 @@ describe("OmO panes' status in place of herdr's", () => {
     await omo.refresh(herdr().panes);
     omo.told("omo", "began");
     append(message("assistant", "stop"));
-    omo.poll();
+    await omo.poll();
     state.clock += 59_000;
-    omo.poll();
+    await omo.poll();
     expect(told).toEqual([["omo", "working", 0, true]]);
     state.clock += 1_000;
-    omo.poll();
+    await omo.poll();
     expect(told.at(-1)).toEqual(["omo", "idle", 0, true]);
     // nor does a pane that ended keep what its extension told
     omo.told("omo", "began");
@@ -531,11 +531,11 @@ describe("OmO panes' status in place of herdr's", () => {
     const completions = new CompletionTracker(null);
     await omo.refresh(herdr().panes);
     append(message("assistant", "stop"));
-    omo.poll();
+    await omo.poll();
     const settle = () => told.splice(0).filter(([id, , , turn]) => id === "omo" && turn).map(([id, status, , , rest]) => completions.observe(id, status, "omo", rest));
     expect(settle()).toEqual(["working", "done"]);
     append(message("user"), failure("Request timed out."));
-    omo.poll();
+    await omo.poll();
     expect(settle()).toEqual(["idle"]);
     expect(completions.present(herdr()).panes.find((p) => p.pane_id === "omo")!.agent_status).toBe("idle");
   });
@@ -638,7 +638,7 @@ describe("OmO panes' status in place of herdr's", () => {
     } finally {
       omo.stop();
       await replay;
-      server.stop();
+      await server.stop();
     }
   });
 
@@ -803,17 +803,17 @@ describe("OmO panes' status in place of herdr's", () => {
     const { omo, told, append } = setup();
     await omo.refresh(herdr().panes);
     append(message("user"), asking("q1", true));
-    omo.poll();
+    await omo.poll();
     expect(told.at(-1)).toEqual(["omo", "blocked", 0, true]);
     expect(statuses(omo.apply(herdr()))["omo"]).toBe("omo/blocked");
     append(result("q1"));
-    omo.poll();
+    await omo.poll();
     expect(told.at(-1)).toEqual(["omo", "working", 0, true]);
     append(asking("q2", false), acceptedResult("q2"), message("assistant", "stop"));
-    omo.poll();
+    await omo.poll();
     expect(told.at(-1)).toEqual(["omo", "blocked", 0, true]);
     append(settled("q2"));
-    omo.poll();
+    await omo.poll();
     expect(told.at(-1)).toEqual(["omo", "idle", 0, true]);
   });
 
@@ -839,7 +839,7 @@ describe("OmO panes' status in place of herdr's", () => {
     await omo.refresh(herdr().panes);
     expect(told).toEqual([["omo", "working", 0, true], ["omo", "idle", 0, true]]);
     append(message("user"));
-    omo.poll();
+    await omo.poll();
     state.discovered.set("omo", { path: null, startedAt: null });
     state.clock += 10_000;
     await omo.refresh(herdr().panes);
@@ -849,10 +849,10 @@ describe("OmO panes' status in place of herdr's", () => {
     await omo.refresh(herdr().panes);
     expect(told.slice(2)).toEqual([["omo", "working", 0, true], ["omo", "idle", 0, true]]);
     replace(message("user"), message("assistant", "stop"), message("user"), message("assistant", "toolUse"));
-    omo.poll();
+    await omo.poll();
     expect(told.at(-1)).toEqual(["omo", "working", 0, true]);
     replace(message("user"), message("assistant", "stop"), message("user"), message("assistant", "toolUse"), message("toolResult"), message("assistant", "stop"));
-    omo.poll();
+    await omo.poll();
     expect(told.at(-1)).toEqual(["omo", "idle", 0, true]);
   });
 
@@ -862,7 +862,7 @@ describe("OmO panes' status in place of herdr's", () => {
     const settled = () => told.map(([id, status]) => completions.observe(id, status, "omo"));
     await omo.refresh(herdr().panes);
     append(message("assistant", "stop"));
-    omo.poll();
+    await omo.poll();
     expect(settled()).toEqual(["working", "done"]);
   });
 
@@ -906,7 +906,7 @@ describe("OmO panes' status in place of herdr's", () => {
     expect(statuses(omo.apply(raw))["omo"]).toBe("omo/idle");
     expect(told).toEqual([]);
     append(message("user", undefined, "2026-10-02T00:06:00.000Z"));
-    omo.poll();
+    await omo.poll();
     expect(told).toEqual([["omo", "working", 0, true]]);
   });
 
@@ -974,19 +974,19 @@ describe("OmO panes' status in place of herdr's", () => {
     await omo.refresh(herdr().panes);
     state.failing = true;
     append(message("user"));
-    omo.poll();
+    await omo.poll();
     expect(told).toEqual([]);
     state.failing = false;
-    omo.poll();
+    await omo.poll();
     expect(told).toEqual([["omo", "working", 0, true]]);
     state.failing = true;
     replace(message("user"));
-    omo.poll();
+    await omo.poll();
     state.failing = false;
-    omo.poll();
+    await omo.poll();
     expect(told).toHaveLength(1);
     append(message("assistant", "stop"));
-    omo.poll();
+    await omo.poll();
     expect(told.slice(1)).toEqual([["omo", "idle", 0, true]]);
   });
 
@@ -1005,11 +1005,11 @@ describe("OmO panes' status in place of herdr's", () => {
     const { omo, told, state } = setup();
     await omo.refresh(herdr().panes);
     state.background = 2;
-    omo.poll();
+    await omo.poll();
     expect(told).toEqual([["omo", "idle", 2, false]]);
     expect(omo.backgroundOf("omo")).toBe(2);
     state.background = 0;
-    omo.poll();
+    await omo.poll();
     expect(told.at(-1)).toEqual(["omo", "idle", 0, false]);
   });
 

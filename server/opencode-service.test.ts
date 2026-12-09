@@ -26,7 +26,7 @@ async function withService(handler: (request: Request) => Response | Promise<Res
   const service = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: handler });
   try {
     await run({ baseUrl: service.url.origin, port: service.port ?? 0, pid: process.pid, password: "test-pass" });
-  } finally { service.stop(true); }
+  } finally { await service.stop(true); }
 }
 
 describe("opencode-service", () => {
@@ -100,7 +100,7 @@ describe("opencode-service", () => {
       expect(JSON.parse(output)).toEqual([[], { ok: true, status: 204 }]);
       expect(proxied).toEqual(["/control"]);
       expect(direct).toEqual(["GET", "POST"]);
-    } finally { service.stop(true); proxy.stop(true); }
+    } finally { await service.stop(true); await proxy.stop(true); }
   });
   it.each(["http://localhost:4000", "https://127.0.0.1:4000", "http://example.com:4000", "file:///tmp/service", "not a URL"])("rejects untrusted service URL %s even with a port", (url) => withTempDir("opencode-service-test-", (tmp) => {
     writeFileSync(join(tmp, "service.json"), JSON.stringify({ url, port: 4000, pid: process.pid, password: "fixture" }));
@@ -145,7 +145,7 @@ describe("opencode-service", () => {
     });
     try {
       expect(await listPendingQuestionForms({ baseUrl: service.url.origin, port: service.port ?? 0, pid: process.pid, password: "fixture" }, "session")).toEqual([]);
-    } finally { service.stop(true); }
+    } finally { await service.stop(true); }
   });
 
   it("does not follow redirects with a user's answers", async () => {
@@ -157,7 +157,7 @@ describe("opencode-service", () => {
       expect(await listPendingQuestionForms(config, "session")).toBeNull();
       expect(await replyOpenCodeForm(config, "session", "form", { q0: "private" })).toEqual({ ok: false, status: 307 });
       expect(forwarded).toBe(0);
-    } finally { service.stop(true); target.stop(true); }
+    } finally { await service.stop(true); await target.stop(true); }
   });
   it("resolves state dir from XDG_STATE_HOME or home directory", () => {
     expect(opencodeStateDir({ XDG_STATE_HOME: "/custom/state" }, "/home/user")).toBe("/custom/state/opencode");
@@ -211,7 +211,7 @@ describe("opencode-service", () => {
       writeFileSync(join(tmp, "service.json"), JSON.stringify({ url: service.url.origin, pid: process.pid, password: "fixture", version: "2.0.32" }));
       expect(await openCodeService(tmp)).toBeNull();
     } finally {
-      service.stop(true);
+      await service.stop(true);
       forgetOpenCodeService();
       rmSync(tmp, { recursive: true, force: true });
     }
@@ -296,7 +296,7 @@ describe("opencode-service", () => {
       expect(events.slice(0, 2)).toEqual(["server.connected", "command.updated"]);
     } finally {
       subscription.close();
-      service.stop(true);
+      await service.stop(true);
     }
   }, 5_000);
 
@@ -373,7 +373,7 @@ describe("opencode-service", () => {
       expect(connections).toBe(2);
     } finally {
       subscription.close();
-      service.stop(true);
+      await service.stop(true);
     }
   }, 5_000);
 

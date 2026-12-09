@@ -56,8 +56,8 @@ process.stdin.on("data", (chunk) => {
 
 afterAll(async () => {
   closeOpenCodeNative();
-  server?.stop();
-  fake?.stop(true);
+  await server?.stop();
+  await fake?.stop(true);
   delete openCodeServiceOptions.stateDir;
   forgetOpenCodeService();
   for (const workspace of workspaces) await workspaceClose(workspace).catch(() => undefined);

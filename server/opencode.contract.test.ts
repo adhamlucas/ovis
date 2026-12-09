@@ -86,7 +86,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  server?.stop();
+  await server?.stop();
   for (const workspaceId of workspaces) await workspaceClose(workspaceId);
   db?.close();
   forgetTranscriptState();
@@ -296,7 +296,7 @@ it("counts an OpenCode pane's running subagent, holds the turn that ends meanwhi
     expect(conversation.turns.at(-1)?.parts).toEqual([{ kind: "task_result", tasks: [expect.objectContaining({ id: CHILD, title: "Scan the repo", agent: "explore", status: "completed", result: "Three TODOs." })] }]);
   } finally {
     ws.close();
-    own.stop();
+    await own.stop();
   }
 }, 60_000);
 
@@ -431,10 +431,10 @@ process.stdin.on("data", (chunk) => {
     await reportSession(NATIVE_SESSION, nativePane);
   });
 
-  afterAll(() => {
+  afterAll(async () => {
     closeOpenCodeNative();
     for (const stream of streams) stream.close();
-    fake?.stop(true);
+    await fake?.stop(true);
     delete openCodeServiceOptions.stateDir;
     forgetOpenCodeService();
   });
@@ -859,7 +859,7 @@ process.stdin.on("data", (chunk) => {
       expect(outcome?.state).toBe("accepted");
     } finally {
       ws.close();
-      fresh.stop();
+      await fresh.stop();
     }
   });
 
@@ -957,8 +957,8 @@ process.stdin.on("data", (chunk) => {
       expect(defaultAsked).toBe(0);
     } finally {
       ws.close();
-      own.stop();
-      decoy.stop(true);
+      await own.stop();
+      await decoy.stop(true);
       if (previousXdg === undefined) delete process.env["XDG_STATE_HOME"]; else process.env["XDG_STATE_HOME"] = previousXdg;
       rmSync(xdg, { recursive: true, force: true });
       openCodeServiceOptions.stateDir = nativeRoot;
@@ -1183,7 +1183,7 @@ process.stdin.on("data", (chunk) => {
       const replaced = server;
       server = createServer({ port: 0, hostname: "127.0.0.1", token: "", stateDir: join(root, "state"), opencodeDb: database });
       await server.statusReady;
-      replaced.stop();
+      await replaced.stop();
       expect(openCodeNativeState()).toEqual({ stream: true, panes: [handed.paneId] });
       await workspaceClose(handed.workspaceId);
       await within(closed.promise, "the stream closing after the replacement collector saw the pane close");
@@ -1193,7 +1193,7 @@ process.stdin.on("data", (chunk) => {
       leaving?.kill();
       rmSync(leave, { force: true });
       closeOpenCodeNative();
-      second.stop(true);
+      await second.stop(true);
       openCodeServiceOptions.stateDir = nativeRoot;
       forgetOpenCodeService();
     }

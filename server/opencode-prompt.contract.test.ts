@@ -89,8 +89,8 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  mockService?.stop(true);
-  server?.stop();
+  await mockService?.stop(true);
+  await server?.stop();
   for (const id of workspaces) await workspaceClose(id).catch(() => {});
   rmSync(root, { recursive: true, force: true });
 });
@@ -204,7 +204,7 @@ describe("opencode prompt contract", () => {
     expect((await readCard(paneId)).steps?.[1]?.current).toBe(true);
     const clear = spyOn(OpenCodePromptState.prototype, "clear");
     try {
-      server.stop();
+      await server.stop();
       expect(clear).toHaveBeenCalledTimes(1);
     } finally { clear.mockRestore(); }
     server = createServer({ port: 0, hostname: "127.0.0.1", token: "", stateDir: join(root, "server-state"), openCodeStateDir: root });

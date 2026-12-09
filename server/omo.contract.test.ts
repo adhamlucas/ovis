@@ -197,7 +197,7 @@ it("serves a held omo session as an empty conversation until its file is written
     expect(written.turns.map((turn) => turn.role)).toEqual(["user"]);
   } finally {
     process.env["HOME"] = home;
-    server.stop();
+    await server.stop();
   }
 });
 
@@ -227,7 +227,7 @@ it("serves the picture an omo tool showed through the pane's image endpoint (#34
     expect((await fetch(url("/api/pane/conversation/image", { ref: "pi:call-eval:1" }))).status).toBe(404);
   } finally {
     process.env["HOME"] = home;
-    server.stop();
+    await server.stop();
   }
 });
 

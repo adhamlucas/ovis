@@ -99,7 +99,7 @@ it("follows Chat /context through the HTTP route and keeps unconfirmed /btw acce
     console.log(`OUTCOME_QA ${JSON.stringify({ mode: "native-envelope-fixture", happy, repeated, failure })}`);
   } finally {
     socket?.close();
-    server.stop();
+    await server.stop();
     listener.stop(true);
     if (workspace) await herdrRpc("workspace.close", { workspace_id: workspace });
     rmSync(root, { recursive: true, force: true });

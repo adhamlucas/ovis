@@ -14,7 +14,7 @@ const workspaces: string[] = [];
 const sockets: WebSocket[] = [];
 afterAll(async () => {
   for (const socket of sockets) socket.close();
-  server.stop();
+  await server.stop();
   for (const workspace of workspaces) await herdrRpc("workspace.close", { workspace_id: workspace });
   rmSync(root, { recursive: true, force: true });
 });
@@ -274,7 +274,7 @@ describe("same-terminal attach recovery", () => {
           expect(client.state.exits).toBe(0);
         } finally { client.ws.close(); }
       });
-    } finally { recovering.stop(); }
+    } finally { await recovering.stop(); }
   }, 20_000);
 
   it("bounds repeated ready-then-EOF replacements under one recovery deadline", async () => {
@@ -306,7 +306,7 @@ describe("same-terminal attach recovery", () => {
           expect(client.state.notReady).toBeGreaterThan(0);
         } finally { client.ws.close(); }
       });
-    } finally { impatient.stop(); }
+    } finally { await impatient.stop(); }
   }, 15_000);
 
   it("bounds read-race retries by the EOF recovery deadline", async () => {
@@ -336,7 +336,7 @@ describe("same-terminal attach recovery", () => {
           expect(client.state.exits).toBe(1);
         } finally { client.ws.close(); }
       });
-    } finally { impatient.stop(); }
+    } finally { await impatient.stop(); }
   }, 15_000);
 });
 
@@ -504,7 +504,7 @@ describe("an attach herdr refuses over a read in progress", () => {
         expect(tail).toContain("read in progress");
         ws.close();
       });
-    } finally { impatient.stop(); }
+    } finally { await impatient.stop(); }
   }, 30_000);
 });
 

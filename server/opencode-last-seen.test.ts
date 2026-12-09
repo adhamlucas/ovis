@@ -36,12 +36,12 @@ const rpc = spyOn(herdr, "herdrRpc").mockImplementation((async (method: string) 
   if (method === "pane.read") return { read: { text: screen } };
   return { process_info: { foreground_processes: [] } };
 }) as never);
-afterAll(() => {
+afterAll(async () => {
   closeOpenCodeNative();
   rpc.mockRestore();
   delete openCodeServiceOptions.stateDir;
   forgetOpenCodeService();
-  server.stop(true);
+  await server.stop(true);
   rmSync(dir, { recursive: true, force: true });
 });
 

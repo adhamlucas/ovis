@@ -160,7 +160,7 @@ describe("a token set: guessing it", () => {
     server = createServer({ port: 0, stateDir, token: TOKEN });
     base = `http://127.0.0.1:${server.port}`;
   });
-  afterAll(() => { server.stop(); setSystemTime(); });
+  afterAll(async () => { await server.stop(); setSystemTime(); });
   const devices = (bearer: string, via?: string): Promise<Response> =>
     fetch(`${base}/api/devices`, { headers: { authorization: `Bearer ${bearer}`, ...(via ? { "x-forwarded-for": via } : {}) } });
 
@@ -207,7 +207,7 @@ describe("a Portal that signs its visitors in", () => {
   const HOST = "herdr-test-0123.relay.example";
   const SHORT = "herdr-test.relay.example";
   const servers: ReturnType<typeof createServer>[] = [];
-  afterAll(() => { for (const server of servers) server.stop(); });
+  afterAll(async () => { for (const server of servers) await server.stop(); });
 
   const dir = mkdtempSync(join(root, "bin-"));
   const bin = join(dir, "portal");

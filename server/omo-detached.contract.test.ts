@@ -76,7 +76,7 @@ it("serves BG for detached eval work and DONE after its notification turn stops"
     }
   } finally {
     socket.close();
-    server.stop();
+    await server.stop();
     discovery.mockRestore();
     await workspaceClose(created.workspace.workspace_id);
     rmSync(root, { recursive: true, force: true });

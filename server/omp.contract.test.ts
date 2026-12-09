@@ -117,7 +117,7 @@ beforeAll(async () => {
 }, 30_000);
 
 afterAll(async () => {
-  server?.stop();
+  await server?.stop();
   if (originalHome === undefined) delete process.env["HOME"];
   else process.env["HOME"] = originalHome;
   if (workspaceId) await workspaceClose(workspaceId);

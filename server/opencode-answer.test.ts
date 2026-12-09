@@ -154,7 +154,7 @@ async function fixture(run: (f: {
   try { await run(f); expect(f.sent).toEqual([]); }
   finally {
     if (previous === undefined) delete process.env["HERDR_SOCKET"]; else process.env["HERDR_SOCKET"] = previous;
-    service.stop(true);
+    await service.stop(true);
     for (const socket of sockets) socket.destroy();
     rpc.close();
     rmSync(root, { recursive: true, force: true });
