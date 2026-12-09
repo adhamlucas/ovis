@@ -359,8 +359,8 @@ describe("/api/pane/model", () => {
     const paneId = owned.root_pane.pane_id;
     try {
       expect(await code(await fetch(`${base()}/api/pane/model?pane_id=${paneId}`))).toEqual([404, "no_model_control"]);
-      // an agent herdr reports in the pane is not a data path: where agent tools do not run (no FAP terminal driver to
-      // type its /model), a terminal Claude Code is picked in its terminal, and the answer says so
+      // an agent herdr reports in the pane is not a data path: nothing types its /model for it, so a terminal
+      // Claude Code is picked in its terminal, and the answer says so
       await herdrRpc("pane.report_agent", { pane_id: paneId, source: "ovis-test", agent: "claude", state: "idle" });
       expect(await code(await fetch(`${base()}/api/machines/local/pane/model?pane_id=${paneId}`))).toEqual([404, "model_in_terminal"]);
       expect(await code(await post({ pane_id: paneId, model: "opus" }))).toEqual([404, "model_in_terminal"]);

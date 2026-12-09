@@ -7,7 +7,7 @@ import { isReleaseFolder, NOTES_FILE_LIMIT, readNotesFile, RELEASE_FOLDER_REASON
 import { updateStateDir } from "./update-state.ts";
 import { spawnSync } from "node:child_process";
 import { symlinkSync } from "node:fs";
-import { HERDR_SOCKET_PATH } from "../shared/herdr-socket-path.ts";
+import { herdrSocketPath } from "./herdr/client.ts";
 import { latestTag, taggedVersion, type UpdateCommand } from "../shared/update.ts";
 
 let directory: string, upstream: string, root: string, stateDir: string;
@@ -170,7 +170,7 @@ function copySupervisor(into: string) {
     }
   }
 }
-const liveHerdr = existsSync(process.env["HERDR_SOCKET"] || HERDR_SOCKET_PATH);
+const liveHerdr = existsSync(herdrSocketPath());
 
 /** What `herdr plugin install` leaves behind: a depth-1 checkout of upstream's main. */
 async function shallowPlugin() {
