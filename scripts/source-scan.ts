@@ -1,15 +1,83 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import ts from "typescript-api";
+import roots from "./ratchets/roots.json";
 
 export const repo = join(import.meta.dir, "..");
 
 export const read = (file: string): string => readFileSync(join(repo, file), "utf8");
 
+const glob = (pattern: string, root: string): string[] =>
+  [...new Bun.Glob(pattern).scanSync({ cwd: root })].filter((file) => !file.split("/").includes("node_modules"));
+
 /** The repository's files matching `pattern`. A pattern that matches none throws: a check over no files passes without checking anything. */
 export function files(pattern: string): string[] {
-  const found = [...new Bun.Glob(pattern).scanSync({ cwd: repo })].filter((file) => !file.split("/").includes("node_modules")).sort();
+  const found = glob(pattern, repo).sort();
   if (found.length === 0) throw new Error(`No file matches ${pattern}: a check over it would pass without checking anything. Fix the pattern (Bun.Glob braces take no "/": write one pattern per folder), or drop the check if its files are gone.`);
+  return found;
+}
+
+/** Each role's folders, keyed by its home: the first folder of its value in ratchets/roots.json, a folder or a list. */
+export type Roles = ReadonlyMap<string, readonly string[]>;
+
+/** The roles of `table`, as ratchets/roots.json writes them; a role that names no folder, or a folder of two roles, throws. */
+export function rolesOf(table: Readonly<Record<string, string | readonly string[]>>): Roles {
+  const lists = Object.entries(table).map(([role, value]) => {
+    const list = [value].flat();
+    if (list.length === 0 || list.some((folder) => typeof folder !== "string" || folder === "")) throw new Error(`${role} in ratchets/roots.json names no folder: give it a folder, or a list of them.`);
+    return list;
+  });
+  const all = lists.flat();
+  const twice = all.filter((folder, at) => all.indexOf(folder) !== at);
+  if (twice.length) throw new Error(`ratchets/roots.json gives ${twice.join(", ")} to two roles: a folder belongs to one role.`);
+  return new Map(lists.map((list) => [list[0]!, list]));
+}
+
+/**
+ * The top-level folders by role. A role's first folder is its home: the checks name the role, and a file of it, by
+ * that folder, and read every folder of the role. A folder may not be there yet, as a package before the move that
+ * makes it: `under` passes over it.
+ */
+const ROLES = rolesOf(roots);
+
+/** Each role's home, by its name in ratchets/roots.json. */
+export const HOME = Object.fromEntries(Object.entries(roots).map(([role, value]) => [role, [value].flat()[0]!])) as { readonly [Role in keyof typeof roots]: string };
+
+/** Every folder of every role. */
+export const FOLDERS: readonly string[] = [...ROLES.values()].flat();
+
+/** The folders of the role whose home is `role`. */
+export function folders(role: string, roles: Roles = ROLES): readonly string[] {
+  const list = roles.get(role);
+  if (list === undefined) throw new Error(`${role} is the home of no role in ratchets/roots.json: name a role by its first folder.`);
+  return list;
+}
+
+/** The deepest of `among` that holds `path`, the path itself or a path in it. */
+export const folderOf = (path: string, among: readonly string[] = FOLDERS): string | undefined =>
+  among.filter((folder) => path === folder || path.startsWith(`${folder}/`)).sort((a, b) => b.length - a.length)[0];
+
+/** The home of the role whose folder holds `path` (the deepest), or undefined when none does. */
+export function roleOf(path: string, roles: Roles = ROLES): string | undefined {
+  const folder = folderOf(path, [...roles.values()].flat());
+  return [...roles].find(([, list]) => folder !== undefined && list.includes(folder))?.[0];
+}
+
+/** The folders of `role` as a message names them: `src/`, or `{apps/host,server}/` for several. */
+export const named = (role: string): string => {
+  const list = folders(role);
+  return list.length === 1 ? `${list[0]}/` : `{${list.join(",")}}/`;
+};
+
+/**
+ * The files matching `pattern` under every folder of each of `roles` (each named by its home), sorted as one list. A
+ * folder that is not there is passed over, so a role may name one before it exists; but the files of the folders that
+ * are there must not be none, or the check over them would pass without checking anything.
+ */
+export function under(roles: readonly string[], pattern: string, table: Roles = ROLES, root: string = repo): string[] {
+  const present = roles.flatMap((role) => folders(role, table)).filter((folder) => existsSync(join(root, folder)));
+  const found = present.flatMap((folder) => glob(`${folder}/${pattern}`, root)).sort();
+  if (found.length === 0) throw new Error(`No file matches ${pattern} in a folder of ${roles.join(", ")} that is there (${present.join(", ") || "none"}): a check over them would pass without checking anything.`);
   return found;
 }
 

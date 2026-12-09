@@ -2,19 +2,26 @@ import { existsSync, readdirSync } from "node:fs";
 import { join, posix } from "node:path";
 import ts from "typescript-api";
 import { FILE_LAYER, FOLDERS, LAYERS, PENDING, TOP_LEVEL, type Layer } from "../server/layers.ts";
-import roots from "./ratchets/roots.json";
-import { files, isTestCode, read, relativeImports, repo, resolveSource } from "./source-scan.ts";
+import { HOME, folderOf, folders, isTestCode, read, relativeImports, repo, resolveSource, under } from "./source-scan.ts";
 
-const { host, scripts } = roots;
+const { host, scripts } = HOME;
+/** The server's folders: its home holds layers.ts, and each holds the layer folders and the entries at its top. */
+const hostFolders = folders(host);
 
 /** Every file of the server that Bun loads as code. */
-const SERVER_SOURCES = `${host}/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}`;
+const serverSources = (): string[] => under([host], "**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}");
 
-/** A server file's path from the server's folder. */
-const inServer = (file: string): string => file.startsWith(`${host}/`) ? file.slice(host.length + 1) : file;
+/** A server file's path from the server's folder that holds it. */
+const inServer = (file: string): string => {
+  const folder = folderOf(file, hostFolders);
+  return folder === undefined ? file : file.slice(folder.length + 1);
+};
+
+/** Whether a path from the server's folder names a file in any of them. */
+const inAnyFolder = (path: string, exists: (file: string) => boolean): boolean => hostFolders.some((folder) => exists(`${folder}/${path}`));
 
 /** The server's own code: a test, and what only tests load, may set up any layer. */
-export const serverCode = (): string[] => files(SERVER_SOURCES).filter((file) => !isTestCode(file));
+export const serverCode = (): string[] => serverSources().filter((file) => !isTestCode(file));
 
 /** A table's own row for `key`: a folder or a file named `constructor` or `__proto__` is no row of every object. */
 export const own = <T>(table: Readonly<Record<string, T>>, key: string): T | undefined => Object.hasOwn(table, key) ? table[key] : undefined;
@@ -46,7 +53,7 @@ const rank = (layer: Layer): number => LAYERS.indexOf(layer);
  * that layer all the same. And every import of test code: a fake or a helper is no way around a layer.
  * `all` is every server source an import may load, test code included.
  */
-export function scanImports(code: readonly string[] = serverCode(), source: (file: string) => string = read, all: readonly string[] = files(SERVER_SOURCES)): { wrongWay: WrongWay[]; testCode: TestImport[] } {
+export function scanImports(code: readonly string[] = serverCode(), source: (file: string) => string = read, all: readonly string[] = serverSources()): { wrongWay: WrongWay[]; testCode: TestImport[] } {
   const own = new Set(code);
   const known = new Set([...all, ...code]);
   const loads = (target: string): string => resolveSource(target, known) ?? target;
@@ -85,9 +92,9 @@ export const INSTEAD = `A server file imports its own layer or a lower one (${LA
   - or, when the importing file really needs that layer, it is in the wrong folder: move it up by hand (git mv, then the imports that name it), and delete its PENDING row if it has one. \`bun ${scripts}/server-move.ts\` moves a file only to the folder its row names, which is the layer it is checked as already.
 Never add to ${scripts}/ratchets/layer-violations.json, and never re-export through a third file.`;
 
-/** Every file directly in server/, of any kind, but a hidden one. */
-const topFiles = (): string[] => readdirSync(join(repo, host), { withFileTypes: true })
-  .filter((entry) => entry.isFile() && !entry.name.startsWith(".")).map((entry) => `${host}/${entry.name}`).sort();
+/** Every file directly in a folder of the server that is there, of any kind, but a hidden one. */
+const topFiles = (): string[] => hostFolders.filter((folder) => existsSync(join(repo, folder))).flatMap((folder) => readdirSync(join(repo, folder), { withFileTypes: true })
+  .filter((entry) => entry.isFile() && !entry.name.startsWith(".")).map((entry) => `${folder}/${entry.name}`)).sort();
 
 /** Files of the server no layer claims, a file at the top level that is no entry, and rows of the tables that name nothing. */
 export function unplaced(code: readonly string[] = serverCode(), exists: (file: string) => boolean = (file) => existsSync(join(repo, file)), top: readonly string[] = topFiles()): string[] {
@@ -100,23 +107,23 @@ export function unplaced(code: readonly string[] = serverCode(), exists: (file: 
   for (const file of top) {
     const name = inServer(file);
     if (/\.test\.tsx?$/.test(name) || own(PENDING, name) !== undefined || entries.has(name)) continue;
-    problems.push(`${file}: the top level of ${host}/ holds entries only (${TOP_LEVEL.join(", ")}), and tests. ${isTestCode(file) ? "Put this test code beside the code it serves" : `Put this file in the folder of its layer, the highest layer it imports from (${host}/layers.ts says what each is)`}.`);
+    problems.push(`${file}: the top level of ${posix.dirname(file)}/ holds entries only (${TOP_LEVEL.join(", ")}), and tests. ${isTestCode(file) ? "Put this test code beside the code it serves" : `Put this file in the folder of its layer, the highest layer it imports from (${host}/layers.ts says what each is)`}.`);
   }
   for (const [path, folder] of Object.entries(PENDING)) {
-    if (!exists(`${host}/${path}`)) problems.push(`${host}/layers.ts PENDING names ${path}, which is not there: delete the row (${scripts}/server-move.ts does when it moves a file).`);
+    if (!inAnyFolder(path, exists)) problems.push(`${host}/layers.ts PENDING names ${path}, which is not there: delete the row (${scripts}/server-move.ts does when it moves a file).`);
     if (folderLayer(folder) === null) problems.push(`${host}/layers.ts PENDING sends ${path} to ${folder}/, a folder no layer claims.`);
   }
   for (const path of Object.keys(FILE_LAYER)) {
     if (!/^(?:relay|account)\//.test(path)) problems.push(`${host}/layers.ts FILE_LAYER names ${path}: only files of relay/ and account/ are placed one by one. Move the file to its layer's folder instead.`);
-    if (!exists(`${host}/${path}`)) problems.push(`${host}/layers.ts FILE_LAYER names ${path}, which is not there: delete the row.`);
+    if (!inAnyFolder(path, exists)) problems.push(`${host}/layers.ts FILE_LAYER names ${path}, which is not there: delete the row.`);
   }
   const targets = Object.values(PENDING);
   for (const folder of Object.keys(FOLDERS)) {
-    if (folder !== "" && !code.some((file) => file.startsWith(`${host}/${folder}/`)) && !targets.some((to) => to === folder || to.startsWith(`${folder}/`)))
+    if (folder !== "" && !code.some((file) => inServer(file).startsWith(`${folder}/`)) && !targets.some((to) => to === folder || to.startsWith(`${folder}/`)))
       problems.push(`${host}/layers.ts FOLDERS names ${folder}/, which holds no code and is no PENDING target: delete the row.`);
   }
   for (const name of TOP_LEVEL) {
-    if (!exists(`${host}/${name}`) && !Object.entries(PENDING).some(([path, to]) => to === "" && posix.basename(path) === name)) problems.push(`${host}/layers.ts TOP_LEVEL names ${name}, which is not at ${host}/'s top and is not on its way there: delete the row.`);
+    if (!inAnyFolder(name, exists) && !Object.entries(PENDING).some(([path, to]) => to === "" && posix.basename(path) === name)) problems.push(`${host}/layers.ts TOP_LEVEL names ${name}, which is not at ${host}/'s top and is not on its way there: delete the row.`);
   }
   return problems;
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, posix, relative } from "node:path";
 import ts from "typescript-api";
@@ -8,18 +8,20 @@ import { demoLaunchCounts, demoLaunches, directContextCounts, directContexts } f
 import { fixedSleepCounts, fixedSleeps, markedWaitCounts, markedWaits, turnWaitCounts, turnWaitFiles, turnWaits } from "./fixed-sleeps.ts";
 import { INSTEAD, pendingTable, say, scanImports, serverCode, unplaced, wrongWay } from "./layer-scan.ts";
 import { pcRowOffenders, pcSurfaces } from "./pc-row-convention.ts";
-import roots from "./ratchets/roots.json";
-import { fail, files, importClosure, isTestCode, lineOf, read, repo, resolveSource, stripComments } from "./source-scan.ts";
+import { FOLDERS, HOME, fail, files, folderOf, folders, importClosure, isTestCode, lineOf, named, read, relativeImports, repo, resolveSource, roleOf, stripComments, under } from "./source-scan.ts";
 
-// The top-level folders, by role. Every path in this file is written from them (the last describe holds it to that),
-// so a move of a folder changes its value in ratchets/roots.json and nothing here. A value may be a deeper path, so a
-// glob names one folder at a time: Bun.Glob braces take no "/".
-const { web, host, shared, site, tui, native, scripts, integrations, telemetry, relay, crates, docs, changelog } = roots;
+// The top-level folders, by role, each named by its home (ratchets/roots.json gives a role one folder or a list, its
+// home first). Every path in this file is written from them (the last describe holds it to that), so a move of a
+// folder changes its value in ratchets/roots.json and nothing here. A file is named in its role's home; a check reads
+// every folder of a role through under(), folders() and roleOf(). shared's folders after its home are the packages it
+// splits into, which stay on its side; hc leaves the server for the terminal screen too, so it is a role of its own,
+// read beside host by every check but the server's layers and typecheck. A folder not there yet is passed over.
+const { web, host, shared, site, tui, native, scripts, integrations, telemetry, relay, crates, docs, changelog, hc } = HOME;
 
-/** The files matching `pattern` under each of `folders`, sorted as one list. */
-const under = (folders: readonly string[], pattern: string): string[] => folders.flatMap((folder) => files(`${folder}/${pattern}`)).sort();
+/** A list's entries in order, so that two lists compare whatever order each is written in. */
+const sorted = (list: unknown): unknown => Array.isArray(list) ? [...list as unknown[]].sort() : list;
 
-const SOURCES = [...under([web, host, shared, scripts, site, telemetry, integrations, tui], "**/*.{ts,tsx,mjs,js}"), "vite.config.ts"];
+const SOURCES = [...under([web, host, shared, scripts, site, telemetry, integrations, tui, hc], "**/*.{ts,tsx,mjs,js}"), "vite.config.ts"];
 
 // A declaration never runs on into the next `import`: one that no semicolon ends would otherwise take the import
 // after it for its own `from`, and that import's specifier would go unread.
@@ -110,7 +112,7 @@ describe("imports", () => {
   it("name relative modules with their extension and never use the @shared alias, nor a root path in browser code", () => {
     const offenders = SOURCES.flatMap((file) => specifiers(file)
       // Vite resolves a root path such as "/shared/x.ts" in src/ and site/; the walks in this repository follow only relative ones.
-      .filter(({ specifier }) => specifier.startsWith("@shared/") || (specifier.startsWith("/") && [web, site].some((folder) => file.startsWith(`${folder}/`))) || (specifier.startsWith(".") && !/\.(?:ts|tsx|mjs|js|css|json|md|svg|png|woff2|html|txt|wasm|sh)(?:\?[\w&=-]*)?$/.test(specifier)))
+      .filter(({ specifier }) => specifier.startsWith("@shared/") || (specifier.startsWith("/") && [web, site].includes(roleOf(file) ?? "")) || (specifier.startsWith(".") && !/\.(?:ts|tsx|mjs|js|css|json|md|svg|png|woff2|html|txt|wasm|sh)(?:\?[\w&=-]*)?$/.test(specifier)))
       .map(({ at }) => at));
     fail(offenders, `Imports carry explicit .ts/.tsx extensions and relative paths: write "./x.ts" or "../${shared}/x.ts", never "./x", "@shared/x" or "/${shared}/x.ts".`);
   });
@@ -124,15 +126,27 @@ describe("imports", () => {
 describe("the frontend build", () => {
   const BUILD_SCRIPTS = ["vite.config.ts", `${scripts}/compressed-assets.ts`, `${scripts}/service-worker-build.ts`, `${scripts}/theme-bootstrap-build.ts`, `${scripts}/shell-build.ts`, `${scripts}/build-cache.ts`];
 
-  /** The folder of `folders` an import in `file` reaches: a relative one by the path it resolves to, so `../server` and `../packages/host/index.ts` count. */
-  const reaches = (file: string, specifier: string, folders: readonly string[]): string | undefined => {
-    const path = specifier.startsWith(".") ? posix.normalize(posix.join(posix.dirname(file), specifier)) : specifier.replace(/^\/+/, "");
-    return folders.find((folder) => path === folder || path.startsWith(`${folder}/`));
-  };
+  /** The folder of `among` an import in `file` reaches, the deepest: a relative one by the path it resolves to, so `../server` and `../packages/host/index.ts` count. */
+  const reaches = (file: string, specifier: string, among: readonly string[]): string | undefined =>
+    folderOf(specifier.startsWith(".") ? posix.normalize(posix.join(posix.dirname(file), specifier)) : specifier.replace(/^\/+/, ""), among);
 
-  it(`imports nothing from ${host}/ or ${relay}/`, () => {
-    const offenders = BUILD_SCRIPTS.flatMap((file) => specifiers(file).filter(({ specifier }) => reaches(file, specifier, [host, relay]) !== undefined).map(({ at }) => at));
-    fail(offenders, `The frontend build scripts import nothing from ${host}/ or ${relay}/ (they would load the server's environment): put what both need in ${shared}/ (${shared}/web-policy.ts) and import it from there.`);
+  it(`imports nothing from ${named(host)}, ${named(hc)} or ${named(relay)}`, () => {
+    const server = [host, hc, relay].flatMap((role) => folders(role));
+    const offenders = BUILD_SCRIPTS.flatMap((file) => specifiers(file).filter(({ specifier }) => reaches(file, specifier, server) !== undefined).map(({ at }) => at));
+    fail(offenders, `The frontend build scripts import nothing from ${named(host)}, ${named(hc)} or ${named(relay)} (they would load the server's environment): put what both need in ${shared}/ (${shared}/web-policy.ts) and import it from there.`);
+  });
+
+  it("tells an import that reaches a folder, however it is written, from one that does not", () => {
+    // made-up folders: a directory import, a deeper root like a workspace package, and a name that only starts alike
+    const folders = ["packages/back", "back", "wire"];
+    expect([
+      ["tools/a.ts", "../back"], ["tools/a.ts", "../back/http.ts"], ["build.config.ts", "./back/index.ts"],
+      ["tools/a.ts", "../packages/back/index.ts"], ["apps/web/build.ts", "../../packages/back"], ["tools/a.ts", "../wire/core.ts"],
+    ].map(([file, specifier]) => reaches(file!, specifier!, folders))).toEqual(["back", "back", "back", "packages/back", "packages/back", "wire"]);
+    expect([
+      ["tools/a.ts", "../common/policy.ts"], ["tools/a.ts", "../packages/backend/x.ts"], ["tools/a.ts", "../backless.ts"],
+      ["tools/a.ts", "./back-build.ts"], ["tools/a.ts", "node:path"],
+    ].map(([file, specifier]) => reaches(file!, specifier!, folders))).toEqual([undefined, undefined, undefined, undefined, undefined]);
   });
 
   it("tells an import that reaches a folder, however it is written, from one that does not", () => {
@@ -150,34 +164,37 @@ describe("the frontend build", () => {
 });
 
 describe("what the browser loads", () => {
-  // src/ and site/ are bundled for the browser, and shared/ is loaded there and by the server both.
+  // src/ and site/ are bundled for the browser, and shared/ (with the packages it splits into) is loaded there and by the server both.
   // An import that leads out of them (server/, relay/, scripts/, app/ …) puts code written for Bun
   // or Node into that bundle, where the environment it reads is not there.
   const MAY_IMPORT: ReadonlyMap<string, readonly string[]> = new Map([[web, [shared]], [site, [web, shared]], [shared, []]]);
-  /** The top-level folder a relative import of `file` leads into, the deepest that holds it; the path itself when none does. */
+  /** The role (its home) a relative import of `file` leads into, by the deepest folder that holds it; the path itself when none does. */
   const leadsTo = (file: string, specifier: string): string => {
     const path = posix.normalize(posix.join(posix.dirname(file), specifier));
-    return Object.values(roots).filter((folder) => path === folder || path.startsWith(`${folder}/`)).sort((a, b) => b.length - a.length)[0] ?? path;
+    return roleOf(path) ?? path;
   };
   const crossings = [...MAY_IMPORT.keys()].flatMap((own) =>
-    files(`${own}/**/*.{ts,tsx,mjs,js}`).filter((file) => !/\.test\./.test(file)).flatMap((file) =>
+    under([own], "**/*.{ts,tsx,mjs,js}").filter((file) => !/\.test\./.test(file)).flatMap((file) =>
       specifiers(file).filter(({ specifier }) => specifier.startsWith(".")).map(({ specifier, at }) => ({ own, to: leadsTo(file, specifier), at })))
       .filter(({ to }) => to !== own));
 
   it("imports only from its own directory and the ones it may", () => {
     fail(crossings.filter(({ own, to }) => !MAY_IMPORT.get(own)?.includes(to)).map(({ at }) => at),
-      `Code the browser loads imports only from the browser's side: ${web}/ from ${web}/ and ${shared}/, ${site}/ from ${site}/, ${web}/ and ${shared}/, and ${shared}/ from ${shared}/ alone, since the server loads it too. Move what both sides need into ${shared}/ (as ${shared}/web-policy.ts and ${shared}/markdown.ts were) and import it from there; a type that describes the wire goes in ${shared}/protocol.ts.`);
+      `Code the browser loads imports only from the browser's side: ${named(web)} from ${named(web)} and ${named(shared)}, ${named(site)} from ${named(site)}, ${named(web)} and ${named(shared)}, and ${named(shared)} from ${named(shared)} alone, since the server loads it too. Move what both sides need into ${shared}/ (as ${shared}/web-policy.ts and ${shared}/markdown.ts were) and import it from there; a type that describes the wire goes in ${shared}/protocol.ts.`);
   });
 
   it("lists no import that nothing makes any more", () => {
-    const made = new Set(crossings.map(({ own, to }) => `${own}/ from ${to}/`));
-    fail([...MAY_IMPORT].flatMap(([own, others]) => others.map((to) => `${own}/ from ${to}/`)).filter((allowed) => !made.has(allowed)),
+    const made = new Set(crossings.map(({ own, to }) => `${named(own)} from ${named(to)}`));
+    fail([...MAY_IMPORT].flatMap(([own, others]) => others.map((to) => `${named(own)} from ${named(to)}`)).filter((allowed) => !made.has(allowed)),
       `MAY_IMPORT in ${scripts}/conventions.test.ts allows these imports, and no code makes them any more: take them out.`);
   });
 
   it("knows the directory an import leads to", () => {
     expect(leadsTo(`${web}/lib/api.ts`, posix.relative(`${web}/lib`, `${shared}/protocol.ts`))).toBe(shared);
     expect(leadsTo(`${web}/${host}/list.ts`, `./${host}/row.ts`)).toBe(web);
+    // a folder of a role after its home leads to the role
+    expect(leadsTo(`${web}/lib/api.ts`, posix.relative(`${web}/lib`, `${folders(shared).at(-1)}/engine.ts`))).toBe(shared);
+    expect(leadsTo(`${web}/lib/api.ts`, posix.relative(`${web}/lib`, `${hc}/snapshot.ts`))).toBe(hc);
   });
 
   /** Each value import of shared/protocol.ts that `entries` load, directly or through other modules; type-only imports load nothing. */
@@ -220,9 +237,28 @@ function ratchetBase(env: Record<string, string | undefined> = process.env, cwd:
   return null;
 }
 
-const renamesSince = (base: string): Map<string, string> =>
-  new Map(gitIn(repo, "diff", "--name-status", "-M", "--diff-filter=R", base).stdout.split("\n")
-    .map((line) => line.split("\t")).filter((parts) => parts.length === 3).map(([, from, to]) => [to!, from!]));
+/** Whether the code file at `from` in the checkout at `cwd` loads `to`: a stub left at a moved file's old path. */
+const loads = (cwd: string, from: string, to: string): boolean =>
+  /\.[cm]?[jt]sx?$/.test(from) && existsSync(join(cwd, from))
+  && relativeImports(from, readFileSync(join(cwd, from), "utf8")).some(({ target }) => resolveSource(target, new Set([to])) === to);
+
+/**
+ * Each file moved since `base`, by its path now, to its path at `base`. A move is a rename, or one that leaves at the old
+ * path a stub loading the new file, for what still runs the old path (an installed release): git sees that as a changed
+ * file and a copy of it.
+ */
+function renamesSince(base: string, cwd: string = repo): Map<string, string> {
+  const changes = (...args: string[]): string[][] => gitIn(cwd, "diff", "--name-status", ...args).stdout.split("\n").filter(Boolean).map((line) => line.split("\t"));
+  const now = changes("-M", base);
+  const moves = new Map(now.filter(([status]) => status!.startsWith("R")).map(([, from, to]) => [to!, from!]));
+  const paths = (status: string): string[] => now.filter(([kind]) => kind === status).map(([, path]) => path!);
+  const [added, changed] = [paths("A"), paths("M")];
+  // a copy from a changed file to an added one: naming only those keeps the search small, so it runs with no rename limit
+  if (added.length > 0 && changed.length > 0) {
+    for (const [, from, to] of changes("-C", "-l0", "--diff-filter=C", base, "--", ...added, ...changed)) if (loads(cwd, from!, to!)) moves.set(to!, from!);
+  }
+  return moves;
+}
 
 const atBase = (base: string, file: string): string | null => {
   const shown = gitIn(repo, "show", `${base}:${file}`);
@@ -230,6 +266,38 @@ const atBase = (base: string, file: string): string | null => {
 };
 
 describe("the ratchets' base", () => {
+  it("follows a file renamed, or moved with a stub left at its old path that loads it, and nothing copied", () => {
+    const root = mkdtempSync(join(tmpdir(), "ovis-ratchet-moves-"));
+    try {
+      const git = (...args: string[]) => gitIn(root, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", ...args);
+      const write = (file: string, text: string) => {
+        mkdirSync(join(root, posix.dirname(file)), { recursive: true });
+        writeFileSync(join(root, file), text);
+      };
+      const body = (name: string) => Array.from({ length: 12 }, (_, at) => `export const ${name}${at} = ${at};`).join("\n") + "\nawait Bun.sleep(2000);\n";
+      git("init", "-q", "-b", "work");
+      for (const name of ["entry", "moved", "kept"]) write(`old/${name}.ts`, body(name));
+      git("add", "-A");
+      git("commit", "-q", "-m", "base");
+      const base = git("rev-parse", "HEAD").stdout.trim();
+      for (const name of ["entry", "moved"]) {
+        mkdirSync(join(root, "new"), { recursive: true });
+        git("mv", `old/${name}.ts`, `new/${name}.ts`);
+      }
+      write("old/entry.ts", 'import "../new/entry.ts";\n');
+      // a copy whose old path does not load it is no move: the file it came from goes on as it was
+      write("new/kept.ts", body("kept"));
+      write("old/kept.ts", `${body("kept")}export const more = 1;\n`);
+      git("add", "-A");
+      git("commit", "-q", "-m", "move");
+      expect(gitIn(root, "diff", "--name-status", "-M", base).stdout.split("\n").filter(Boolean).sort())
+        .toEqual(["A\tnew/entry.ts", "A\tnew/kept.ts", "M\told/entry.ts", "M\told/kept.ts", "R100\told/moved.ts\tnew/moved.ts"]);
+      expect(renamesSince(base, root)).toEqual(new Map([["new/moved.ts", "old/moved.ts"], ["new/entry.ts", "old/entry.ts"]]));
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("is the commit CI names, fails when that commit is not in the checkout, and is else where the branch left origin/main", () => {
     const root = mkdtempSync(join(tmpdir(), "ovis-ratchet-base-"));
     try {
@@ -350,7 +418,7 @@ function killsByName(file: string, text: string): string[] {
 }
 
 describe("killing by name", () => {
-  const KILL_FILES = under([host, web, shared, scripts, site, telemetry, integrations, tui, native], "**/*.{ts,tsx,mjs,js,sh}")
+  const KILL_FILES = under([host, web, shared, scripts, site, telemetry, integrations, tui, native, hc], "**/*.{ts,tsx,mjs,js,sh}")
     .filter((file) => file !== `${scripts}/conventions.test.ts`);
 
   it("names only what the run made", () => {
@@ -447,7 +515,7 @@ describe("long files", () => {
   ];
 
   it(`holds every file to its entry in ${LONG_FILES} or the limit, and lists only files over the limit`, () => {
-    const lengths = new Map(under([web, host, shared, tui], "**/*.{ts,tsx}").filter((file) => !isTestCode(file)).map((file) => {
+    const lengths = new Map(under([web, host, shared, tui, hc], "**/*.{ts,tsx}").filter((file) => !isTestCode(file)).map((file) => {
       const text = read(file);
       return [file, text.split("\n").length - (text.endsWith("\n") ? 1 : 0)];
     }));
@@ -658,8 +726,8 @@ describe("import cycles", () => {
   const within = (cycle: readonly string[], record: readonly (readonly string[])[]): boolean =>
     record.some((known) => cycle.every((file) => known.includes(file)));
 
-  it(`adds no cycle of value imports among ${host}/, ${web}/ and ${shared}/, and records each as it is in ${CYCLES}`, () => {
-    const graph = valueImports(under([host, web, shared], "**/*.{ts,tsx}").filter((file) => !isTestCode(file)), read);
+  it(`adds no cycle of value imports among ${named(host)}, ${named(web)}, ${named(shared)} and ${named(hc)}, and records each as it is in ${CYCLES}`, () => {
+    const graph = valueImports(under([host, web, shared, hc], "**/*.{ts,tsx}").filter((file) => !isTestCode(file)), read);
     const cycles = importCycles(graph);
     fail(cycles.filter((cycle) => !within(cycle, recorded)).map((cycle) => {
       const known = recorded.filter((old) => old.some((file) => cycle.includes(file))).flat();
@@ -703,7 +771,9 @@ describe("import cycles", () => {
 });
 
 describe("the tools typecheck", () => {
-  const ROOTS = [scripts, integrations, site, `${native}/scripts`];
+  const TOOLS = [scripts, integrations, site];
+  const NATIVE_SCRIPTS = `${native}/scripts`;
+  const ROOTS = [...TOOLS.flatMap((role) => folders(role)), NATIVE_SCRIPTS];
   /** The tracked .ts/.tsx files under the roots of the checkout at `cwd` that are hidden or in a hidden folder; `-z`, since git quotes a name with non-ASCII bytes. */
   const hiddenSources = (cwd: string): string[] =>
     gitIn(cwd, "ls-files", "-z", ...ROOTS).stdout.split("\0").filter((file) => /\.tsx?$/.test(file) && /(^|\/)\./.test(file));
@@ -749,7 +819,7 @@ describe("the tools typecheck", () => {
   });
 
   it("checks every root, with nothing beside the exclude list taking a file out", () => {
-    expect(config.include, `tsconfig.tools.json checks the folders ${ROOTS.join(", ")} whole: keep them all in "include".`).toEqual(ROOTS);
+    expect(sorted(config.include), `tsconfig.tools.json checks the folders ${ROOTS.join(", ")} whole: keep them all in "include".`).toEqual(sorted(ROOTS));
     expect(config.files, "tsconfig.tools.json names no files: a file under its roots is checked without being listed.").toBeUndefined();
     expect([config.extends, config.compilerOptions], "tsconfig.tools.json loosens nothing of tsconfig.json: it extends it and only adds noEmit.").toEqual(["./tsconfig.json", { noEmit: true }]);
     expect(Array.isArray(config.exclude), "Keep the exclude list in tsconfig.tools.json, empty when every file is fixed: the next change compares with it.").toBe(true);
@@ -757,7 +827,7 @@ describe("the tools typecheck", () => {
     expect([inherited["strict"], inherited["noCheck"]], "tsconfig.json, which both typechecks extend, keeps full checking: strict, and no noCheck.").toEqual([true, undefined]);
     expect(gitIn(repo, "ls-files", `${scripts}/*.tmp.ts`).stdout.trim(), `A tracked ${scripts}/*.tmp.ts is not typechecked: that name is for untracked probes, so give a script another name.`).toBe("");
     // one glob per root: Bun.Glob reads no slash inside braces; the untracked probes are not checked
-    const sources = ROOTS.flatMap((root) => files(`${root}/**/*.{ts,tsx}`)).filter((file) => !(posix.dirname(file) === scripts && /.\.tmp\.ts$/.test(posix.basename(file))));
+    const sources = [...TOOLS.flatMap((role) => under([role], "**/*.{ts,tsx}")), ...files(`${NATIVE_SCRIPTS}/**/*.{ts,tsx}`)].filter((file) => !(posix.dirname(file) === scripts && /.\.tmp\.ts$/.test(posix.basename(file))));
     expect(sources.length).toBeGreaterThan(400);
     fail(hiddenSources(repo),
       "Rename these: tsc's folder include skips a hidden file or folder, so this file would never be typechecked.");
@@ -790,10 +860,10 @@ describe("the tools typecheck", () => {
 describe("the browser typecheck", () => {
   const config = JSON.parse(read("tsconfig.web.json")) as { include?: unknown; exclude?: unknown; files?: unknown; compilerOptions?: { types?: string[] } };
 
-  it(`checks all of ${web}/ without Bun's or Node's types, leaving out only test code`, () => {
-    expect([config.include, config.files], `tsconfig.web.json checks ${web}/ whole and names no files.`).toEqual([[web], undefined]);
-    expect(config.exclude, "tsconfig.web.json leaves out only test code (tests, fixtures, fakes, test helpers): fix a browser file's type errors instead of excluding it.")
-      .toEqual([`${web}/**/*.test.ts`, `${web}/**/*.test.tsx`, `${web}/**/*.fixture.ts`, `${web}/**/*.fake.ts`, `${web}/**/*test-helpers.ts`]);
+  it(`checks all of ${named(web)} without Bun's or Node's types, leaving out only test code`, () => {
+    expect([sorted(config.include), config.files], `tsconfig.web.json checks ${named(web)} whole and names no files.`).toEqual([sorted(folders(web)), undefined]);
+    expect(sorted(config.exclude), "tsconfig.web.json leaves out only test code (tests, fixtures, fakes, test helpers): fix a browser file's type errors instead of excluding it.")
+      .toEqual(sorted(folders(web).flatMap((folder) => [`${folder}/**/*.test.ts`, `${folder}/**/*.test.tsx`, `${folder}/**/*.fixture.ts`, `${folder}/**/*.fake.ts`, `${folder}/**/*test-helpers.ts`])));
     expect(config.compilerOptions?.types?.filter((name) => /^(?:bun|bun-types|node)$/.test(name)), "Browser code runs without Bun and Node: keep their types out of tsconfig.web.json.").toEqual([]);
     expect(read(`${scripts}/typecheck.ts`), "bun run typecheck runs the browser program.").toContain('["-p", "tsconfig.web.json"]');
   });
@@ -801,12 +871,14 @@ describe("the browser typecheck", () => {
 
 describe("the server typecheck", () => {
   const config = JSON.parse(read("tsconfig.server.json")) as { include?: unknown; exclude?: unknown; files?: unknown; references?: unknown; compilerOptions?: unknown };
-  const LEFT_OUT = [`${host}/**/*.test.ts`, `${host}/**/*.fixture.ts`, `${host}/**/*.fake.ts`, `${host}/**/*test-helpers.ts`, `${host}/main.ts`];
+  // main.ts, whose plugin and TUI entries reach browser code, is left out where it sits in the server's folders; a move may take it elsewhere
+  const LEFT_OUT = [...folders(host).flatMap((folder) => [`${folder}/**/*.test.ts`, `${folder}/**/*.fixture.ts`, `${folder}/**/*.fake.ts`, `${folder}/**/*test-helpers.ts`]),
+    ...folders(host).map((folder) => `${folder}/main.ts`).filter((file) => existsSync(join(repo, file)))];
 
-  it(`checks all of ${host}/ without the DOM library, leaving out only test code and ${host}/main.ts`, () => {
-    expect([config.include, config.files], `tsconfig.server.json checks ${host}/ whole and names no files.`).toEqual([[host], undefined]);
-    expect(config.exclude, `tsconfig.server.json leaves out only test code (tests, fixtures, fakes, test helpers) and ${host}/main.ts, whose plugin and TUI entries reach browser code (${scripts}/plugin-link.ts imports ${web}/lib/account): fix a server file's type errors instead of excluding it.`)
-      .toEqual(LEFT_OUT);
+  it(`checks all of ${named(host)} without the DOM library, leaving out only test code and ${host}/main.ts`, () => {
+    expect([sorted(config.include), config.files], `tsconfig.server.json checks ${named(host)} whole and names no files.`).toEqual([sorted(folders(host)), undefined]);
+    expect(sorted(config.exclude), `tsconfig.server.json leaves out only test code (tests, fixtures, fakes, test helpers) and ${host}/main.ts, whose plugin and TUI entries reach browser code (${scripts}/plugin-link.ts imports ${web}/lib/account): fix a server file's type errors instead of excluding it.`)
+      .toEqual(sorted(LEFT_OUT));
     expect(config.compilerOptions, "Server code runs on Bun: tsconfig.server.json names ES2022 and Bun's types alone, so a server file that uses document or window fails. Without a lib of its own it takes tsconfig.json's DOM.")
       .toEqual({ lib: ["ES2022"], types: ["bun"] });
     expect(config.references, "The vendor sources load the DOM library themselves: tsconfig.server.json reads their built declarations through the project reference, never the sources.")
@@ -816,7 +888,7 @@ describe("the server typecheck", () => {
 
   it("reaches no file that loads the DOM library itself", () => {
     const left = LEFT_OUT.map((pattern) => new Bun.Glob(pattern));
-    const entries = files(`${host}/**/*.ts`).filter((file) => !left.some((glob) => glob.match(file)));
+    const entries = under([host], "**/*.ts").filter((file) => !left.some((glob) => glob.match(file)));
     const { reached } = importClosure(entries, (path) => existsSync(join(repo, path)) ? read(path) : undefined, (path) => !path.startsWith(`${shared}/vendor/`));
     fail(reached.filter((file) => /^\/\/\/\s*<reference\s+lib=["']dom/im.test(read(file))),
       "These files load the DOM library into the whole server typecheck, where a server file could then use document or window: drop the `/// <reference lib=\"dom\" />`, or keep the file out of server code's imports.");
@@ -847,7 +919,7 @@ describe("the demo app's file server", () => {
   };
   const servesFiles = (code: string): boolean =>
     /\bBun\.serve\s*\(/.test(code) && /\bdecodeURIComponent\s*\(/.test(code) && /\bBun\.file\s*\(/.test(code);
-  const servers = files(`${scripts}/**/*.{ts,tsx,mjs,js}`).filter((file) => file !== `${scripts}/demo-server.ts` && file !== `${scripts}/conventions.test.ts` && servesFiles(stripComments(read(file))));
+  const servers = under([scripts], "**/*.{ts,tsx,mjs,js}").filter((file) => file !== `${scripts}/demo-server.ts` && file !== `${scripts}/conventions.test.ts` && servesFiles(stripComments(read(file))));
 
   it(`is serveDemo from ${scripts}/demo-server.ts`, () => {
     fail(servers.filter((file) => !(file in OWN_SERVER)),
@@ -927,7 +999,7 @@ describe("demo transport", () => {
   };
 
   it("answers every /api route the server handles", () => {
-    const routes = new Set(files(`${host}/**/*.ts`).filter((file) => !/\.test\.ts$|\.fake\.ts$/.test(file))
+    const routes = new Set(under([host], "**/*.ts").filter((file) => !/\.test\.ts$|\.fake\.ts$/.test(file))
       .flatMap((file) => [...stripComments(read(file)).matchAll(/["'`](\/api\/[\w./-]*[\w.-])["'`]/g)].map((match) => match[1]!)));
     expect(routes.size).toBeGreaterThan(60);
     fail([...routes].filter((route) => !answered(route) && !(route in DEMO_404)).sort(),
@@ -963,12 +1035,16 @@ describe("names from before Ovis", () => {
     [`${shared}/telemetry.ts`]: "pinned to the deployed telemetry Worker, so not even a comment changes",
   };
   // released notes keep the names they shipped with; telemetry/ is the deployed Worker's source
-  const HISTORY = [":!CHANGELOG.md", ":!release-summaries.json", `:!${changelog}`, `:!${telemetry}`];
+  const HISTORY = [":!CHANGELOG.md", ":!release-summaries.json", ...[changelog, telemetry].flatMap((role) => folders(role).map((folder) => `:!${folder}`))];
 
   it("appear only where an older install hands them in", () => {
     const grep = spawnSync("git", ["grep", "--untracked", "-I", "-l", "-E", "HERDR_WEB_[A-Z0-9_]+|herdr_web_(token|device)|herdr-web-ui[:]|[/\"'`][.]herdr-web-ui([^a-z.-]|$)", "--", ".", ...HISTORY], { cwd: repo, encoding: "utf8" });
     if (grep.status === null || grep.status > 1) return;
-    const carried = new Set(Object.keys(CARRY_OVER).flatMap((path) => path.includes("*") ? files(path) : [path]));
+    // a pattern holds in every folder of the role it is written in
+    const carried = new Set(Object.keys(CARRY_OVER).flatMap((path) => {
+      const folder = folderOf(path);
+      return !path.includes("*") ? [path] : folder === undefined ? files(path) : under([roleOf(folder)!], path.slice(folder.length + 1));
+    }));
     const offenders = grep.stdout.split("\n").filter((file) => file !== "" && !carried.has(file));
     fail(offenders, `Use the Ovis names: OVIS_* for settings, ovis_token and ovis_device for cookies, ovis:* for browser storage keys, .ovis for pasted files. The old names are read only by the files in CARRY_OVER (${scripts}/conventions.test.ts), which carry an older install over.`);
   });
@@ -1001,7 +1077,7 @@ describe("the top-level folders", () => {
   };
 
   it("are named only through their roles in ratchets/roots.json", () => {
-    fail(namingFolders(SELF, read(SELF), Object.values(roots)),
+    fail(namingFolders(SELF, read(SELF), FOLDERS),
       `Write a top-level folder in ${SELF} by its role from ${scripts}/ratchets/roots.json (\`\${web}/lib/x.ts\`, \`under([web, host], "**/*.ts")\`), never as a literal: a move of the folder changes only roots.json, and a literal would go on naming the old place.`);
   });
 
@@ -1018,6 +1094,6 @@ describe("the top-level folders", () => {
       `const h = "the server's code, /app/ and @shared/x";`,
       `const i = \`\${dir}/${scripts}\`;`,
     ].join("\n");
-    expect(namingFolders("planted.ts", code, Object.values(roots)).map((found) => found.split(":")[1])).toEqual(["1", "2", "3", "4", "5", "6", "7"]);
+    expect(namingFolders("planted.ts", code, FOLDERS).map((found) => found.split(":")[1])).toEqual(["1", "2", "3", "4", "5", "6", "7"]);
   });
 });

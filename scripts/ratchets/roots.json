@@ -1,7 +1,7 @@
 {
   "web": "src",
   "host": "server",
-  "shared": "shared",
+  "shared": ["shared", "packages/protocol", "packages/crypto", "packages/mux", "packages/ghostty-wasm"],
   "site": "site",
   "tui": "tui",
   "native": "app",
@@ -12,5 +12,6 @@
   "pushRelay": "push-relay",
   "crates": "crates",
   "docs": "docs",
-  "changelog": "changelog.d"
+  "changelog": "changelog.d",
+  "hc": "packages/hc"
 }
