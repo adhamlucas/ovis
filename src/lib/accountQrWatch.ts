@@ -4,13 +4,13 @@ import { fetchDevices } from "./api.ts";
 import { apiFetch } from "./api-request-id.ts";
 
 /**
- * Who is vouched for is decided here as `ovis add` decides it (scripts/plugin-link.ts): only a member of the PC's
+ * Who is vouched for is decided here as `ovis add` decides it (apps/cli/plugin-link.ts): only a member of the PC's
  * account is named as the one that added it, and every other device that came since the code is asked about.
  */
 
 export const ACCOUNT_QR_POLL_MS = 3000;
 export const ACCOUNT_QR_ALONE_MS = 10_000;
-/** how long the PC is watched after its QR code came down: as long as a pairing code lives (server/devices.ts) */
+/** how long the PC is watched after its QR code came down: as long as a pairing code lives (apps/host/services/access/devices.ts) */
 export const ACCOUNT_QR_LATE_MS = 10 * 60_000;
 
 /**
@@ -41,7 +41,7 @@ const newest = (devices: readonly PairedDevice[]): PairedDevice | null => device
  * Who put the PC in `account`: a member of that account (its row carries the account, whose key signed its link), never
  * a device that only holds the code. The newest member that came since `known` was read; without one, the account's
  * newest member on the PC (a device paired before that linked itself meanwhile). Null when no row is a member: then
- * nobody is named. The same rule as `ovis add` (scripts/plugin-link.ts `addedBy`).
+ * nobody is named. The same rule as `ovis add` (apps/cli/plugin-link.ts `addedBy`).
  */
 export function addedBy(devices: readonly PairedDevice[], known: ReadonlySet<string>, account: string): PairedDevice | null {
   const members = devices.filter((device) => device.account === account);

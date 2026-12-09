@@ -1,8 +1,8 @@
 import { afterAll, afterEach, beforeAll, expect, it, spyOn } from "bun:test";
 import { act, createElement, StrictMode } from "react";
 import { unitHerdrOnly } from "../../../scripts/test-herdr.ts";
-import { bounded, deferred, relayConnection, relayDevice, relayFixture, TestClock } from "../../../server/relay/test-helpers.ts";
-import type { RelaySessionOptions } from "../../../server/relay/session.ts";
+import { bounded, deferred, relayConnection, relayDevice, relayFixture, TestClock } from "../../../apps/host/relay/test-helpers.ts";
+import type { RelaySessionOptions } from "../../../apps/host/relay/session.ts";
 import type { WsStream } from "../../../shared/relay-mux-engine.ts";
 import { openPage, type Page } from "../page.fixture.ts";
 import { nativeTransport, setTransport } from "../transport.ts";

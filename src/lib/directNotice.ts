@@ -17,7 +17,7 @@ const KEY = "ovis:direct-notice-dismissed";
 /**
  * The direct line's address in this health answer (the open-server warning is not it), null when the
  * answer names none, undefined when it cannot say: no answer yet, or one that did not get in, which
- * never names any exposure (`server/dispatch.ts`).
+ * never names any exposure (`apps/host/routes/dispatch.ts`).
  */
 export function directHostOf(health: Pick<HealthInfo, "auth" | "lan_exposure" | "direct_exposure"> | null): string | null | undefined {
   if (health === null || health.auth?.required === true) return undefined;

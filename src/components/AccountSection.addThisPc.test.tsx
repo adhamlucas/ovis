@@ -4,8 +4,8 @@ import { createPortal } from "react-dom";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 
 import { unitHerdrOnly } from "../../scripts/test-herdr.ts";
-import { pairingPc } from "../../server/account/pairing.test-helpers.ts";
-import { handleRelayRequest } from "../../server/relay/routes.ts";
+import { pairingPc } from "../../apps/host/account/pairing.test-helpers.ts";
+import { handleRelayRequest } from "../../apps/host/relay/routes.ts";
 import { exportPublicKey, generateKeyPair, importPublicKey } from "../../shared/relay-e2ee.ts";
 import { decodeOffer, encodeOffer } from "../../shared/relay-offer.ts";
 import { deriveServerId } from "../../shared/relay-server-proof.ts";
@@ -41,7 +41,7 @@ describe("AddThisPc", () => {
    * fails (null: it gives a link), and the route whose next request never gets an answer (null: every one is answered);
    * its relay (`relay`, what may block it, what a start comes to), whether it has the close route, its device gate,
    * how this browser is in (`via`: one in only through the open device gate is refused the PC's account, as
-   * server/dispatch.ts refuses it), whether it is paired and its pairing cookie sticks, and whether its health answers
+   * apps/host/routes/dispatch.ts refuses it), whether it is paired and its pairing cookie sticks, and whether its health answers
    */
   let pc: {
     account: string | null; enrolling: boolean; linkError: { status: number; code: string } | null; statusDown: boolean; offer: string; hang: string | null;

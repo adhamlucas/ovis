@@ -592,7 +592,7 @@ export function NewSessionDialog({ open, defaultCwd, tab = null, onClose, onPend
                 <option value="">{t("Agent default")}</option>
                 {can.efforts.map((level) => <option key={level} value={level}>{level}</option>)}
               </select>
-              {/* dsh-tui keeps the level in its own file for every later session (server/agent-launch.ts) */}
+              {/* dsh-tui keeps the level in its own file for every later session (apps/host/panes/agent-launch.ts) */}
               <span id="new-session-effort-hint" className="field-hint">{agentKind === "dsh-tui" ? t("Saved as dsh-tui's default for every later session, outside Ovis too. A default set in dsh-tui's /settings wins over it.") : t("Levels depend on the model.")}</span>
             </div>}
           </div>}

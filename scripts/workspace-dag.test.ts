@@ -57,14 +57,14 @@ describe("packages/hc", () => {
 
   it("finds a value, a type, a dynamic and every computed import that leave hc, keeps literal ones, and does not follow protocol", () => {
     const graph: Record<string, string> = {
-      "server/herdr-core/a.ts": 'import { b } from "./b.ts";\nimport type { T } from "../conversation.ts";\nimport { p } from "../../shared/protocol.ts";\nimport { m } from "../../shared/relay-mux.ts";',
-      "server/herdr-core/b.ts": 'export const b = () => import("../index.ts");\nexport const c = (name: string) => import(name);\nexport const d = (name: string) => import("../" + name + ".ts");\nexport const e = (name: string) => import(`../${name}.ts`);\nexport const f = () => import(`./a.ts`);',
+      "server/herdr-core/a.ts": 'import { b } from "./b.ts";\nimport type { T } from "../../apps/host/panes/conversation.ts";\nimport { p } from "../../shared/protocol.ts";\nimport { m } from "../../shared/relay-mux.ts";',
+      "server/herdr-core/b.ts": 'export const b = () => import("../../apps/host/index.ts");\nexport const c = (name: string) => import(name);\nexport const d = (name: string) => import("../" + name + ".ts");\nexport const e = (name: string) => import(`../${name}.ts`);\nexport const f = () => import(`./a.ts`);',
       "shared/protocol.ts": 'import "./account-records.ts";',
     };
     expect(hcLeaks(new Set(["server/herdr-core/a.ts", "server/herdr-core/b.ts"]), new Set(), (path) => graph[path])).toEqual([
-      "server/herdr-core/a.ts:2: ../conversation.ts (server/conversation.ts)",
+      "server/herdr-core/a.ts:2: ../../apps/host/panes/conversation.ts (apps/host/panes/conversation.ts)",
       "server/herdr-core/a.ts:4: ../../shared/relay-mux.ts (shared/relay-mux.ts)",
-      "server/herdr-core/b.ts:1: ../index.ts (server/index.ts)",
+      "server/herdr-core/b.ts:1: ../../apps/host/index.ts (apps/host/index.ts)",
       "server/herdr-core/b.ts:2: an import with a computed name",
       "server/herdr-core/b.ts:3: an import with a computed name",
       "server/herdr-core/b.ts:4: an import with a computed name",
@@ -86,6 +86,8 @@ interface Graph {
   leaves: string[];
   /** importer app -> imported app -> globs of the imported app's paths it may import */
   appImports: Record<string, Record<string, string[]>>;
+  /** file -> how many imports it names at run time, and why (the graph cannot follow such an import, so each one is reviewed here) */
+  computedImports: Record<string, { count: number; why: string }>;
   /** every import of a non-test file inside a workspace: the file, its line, and the repository path it names, or no path when its name is computed */
   imports: WorkspaceImport[];
 }
@@ -152,6 +154,7 @@ function workspaceProblems(graph: Graph): string[] {
   for (const { file, line, target } of graph.imports) {
     const from = workspaceOf(file);
     if (from !== undefined && target === undefined) {
+      if (file in graph.computedImports) continue; // counted against the reviewed number below
       problems.push(`${file}:${line} imports a module whose name is computed: write the path as one literal string, so the workspace graph can check where it leads.`);
       continue;
     }
@@ -166,6 +169,13 @@ function workspaceProblems(graph: Graph): string[] {
       const inside = target === to ? "" : target.slice(to.length + 1);
       if (!globs.some((glob) => new Bun.Glob(glob).match(inside))) problems.push(`${file}:${line} imports ${target}, outside what ${from} may import from ${to} (${globs.join(", ")} in ${DAG}). Move the code into a package, or take it through a path the list allows.`);
     }
+  }
+  const computed = new Map<string, number>();
+  for (const { file, target } of graph.imports) if (target === undefined) computed.set(file, (computed.get(file) ?? 0) + 1);
+  for (const [file, { count }] of Object.entries(graph.computedImports)) {
+    const found = computed.get(file) ?? 0;
+    if (found === 0) problems.push(`${file} is listed in ${DAG} "computedImports" but imports no module by a computed name any more: remove its entry.`);
+    else if (found !== count) problems.push(`${file} imports ${found} modules by a computed name, and ${DAG} "computedImports" reviewed ${count}: write the new one as one literal path, or review it and set the count.`);
   }
   return problems;
 }
@@ -182,7 +192,7 @@ function realGraph(): Graph {
   const code = root.workspaces.flatMap((dir) => [...new Bun.Glob(`${dir}/**/*.{${extensions}}`).scanSync({ cwd: repo })])
     .filter((file) => !file.split("/").includes("node_modules") && !isTestCode(file)).sort();
   const imports = code.flatMap((file) => workspaceImports(file, read(file), dirOf));
-  const dag = JSON.parse(read(DAG)) as Pick<Graph, "leaves" | "appImports">;
+  const dag = JSON.parse(read(DAG)) as Pick<Graph, "leaves" | "appImports" | "computedImports">;
   return { workspaces, imports, ...dag };
 }
 
@@ -202,6 +212,7 @@ describe("the workspace graph", () => {
       workspaces: [ws("packages/crypto"), ws("packages/protocol", ["packages/crypto"]), ws("packages/mux", ["packages/protocol"]), ws("apps/host", ["packages/mux"]), ws("apps/web"), ws("apps/cli", ["apps/host", "apps/web"])],
       leaves: ["packages/crypto"],
       appImports: { "apps/cli": { "apps/host": ["**"], "apps/web": ["src/lib/account/**"] } },
+      computedImports: {},
       imports: [
         { file: "apps/host/a.ts", line: 1, target: "packages/mux/m.ts" },
         { file: "apps/cli/main.ts", line: 2, target: "apps/web/src/lib/account/service.ts" },
@@ -267,6 +278,17 @@ describe("the workspace graph", () => {
         "apps/cli/main.ts:6 imports apps/web/src/App.tsx, outside what apps/cli may import from apps/web (src/lib/account/** in scripts/ratchets/workspace-dag.json). Move the code into a package, or take it through a path the list allows.",
         "apps/host/a.ts:7 imports a module whose name is computed: write the path as one literal string, so the workspace graph can check where it leads.",
       ]);
+    });
+
+    it("lets the reviewed number of computed imports through, and refuses a stale entry or one more", () => {
+      const graph = clean();
+      graph.imports.push({ file: "apps/host/launch.ts", line: 3 });
+      graph.computedImports = { "apps/host/launch.ts": { count: 1, why: "runs the launcher file its caller names" }, "apps/host/gone.ts": { count: 1, why: "no longer computed" } };
+      expect(workspaceProblems(graph)).toEqual([
+        "apps/host/gone.ts is listed in scripts/ratchets/workspace-dag.json \"computedImports\" but imports no module by a computed name any more: remove its entry.",
+      ]);
+      graph.imports.push({ file: "apps/host/launch.ts", line: 9 });
+      expect(workspaceProblems(graph)).toContain("apps/host/launch.ts imports 2 modules by a computed name, and scripts/ratchets/workspace-dag.json \"computedImports\" reviewed 1: write the new one as one literal path, or review it and set the count.");
     });
 
     it("refuses a workspace that is not MIT or misnamed", () => {

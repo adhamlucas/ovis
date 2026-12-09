@@ -1,5 +1,5 @@
 /**
- * How the screen tells the process that started it (`ovis tui`'s launcher, scripts/plugin-tui.ts) which of the
+ * How the screen tells the process that started it (`ovis tui`'s launcher, apps/cli/plugin-tui.ts) which of the
  * terminal's modes it holds. A screen that dies by a signal cannot give them back, and the launcher must undo exactly
  * what is held: nothing of a screen that never got as far as its modes, or that had undone them already (a stop from
  * its shell). The launcher makes a file of its own, saying "none", and names it in the screen's environment

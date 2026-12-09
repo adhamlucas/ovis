@@ -16,5 +16,11 @@
         "src/lib/account/**"
       ]
     }
+  },
+  "computedImports": {
+    "apps/host/windows-launch.ts": {
+      "count": 1,
+      "why": "`ovis-server windows-launch <launcher>` runs the launcher file the Windows scheduled task names (the compiled binary runs a script only through this entry)"
+    }
   }
 }

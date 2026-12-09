@@ -361,7 +361,7 @@ export interface RelayCode {
   readonly server_id: string;
   /** the app the code is typed in: `OVIS_RELAY_APP_URL`, app.ovis.sh unless set; absent from an older PC, which offers codes on app.ovis.sh only */
   readonly app?: string;
-  /** the relay the code waits on, for a PC that asks another for its code (server/tailnet-pcs.ts); absent from an older PC, which holds codes on Ovis's relay */
+  /** the relay the code waits on, for a PC that asks another for its code (apps/host/services/machines/tailnet-pcs.ts); absent from an older PC, which holds codes on Ovis's relay */
   readonly relay?: string;
 }
 
@@ -525,7 +525,7 @@ const LOCALIZED_ERRORS: Readonly<Record<string, () => string>> = {
   pc_add_account_unavailable: () => t("Can't add a PC right now. Try again in a moment."),
   remote_response_too_large: () => t("The other PC's answer was larger than this app accepts"),
   remote_response_invalid: () => t("The other PC's answer could not be read"),
-  // what a PC answers a device it refuses: where the act can be done instead (server/devices.ts, server/auth.ts; local_only
+  // what a PC answers a device it refuses: where the act can be done instead (apps/host/services/access/devices.ts, apps/host/services/access/auth.ts; local_only
   // from a PC from before account devices had a paired device's rights), so a dialog never shows the PC's own English
   older_device: () => t("Remove it on that PC, or from a device that was added to that PC before it."),
   local_required: () => t("Do this on that PC itself."),
@@ -1414,7 +1414,7 @@ export async function removeWorktree(request: RemoveWorktreeRequest, machineId =
 
 export async function fetchPaneCommands(paneId: string, machineId = "local"): Promise<SlashCommand[]> {
   // a read that never answers would be shared by every later caller for good: it fails at a deadline instead,
-  // past the 45 s the server waits for a scan before it answers 503 (server/commands.ts COMMANDS_WAIT_MS)
+  // past the 45 s the server waits for a scan before it answers 503 (apps/host/panes/commands.ts COMMANDS_WAIT_MS)
   return (await withChatReadDeadline((signal) => getJson<{ commands: SlashCommand[] }>(machinePath(machineId, `pane/commands?pane_id=${encodeURIComponent(paneId)}`), { signal }), 4 * chatReadDeadlineMs(machineId))).commands;
 }
 
@@ -1594,7 +1594,7 @@ export interface SshCandidate {
 }
 export const findSshCandidates = () => machineRequest<{ pcs: SshCandidate[] }>("/ssh-candidates");
 /**
- * A PC of this PC's Tailscale login whose Ovis lets this PC in as its owner (server/tailnet-pcs.ts); `outdated`: older
+ * A PC of this PC's Tailscale login whose Ovis lets this PC in as its owner (apps/host/services/machines/tailnet-pcs.ts); `outdated`: older
  * than 0.5; `server_id`: the relay ID that PC names itself (absent from an older server), for display only.
  */
 export interface TailnetPc { readonly name: string; readonly url: string; readonly relay: string | null; readonly outdated: boolean; readonly server_id?: string | null }
@@ -1663,7 +1663,7 @@ export async function answerAccountPcSign(id: string, signature: string, signal:
   if (!response.ok) throw await errorFrom(url, response);
 }
 
-/** `offline`: the relay said no PC answered; `unreachable`: anything else kept its answer away (server/relay-pc.ts VouchedSupport). */
+/** `offline`: the relay said no PC answered; `unreachable`: anything else kept its answer away (apps/host/services/machines/relay-pc.ts VouchedSupport). */
 export type AccountPcState = "ready" | "outdated" | "offline" | "unreachable";
 export const checkAccountPcs = (pcs: readonly AccountPcEntry[]) => machineRequest<{ pcs: { server_id: string; state: AccountPcState; retry_after_ms?: number }[] }>("/relay/account/check", "POST", { pcs });
 /** POST /api/machines/relay/account/start: the key this PC would hold for that PC, for the admission to name; ApiError `account_pc_outdated` for an older one. */

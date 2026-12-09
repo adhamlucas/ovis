@@ -5,10 +5,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium, type Response as PageResponse } from "playwright-core";
-import { createServer } from "../server/index.ts";
-import { UsageService } from "../server/usage.ts";
-import { herdrRpc, paneScrollInfo, workspaceClose, workspaceCreate } from "../server/herdr/client.ts";
-import { omoSessionFolder } from "../server/omo.ts";
+import { createServer } from "../apps/host/index.ts";
+import { UsageService } from "../apps/host/services/usage/usage.ts";
+import { herdrRpc, paneScrollInfo, workspaceClose, workspaceCreate } from "../apps/host/herdr/client.ts";
+import { omoSessionFolder } from "../apps/host/agents/omo/omo.ts";
 import { KEY_BAR_FULL_ITEMS } from "../src/lib/keyBar.ts";
 import { FLING_STOPPED_MS } from "../src/lib/touchFling.ts";
 import { chromePath } from "./chrome-path.ts";
@@ -52,7 +52,7 @@ try {
     writeFileSync(program, `
 import { mkdirSync, writeFileSync, appendFileSync } from "node:fs";
 import { join } from "node:path";
-import { processStartedAt } from ${JSON.stringify(pathToFileURL(join(import.meta.dir, "../server/process-start.ts")).href)};
+import { processStartedAt } from ${JSON.stringify(pathToFileURL(join(import.meta.dir, "../apps/host/platform/process-start.ts")).href)};
 const holders = ${JSON.stringify(join(sessions, "session-holders", id))};
 if (${omo}) {
 mkdirSync(holders, { recursive: true });

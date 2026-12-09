@@ -255,7 +255,7 @@ export function usePagePcDemand(shown: boolean): void {
 export function usePagePcWorking(machines: readonly (Pick<Machine, "id" | "state"> & Partial<Pick<Machine, "error">>)[], carrierLost = false, serverId = shellMode() === "relay" ? serverIdOfPath(window.location.pathname) : null, snapshotFailed = false) {
   const own = machines.find((machine) => machine.id === "local");
   const session = own && pcSession(own);
-  // The snapshot RPC's deadline (server/herdr/client.ts) is time the PC already waited.
+  // The snapshot RPC's deadline (apps/host/herdr/client.ts) is time the PC already waited.
   // A refused socket during a restart supplies no such evidence.
   const waiting = serverId !== null && !carrierLost && !snapshotFailed && session?.errorState === true && snapshotTimeoutMs(own?.error) < NO_ROSTER_MS;
   const [elapsed, setElapsed] = useState(false);

@@ -774,7 +774,7 @@ function PhoneBox({ opening, onWithdraw, auth, security, onOpenSettings, onPaire
     </div>
   );
   if (way === "other") return <PhoneQr auth={auth} onOpenSettings={onOpenSettings} onPaired={onPaired} onPhonePaired={onPhonePaired} />;
-  // as Settings → Phone works it out: the relay closes a gate still open with no token set (server/relay/service.ts)
+  // as Settings → Phone works it out: the relay closes a gate still open with no token set (apps/host/relay/service.ts)
   const closesGate = security.state === "known" && security.summary.pairing_gate === "open" && !security.summary.token_configured;
   return <RelayBox relay={relay} auth={auth} closesGate={closesGate} opensAll={opensAll} relayOnly={security.state === "known" && relayOnlyPc(security.summary)} onPaired={onPaired} onPhonePaired={onPhonePaired} onOther={() => setOther(true)} />;
 }

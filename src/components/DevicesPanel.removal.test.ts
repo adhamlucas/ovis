@@ -41,7 +41,7 @@ afterEach(async () => {
 
 const device = (id: string, label: string, over: Partial<PairedDevice> = {}): PairedDevice =>
   ({ id: id.repeat(16), label, role: "drive", created_at: "2026-11-01T00:00:00.000Z", last_seen_at: null, current: false, ...over });
-/** a phone that joined the PC last, as the PC lists its devices to it: its verdict on removing each (server/devices.ts remoteRevoke) */
+/** a phone that joined the PC last, as the PC lists its devices to it: its verdict on removing each (apps/host/services/access/devices.ts remoteRevoke) */
 const phone = device("a", "Ovis app (Android)", { current: true, through_account: true, remote_revoke: "allowed" });
 
 const open = async (devices: PairedDevice[]) => {

@@ -89,8 +89,8 @@ them as `& ([scriptblock]::Create((irm https://ovis.sh/install.ps1))) -NoService
 `-Help` lists the options.
 
 <a id="binary-or-source"></a>**Binary or source.** Ovis builds from source instead (`bun install`, `bun run build`,
-and `scripts/plugin.ts` run by Bun) with `OVIS_FROM_SOURCE=1`, for a release with no `ovis-server.json`
-(up to v0.5.3), and for a checkout whose `server/` and `shared/` are not the sources the signed manifest
+and `apps/cli/plugin.ts` run by Bun) with `OVIS_FROM_SOURCE=1`, for a release with no `ovis-server.json`
+(up to v0.5.3), and for a checkout whose host, CLI or shared sources do not match the trees the signed manifest
 names (a branch, or `main` between releases). A manifest that fails its signature, version, size or
 SHA-256 check fails the install, and so do a server error and a network failure. When `install.sh`'s
 manifest probe gets an HTTP error, it reads the release as one from before the compiled server: it
@@ -206,7 +206,7 @@ tailscale serve --bg --https=443 http://127.0.0.1:7317
 ```
 
 Or run the installer again, which installs nothing when the app is there, or `ovis phone`
-(`bun scripts/plugin.ts phone` in a source checkout): it runs that command on the first
+(`bun apps/cli/plugin.ts phone` in a source checkout): it runs that command on the first
 free HTTPS port (only on `OVIS_TAILSCALE_HTTPS_PORT` when the user set one, for a user who
 keeps 443 for something else) when Tailscale runs and does not serve the app yet, says how to undo it, and prints the
 address as a QR code. **Settings → PCs & devices** in the app shows this step's state: the address that already works as a QR
@@ -219,7 +219,7 @@ code, or the exact command still to run. Who gets in:
   ([Access and safety](docs/guide.md#access-and-safety)).
 - Any other device (someone else's, or a LAN or public address) is paired: **Settings → PCs & devices**
   on the PC shows a six-digit code and a QR code; the device enters it once. On a headless PC with
-  no browser, run `ovis pair` (`bun scripts/plugin.ts pair` in a source checkout). This prints the
+  no browser, run `ovis pair` (`bun apps/cli/plugin.ts pair` in a source checkout). This prints the
   code in the terminal. Do this with the user present; never read a code aloud into
   a log.
 - A token (`OVIS_TOKEN`) is for scripts and proxies. Only when the user asks for one, create it

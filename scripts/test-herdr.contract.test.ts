@@ -1,7 +1,7 @@
 import { describe, expect, it, onTestFinished } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { herdrRpc, ping } from "../server/herdr/client.ts";
+import { herdrRpc, ping } from "../apps/host/herdr/client.ts";
 
 const answers = (socket: string): Promise<boolean> => ping(socket).then(() => true, () => false);
 const pluginIds = async (socket: string): Promise<string[]> =>

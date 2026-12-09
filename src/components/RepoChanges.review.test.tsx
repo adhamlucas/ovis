@@ -11,8 +11,8 @@ let page: Page;
 const FILES: readonly RepoDiffFile[] = [
   { path: "src/app.ts", old_path: null, status: "modified", additions: 12, deletions: 4, binary: false },
   { path: "src/app.test.ts", old_path: null, status: "modified", additions: 28, deletions: 1, binary: false },
-  { path: "server/relay/mdns.ts", old_path: null, status: "added", additions: 90, deletions: 0, binary: false },
-  { path: "server/relay/mdns.test.ts", old_path: null, status: "added", additions: 40, deletions: 0, binary: false },
+  { path: "apps/host/relay/mdns.ts", old_path: null, status: "added", additions: 90, deletions: 0, binary: false },
+  { path: "apps/host/relay/mdns.test.ts", old_path: null, status: "added", additions: 40, deletions: 0, binary: false },
 ];
 
 function listing(files: readonly RepoDiffFile[]): RepoDiffFileList {

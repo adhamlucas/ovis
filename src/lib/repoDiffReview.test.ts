@@ -30,7 +30,7 @@ describe("isTestDiffFile", () => {
     for (const path of [
       "src/lib/repoDiff.test.ts",
       "src/components/RepoChanges.ui.test.tsx",
-      "server/relay/direct.contract.test.ts",
+      "apps/host/relay/direct.contract.test.ts",
       "packages/core/auth.spec.js",
       "src/__tests__/login.ts",
       "tests/integration/boot.rs",
@@ -52,7 +52,7 @@ describe("isTestDiffFile", () => {
     for (const path of [
       "src/lib/latest.ts",
       "src/components/ContestCard.tsx",
-      "server/attestation.ts",
+      "apps/host/attestation.ts",
       "src/lib/repoDiff.ts",
       "docs/testing-guide.md",
       "app/main/Attest.java",

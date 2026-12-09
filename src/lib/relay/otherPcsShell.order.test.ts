@@ -10,7 +10,7 @@ import { RelayTransport } from "./transport.ts";
 import { displayFinding, keepFinding } from "./keptPcFacts.ts";
 import { pcRow } from "./pcRow.ts";
 import { pcSession } from "./pcSession.ts";
-import { bounded } from "../../../server/relay/test-helpers.ts";
+import { bounded } from "../../../apps/host/relay/test-helpers.ts";
 import { MACHINE_ACTIONS_QUERY } from "../../../shared/machines.ts";
 
 class FakeSocket extends EventTarget implements WebSocketLike {

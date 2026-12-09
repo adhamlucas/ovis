@@ -1,5 +1,5 @@
 /**
- * The tailnet nodes this PC keeps out (server/tailnet-nodes.ts), as this PC's own window reads and answers them:
+ * The tailnet nodes this PC keeps out (apps/host/services/access/tailnet-nodes.ts), as this PC's own window reads and answers them:
  * GET /api/devices/tailnet-nodes, POST /api/devices/tailnet-nodes/block and /api/devices/tailnet-nodes/answer.
  */
 export const TAILNET_NODE_ROUTES = {

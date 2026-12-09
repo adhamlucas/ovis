@@ -1,6 +1,6 @@
-//! The Ovis launcher: the one process `plugin start` leaves running beside the server (server/index.ts).
+//! The Ovis launcher: the one process `plugin start` leaves running beside the server (apps/host/index.ts).
 //!
-//! It asks the server's own `launch-plan` entry what to run (server/launch-plan.ts: the active release, the
+//! It asks the server's own `launch-plan` entry what to run (apps/host/launch-plan.ts: the active release, the
 //! state folders, the environment), holds the checkout's lock, starts the server, waits until that exact
 //! server answers, and then keeps it running: it restarts it after a crash (with backoff), on a runtime
 //! switch, and on an update the server built or downloaded (`activate`: start the new release, roll back to the
@@ -9,7 +9,7 @@
 //! so nothing else stays resident.
 //!
 //! The server talks to it over a loopback TCP connection the launcher opens for each start
-//! (OVIS_LAUNCHER_CHANNEL, OVIS_LAUNCHER_TOKEN; server/launcher-channel.ts): one JSON object per line,
+//! (OVIS_LAUNCHER_CHANNEL, OVIS_LAUNCHER_TOKEN; apps/host/platform/launcher-channel.ts): one JSON object per line,
 //! the same messages on every OS.
 
 use serde_json::{json, Value};
@@ -25,12 +25,12 @@ use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant};
 
-const USAGE: &str = "Usage: ovis-launcher PLAN-COMMAND [ARGS...]   (the server's launch-plan entry: `bun <root>/server/launch-plan.ts` or `<root>/ovis-server launch-plan`)";
+const USAGE: &str = "Usage: ovis-launcher PLAN-COMMAND [ARGS...]   (the server's launch-plan entry: `bun <root>/apps/host/launch-plan.ts` or `<root>/ovis-server launch-plan`)";
 /// What OVIS_LAUNCHER_PROTOCOL tells the server: a server of a later release keeps speaking this one to an older launcher.
-/// 2: runs an installed binary's release (the plan's `binary`) and points its link at it (server/binary-updates.ts).
+/// 2: runs an installed binary's release (the plan's `binary`) and points its link at it (apps/host/services/updates/binary-updates.ts).
 const PROTOCOL: &str = "2";
 const READY_WITHIN: Duration = Duration::from_secs(20);
-/// The server drains for up to 2 s before it exits (server/index.ts); past this it is killed.
+/// The server drains for up to 2 s before it exits (apps/host/index.ts); past this it is killed.
 const STOP_GRACE: Duration = Duration::from_secs(6);
 const PLAN_WITHIN: Duration = Duration::from_secs(120);
 const HELLO_WITHIN: Duration = Duration::from_secs(5);
@@ -221,7 +221,7 @@ fn plain(directory: &Path) -> bool {
         })
 }
 
-/// A release the server's updater built: `<state dir>/release-*`, nothing else (server/update-state.ts releaseIn).
+/// A release the server's updater built: `<state dir>/release-*`, nothing else (apps/host/platform/update-state.ts releaseIn).
 fn release_in(state_dir: &Path, directory: &Path) -> bool {
     let named = directory
         .file_name()
@@ -337,7 +337,7 @@ fn accept_channel(
                 }
             }
         }
-        // a server whose channel closed stops by itself (server/launcher-channel.ts); its exit is what counts
+        // a server whose channel closed stops by itself (apps/host/platform/launcher-channel.ts); its exit is what counts
         return;
     }
 }
@@ -393,7 +393,7 @@ fn boot_of(body: &Value) -> Option<&str> {
 }
 
 /// Whether herdr may be listening on its socket: only a missing socket, or one that refuses, says no
-/// (server/herdr/client.ts herdrMayListen); a connect that does not settle within a second says yes.
+/// (apps/host/herdr/client.ts herdrMayListen); a connect that does not settle within a second says yes.
 fn herdr_may_listen(address: &str) -> bool {
     let address = address.to_owned();
     let (sender, answer) = mpsc::channel();
@@ -480,7 +480,7 @@ impl Launcher {
             Some(notice) => command.env("OVIS_UPDATE_NOTICE", notice),
             None => command.env_remove("OVIS_UPDATE_NOTICE"),
         };
-        // an installed binary's server keeps the release a rollback would run when it downloads another (server/binary-updates.ts)
+        // an installed binary's server keeps the release a rollback would run when it downloads another (apps/host/services/updates/binary-updates.ts)
         match self.trial.as_ref().filter(|_| self.plan.binary.is_some()) {
             Some(trial) => command.env("OVIS_ROLLBACK_RELEASE", &trial.previous.directory),
             None => command.env_remove("OVIS_ROLLBACK_RELEASE"),
@@ -1102,7 +1102,7 @@ mod platform {
 
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
-    /// Ovis stops a Windows server by ending its process tree (scripts/plugin.ts); there is no signal to wait for.
+    /// Ovis stops a Windows server by ending its process tree (apps/cli/plugin.ts); there is no signal to wait for.
     pub fn install_signals() {}
 
     pub fn no_window(command: &mut Command) {
@@ -1212,10 +1212,10 @@ mod tests {
     #[test]
     fn plan_is_the_last_line() {
         let output = br#"a log line
-{"lock":"/s/launcher.lock","state_dir":"/s","probe":"127.0.0.1:7317","herdr":"/h.sock","argv":["bun","server/index.ts"],"env":{"A":"1","N":2},"release":{"directory":"/s/release-x","revision":"r"},"source":{"directory":"/root","revision":""}}
+{"lock":"/s/launcher.lock","state_dir":"/s","probe":"127.0.0.1:7317","herdr":"/h.sock","argv":["bun","apps/host/index.ts"],"env":{"A":"1","N":2},"release":{"directory":"/s/release-x","revision":"r"},"source":{"directory":"/root","revision":""}}
 "#;
         let plan = parse_plan(output).unwrap();
-        assert_eq!(plan.argv, ["bun", "server/index.ts"]);
+        assert_eq!(plan.argv, ["bun", "apps/host/index.ts"]);
         assert_eq!(plan.env, [("A".to_owned(), "1".to_owned())]);
         assert_eq!(plan.release.directory, PathBuf::from("/s/release-x"));
         assert_eq!(plan.source.revision, "");

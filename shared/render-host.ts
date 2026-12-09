@@ -2,7 +2,7 @@
  * The render host: the page an agent wrote (a report, a chart) is drawn in a frame of this page, under its own policy
  * (shared/web-policy.ts pagePolicy, sandboxed, no connect-src), never the app's. The app posts the page to it
  * (src/components/RelayRenderedPage.tsx). app.ovis.sh serves it at each PC's `/s/<id>/~render`
- * (scripts/shell-build.ts), and so does the desktop app's own server for its window's PC pages (server/static.ts).
+ * (scripts/shell-build.ts), and so does the desktop app's own server for its window's PC pages (apps/host/routes/static.ts).
  */
 export const RENDER_HOST_PATH = /^\/s\/[0-9a-f]{32}\/~render$/;
 

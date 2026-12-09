@@ -3,7 +3,7 @@ import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Browser, Page } from "playwright-core";
-import { tabCreate, tabRename, workspaceClose, workspaceCreate } from "../server/herdr/client.ts";
+import { tabCreate, tabRename, workspaceClose, workspaceCreate } from "../apps/host/herdr/client.ts";
 import { withBrowserPage } from "./browser-page.ts";
 import { withLiveBrowser } from "./live-browser-harness.ts";
 

@@ -247,7 +247,7 @@ export const PROMPT: InteractivePrompt = {
   agent: "codex",
   kind: "approval" as const,
   // the shape Codex's approval has on the wire: the heading is the question too, and the command
-  // is the body (server/prompt.ts)
+  // is the body (apps/host/panes/prompt.ts)
   title: "Allow command?",
   question: "Allow command?",
   body: "git push origin feat/export-guard",

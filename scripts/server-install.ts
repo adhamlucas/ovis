@@ -7,7 +7,7 @@
  *                                           signature as checked, and the optional native binaries and records in bin/
  *   <home>/releases/.stage-<id>             a download in progress; one an interrupted run left is removed first
  *
- * An in-app update (server/binary-updates.ts, `stage`) stops before the rename: the release waits in
+ * An in-app update (apps/host/services/updates/binary-updates.ts, `stage`) stops before the rename: the release waits in
  * releases/<version>-<id> for the launcher (crates/ovis-launcher) to point bin at it once it answers.
  */
 import { createHash, randomBytes } from "node:crypto";
@@ -208,7 +208,7 @@ export interface InstallServerOptions {
   repairKeeper?: boolean;
   ptyRuns?: (path: string) => boolean;
   inWindow?: () => Promise<void>;
-  /** the git trees of the checkout that asks (scripts/plugin-launch.ts): its binary only when the manifest names them */
+  /** the git trees of the checkout that asks (apps/cli/plugin-launch.ts): its binary only when the manifest names them */
   sources?: { server: string; shared: string } | { error: string };
   lockWaitMs?: number;
   onLockWait?: () => void;

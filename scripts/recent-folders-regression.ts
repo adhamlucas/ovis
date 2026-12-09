@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { devices } from "playwright-core";
 import type { Machine } from "../shared/machines.ts";
 import type { WorkspaceCreated } from "../shared/protocol.ts";
-import { sessionSnapshot, workspaceClose, workspaceCreate } from "../server/herdr/client.ts";
+import { sessionSnapshot, workspaceClose, workspaceCreate } from "../apps/host/herdr/client.ts";
 import { passingFolder } from "../src/lib/recent-directories.ts";
 import { withLiveBrowser } from "./live-browser-harness.ts";
 

@@ -95,7 +95,7 @@ export function readLink(search: string): AppLink {
   };
 }
 
-/** The names Windows serves WSL's own files under: this PC, no other host (server/windows-share.ts) */
+/** The names Windows serves WSL's own files under: this PC, no other host (apps/host/platform/windows-share.ts) */
 const WSL_HOSTS = new Set(["wsl$", "wsl.localhost"]);
 
 function readCreate(query: URLSearchParams): CreateDraft | null {

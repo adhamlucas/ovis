@@ -25,7 +25,7 @@ const PROCEDURE = [
   "2. Run the check from the repository root, each run as its own process, side by side. A main run takes from ten minutes (gate-two-pages) to over half an hour (turns-claude, near eighteen million states) and holds its states in memory: start four at a time, never all of them at once, which needs more than 48 GB. This starts them four at a time, one log a run, and prints each run's exit code as it ends:",
   "     mkdir -p ~/.cache/ovis-tmp/turn-gate && bun .claude/skills/verify-turn-gate/check.ts --list | TMPDIR=$HOME/.cache/ovis-tmp/turn-gate xargs -P 4 -I{} sh -c 'bun .claude/skills/verify-turn-gate/check.ts {} > $HOME/.cache/ovis-tmp/turn-gate/{}.log 2>&1; echo \"{}: exit $?\"'",
   "   One run alone: bun .claude/skills/verify-turn-gate/check.ts <run>. With no run, check.ts does every run one after another in one process.",
-  "3. It holds when every run exits 0 and no log has a WRONG line: a gate-* or turns-* run says \"every rule holds\", and a broken-*, finding-* or limit-* run says its rule \"breaks\" and shows the path. A WRONG run, or a broken-* run that says its text is not in server/pending-input.ts, is your change or a wrong check: .claude/skills/verify-turn-gate/README.md says how to tell them apart, what the check assumes and what it leaves out.",
+  "3. It holds when every run exits 0 and no log has a WRONG line: a gate-* or turns-* run says \"every rule holds\", and a broken-*, finding-* or limit-* run says its rule \"breaks\" and shows the path. A WRONG run, or a broken-* run that says its text is not in apps/host/panes/pending-input.ts, is your change or a wrong check: .claude/skills/verify-turn-gate/README.md says how to tell them apart, what the check assumes and what it leaves out.",
   "4. Then record the pins and commit pins.json with your change: bun scripts/verify-turn-gate.ts --record. Never record only to make this test quiet.",
 ].join("\n");
 
@@ -37,7 +37,7 @@ describe("verify-turn-gate enforcement", () => {
   });
 
   it("ignores comments and unrelated code inside shared handlers while catching turn-gate and guard edits", () => {
-    const pendingInput = read("server/pending-input.ts");
+    const pendingInput = read("apps/host/panes/pending-input.ts");
     expect(extractPendingInputGateSlice(`${pendingInput}\n// comment only\nexport const UNRELATED_CONSTANT = 1;\n`))
       .toBe(extractPendingInputGateSlice(pendingInput));
     expect(extractPendingInputGateSlice(pendingInput.replace("if (ready(status) && gate.sawWorking) {", "if (ready(status)) {")))
@@ -48,51 +48,51 @@ describe("verify-turn-gate enforcement", () => {
     expect(extractPendingInputGateSlice(pendingInput.replace("else if (!turn.gate.sawWorking) turn.gate.deadline = this.now() + this.startTimeoutMs;", "else this.gates.delete(paneId);")))
       .not.toBe(extractPendingInputGateSlice(pendingInput));
 
-    const steering = read("server/codex-steering.ts");
+    const steering = read("apps/host/agents/codex/codex-steering.ts");
     expect(extractCodexSteeringSlice(steering.replace("Ask Codex to do anything", "Ask Codex anything")))
       .toBe(extractCodexSteeringSlice(steering));
     expect(extractCodexSteeringSlice(steering.replace("restart: false", "restart: true")))
       .not.toBe(extractCodexSteeringSlice(steering));
 
-    const caller = read("server/core/pending.ts");
-    expect(extractCallerGateSlice("server/core/pending.ts", `${caller}\nfunction unrelatedHelper() { return 42; }\n`))
-      .toBe(extractCallerGateSlice("server/core/pending.ts", caller));
+    const caller = read("apps/host/core/pending.ts");
+    expect(extractCallerGateSlice("apps/host/core/pending.ts", `${caller}\nfunction unrelatedHelper() { return 42; }\n`))
+      .toBe(extractCallerGateSlice("apps/host/core/pending.ts", caller));
     // Editing an unrelated statement inside pendingFrames.submit must NOT trip the turn-gate pin.
-    expect(extractCallerGateSlice("server/core/pending.ts", caller.replace("confirmations.set(message.pane_id, refusal);", "confirmations.set(message.pane_id, { ...refusal });")))
-      .toBe(extractCallerGateSlice("server/core/pending.ts", caller));
+    expect(extractCallerGateSlice("apps/host/core/pending.ts", caller.replace("confirmations.set(message.pane_id, refusal);", "confirmations.set(message.pane_id, { ...refusal });")))
+      .toBe(extractCallerGateSlice("apps/host/core/pending.ts", caller));
     // Editing arguments, control-flow guards, or steerMark initialization MUST trip the pin.
-    expect(extractCallerGateSlice("server/core/pending.ts", caller.replace("committing(true, false, steerMark);", "committing(true, false, pending.mark(paneId));")))
-      .not.toBe(extractCallerGateSlice("server/core/pending.ts", caller));
+    expect(extractCallerGateSlice("apps/host/core/pending.ts", caller.replace("committing(true, false, steerMark);", "committing(true, false, pending.mark(paneId));")))
+      .not.toBe(extractCallerGateSlice("apps/host/core/pending.ts", caller));
     // the steer's commit moved from its writing callback to the end of its checkPane callback, before thread/loaded/list:
     // the gate calls keep their order, only the callback that owns the commit changes
     const checkEnd = "            await noMaskedPrompt(paneId, lease.sighting.facts().cols, identity);\n          }, () => {\n";
     const commitInCheck = caller.replace("            committing(true, false, steerMark);\n", "")
       .replace(checkEnd, checkEnd.replace("          }, () => {\n", "            committing(true, false, steerMark);\n          }, () => {\n"));
     expect(commitInCheck).toContain("identity);\n            committing(true, false, steerMark);\n          }, () => {\n            authorizePending(");
-    expect(extractCallerGateSlice("server/core/pending.ts", commitInCheck))
-      .not.toBe(extractCallerGateSlice("server/core/pending.ts", caller));
-    expect(extractCallerGateSlice("server/core/pending.ts", caller.replace("let steerMark = mark;", "let steerMark = 0;")))
-      .not.toBe(extractCallerGateSlice("server/core/pending.ts", caller));
-    expect(extractCallerGateSlice("server/core/pending.ts", caller.replace("!pending.waiting(message.pane_id)", "true")))
-      .not.toBe(extractCallerGateSlice("server/core/pending.ts", caller));
-    expect(extractCallerGateSlice("server/core/pending.ts", caller.replace("if (!pending.claim(item, true)) return;", "if (false) return;")))
-      .not.toBe(extractCallerGateSlice("server/core/pending.ts", caller));
+    expect(extractCallerGateSlice("apps/host/core/pending.ts", commitInCheck))
+      .not.toBe(extractCallerGateSlice("apps/host/core/pending.ts", caller));
+    expect(extractCallerGateSlice("apps/host/core/pending.ts", caller.replace("let steerMark = mark;", "let steerMark = 0;")))
+      .not.toBe(extractCallerGateSlice("apps/host/core/pending.ts", caller));
+    expect(extractCallerGateSlice("apps/host/core/pending.ts", caller.replace("!pending.waiting(message.pane_id)", "true")))
+      .not.toBe(extractCallerGateSlice("apps/host/core/pending.ts", caller));
+    expect(extractCallerGateSlice("apps/host/core/pending.ts", caller.replace("if (!pending.claim(item, true)) return;", "if (false) return;")))
+      .not.toBe(extractCallerGateSlice("apps/host/core/pending.ts", caller));
     // the queue no longer drained when Codex's own server tells the turn's end, or no longer going behind that turn
-    expect(extractCallerGateSlice("server/core/pending.ts", caller.replace("pending.turnOver(paneId, wait, told); drainPending(paneId);", "pending.turnOver(paneId, wait, told);")))
-      .not.toBe(extractCallerGateSlice("server/core/pending.ts", caller));
-    expect(extractCallerGateSlice("server/core/pending.ts", caller.replace("          behindCodexTurn(paneId, viaData.over);\n          noteSubmitted(", "          noteSubmitted(")))
-      .not.toBe(extractCallerGateSlice("server/core/pending.ts", caller));
+    expect(extractCallerGateSlice("apps/host/core/pending.ts", caller.replace("pending.turnOver(paneId, wait, told); drainPending(paneId);", "pending.turnOver(paneId, wait, told);")))
+      .not.toBe(extractCallerGateSlice("apps/host/core/pending.ts", caller));
+    expect(extractCallerGateSlice("apps/host/core/pending.ts", caller.replace("          behindCodexTurn(paneId, viaData.over);\n          noteSubmitted(", "          noteSubmitted(")))
+      .not.toBe(extractCallerGateSlice("apps/host/core/pending.ts", caller));
 
-    const statusCode = read("server/core/status.ts");
-    expect(extractCallerGateSlice("server/core/status.ts", statusCode.replace("pending.status(paneId,", "if (false) pending.status(paneId,")))
-      .not.toBe(extractCallerGateSlice("server/core/status.ts", statusCode));
+    const statusCode = read("apps/host/core/status.ts");
+    expect(extractCallerGateSlice("apps/host/core/status.ts", statusCode.replace("pending.status(paneId,", "if (false) pending.status(paneId,")))
+      .not.toBe(extractCallerGateSlice("apps/host/core/status.ts", statusCode));
 
-    const serverCore = read("server/core/server-core.ts");
-    expect(extractCallerGateSlice("server/core/server-core.ts", serverCore.replace("for (const paneId of pending.expire())", "for (const paneId of ([] as string[]))")))
-      .not.toBe(extractCallerGateSlice("server/core/server-core.ts", serverCore));
+    const serverCore = read("apps/host/core/server-core.ts");
+    expect(extractCallerGateSlice("apps/host/core/server-core.ts", serverCore.replace("for (const paneId of pending.expire())", "for (const paneId of ([] as string[]))")))
+      .not.toBe(extractCallerGateSlice("apps/host/core/server-core.ts", serverCore));
   });
 
-  it("matches every broken variant against server/pending-input.ts and checks live gate smoke", async () => {
+  it("matches every broken variant against apps/host/panes/pending-input.ts and checks live gate smoke", async () => {
     for (const name of Object.keys(VARIANTS)) {
       await expect(loadClass(name)).resolves.toBeDefined();
     }

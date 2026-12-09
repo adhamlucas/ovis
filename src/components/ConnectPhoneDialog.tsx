@@ -550,7 +550,7 @@ export function SshTab({ found: { found, stateOf }, machines, onAddPc, onConnect
 
 /**
  * Add by address: another PC's Ovis by its https address takes the six-digit code that PC shows and opens it in this
- * window once this PC's server paired with it (server/address-pc.ts); the code stays in its input alone.
+ * window once this PC's server paired with it (apps/host/services/machines/address-pc.ts); the code stays in its input alone.
  */
 function AddressPcForm({ id, initial, onConnectMachine }: { id: string; initial: string; onConnectMachine: (machine: Machine) => void }) {
   const t = useT();
@@ -1078,7 +1078,7 @@ export const ACCOUNT_QR_HIDDEN_MS = 60_000;
 
 /**
  * Takes a QR code that is no longer shown out of use: the six-digit code it carried (`code`, when its offer came) is
- * ended on the PC, only if it is still the one pending, and the typed code bound to it goes with it (server/devices.ts
+ * ended on the PC, only if it is still the one pending, and the typed code bound to it goes with it (apps/host/services/access/devices.ts
  * `endPairing`). A code that was not pending any more (used up, or replaced by another window's) ends nothing: the
  * typed code showing on the PC then is not this QR code's.
  * Before the offer came there is nothing to end: this QR code makes no typed code, and the typed code the PC may hold

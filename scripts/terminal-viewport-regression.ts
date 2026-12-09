@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import type { Request, Route } from "playwright-core";
-import { herdrRpc, paneScrollInfo } from "../server/herdr/client.ts";
+import { herdrRpc, paneScrollInfo } from "../apps/host/herdr/client.ts";
 import type { PaneFindResponse } from "../shared/protocol.ts";
 import { waitUntil } from "./browser-page.ts";
 import { withLiveBrowser } from "./live-browser-harness.ts";

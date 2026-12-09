@@ -1,6 +1,6 @@
 /**
  * The words of a prompt card that the bridge writes itself rather than reads off the agent's
- * screen (server/dialogs): a title such as "Question 2 of 3", the Close an Esc is offered as, a
+ * screen (apps/host/dialogs): a title such as "Question 2 of 3", the Close an Esc is offered as, a
  * fallback card's own question. Each is an English key of the client's dictionaries, with its
  * values in `{placeholders}`: InteractivePrompt.own_text names the key and the values, and the
  * client shows the card in the user's language. Text read off the screen is never one of them.

@@ -10,7 +10,7 @@ code does not state.
 
 - The chrome has one colour, the theme's accent: focus, the chosen lens, the terminal cursor and the user's own action (Send, primary buttons). In the sidebar any other colour is a brand mark or a state. In the amber theme agent states never use amber.
 - Messages say only what the person needs now: something to do is one sentence and the control that does it; waiting is one muted phrase in one place; causes stay folded under Details unless they apply, and a known cause is itself the sentence; one situation, one message, one place.
-- Another PC's answer the server will not hold (`server/remote-json.ts`) is said in one of two fixed sentences in the user's language, never with any of the answer, its address or its size.
+- Another PC's answer the server will not hold (`apps/host/platform/remote-json.ts`) is said in one of two fixed sentences in the user's language, never with any of the answer, its address or its size.
 - A destructive control looks neutral until it asks to confirm. PC removal is the exception: its danger tint and border show before and after the first click. A hovered danger button keeps its tint and border.
 - Letting a device in by pairing is **Approve** on every surface; **Allow** is only for a Tailscale device that a PC removed and that asks to get back in.
 
@@ -365,7 +365,7 @@ Component behaviour lives in `src/components/` and its tests.
 
 - A PC that is off or could not be reached is checked again with **Check again** on every surface; **Try again** is for other actions.
 - The file viewer's Page view runs no script in an HTML file until the person presses **Run scripts**, for that file while the viewer stays open. A page whose scripts run can still reach other hosts by WebRTC (and by `preconnect` in WebKit), move its frame to another port of the app's host name and take the keyboard focus, so the press is the person's decision about that file.
-- A rendered page's files are read only from a descriptor proven to lie in the page's folder (`openAuthorized` in `server/file-view.ts`). A race stays open to this server's own user on macOS and to anyone who may write a folder on the way on Windows; other platforms authorize nothing.
+- A rendered page's files are read only from a descriptor proven to lie in the page's folder (`openAuthorized` in `apps/host/services/files/file-view.ts`). A race stays open to this server's own user on macOS and to anyone who may write a folder on the way on Windows; other platforms authorize nothing.
 
 These checks hold rules that read as design:
 - The selected sidebar row is its `--bg-hover` fill alone, with no stroke: `scripts/sidebar-selection-contrast-demo-regression.ts`.

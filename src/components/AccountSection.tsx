@@ -737,7 +737,7 @@ export function AddThisPc({ relayAbove = true, gateNote = true, relayOn, service
    * that may not start says why and nothing is listed; a start that does not answer within `ADDING_MS` gives
    * the button back. Turning the relay on closes a device gate still open, which would shut out a browser in
    * only because nothing is paired yet (auth via "open"). The PC refuses such a browser its account
-   * (server/dispatch.ts, owner_only), so this button is never offered to one; should how this browser is in
+   * (apps/host/routes/dispatch.ts, owner_only), so this button is never offered to one; should how this browser is in
    * have changed since, it pairs itself first, as the setup guide's relay button does (SetupGuide), and the relay
    * is not started when that, or reading how this browser is in, fails.
    */

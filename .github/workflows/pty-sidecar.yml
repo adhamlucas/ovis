@@ -8,7 +8,7 @@ on:
     paths:
       - 'crates/pty-sidecar/**'
       - 'scripts/pty-sidecar.ts'
-      - 'server/pty/**'
+      - 'apps/host/pty/**'
       - '.github/workflows/pty-sidecar.yml'
   workflow_call:
     inputs:
@@ -70,13 +70,13 @@ jobs:
         env:
           HERDR_TEST_MODE: unit
           OVIS_PTY_SIDECAR_BIN: ${{ github.workspace }}/pty-sidecar/ovis-pty-sidecar-${{ matrix.asset }}
-        run: bun test ./server/pty/host.test.ts ./server/pty/session.test.ts
+        run: bun test ./apps/host/pty/host.test.ts ./apps/host/pty/session.test.ts
       - name: The Ovis launcher's start, crash restart, update and rollback on the built binary
         if: runner.os == 'Linux' && hashFiles('crates/ovis-launcher/Cargo.toml') != ''
         env:
           HERDR_TEST_MODE: unit
           OVIS_LAUNCHER_BIN: ${{ github.workspace }}/pty-sidecar/ovis-launcher-${{ matrix.asset }}
-        run: bun test ./server/launcher.test.ts
+        run: bun test ./apps/host/services/updates/launcher.test.ts
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pty-sidecar-${{ matrix.asset }}
@@ -110,7 +110,7 @@ jobs:
         env:
           HERDR_TEST_MODE: unit
           OVIS_LAUNCHER_BIN: ${{ github.workspace }}\pty-sidecar\ovis-launcher-windows-x64.exe
-        run: bun test ./server/launcher.test.ts
+        run: bun test ./apps/host/services/updates/launcher.test.ts
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: hashFiles('crates/ovis-launcher/Cargo.toml') != ''
         with:

@@ -18,7 +18,7 @@ ovis tui                    # the herdr-core session Ovis is set up for
 ovis tui --session work     # another herdr-core session
 ```
 
-In a checkout, run `bun scripts/plugin.ts tui`. `ovis tui --help` prints the usage and
+In a checkout, run `bun apps/cli/plugin.ts tui`. `ovis tui --help` prints the usage and
 `ovis tui -V` the version.
 
 Plain `ovis` opens the same screen (`ovis --session work` too) when you type it at a terminal on a

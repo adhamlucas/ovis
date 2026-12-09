@@ -856,7 +856,7 @@ slot_loop() {
     # tini is already the entrypoint.
     # No core dumps: with the host's relative core_pattern ("core") a crash writes one into the
     # checkout, which scripts/check.ts then counts as a source change of the run. A hard limit of 1 byte, under which
-    # the kernel writes none either, lets server/pty/host.test.ts check that it lowers a crashing command's to 1.
+    # the kernel writes none either, lets apps/host/pty/host.test.ts check that it lowers a crashing command's to 1.
     # The token goes in on stdin (entrypoint.sh), so it is never in the container's environment.
     cache_args
     build_cache_args "$name"

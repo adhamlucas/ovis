@@ -2,7 +2,7 @@
 
 A chat message queued for an agent is typed later, by the server, when the agent's turn ends. herdr
 reports a turn's start some time after its Enter, so "the agent is at rest" is true for a moment
-after every send. The turn gate of `PendingInputs` (`server/pending-input.ts`) covers that moment:
+after every send. The turn gate of `PendingInputs` (`apps/host/panes/pending-input.ts`) covers that moment:
 once an Enter is committed, the queue gives out no further message until statuses that came after
 that Enter have shown the turn to start and to finish. A break types the next queued message into
 the turn the previous one started, where the agent takes it as a mid-turn steer or merges it into
@@ -27,12 +27,12 @@ its paste and before its Enter, which the second rule takes into account.
 
 ## What is real code and what is described
 
-- **Real.** The class. `explore.ts` imports `PendingInputs` from `server/pending-input.ts` and
+- **Real.** The class. `explore.ts` imports `PendingInputs` from `apps/host/panes/pending-input.ts` and
   every step calls its methods. Nothing of `next`, `claim`, `committing`, `settle`, `apply`,
   `observe`, `expire`, `hold`, `holdPane`, `move`, `forget` or `resend` is written twice.
 - **Described: the callers.** Which methods are called in which order, and where an `await` lets
-  something else in, is copied from `server/core/pending.ts`, `status.ts`, `server-core.ts` and
-  `server/codex-steering.ts` into the steps of `explore.ts`. The comment of each step in `explore.ts`
+  something else in, is copied from `apps/host/core/pending.ts`, `status.ts`, `server-core.ts` and
+  `apps/host/agents/codex/codex-steering.ts` into the steps of `explore.ts`. The comment of each step in `explore.ts`
   names its code.
 - **Described: the agent and herdr.** What an agent does with an Enter, when herdr reads it, and
   when a status event, a snapshot or a reconcile's baseline reaches the server. Only the `turns-*`,
@@ -56,7 +56,7 @@ When a run that must hold breaks, go through its path step by step:
    was made after the commit and not before one already counted. A path in which the turn did
    start and finish, by readings the record refused, is a wrong check.
 5. Play the path on the real code. For the class alone: `new PendingInputs(() => {})`, then the
-   calls of the path, then `next(pane)`. For the callers too, `server/core/pending-left-lease.test.ts`
+   calls of the path, then `next(pane)`. For the callers too, `apps/host/core/pending-left-lease.test.ts`
    shows the harness: `createPendingDelivery` with a fake `sight`, `clientSnapshot` and
    `serialize`, `spyOn` for `paneSendText`, `paneSendKeys`, `paneRead` and `paneProcessInfo` (have
    the spies ask the guard they are given, as `herdrRpc` does). Apply a status event as
@@ -64,7 +64,7 @@ When a run that must hold breaks, go through its path step by step:
    and do it inside the `paneSendKeys` spy to place it right after an Enter. Queue with
    `pendingFrames.submit` (`delivery: "queue"`), press Send now with
    `pendingFrames["pending-action"]` (`action: "steer"`), and read what was typed from the spies.
-   For the status hub, `server/core/status.fake.ts` gives `hub(undefined, pending)` with a real
+   For the status hub, `apps/host/core/status.fake.ts` gives `hub(undefined, pending)` with a real
    `PendingInputs`, its `handlers`, and `originalCollector` to run the real collector on a faked
    subscription and snapshot.
 
@@ -100,7 +100,7 @@ behave differently, say so to the maintainer first.
 ## Open finding
 
 - **Status events that arrive late** (`finding-late-status-events`). A snapshot can answer ahead of
-  events herdr sent before it (`server/collector.ts` says so), and an event of the turn before can
+  events herdr sent before it (`apps/host/herdr-host/collector.ts` says so), and an event of the turn before can
   then pass for the turn the queue's Enter started. No herdr event carries its order against a
   snapshot, so the gate cannot tell such an event from one of the new turn until herdr's events
   carry that order.
@@ -162,7 +162,7 @@ behave differently, say so to the maintainer first.
 
 ## Not covered
 
-- Whether Codex's server tells the end of the right turn (`Connection` in `server/approvals/codex.ts`,
+- Whether Codex's server tells the end of the right turn (`Connection` in `apps/host/approvals/codex.ts`,
   by the pane's own thread and the turn's id: its tests). The check takes a told end as that turn's.
 - Whether the status the queue is told is right: herdr's detection, `CompletionTracker`,
   `restingClaude`, `queueStatus` and `queueHeld` (a Claude that rests on a background subagent or
@@ -171,14 +171,14 @@ behave differently, say so to the maintainer first.
 - Statuses that are not herdr's event stream in order, apart from a reconcile's ready baseline: a
   baseline that reads the agent at work (it re-tells what the tracker last recorded), a resync
   after lost events and a replay (both reach the queue through `pending.baseline` as a reconcile's
-  baseline does: `server/core/pending-turn-gate.test.ts` plays them on the real collector), the
+  baseline does: `apps/host/core/pending-turn-gate.test.ts` plays them on the real collector), the
   idle told when a finished pane is focused, the transcript's
   late verdicts (`claudeLate`, `codexRest`), `tellQueue`. The `gate` runs cover them as far as the
   class goes (any status at any time); the `turns-*` runs do not describe them.
 - A pane's first message (`FIRST_MESSAGE_OWNER`, `holdItem`, `rehold`), omp's start
   (`waitingFor`, `holdQueued`, a message queued behind a starting omp with no `observe`), a message for an agent alone, Grok's second Enter after a Send now,
   agy's alt+m after a Send now (it joins the turn at work, so it arms no restart: `SEND_NOW` in
-  `server/codex-steering.ts`), Pi's receipt.
+  `apps/host/agents/codex/codex-steering.ts`), Pi's receipt.
 - `close` and the 60 s after it (a closed owner's rows are held first, then dropped). The
   bookkeeping of `resend` around a Send now (a repeated request gets the first one's answer): read,
   not explored. A held copy sent again is explored, as one step, for a row still listed.

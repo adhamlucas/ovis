@@ -13,7 +13,7 @@ export function recordConfirmation(endpoint: string, sent: boolean, storage: Con
   try { storage?.setItem(PUSH_CONFIRM_KEY, JSON.stringify({ endpoint, sent })); } catch {}
 }
 
-/** what `/api/push/test` itself answers when it could not push (server/push.ts): the push service refused or retired the subscription, or the PC does not hold it */
+/** what `/api/push/test` itself answers when it could not push (apps/host/services/notify/push.ts): the push service refused or retired the subscription, or the PC does not hold it */
 const COULD_NOT_PUSH = new Set(["push_failed", "subscription_gone", "subscription_not_found"]);
 
 /**

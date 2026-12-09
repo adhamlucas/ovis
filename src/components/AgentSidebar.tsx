@@ -298,7 +298,7 @@ export function AgentSidebar({ machines, selectedMachineId, selectedPaneId, stat
   // pins, locks, mutes and named groups, shared with the host tree's agent rows (agentOwnMenu.ts)
   const ownMenu = useAgentOwnMenu(machines, watching);
   const { pinned, muted, locked, togglePin } = ownMenu;
-  // which `$name` tokens herdr's own sidebar draws, from this server's herdr config (server/herdr-sidebar.ts)
+  // which `$name` tokens herdr's own sidebar draws, from this server's herdr config (apps/host/herdr-host/herdr-sidebar.ts)
   const rowTokens = useSyncExternalStore(subscribeAgentRowTokens, currentAgentRowTokens, currentAgentRowTokens);
   const activity = useSidebarActivity();
   // Settings → Agents order: herdr's order, or Activity across PCs using the hub's change times;

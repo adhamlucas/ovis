@@ -91,7 +91,7 @@ the context does not make it clear. The dialog that makes a workspace is
 ## What a change needs
 
 - **HTTP or WebSocket contract:** change both sides through `shared/protocol.ts` and cover it with a
-  contract test (`server/api.contract.test.ts` for endpoints). A test that needs a live herdr is named
+  contract test (`apps/host/api.contract.test.ts` for endpoints). A test that needs a live herdr is named
   `*.contract.test.ts`.
 - **Stored formats:** a change to the structure of a stored browser record or state-directory
   file follows the [stored-format rules](docs/development.md#stored-format-changes).

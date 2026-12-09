@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { paneCommands } from "../../server/commands.ts";
+import { paneCommands } from "../../apps/host/panes/commands.ts";
 import type { SlashCommand } from "../../shared/protocol.ts";
 import type { CaseRun } from "../skill-menu-case.ts";
 

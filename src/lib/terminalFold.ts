@@ -7,7 +7,7 @@ import { GHOSTTY_DREW_EVENT } from "./ghostty/viewMoved.ts";
 /*
  * The folded view of a grid wider than its screen that this browser does not size. A Windows PC's
  * herdr has no terminal attach, so the bridge repaints the pane at the pane's own size on that PC
- * (server/mirror.ts) and a phone cannot resize it; an attached pane a phone only watches, or holds
+ * (apps/host/terminal/mirror.ts) and a phone cannot resize it; an attached pane a phone only watches, or holds
  * under its keyboard, is drawn at the pty's grid, which another device sized. Drawn as it is, every
  * row ran off the right edge. The grid stays as it is, unseen, so whatever reads it (the masked
  * prompt, the agent's input row, Find) still reads what herdr drew (for an attached pane, what the

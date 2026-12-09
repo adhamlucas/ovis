@@ -8,7 +8,7 @@ import { checkPins, slices } from "./verify-attach-join.ts";
 it("keeps the attach/join explorer pinned to the registry, PTY and stream contracts", checkPins);
 
 it("detects changes to hc startup, first-paint recognition and the replay limit", () => {
-  const hc = "server/herdr-core/attach-session.ts";
+  const hc = "apps/host/herdr-core/attach-session.ts";
   for (const [file, name, before, after] of [
     [hc, "CoreAttachSession.constructor", "this.ask(true);", "this.ask(false);"],
     [hc, "CoreAttachSession.constructor", "if (painted) options.onPaintEnd();", "options.onPaintEnd();"],

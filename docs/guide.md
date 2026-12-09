@@ -123,9 +123,9 @@ Its terminals are its own. The app starts a herdr-core of its own (the session `
 
 ### In a terminal
 
-**The phone address, again:** run the one-line installer again. On a PC where the app is installed it installs nothing and prints the address and its QR code, serving the app to your tailnet first if nothing does yet. From a checkout, `bun scripts/plugin.ts phone` does the same.
+**The phone address, again:** run the one-line installer again. On a PC where the app is installed it installs nothing and prints the address and its QR code, serving the app to your tailnet first if nothing does yet. From a checkout, `bun apps/cli/plugin.ts phone` does the same.
 
-**The `ovis` command:** the installer puts it in `~/.local/bin` (on Windows, `install.ps1` puts `ovis.cmd` on your PATH). It runs the installed Ovis's own command line, so it keeps working after an update or a reinstall. An `ovis` of your own already on your PATH is left as it is, and the installer says so. From a checkout, run `bun scripts/plugin.ts <command>` instead.
+**The `ovis` command:** the installer puts it in `~/.local/bin` (on Windows, `install.ps1` puts `ovis.cmd` on your PATH). It runs the installed Ovis's own command line, so it keeps working after an update or a reinstall. An `ovis` of your own already on your PATH is left as it is, and the installer says so. From a checkout, run `bun apps/cli/plugin.ts <command>` instead.
 
 ```bash
 ovis           # at a terminal with a running herdr-core: its terminals; otherwise: ovis status
@@ -246,7 +246,7 @@ When Ovis starts Command Code 1.93.4 or later in the 1.x series on local herdr-c
 session-only `--mod` that lets a connected device answer a permission request or
 `ask_user_question` in Chat, changing no Command Code settings; **Answer in terminal**, or five
 minutes, returns a prompt to the terminal. For a `cmd` you start yourself, copy
-`integrations/cmd-session.ts` to `~/.commandcode/mods/ovis-session.ts` and restart Command Code, so
+`apps/host/integrations/cmd-session.ts` to `~/.commandcode/mods/ovis-session.ts` and restart Command Code, so
 Chat follows that session.
 
 A ring by the message box shows how much of the model's context the last request filled, with its
@@ -1038,7 +1038,7 @@ A React client talks to a Bun HTTP/WebSocket server.
 herdr owns the processes and the scrollback.
 
 With `OVIS_RUNTIME=herdr-core`, the server answers herdr's socket API itself from herdr-core
-(`server/herdr-core/`), through one `hc connect`, and streams the live terminals over that same
+(`apps/host/herdr-core/` uses the socket transport in `server/herdr-core/`), through one `hc connect`, and streams the live terminals over that same
 connection.
 
 ## FAQ

@@ -11,15 +11,15 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import ts from "typescript-api";
 import { releaseNotes } from "./release-notes.ts";
-import { SUMMARIES_FILE } from "../server/release-notes.ts";
-import { discard, readCappedJson, REMOTE_LIMITS, RemoteResponseInvalid, RemoteResponseTooLarge } from "../server/remote-json.ts";
+import { SUMMARIES_FILE } from "../apps/host/services/updates/release-notes.ts";
+import { discard, readCappedJson, REMOTE_LIMITS, RemoteResponseInvalid, RemoteResponseTooLarge } from "../apps/host/platform/remote-json.ts";
 
 const root = resolve(import.meta.dir, "..");
 const MACHINES = "shared/machines.ts";
 
-export const BUNDLE_PATHSPECS = ["server", "shared", "integrations", "patches", "bun.lock", "scripts/build-remote-bundle.ts", "scripts/server-artifact.ts", "scripts/install-gjc-integration.ts", "scripts/install-pi-integration.ts", "scripts/pty-sidecar.ts", "crates/pty-sidecar"];
+export const BUNDLE_PATHSPECS = ["apps/host", "apps/cli", "server", "shared", "patches", "bun.lock", "scripts/build-remote-bundle.ts", "scripts/server-artifact.ts", "scripts/install-gjc-integration.ts", "scripts/install-pi-integration.ts", "scripts/pty-sidecar.ts", "crates/pty-sidecar"];
 export const bundleInput = (path: string): boolean => BUNDLE_PATHSPECS.some((spec) => path === spec || path.startsWith(`${spec}/`))
-  && !path.endsWith(".test.ts") && !path.endsWith(".md") && !path.startsWith("server/fixtures/");
+  && !path.endsWith(".test.ts") && !path.endsWith(".md") && !path.startsWith("apps/host/fixtures/");
 export const BUNDLE_WORKFLOW = ".github/workflows/remote-bundles.yml";
 export const bunPins = (workflow: string): string => [...workflow.matchAll(/bun-version:\s*(\S+)/g)].map((match) => match[1]).join(" ");
 const DEPENDENCY_FIELDS = ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies", "patchedDependencies", "overrides", "trustedDependencies"];

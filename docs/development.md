@@ -74,11 +74,11 @@ Desktop builds are signed once the repository variables `DESKTOP_MAC_SIGN` (with
 A store app runs the client of the build it came with, cut from a release tag's `dist-shell.tar.gz`.
 
 - A PC works with every app build at or above `MIN_SUPPORTED_CLIENT_VERSION`
-  ([`server/relay/client-floor.ts`](../server/relay/client-floor.ts)); one below shows **Update the app**.
+  ([`apps/host/relay/client-floor.ts`](../apps/host/relay/client-floor.ts)); one below shows **Update the app**.
 - The HTTP and WebSocket contract changes additively: nothing such a build uses is removed, renamed or
   given another meaning.
 - The floor rises, in a PR of its own, only to a client live on both stores for 14 days
-  ([`server/relay/store-app-versions.json`](../server/relay/store-app-versions.json) lists them).
+  ([`apps/host/relay/store-app-versions.json`](../apps/host/relay/store-app-versions.json) lists them).
 - A contract change runs `bun scripts/relay-client-skew-regression.ts [<tag>]` before the release.
 
 ## Stored-format changes
@@ -91,6 +91,6 @@ rewrites whole) keeps these rules:
 - **Migrate passively**: derive the new shape into the reader's own state; never write the reading back.
 - **Never write over data too new to read**: keep the bytes and refuse to write that store.
 - **Devices fail closed**: a damaged or too-new `devices.json` keeps the gate closed
-  ([`server/devices.ts`](../server/devices.ts)).
+  ([`apps/host/services/access/devices.ts`](../apps/host/services/access/devices.ts)).
 - **Rollback restores code, not data**: both releases share one state directory, so ship the reading side
   a release before the one that writes the new shape.

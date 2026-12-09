@@ -122,7 +122,7 @@ export function DevicesPanel({ accountList, onDevicePaired, auth, onPaired, onRe
   const [revokedAll, setRevokedAll] = useState(false);
   const [justPaired, setJustPaired] = useState<string | null>(null);
   const [pairingSelf, setPairingSelf] = useState(false);
-  // the Tailscale devices a removal keeps out, read and blocked from this PC's own window only (server/tailnet-nodes.ts)
+  // the Tailscale devices a removal keeps out, read and blocked from this PC's own window only (apps/host/services/access/tailnet-nodes.ts)
   const [tailnetAgain, setTailnetAgain] = useState(0);
   const tailnet = useTailnetNodes(ownWindowHere(auth) && auth?.role !== "watch", tailnetAgain, useMachineSessions() ?? undefined);
   const [removing, setRemoving] = useState<{ id: string | null; label: string } | null>(null);
@@ -591,7 +591,7 @@ export function DevicesPanel({ accountList, onDevicePaired, auth, onPaired, onRe
             confirmLabel={t("Remove")} onClose={() => setLeaving(null)} onConfirm={() => removeEverywhere(leaving, row)}>
             {signInLink !== null && <ExternalLink kind="sign-in" href={signInLink}>{t("Open the sign-in page")}</ExternalLink>}
           </ConfirmDialog>
-        // the PC refuses this device the removal (server/devices.ts remoteRevoke): no press it would refuse is offered
+        // the PC refuses this device the removal (apps/host/services/access/devices.ts remoteRevoke): no press it would refuse is offered
         : !revocableHere(leaving, watching) ? <ConfirmDialog title={t("{name} can't be removed from this device", { name: leaving.label })} onClose={() => setLeaving(null)}
             body={watching || leaving.remote_revoke === "read_only" ? t("This device can only watch. Remove it on that PC, or from a device that can drive.")
               : leaving.remote_revoke === "older" ? t("Remove it on that PC, or from a device that was added to that PC before it.") : t("Remove it on that PC itself.")} />

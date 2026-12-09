@@ -3,8 +3,8 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { adoptLegacyEnv } from "../server/legacy-env.ts";
-import { ENV_FILES, fileSettings, ownDir, readEnvFile, readPluginSettings, renameLegacySettings } from "./plugin-settings.ts";
+import { adoptLegacyEnv } from "../apps/host/platform/legacy-env.ts";
+import { ENV_FILES, fileSettings, ownDir, readEnvFile, readPluginSettings, renameLegacySettings } from "../apps/cli/plugin-settings.ts";
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -26,7 +26,7 @@ function configDir(files: Record<string, string> = {}): string {
   return dir;
 }
 
-/** what scripts/plugin.ts hands the server: the shell's settings, under the files', each old name moved */
+/** what apps/cli/plugin.ts hands the server: the shell's settings, under the files', each old name moved */
 function start(dir: string, shell: Record<string, string | undefined>): Record<string, string | undefined> {
   renameLegacySettings(dir, shell);
   const own = { ...shell };

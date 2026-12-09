@@ -161,7 +161,7 @@ describe("Connect a phone on a phone", () => {
         const road = offerRoads.shift();
         if (road !== undefined) await road;
         offersAsked.push(own);
-        // one pending code, as the PC keeps it (server/devices.ts): the relay tab's QR code gets a code of its own, which
+        // one pending code, as the PC keeps it (apps/host/services/access/devices.ts): the relay tab's QR code gets a code of its own, which
         // no other offer carries, so an offer of either kind starts a code when the pending one is of the other kind
         if ((own === "1") !== pendingOwn) {
           pendingOwn = own === "1";
@@ -1244,7 +1244,7 @@ describe("Connect a phone on a phone", () => {
   });
 
   it("says where the list can be seen when the server keeps it from this window, and still takes a typed address", async () => {
-    // the server's own words for the refusal (server/dispatch.ts)
+    // the server's own words for the refusal (apps/host/routes/dispatch.ts)
     const hint = "See the PCs this PC knows on this PC itself, or from a device paired with it directly.";
     const added: (AddPcPreset | undefined)[] = [];
     // an open LAN window: the one window that shows these tabs and is refused the list

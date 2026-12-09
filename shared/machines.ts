@@ -75,11 +75,11 @@ export interface Machine {
   view_only?: true;
   /**
    * The own desktop window drives this relay PC with its sign-in key. Absent when that PC admitted the key only to watch.
-   * Such a PC is listed to the own window alone (server/machine-events.ts).
+   * Such a PC is listed to the own window alone (apps/host/services/machines/machine-events.ts).
    */
   own_window_drives?: true;
   /**
-   * The PC's relay ID (server/relay/identity.ts) as its own server has it: the local PC's own, an SSH PC's
+   * The PC's relay ID (apps/host/relay/identity.ts) as its own server has it: the local PC's own, an SSH PC's
    * from its /api/health. Absent where that server has none, or is older. What a device turns its alerts off by.
    */
   server_id?: string;
@@ -293,7 +293,7 @@ export interface HerdrIdentity {
   version: string;
   protocol: number;
   terminal_attach?: boolean;
-  /** without attach, the terminal lens shows the pane's screen repainted a few times a second (server/mirror.ts) */
+  /** without attach, the terminal lens shows the pane's screen repainted a few times a second (apps/host/terminal/mirror.ts) */
   terminal_mirror?: boolean;
   /**
    * `herdr-core`: the PC's terminals are herdr-core's (OVIS_RUNTIME=herdr-core), which has no
@@ -353,7 +353,7 @@ export interface HerdrRuntimeFacts {
 /**
  * What this PC has of herdr-core, the Herdr app's runtime, whichever runtime the server serves
  * (GET /api/health, authenticated only). `version`: the hc the server found and would run
- * (server/herdr-core/discovery.ts), null when none answers as hc. `running`: the core's socket file
+ * (apps/host/herdr-core/discovery.ts), null when none answers as hc. `running`: the core's socket file
  * is there for `session`; nothing connects to it, since any hc command but `--version` starts a core.
  * `session` is null when HC_SESSION is not a plain name (hc refuses such names), so no path is told.
  * `bundled_unused`: the desktop app's own hc did not answer, and `version` is another hc's found in its place.
@@ -495,7 +495,7 @@ export interface DeviceRemovedEvent {
   by?: { device_id: string; label: string } | "pc";
 }
 /**
- * A device was durably enrolled (server/devices.ts): its registry write succeeded, whether at a
+ * A device was durably enrolled (apps/host/services/access/devices.ts): its registry write succeeded, whether at a
  * gated pairing or when a first-pair cookie came back. Never for an unconfirmed credential, a
  * last-seen write or a failed write. Sent to every stream of this server but the new device's
  * own; `event_id` is what a browser deduplicates by. Carries nothing a credential could be
@@ -582,7 +582,7 @@ export interface RemotePairingRequest {
 export type MachineEvent = { type: "machines"; machines: Machine[] } | { type: "machine-message"; machine_id: string; message: ServerMessage }
   /** `preferences`: what every browser of this server shares changed (shared/preferences.ts) */
   | { type: "preferences"; preferences: SharedPreferences }
-  /** the `$name` tokens herdr's `[ui.sidebar.agents]` rows draw on this server's PC, for every PC's agent rows (server/herdr-sidebar.ts) */
+  /** the `$name` tokens herdr's `[ui.sidebar.agents]` rows draw on this server's PC, for every PC's agent rows (apps/host/herdr-host/herdr-sidebar.ts) */
   | { type: "herdr-sidebar"; agents: AgentRowTokens | null }
   /** finishes a browser of this server presented (shared/seen.ts): every record when the stream opens, then each change */
   | { type: "seen"; finishes: SeenFinish[] }

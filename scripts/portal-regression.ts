@@ -4,10 +4,10 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "n
 import { join } from "node:path";
 import type { BrowserContext, Page } from "playwright-core";
 
-import { DEVICE_COOKIE } from "../server/auth.ts";
-import { createServer, type ServerInstance } from "../server/index.ts";
-import { PortalService } from "../server/portal.ts";
-import { UsageService } from "../server/usage.ts";
+import { DEVICE_COOKIE } from "../apps/host/services/access/auth.ts";
+import { createServer, type ServerInstance } from "../apps/host/index.ts";
+import { PortalService } from "../apps/host/services/access/portal.ts";
+import { UsageService } from "../apps/host/services/usage/usage.ts";
 import type { PortalStatus, RemoteAccess } from "../shared/protocol.ts";
 import { waitUntil, withBrowserPage } from "./browser-page.ts";
 import { withLiveBrowser } from "./live-browser-harness.ts";

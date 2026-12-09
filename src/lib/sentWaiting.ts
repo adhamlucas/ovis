@@ -38,13 +38,13 @@ export const WAITING_HINT_MS = 5_000;
 
 /**
  * Only what the terminal is known to do to a sent message: CRLF line ends, a space closing a final
- * @mention (server/core/composer.ts closeMention), whitespace at the ends of lines and around it.
+ * @mention (apps/host/core/composer.ts closeMention), whitespace at the ends of lines and around it.
  * Spaces inside a line stay: "change a b" and "change ab" are two messages.
  */
 const said = (text: string): string => text.replace(/\r\n?/gu, "\n").split("\n").map((line) => line.trimEnd()).join("\n").trim();
 
 /**
- * Pi records a tab as four spaces (server/pi-delivery.ts piRecordText). The other agents keep it, so
+ * Pi records a tab as four spaces (apps/host/agents/pi/pi-delivery.ts piRecordText). The other agents keep it, so
  * only a Pi transcript is read this way: elsewhere "a\tb" and "a    b" stay two messages.
  */
 const piSaid = (text: string): string => said(text.replace(/\t/gu, "    "));

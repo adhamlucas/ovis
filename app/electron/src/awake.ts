@@ -1,5 +1,5 @@
 /**
- * The server the app runs writes how many agents work (server/desktop-activity.ts); while the setting
+ * The server the app runs writes how many agents work (apps/host/services/desktop-activity.ts); while the setting
  * is on, the server runs and one works, the app holds off system sleep (Electron's powerSaveBlocker,
  * `prevent-app-suspension`: the display may still turn off).
  */
@@ -7,7 +7,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { desktopText, type TextKey } from "./text.ts";
 
-export { DESKTOP_ACTIVITY_FILE } from "../../../server/desktop-activity.ts";
+export { DESKTOP_ACTIVITY_FILE } from "../../../apps/host/services/desktop-activity.ts";
 
 export interface AwakeSettings {
   whileWorking: boolean;

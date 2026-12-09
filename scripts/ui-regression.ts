@@ -5,8 +5,8 @@ import { homedir, tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { chromium } from "playwright-core";
 import type { BrowserContext, Page, Request as BrowserRequest, Response as BrowserResponse } from "playwright-core";
-import { createServer } from "../server/index.ts";
-import { herdrRpc, sessionSnapshot, workspaceCreate, workspaceClose } from "../server/herdr/client.ts";
+import { createServer } from "../apps/host/index.ts";
+import { herdrRpc, sessionSnapshot, workspaceCreate, workspaceClose } from "../apps/host/herdr/client.ts";
 import type { SessionSnapshot, WorkspaceCreated, WorktreeOpened } from "../shared/protocol.ts";
 import type { Machine } from "../shared/machines.ts";
 import type { PluginActionsResponse } from "../shared/plugins.ts";
@@ -31,7 +31,7 @@ import { checkPaletteKeys } from "./palette-keys-regression.ts";
 import { checkFollowHerdrFocus } from "./follow-focus-regression.ts";
 import { checkRelayPanel } from "./relay-panel-regression.ts";
 import { checkConnectDialogScroll } from "./connect-dialog-scroll-regression.ts";
-import { systemUsageContext, UsageService } from "../server/usage.ts";
+import { systemUsageContext, UsageService } from "../apps/host/services/usage/usage.ts";
 import { openSettingsFolds, openSettingsPage } from "./settings-page.ts";
 import { assertCspClean, watchCsp } from "./csp-violations.ts";
 import type { CspWatch } from "./csp-violations.ts";
@@ -153,7 +153,7 @@ try {
     const workspaceGroup = (workspaceId: string) => page.locator(`.workspace-group[data-workspace="${workspaceId}"]`);
     const workspaceHeader = (workspaceId: string) => workspaceGroup(workspaceId).locator(":scope > .workspace-header");
     const agentRow = (paneId: string) => page.locator(`.agents-sidebar .agent-item[data-machine="local"][data-pane="${paneId}"]`);
-    // the header under test is the app's own (server/static.ts), so this is where a broken
+    // the header under test is the app's own (apps/host/routes/static.ts), so this is where a broken
     // directive shows up: every page below loads through this same server
     csp.push(await watchCsp(page));
     let holdSubmitResult = false;

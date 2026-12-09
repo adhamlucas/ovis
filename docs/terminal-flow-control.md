@@ -8,13 +8,13 @@ paused.
 
 ## Implemented behavior
 
-The limits named below are constants in `server/output-window.ts` unless another file is named.
+The limits named below are constants in `apps/host/terminal/output-window.ts` unless another file is named.
 
 1. The browser attaches with `flow_control: "ack"`. Each subscription gets a fresh `stream_id`; each
    `pty-data.flow.offset` counts cumulative UTF-8 payload bytes, including the initial replay. On
    herdr-core, output that follows a frame closely goes out with the next one, up to a frame size,
    and a chunk after a quiet spell goes out at once, so typing echo waits for nothing
-   (`ATTACH_STREAM_COALESCE_MS` and `ATTACH_FRAME_BYTES` in `server/core/attach-batch.ts`). A frame's
+   (`ATTACH_STREAM_COALESCE_MS` and `ATTACH_FRAME_BYTES` in `apps/host/core/attach-batch.ts`). A frame's
    envelope counts against the transport budget but not against the flow window.
 2. Only the terminal's parse callback sends `pty-ack` (`outputAcknowledgement` in `src/lib/ws.ts`).
    An ACK acknowledges parsing, not painting. Callbacks capture both the connection and the pane
@@ -63,22 +63,22 @@ has been seen; any key, paste, composition or press on the page, and a dropped c
 runs a read still waiting, so nothing typed is judged on an older screen than the one parsed
 (`throttledReads` in `src/lib/secretScreen.ts`).
 
-The replay tail (`MAX_REPLAY_BYTES` in `server/core/terminal-process.ts`) is half the high
+The replay tail (`MAX_REPLAY_BYTES` in `apps/host/core/terminal-process.ts`) is half the high
 watermark, so a join does not block the joiner's window by itself. It avoids splitting a code
 point. It is a stream tail, not a serialized terminal snapshot: arbitrary ANSI state cannot be
 reconstructed reliably from every possible tail. Overload does not silently discard chunks and
 continue displaying a supposedly complete live stream.
 
-`server/pty/session.test.ts` checks the PTY host: a final burst delivered whole before the exit
+`apps/host/pty/session.test.ts` checks the PTY host: a final burst delivered whole before the exit
 code, reads paused and resumed without loss, and cleanup when the last client leaves while output
-is paused. `server/output.contract.test.ts` and `scripts/output-browser-qa.ts` check these rules on
+is paused. `apps/host/output.contract.test.ts` and `scripts/output-browser-qa.ts` check these rules on
 real herdr traffic in owned `ovis-test-*` workspaces.
 
 ## Compression
 
 An app offers `compress: "zstd"` on each `attach`. A server that knows the offer keeps one zstd
 stream per attachment stream, that is per client, pane and `stream_id`, and sends a frame of
-`TERMINAL_ZSTD_MIN_BYTES` or more as `zstd` (base64) with an empty `data` (`server/output-zstd.ts`,
+`TERMINAL_ZSTD_MIN_BYTES` or more as `zstd` (base64) with an empty `data` (`apps/host/terminal/output-zstd.ts`,
 `shared/terminal-zstd.ts`). Each frame is flushed, so it decodes on arrival, while later frames
 still refer back to everything before them. The app decodes synchronously in the WebSocket message
 handler, before any listener sees the frame, so an exit or a geometry after it keeps its order. A

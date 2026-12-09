@@ -26,7 +26,7 @@ const LOOPBACK = /^(?:localhost|[^.]+(?:\.[^.]+)*\.localhost|127(?:\.\d{1,3}){3}
 /**
  * Only a page served
  * by the PC this app runs on is framed, on another port than the app's: the app's policy
- * (server/static.ts) frames that host alone, and most other sites refuse to be framed anyway.
+ * (apps/host/routes/static.ts) frames that host alone, and most other sites refuse to be framed anyway.
  * A loopback name means that PC, so it is reached under the host the browser used for the app:
  * from another computer, `localhost:5173` would be that computer's own. An https app cannot
  * frame an http page (mixed content), so that one opens in a tab too.

@@ -2,14 +2,14 @@ import { readFileSync } from "node:fs";
 import { posix } from "node:path";
 import ts from "typescript-api";
 import { processFile, registryFile, variant, type Mutation } from "./mutants.ts";
-import * as connections from "../../../server/core/connections.ts";
-import * as flow from "../../../server/output-window.ts";
-import * as compression from "../../../server/output-zstd.ts";
+import * as connections from "../../../apps/host/core/connections.ts";
+import * as flow from "../../../apps/host/terminal/output-window.ts";
+import * as compression from "../../../apps/host/terminal/output-zstd.ts";
 import * as negotiation from "../../../shared/terminal-zstd.ts";
-import * as output from "../../../server/attach-output.ts";
-import * as core from "../../../server/herdr-core/attach-session.ts";
+import * as output from "../../../apps/host/terminal/attach-output.ts";
+import * as core from "../../../apps/host/herdr-core/attach-session.ts";
 import * as receipts from "../../../shared/receipt-resume.ts";
-import type { createTerminalRegistry } from "../../../server/core/terminals.ts";
+import type { createTerminalRegistry } from "../../../apps/host/core/terminals.ts";
 
 /** The only clock seen by the three loaded modules. Equal deadlines follow registration order. */
 export class Clock {
@@ -36,7 +36,7 @@ export class Clock {
 /** Compile the checkout, not a model. Only the named imports can resolve; never fall back to
  * requiring a real host or runtime. No process-wide mock or timer patch survives a schedule. */
 export function compile(mutation?: Mutation) {
-  const files = ["server/core/attach-batch.ts", processFile, registryFile];
+  const files = ["apps/host/core/attach-batch.ts", processFile, registryFile];
   const compiled = files.map(file => {
     const text = readFileSync(new URL(`../../../${file}`, import.meta.url), "utf8");
     const js = ts.transpileModule(variant(file, text, mutation), {
@@ -47,11 +47,11 @@ export function compile(mutation?: Mutation) {
   return (clock: Clock, edges: Record<string, object>) => {
     // by repository path: what each loaded module's specifier names from its own folder
     const imports: Record<string, object> = {
-      "server/core/connections.ts": connections, "server/output-window.ts": flow, "server/attach-output.ts": output,
-      "server/output-zstd.ts": compression, "shared/terminal-zstd.ts": negotiation,
-      "server/herdr-core/attach-session.ts": core, "shared/receipt-resume.ts": receipts,
-      "server/input-guard.ts": {}, "server/mirror.ts": {}, "server/windows-control.ts": {},
-      "server/conversation-monitor.ts": { ConversationMonitor: class { unwatch() {} } },
+      "apps/host/core/connections.ts": connections, "apps/host/terminal/output-window.ts": flow, "apps/host/terminal/attach-output.ts": output,
+      "apps/host/terminal/output-zstd.ts": compression, "shared/terminal-zstd.ts": negotiation,
+      "apps/host/herdr-core/attach-session.ts": core, "shared/receipt-resume.ts": receipts,
+      "apps/host/terminal/input-guard.ts": {}, "apps/host/terminal/mirror.ts": {}, "apps/host/terminal/windows-control.ts": {},
+      "apps/host/panes/conversation-monitor.ts": { ConversationMonitor: class { unwatch() {} } },
       ...edges,
     };
     const requireFrom = (file: string) => (specifier: string) => {

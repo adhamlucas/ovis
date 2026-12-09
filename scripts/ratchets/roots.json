@@ -1,17 +1,17 @@
 {
   "web": "src",
-  "host": "server",
+  "host": "apps/host",
   "shared": ["shared", "packages/protocol", "packages/crypto", "packages/mux", "packages/ghostty-wasm"],
   "site": "site",
   "tui": "tui",
   "native": "app",
-  "scripts": "scripts",
-  "integrations": "integrations",
+  "scripts": ["scripts", "apps/cli"],
+  "integrations": "apps/host/integrations",
   "telemetry": "telemetry",
   "relay": "relay",
   "pushRelay": "push-relay",
   "crates": "crates",
   "docs": "docs",
   "changelog": "changelog.d",
-  "hc": "packages/hc"
+  "hc": ["packages/hc", "server"]
 }

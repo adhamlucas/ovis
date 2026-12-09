@@ -89,7 +89,7 @@ export function useWorktreeBranches(snapshot: SessionSnapshot | null, online: bo
             // a refusal (4xx) says it is no checkout now; a failure to ask keeps the last known branch
             if (!stopped && error instanceof ApiError && error.status < 500) {
               changed = owner.cache.forgetUnmarked(workspaceId, generation) || changed;
-              // only this cycle's git refusal says so: herdr's dropped connections are 404s too (server/http.ts)
+              // only this cycle's git refusal says so: herdr's dropped connections are 404s too (apps/host/platform/http.ts)
               if (generation === owner.cache.generation && error.code === "not_git_worktree") onNotCheckout?.(workspaceId);
             }
           }

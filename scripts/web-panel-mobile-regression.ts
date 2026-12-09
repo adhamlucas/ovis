@@ -3,7 +3,7 @@ import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { contentSecurityPolicy } from "../server/static.ts";
+import { contentSecurityPolicy } from "../apps/host/routes/static.ts";
 import { withBrowser, withBrowserPage } from "./browser-page.ts";
 import { sheetRisen } from "./settings-page.ts";
 

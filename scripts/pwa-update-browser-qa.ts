@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
 import { Database } from "bun:sqlite";
 import { chromium, type CDPSession } from "playwright-core";
-import { herdrRpc, workspaceClose, workspaceCreate } from "../server/herdr/client.ts";
+import { herdrRpc, workspaceClose, workspaceCreate } from "../apps/host/herdr/client.ts";
 import { chromePath } from "./chrome-path.ts";
 
 const repo = resolve(import.meta.dir, "..");
@@ -19,7 +19,7 @@ const thread = "01a12d00-0000-7000-9000-000000000001";
 const codexHome = join(root, "codex-home");
 const transcript = join(codexHome, "sessions", `rollout-pwa-${thread}.jsonl`);
 let workspace: string | undefined;
-let server: ReturnType<typeof import("../server/index.ts").createServer> | undefined;
+let server: ReturnType<typeof import("../apps/host/index.ts").createServer> | undefined;
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 
 function entryScript(html: string): string {
@@ -86,7 +86,7 @@ try {
   assert.ok(process.env.HERDR_SOCKET, "the test-herdr preload must select the test socket before any workspace is created");
   console.log(`PWA isolated socket: ${process.env.HERDR_SOCKET}`);
   mkdirSync(app);
-  for (const folder of ["server", "shared", "telemetry", "integrations"]) {
+  for (const folder of ["apps/host", "server", "shared", "telemetry"]) {
     cpSync(join(repo, folder), join(app, folder), { recursive: true, filter: (path) => !path.endsWith(".test.ts") });
   }
   for (const file of ["package.json", "tsconfig.json"]) copyFileSync(join(repo, file), join(app, file));
@@ -127,7 +127,7 @@ try {
   });
   await Promise.all([processReady, herdrRpc("pane.send_text", { pane_id: pane, text: `${standIn} resume ${thread}\n` })]);
   await herdrRpc("pane.report_agent", { pane_id: pane, source: "manual", agent: "codex", state: "idle", agent_session_path: transcript });
-  const application: typeof import("../server/index.ts") = await import(pathToFileURL(join(app, "server", "index.ts")).href);
+  const application: typeof import("../apps/host/index.ts") = await import(pathToFileURL(join(app, "apps/host/index.ts")).href);
   server = application.createServer({ port: 0, hostname: "127.0.0.1", token: "", stateDir: join(root, "state"), codexHome });
   const origin = `http://127.0.0.1:${server.port}`;
   browser = await chromium.launch({ executablePath: chromePath(), headless: true, args: ["--no-sandbox"] });

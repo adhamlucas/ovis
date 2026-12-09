@@ -17,61 +17,61 @@
     "src/lib/relay/shell.tsx"
   ],
   [
-    "server/account/routes.ts",
-    "server/alert-webhook.ts",
-    "server/core/index.ts",
-    "server/core/server-core.ts",
-    "server/core/status.ts",
-    "server/dispatch.ts",
-    "server/machine-api.ts",
-    "server/machines.ts",
-    "server/relay/direct.ts",
-    "server/relay/link.ts",
-    "server/relay/routes.ts",
-    "server/relay/service.ts",
-    "server/relay/session.ts"
+    "apps/host/account/routes.ts",
+    "apps/host/core/index.ts",
+    "apps/host/core/server-core.ts",
+    "apps/host/core/status.ts",
+    "apps/host/relay/direct.ts",
+    "apps/host/relay/link.ts",
+    "apps/host/relay/routes.ts",
+    "apps/host/relay/service.ts",
+    "apps/host/relay/session.ts",
+    "apps/host/routes/dispatch.ts",
+    "apps/host/routes/machine-api.ts",
+    "apps/host/services/machines/machines.ts",
+    "apps/host/services/notify/alert-webhook.ts"
   ],
   [
-    "server/agents-routes.ts",
-    "server/claude-store.ts",
-    "server/codex.ts",
-    "server/conversation.ts",
-    "server/grok-store.ts",
-    "server/herdr-core/adapter.ts",
-    "server/herdr-core/resume-report.ts",
-    "server/herdr-core/runtime.ts",
-    "server/letta-store.ts",
-    "server/omp.ts",
-    "server/pane-context.ts"
+    "apps/host/agents/claude/claude-store.ts",
+    "apps/host/agents/codex/codex.ts",
+    "apps/host/agents/common/pane-context.ts",
+    "apps/host/agents/common/resume-report.ts",
+    "apps/host/agents/grok/grok-store.ts",
+    "apps/host/agents/letta/letta-store.ts",
+    "apps/host/agents/omp/omp.ts",
+    "apps/host/herdr-core/adapter.ts",
+    "apps/host/herdr-core/runtime.ts",
+    "apps/host/panes/conversation.ts",
+    "apps/host/routes/agents-routes.ts"
   ],
   [
-    "server/command-data-send.ts",
-    "server/opencode-native.ts",
-    "server/prompt.ts"
+    "apps/host/panes/command-data-send.ts",
+    "apps/host/panes/opencode-native.ts",
+    "apps/host/panes/prompt.ts"
   ],
   [
-    "server/account/account-devices.ts",
-    "server/account/account-row-source.ts"
+    "apps/host/account/account-devices.ts",
+    "apps/host/account/account-row-source.ts"
   ],
   [
-    "server/account/legacy-state.ts",
-    "server/devices.ts"
+    "apps/host/account/legacy-state.ts",
+    "apps/host/services/access/devices.ts"
   ],
   [
-    "server/claude-command-history.ts",
-    "server/claude-subagents.ts"
+    "apps/host/agents/claude/claude-command-history.ts",
+    "apps/host/agents/claude/claude-subagents.ts"
   ],
   [
-    "server/dialogs/interaction-plan.ts",
-    "server/dialogs/shared.ts"
+    "apps/host/dialogs/interaction-plan.ts",
+    "apps/host/dialogs/shared.ts"
   ],
   [
     "server/herdr-core/layout-doc.ts",
     "server/herdr-core/snapshot.ts"
   ],
   [
-    "server/usage-kimi.ts",
-    "server/usage.ts"
+    "apps/host/services/usage/usage-kimi.ts",
+    "apps/host/services/usage/usage.ts"
   ],
   [
     "shared/markdown.ts",

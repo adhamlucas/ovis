@@ -6,7 +6,7 @@ import { randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createServer } from "../server/index.ts";
+import { createServer } from "../apps/host/index.ts";
 import type { Machine, SetupJob } from "../shared/machines.ts";
 import type { SessionSnapshot, WorkspaceCreated } from "../shared/protocol.ts";
 

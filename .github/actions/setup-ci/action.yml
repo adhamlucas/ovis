@@ -143,7 +143,7 @@ runs:
             exit 1
           fi
         fi
-        env -u GITHUB_TOKEN bun -e 'const { rustSidecar } = await import("./server/pty/host.ts"); process.exit(rustSidecar() ? 0 : 1)'
+        env -u GITHUB_TOKEN bun -e 'const { rustSidecar } = await import("./apps/host/pty/host.ts"); process.exit(rustSidecar() ? 0 : 1)'
     - name: Install checksum-pinned herdr 0.9.3
       if: inputs.herdr == 'true' && runner.environment != 'self-hosted'
       shell: bash

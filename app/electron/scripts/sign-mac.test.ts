@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { signHostAndRecordHash, signNativeBinaries } from "./sign-mac.mjs";
 
-const serverHost = join(import.meta.dir, "..", "..", "..", "server", "pty", "host.ts");
+const serverHost = join(import.meta.dir, "../../../apps/host/pty/host.ts");
 const { installedHostVouched }: { installedHostVouched(installed: string): boolean } = await import(serverHost);
 
 const dirs: string[] = [];

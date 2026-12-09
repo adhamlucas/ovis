@@ -27,7 +27,7 @@ const WIDENED: Readonly<Record<string, (relays: readonly string[]) => readonly s
 
 /**
  * `policy` with `relays` admitted to connect-src and blob: to media-src and frame-src; every other directive as it is.
- * A header may carry several policies, joined by commas (server/machine-api.ts adds the render policy so): each is
+ * A header may carry several policies, joined by commas (apps/host/routes/machine-api.ts adds the render policy so): each is
  * widened on its own, and only where it names such a directive.
  */
 export function withRelays(policy: string, relays: readonly string[]): string {

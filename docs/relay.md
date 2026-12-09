@@ -15,7 +15,7 @@ speak. There are three parts:
 
 - **The relay service**, [`relay/`](../relay/README.md), pairs a PC's WebSockets with a phone's and
   passes frames on as they came. `relay.ovis.sh` runs it on Cloudflare; anyone can run it with Bun.
-- **The PC's side**, [`server/relay/`](../server/relay), keeps a connection to the relay while the
+- **The PC's side**, [`apps/host/relay/`](../apps/host/relay), keeps a connection to the relay while the
   relay is on, admits paired phones and runs their requests through the same code as a direct
   connection's.
 - **The hosted app**, the client built with `bun run build:shell` and served at `app.ovis.sh`, holds
@@ -161,7 +161,7 @@ two screens instead, as in Bluetooth's numeric comparison:
    `PAIR_CONFIRM` as soon as the digits show, with no tap: its person asked to join from
    that page, the key is the one the page's id derives from, and the PC's approval of the same
    digits stays the gate.
-   On a PC without a screen, `bun scripts/plugin.ts pair --approve` in its terminal shows each
+   On a PC without a screen, `bun apps/cli/plugin.ts pair --approve` in its terminal shows each
    waiting phone with its digits and asks for them: typing the six digits, or their last three,
    approves, Enter by itself declines, and anything else answers nothing and is asked again. It
    asks as `add` does, by the same rules for which line answers which request
@@ -219,7 +219,7 @@ app, below) takes them (in a browser, in the **Ovis relay** tab of the signed-ou
 **Add a PC → Scan a QR code**, the front page itself when no account service runs). The code finds the PC and hands the device the same offer the QR code carries, then the
 device pairs with the six-digit code in it as a scanned QR code does: nothing else admits it
 ([`shared/relay-pair-code.ts`](../shared/relay-pair-code.ts),
-[`server/relay/pair-code.ts`](../server/relay/pair-code.ts),
+[`apps/host/relay/pair-code.ts`](../apps/host/relay/pair-code.ts),
 [`src/lib/relay/pairCode.ts`](../src/lib/relay/pairCode.ts)).
 
 1. Its first three characters are a public **nameplate**: the PC holds a rendezvous for it on
@@ -263,7 +263,7 @@ WebCrypto as non-extractable, so no script, the app's own included, can read the
 The phone keeps it in IndexedDB (`ovis-relay`), never in `localStorage`. The PC keeps only the public
 half, as `relay_public_key` in its device list (`devices.json`). On every later connection the PC
 sends 32 fresh random bytes, and the phone signs `ovis-relay-auth/1`, those bytes and the PC's
-`server_id` with its key (`matchRelay` in [`server/devices.ts`](../server/devices.ts)). A signature
+`server_id` with its key (`matchRelay` in [`apps/host/services/access/devices.ts`](../apps/host/services/access/devices.ts)). A signature
 the relay saw is therefore no use later, or with another PC.
 
 **What doesn't count through the relay.** The token, device cookies, a Tailscale login and being
@@ -280,7 +280,7 @@ may still start one under Devices, as before.
 and a direct connection to the PC. A Portal visitor may read the state but cannot change it:
 the default watch visitor gets 403 `read_only`; even a visitor with a saved drive role gets
 403 `owner_only`. The watch guard runs before the Portal owner guard
-(`handleRequest` in [`server/dispatch.ts`](../server/dispatch.ts), its `watch-refusal` before its `owner-refusal`).
+(`handleRequest` in [`apps/host/routes/dispatch.ts`](../apps/host/routes/dispatch.ts), its `watch-refusal` before its `owner-refusal`).
 Settings shows a disabled switch, an explanation of the direct-owner requirement, no offer and
 no reset. Open Ovis on the PC or at its direct address, using the owner's access token or a
 paired device with drive access instead.
@@ -324,7 +324,7 @@ code as well ([Access and safety](guide.md#access-and-safety)).
 A PC you reach only over SSH (a home server, a desktop in another room) links itself from its own
 terminal, with the same two ways its Settings page offers and the same rules. The installer's
 `ovis` command runs them ([In a terminal](guide.md#in-a-terminal)); from a checkout, or on Windows,
-`bun scripts/plugin.ts` takes its place:
+`bun apps/cli/plugin.ts` takes its place:
 
 ```bash
 ovis login              # sign in to your account, type yes at its name, then press Add for this PC on a device of it
@@ -754,7 +754,7 @@ it, and the identity reset is refused.
    monotonic-clock wake detector ([`shared/relay-wake.ts`](../shared/relay-wake.ts)) watches for OS
    sleep/wake jumps and drops half-open control/warm sockets to redial immediately without waiting
    for the 30-second keepalive timeout or a pending backoff timer
-   ([`server/relay/link.ts`](../server/relay/link.ts)). Control messages are limited to 4096
+   ([`apps/host/relay/link.ts`](../apps/host/relay/link.ts)). Control messages are limited to 4096
    characters before parsing, with no control-message rate limit: arrivals and departures drive them.
    The challenge is `{"type":"server_challenge","public_key":"<ephemeral X25519 hex>","nonce":"<32 random bytes hex>"}`;
    the answer is `{"type":"server_proof","answer":"<HMAC-SHA256 hex>"}`. The MAC key is the raw
@@ -815,7 +815,7 @@ it, and the identity reset is refused.
    by sign-in order with `resource_exhausted`, not by the order their sockets opened.
 5. **Requests.** Every request, event stream and WebSocket the app opens becomes a stream of the
    mux. The PC runs it through the same handler as a browser's request (`handleRequest` in
-   [`server/dispatch.ts`](../server/dispatch.ts)), with the paired device as the one asking, so every
+   [`apps/host/routes/dispatch.ts`](../apps/host/routes/dispatch.ts)), with the paired device as the one asking, so every
    permission check applies as before.
 
 The phone gives up on a step after 10 seconds without an answer from the relay ("Could not reach this
@@ -950,7 +950,7 @@ scope, `/s/<server_id>/~/api/…`, which that PC's service worker answers
   sandbox's opaque origin keeps it away from the app, its device keys and the relay connection.
   As on a direct connection, the PC puts the page's own pictures, scripts and media into it, up to
   8 MiB each and 32 MiB in all (for a page of up to 8 MiB); a larger video or sound gets no address
-  through the relay (`EMBED_FILE_BYTES`, `EMBED_TOTAL_BYTES` and `EMBED_PAGE_BYTES` in [`server/file-view.ts`](../server/file-view.ts)), so it doesn't play.
+  through the relay (`EMBED_FILE_BYTES`, `EMBED_TOTAL_BYTES` and `EMBED_PAGE_BYTES` in [`apps/host/services/files/file-view.ts`](../apps/host/services/files/file-view.ts)), so it doesn't play.
 - **Links.** In the hosted app, **Open in a new tab**, and **Copy link** in an installed app's
   window, give an address that opens the file in the app's reader for that PC
   (`/s/<server_id>/#read=…`, in the fragment, so the host never sees the file), which connects through the relay by itself. **Open raw file** opens
@@ -1111,7 +1111,7 @@ can be apart.
   for a newer version of itself and reloads, once. The phone app's own copy of the client
   ([The phone app's client](development.md#the-phone-apps-client)) never reloads: it opens the PC as it is.
 - **Oldest client.** `WELCOME`'s `min_supported_client` is the oldest client the PC supports,
-  `MIN_SUPPORTED_CLIENT_VERSION` in [`server/relay/client-floor.ts`](../server/relay/client-floor.ts),
+  `MIN_SUPPORTED_CLIENT_VERSION` in [`apps/host/relay/client-floor.ts`](../apps/host/relay/client-floor.ts),
   now 0.4.20, on the relay and the direct carrier alike. The phone app's own copy below it stops at
   **Update the app**, with its store's page; a hosted page reloads as for a newer PC. What it may be
   raised to: [The phone app's client](development.md#the-phone-apps-client).
@@ -1127,7 +1127,7 @@ needs one: phones and browsers never sign in for the relay, pairing works as bef
 stay end-to-end encrypted. Direct connections on the same network or Tailscale, SSH, and a relay you
 run yourself need no account and no pass.
 
-- **Getting one** (`server/relay/pass.ts`). While its relay is one of Ovis's, the PC proves its relay
+- **Getting one** (`apps/host/relay/pass.ts`). While its relay is one of Ovis's, the PC proves its relay
   key to the account service (the `account` server proof, as for its mailbox) and asks
   `POST /v1/pc/relay-pass` for a pass under an account: the account of its members
   ([Linking devices with an account](account.md)), else the one its signed-in owner named with
@@ -1143,7 +1143,7 @@ run yourself need no account and no pass.
   identified as a device new to it (named on its control socket with `new_session`) with `4403`
   (`no new sessions for this server`); its own devices and the clients already connected stay.
   The PC names a client only once a pairing on its session would make a device new to it
-  (`server/relay/link.ts` `refuseNewDevice`): a pairing code that holds, or a comparison of digits
+  (`apps/host/relay/link.ts` `refuseNewDevice`): a pairing code that holds, or a comparison of digits
   both people confirmed, with a key none of its devices holds. It then makes no device, spends no
   code and counts no failed pairing, and closes the client's socket itself after 2 s should the relay
   not (a relay that does not hold the PC's latest pass yet, or a control socket that is reconnecting).
@@ -1317,7 +1317,7 @@ the relay stays on the relay, and the PC listens on none of the addresses here. 
 switch are both on, the PC also listens on its private IPv4 addresses (RFC 1918 and link-local,
 port 7319, or another one when that is taken): the one its default route leaves from first, then the
 others, leaving out container, VM and VPN adapters, at most four for the same channel without the relay
-([`server/relay/direct.ts`](../server/relay/direct.ts)). It also listens on the PC's Tailscale IPv4
+([`apps/host/relay/direct.ts`](../apps/host/relay/direct.ts)). It also listens on the PC's Tailscale IPv4
 address (100.64.0.0/10) on the same port, when one is up: a Tailscale-range address on Tailscale's
 own adapter (`tailscale0`, Windows' `Tailscale`), or on a macOS `utun` only when it is the address
 `tailscale status` names (with one named, only that one); never one on a real adapter (an ISP's
@@ -1328,7 +1328,7 @@ the relay beside them when none is up within 100 ms (or immediately at 0 ms afte
 previous open for that PC, resetting on direct win, direct probe success, `online` or OS wake); a PC
 added through the relay tries the same network, then Tailscale, within 1.5 s, then the relay (below).
 While listening on private LAN interfaces, the PC also advertises `_ovis._tcp.local.` over LAN mDNS
-([`server/relay/mdns.ts`](../server/relay/mdns.ts)) so other Ovis PCs on the same network can
+([`apps/host/relay/mdns.ts`](../apps/host/relay/mdns.ts)) so other Ovis PCs on the same network can
 rediscover its current address when DHCP changes it. The iOS and Android apps open it through their OvisDirect
 plugin; a browser stays on the relay.
 
@@ -1350,7 +1350,7 @@ plugin; a browser stays on the relay.
   a phone that also offers `direct-tailnet` (an app whose plugin answers `features` with
   `tailnet: true`): an older phone would refuse the whole `AUTH_OK` over an address it does not take.
 - **Bounded, and never locked out.** A socket that names an `Origin` (any browser page, on the network
-  or not) is refused: the apps' sockets name none. A gate in front ([`direct-gate.ts`](../server/relay/direct-gate.ts))
+  or not) is refused: the apps' sockets name none. A gate in front ([`direct-gate.ts`](../apps/host/relay/direct-gate.ts))
   counts connections before reading a byte (8 per address, 128 in all) and gives a request head 5 s
   and 8 KiB; only a WebSocket upgrade of `/v1/ws` gets past it, to the carrier's own server on
   loopback. At most two clients that have not signed in per address, whose places only that
@@ -1414,7 +1414,7 @@ plugin; a browser stays on the relay.
   bind of a network address shows Windows' own firewall prompt; declining it leaves the relay as
   the only way in.
 - **The firewall in the way.** While it listens, the PC reads its own firewall as a user who is not an
-  administrator may (`server/relay/firewall.ts`): firewalld's answer for the port in the zone of the home
+  administrator may (`apps/host/relay/firewall.ts`): firewalld's answer for the port in the zone of the home
   network's adapter, ufw's switch and default policy (its rules are root's to read), macOS's application
   firewall for the server's program, and on Windows the rules for the port and the program on the networks
   the PC is on now (a block rule for the program wins over any allow, so the command removes it too). It
@@ -1427,12 +1427,12 @@ plugin; a browser stays on the relay.
 | Path | What it does |
 | --- | --- |
 | [`relay/`](../relay/README.md) | the relay service: routing core, Cloudflare Worker, Bun server |
-| [`server/relay/`](../server/relay) | the PC's side: identity, link to the relay, direct carrier and LAN mDNS (`mdns.ts`), sessions, WebSockets over the mux, the switch and its routes |
+| [`apps/host/relay/`](../apps/host/relay) | the PC's side: identity, link to the relay, direct carrier and LAN mDNS (`mdns.ts`), sessions, WebSockets over the mux, the switch and its routes |
 | [`shared/relay-wake.ts`](../shared/relay-wake.ts) | OS sleep/wake clock-jump detection for immediate PC and client redial |
 | [`shared/relay-e2ee.ts`](../shared/relay-e2ee.ts) | the encryption, from paseo's code vendored in `shared/vendor/paseo-e2ee/` (never edited; `bun scripts/vendor-paseo.ts <commit>` updates it) |
 | [`shared/relay-mux.ts`](../shared/relay-mux.ts), [`shared/relay-mux-engine.ts`](../shared/relay-mux-engine.ts) | Ovis Mux v1 |
 | [`shared/relay-offer.ts`](../shared/relay-offer.ts) | the pairing link |
-| [`shared/relay-pair-sas.ts`](../shared/relay-pair-sas.ts), [`server/relay/pairing-approvals.ts`](../server/relay/pairing-approvals.ts) | pairing by comparing digits: the commitment and digits, and the prompts waiting on the PC |
+| [`shared/relay-pair-sas.ts`](../shared/relay-pair-sas.ts), [`apps/host/relay/pairing-approvals.ts`](../apps/host/relay/pairing-approvals.ts) | pairing by comparing digits: the commitment and digits, and the prompts waiting on the PC |
 | [`src/lib/relay/`](../src/lib/relay) | the hosted app: channel, device key, transport, file loading and screens |
 | [`public/sw.js`](../public/sw.js) | the service worker; in the hosted app it also answers file addresses through the relay |
 | [`scripts/shell-build.ts`](../scripts/shell-build.ts) | the hosted app's build (`bun run build:shell`, into `dist-shell/`) |

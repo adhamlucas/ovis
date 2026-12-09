@@ -9,7 +9,7 @@ import type { Machine } from "../shared/machines.ts";
 import { paneStorageId } from "../shared/machines.ts";
 import { preferencesConflict, type SharedPreferences } from "../shared/preferences.ts";
 import type { ServerMessage } from "../shared/protocol.ts";
-import { handlePreferencesRequest, PreferenceStore } from "../server/preferences.ts";
+import { handlePreferencesRequest, PreferenceStore } from "../apps/host/services/preferences.ts";
 import { appContext } from "./app-context.ts";
 import { buildDemoApp } from "./demo-build.ts";
 import { chromePath } from "./chrome-path.ts";

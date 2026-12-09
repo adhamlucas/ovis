@@ -50,7 +50,7 @@ export interface ImageMention { start: number; end: number; path: string; n: num
  * Every image `text` names, in order, numbered after the message's `attached` images: the one reading the
  * thumbnails, the chips in a sent message and the waiting row share, so their numbers always agree.
  * Uploads insert an unquoted absolute path, and the pane's cwd may hold spaces (an iCloud folder).
- * A path with spaces counts only in the shape an upload takes (server/paste.ts: `<name>-<YYYYMMDD>-
+ * A path with spaces counts only in the shape an upload takes (apps/host/services/files/paste.ts: `<name>-<YYYYMMDD>-
  * <HHMMSS>-<8 hex>.<ext>`), so prose after another @mention never reads as a file; it stops at a
  * line break, the next mention or path (a folder's " @" followed by a space is part of it), as
  * lib/tabLabels.ts reads it, and is bounded so a long line stays quick to scan.

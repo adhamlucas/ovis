@@ -9,7 +9,7 @@ import { activeTrigger, applyCompletion, type ActiveTrigger } from "./mentions.t
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { paneCommands } from "../../server/commands.ts";
+import { paneCommands } from "../../apps/host/panes/commands.ts";
 import { NO_AGENT_MESSAGE, PASTED_NOT_SENT_MESSAGE } from "../../shared/submit-outcome.ts";
 import { setCurrentLanguage, translate } from "./i18n.ts";
 

@@ -43,20 +43,20 @@ describe("the tests that need a real hc", () => {
       "jobs:",
       "  herdr-core-live:",
       "    steps:",
-      "      - run: bun test ./server/listed.contract.test.ts",
-      "      # bun test ./server/commented.contract.test.ts",
+      "      - run: bun test ./apps/host/listed.contract.test.ts",
+      "      # bun test ./apps/host/commented.contract.test.ts",
       "  fast:",
       "    steps:",
-      "      - run: bun test ./server/elsewhere.contract.test.ts",
+      "      - run: bun test ./apps/host/elsewhere.contract.test.ts",
     ].join("\n");
     const files = new Map([
-      ["server/listed.contract.test.ts", `const bin = process.env["${HC_BIN}"];`],
-      ["server/elsewhere.contract.test.ts", `const bin = process.env["${HC_BIN}"];`],
-      ["server/commented.contract.test.ts", `const bin = process.env["${HC_BIN}"];`],
-      ["server/missing.live.test.ts", `const bin = process.env["${HC_BIN}"];`],
-      ["server/plain.test.ts", "const bin = null;"],
-      ["server/helper.ts", `const bin = process.env["${HC_BIN}"];`],
+      ["apps/host/listed.contract.test.ts", `const bin = process.env["${HC_BIN}"];`],
+      ["apps/host/elsewhere.contract.test.ts", `const bin = process.env["${HC_BIN}"];`],
+      ["apps/host/commented.contract.test.ts", `const bin = process.env["${HC_BIN}"];`],
+      ["apps/host/missing.live.test.ts", `const bin = process.env["${HC_BIN}"];`],
+      ["apps/host/plain.test.ts", "const bin = null;"],
+      ["apps/host/helper.ts", `const bin = process.env["${HC_BIN}"];`],
     ]);
-    expect(unnamedHcTests(files, workflow)).toEqual(["server/commented.contract.test.ts", "server/elsewhere.contract.test.ts", "server/missing.live.test.ts"]);
+    expect(unnamedHcTests(files, workflow)).toEqual(["apps/host/commented.contract.test.ts", "apps/host/elsewhere.contract.test.ts", "apps/host/missing.live.test.ts"]);
   });
 });

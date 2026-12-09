@@ -667,7 +667,7 @@ const CLAUDE_LATER: SlashCommand[] = [
 
 /**
  * The terminal screens the demo draws, by agent (site/demo/agentScreens.ts): Claude's panels Chat leaves out of
- * its menu, and omp's /settings panel and /copy in an empty session (server/skills/omp.ts). Another agent's
+ * its menu, and omp's /settings panel and /copy in an empty session (apps/host/skills/omp.ts). Another agent's
  * `/help` is a message.
  */
 const DEMO_TERMINAL_PANELS: Readonly<Record<string, ReadonlySet<string>>> = {
@@ -1106,7 +1106,7 @@ function systemReport(): SystemReport {
 
 /**
  * `?demo_sign_in=1`: the in-browser sign-in plays the flows recorded from Claude Code 2.1.312 and
- * codex-cli 0.163.0 (server/fixtures/usage-login): Claude starts with no account, so its row offers
+ * codex-cli 0.163.0 (apps/host/fixtures/usage-login): Claude starts with no account, so its row offers
  * Sign in; its page wants a code pasted back, and a sent code signs it in. Codex shows its device page
  * and code, and signs in after a few reads. Without the switch the demo runs no login.
  */
@@ -1305,7 +1305,7 @@ const STATIC_ROUTES: Record<string, (paneId: string) => Response> = {
   "/api/herdr/update": () => noStore({ supported: false, phase: "idle", server_version: null, binary_version: null, stale: false, output: null, finished_at: null }),
   "/api/portal": () => noStore(demoPortal()),
   "/api/relay": () => noStore(demoRelayStatus()),
-  // the demo is this PC's own window, with no account join waiting or Tailscale device kept out, nor one asking to get back in (server/tailnet-nodes.ts)
+  // the demo is this PC's own window, with no account join waiting or Tailscale device kept out, nor one asking to get back in (apps/host/services/access/tailnet-nodes.ts)
   "/api/relay/joins": () => noStore({ joins: [] }),
   "/api/devices/tailnet-nodes": () => noStore({ pending: null, nodes: [] }),
   ...sameRoutes(["/api/portal/start", "/api/portal/stop", "/api/portal/invite"], () => error("portal_unsupported", "The demo opens no public address.", 409)),
@@ -2593,7 +2593,7 @@ class DemoSocket extends EventTarget {
           const queued = message.delivery === "queue" || message.delivery === "hold";
           for (const [key, receipt] of heldCopyResends) if (Date.now() - receipt.at >= 60_000) heldCopyResends.delete(key);
           const text = message.text.replace(/[\r\n]+$/, "").replace(/\r\n?/g, "\n");
-          // an immediate submit's framing, as the bridge checks it (server/core/composer.ts submitFraming):
+          // an immediate submit's framing, as the bridge checks it (apps/host/core/composer.ts submitFraming):
           // before a held-copy receipt is replayed or reserved, so a refusal never claims its resend id
           const body = text.replace(/\n/g, "\r");
           const framingLimit = message.typed === true ? 32_768 : 20_000;

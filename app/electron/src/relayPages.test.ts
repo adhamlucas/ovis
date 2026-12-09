@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import { CONTENT_SECURITY_POLICY } from "../../../server/static.ts";
+import { CONTENT_SECURITY_POLICY } from "../../../apps/host/routes/static.ts";
 import { desktopRelays, onPcPage, serverFrame, serverRequest, widenedHeaders, withRelays } from "./relayPages.ts";
 
 const ID = "0123456789abcdef0123456789abcdef";

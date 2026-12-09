@@ -2,9 +2,9 @@ import { afterAll, expect, it, spyOn } from "bun:test";
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { RENAMED } from "../legacy-env.ts";
-import * as windowsStart from "../windows-herdr-start.ts";
-import { spawnHcConnect } from "./hc-connect.ts";
+import { RENAMED } from "../../apps/host/platform/legacy-env.ts";
+import * as windowsStart from "../../apps/host/herdr-host/windows-herdr-start.ts";
+import { spawnHcConnect } from "../../apps/host/herdr-core/hc-connect.ts";
 import { HcConnection, HcError, HcReplyError } from "./connection.ts";
 import { FakeHcCore } from "./core.fake.ts";
 

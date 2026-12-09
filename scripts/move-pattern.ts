@@ -55,11 +55,11 @@ export function movePatterns(tracked: readonly string[], at: (path: string) => s
     }
     // A file from an explicit split can share its destination folder with another root's moved
     // files. At that boundary only the file itself is a faithful positive selector. Never do this
-    // to cover an unrelated file already in the destination: that ambiguity is a refusal.
+    // to cover unrelated resident source. A workspace manifest is metadata: keep it out of the union.
     for (const path of missing) {
       const local = new Bun.Glob(`${posix.dirname(path)}/${posix.basename(tail)}`);
       const others = after.filter((file) => local.match(file) && !want.has(file));
-      if (others.length && others.every((file) => origins.get(file) !== file)) {
+      if (others.length && others.every((file) => origins.get(file) !== file || /^(?:apps|packages)\/[^/]+\/package\.json$/.test(file))) {
         result.push(path);
         missing.delete(path);
       }

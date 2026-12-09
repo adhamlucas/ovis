@@ -4,10 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
 import { useTestHerdr } from "./test-herdr.ts";
-import { createServer } from "../server/index.ts";
-import { workspaceCreate, workspaceClose } from "../server/herdr/client.ts";
+import { createServer } from "../apps/host/index.ts";
+import { workspaceCreate, workspaceClose } from "../apps/host/herdr/client.ts";
 import type { SetupRequest } from "../shared/machines.ts";
-import type { HerdrMachineProfile } from "../server/herdr-profiles.ts";
+import type { HerdrMachineProfile } from "../apps/host/services/machines/herdr-profiles.ts";
 import { checkChromeTmpdir } from "./chrome-path.ts";
 import { openPcMenu } from "./pc-menu.ts";
 

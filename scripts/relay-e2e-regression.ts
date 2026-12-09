@@ -39,7 +39,7 @@ import { chromium } from "playwright-core";
 import type { Browser, BrowserContext, Page } from "playwright-core";
 import { startBunRelay } from "../relay/bun.ts";
 import type { BunRelay } from "../relay/bun.ts";
-import { paneRead, workspaceClose, workspaceCreate } from "../server/herdr/client.ts";
+import { paneRead, workspaceClose, workspaceCreate } from "../apps/host/herdr/client.ts";
 import { decodeOffer, encodeOffer } from "../shared/relay-offer.ts";
 import type { RelayOffer } from "../shared/relay-offer.ts";
 import { chromePath } from "./chrome-path.ts";

@@ -7,7 +7,7 @@ or nothing.
 
 On such a PC without herdr-core (Linux and macOS, x64 and arm64), the row reads "Install herdr-core
 and move everything" instead. Its button installs the herdr-core pinned in
-`server/herdr-core/install.ts` into `~/.local/bin/herdr-core` (with `hc` linked beside it when no
+`apps/host/herdr-core/install.ts` into `~/.local/bin/herdr-core` (with `hc` linked beside it when no
 `hc` exists), without sudo, and checks the download against its pinned SHA-256 first. A `herdr-core`
 already in `~/.local/bin` is never replaced, and a failed install leaves the folder as it was.
 herdr's TUI and its config are not touched. Nothing moves until "Move everything".
@@ -68,7 +68,7 @@ run on herdr-core); end those on herdr-core first, then reopen them in herdr fro
 
 Two Ovis servers can serve one herdr session: the PC's own and a connection server's bridge, say. Only one
 moves it at a time: each takes an `flock(2)` lock on `runtime-move.lock` in the folder of that session's
-socket (`server/runtime-move-lock.ts`), and a second server is refused (409 `already_moving`) while the
+socket (`apps/host/services/machines/runtime-move-lock.ts`), and a second server is refused (409 `already_moving`) while the
 holder lives. Where the lock cannot be taken safely, no move starts (409 `move_lock_unsafe`). The server
 also listens on `runtime-move.sock`, the lock of the previous Ovis version, so such a server sees the move;
 two servers of that version can still race to remove a dead holder's socket file, so the guarantee holds

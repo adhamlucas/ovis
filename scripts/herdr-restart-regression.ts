@@ -26,8 +26,8 @@ if (socketBytes > SOCKET_PATH_MAX) {
   throw new Error(`${socketPath} is too long for a unix socket (${socketBytes} > ${SOCKET_PATH_MAX} bytes); set TMPDIR to a shorter path`);
 }
 process.env.HERDR_SOCKET = socketPath;
-const { createServer } = await import("../server/index.ts");
-const { workspaceCreate, sessionSnapshot, paneRead } = await import("../server/herdr/client.ts");
+const { createServer } = await import("../apps/host/index.ts");
+const { workspaceCreate, sessionSnapshot, paneRead } = await import("../apps/host/herdr/client.ts");
 let daemon: ReturnType<typeof Bun.spawn> | undefined;
 let server: ReturnType<typeof createServer> | undefined;
 

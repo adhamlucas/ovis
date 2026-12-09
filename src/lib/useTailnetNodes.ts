@@ -6,7 +6,7 @@ import type { MachineSessionRegistry } from "./machineSession.ts";
 import { ADDED_POLL_MS } from "../components/AccountSection.tsx";
 
 /**
- * The tailnet nodes this PC keeps out and the one asking on the card (server/tailnet-nodes.ts), read every ADDED_POLL_MS
+ * The tailnet nodes this PC keeps out and the one asking on the card (apps/host/services/access/tailnet-nodes.ts), read every ADDED_POLL_MS
  * while `enabled` and the page shows, and at once whenever `again` changes, the page shows again or the local socket
  * opens. Only this PC's own window may read them: a
  * 403, 404 or 405 is final.

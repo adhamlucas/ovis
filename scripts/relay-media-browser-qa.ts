@@ -5,9 +5,9 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFile
 import { join } from "node:path";
 import type { BrowserContext, Page } from "playwright-core";
 import { startBunRelay } from "../relay/bun.ts";
-import { fileInfo, fileResponse, pagePolicy } from "../server/file-view.ts";
-import { herdrRpc, sessionSnapshot, workspaceClose } from "../server/herdr/client.ts";
-import { opencodeImage } from "../server/opencode.ts";
+import { fileInfo, fileResponse, pagePolicy } from "../apps/host/services/files/file-view.ts";
+import { herdrRpc, sessionSnapshot, workspaceClose } from "../apps/host/herdr/client.ts";
+import { opencodeImage } from "../apps/host/agents/opencode/opencode.ts";
 import { decodeOffer, encodeOffer } from "../shared/relay-offer.ts";
 import { relayResourcePath } from "../shared/relay-mux.ts";
 import { fileUrl } from "../src/lib/api.ts";

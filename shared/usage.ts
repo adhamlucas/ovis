@@ -243,7 +243,7 @@ export interface PeerUsageSyncResponse {
 
 /** GET and POST /api/usage/statusline: whether Claude's limits are read from its status line on this PC. */
 export interface StatuslineState {
-  /** Claude Code's status line is wrapped (server/statusline-install.ts), and can be put back */
+  /** Claude Code's status line is wrapped (apps/host/agents/claude/statusline-install.ts), and can be put back */
   readonly installed: boolean;
   /** false where the wrapper cannot run (Windows) */
   readonly supported: boolean;

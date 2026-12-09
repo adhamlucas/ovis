@@ -50,7 +50,7 @@ const WORD_CUT = 16;
  * how its first part begins. Only the beginning counts: a turn still streaming keeps the name it had.
  * A Codex picture names a turn only when nothing else is in it: Codex pairs a prompt's inline copy
  * of a picture with its file a moment later, and the picture's ref (`codex-<hash>`) changes then
- * (server/codex.ts). Any other agent's picture keeps its ref, so it still tells two prompts apart.
+ * (apps/host/agents/codex/codex.ts). Any other agent's picture keeps its ref, so it still tells two prompts apart.
  */
 export function conversationTurnAnchor(turn: ConversationTurn): string {
   const first = turn.parts.find((part) => part.kind !== "image" || !part.ref.startsWith("codex-")) ?? turn.parts[0];

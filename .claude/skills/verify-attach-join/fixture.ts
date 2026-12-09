@@ -1,9 +1,9 @@
 import type { ServerMessage } from "../../../shared/protocol.ts";
 import { ptyFrameText } from "../../../scripts/pty-frame-text.ts";
 import { TERMINAL_ZSTD } from "../../../shared/terminal-zstd.ts";
-import { connectionData } from "../../../server/core/connections.ts";
-import type { PtySessionOptions } from "../../../server/pty/session.ts";
-import { OUTPUT_HIGH_BYTES } from "../../../server/output-window.ts";
+import { connectionData } from "../../../apps/host/core/connections.ts";
+import type { PtySessionOptions } from "../../../apps/host/pty/session.ts";
+import { OUTPUT_HIGH_BYTES } from "../../../apps/host/terminal/output-window.ts";
 import { Clock, type compile } from "./load.ts";
 
 export type Id = "A" | "B";
@@ -76,16 +76,16 @@ export function fixture(load: ReturnType<typeof compile>, backend: Backend, watc
     },
   };
   const registry = load(clock, {
-    "server/herdr/client.ts": {
+    "apps/host/herdr/client.ts": {
       sessionSnapshot: async () => {
         await lookup.promise;
         return { panes: [{ pane_id: pane, terminal_id: "term", grid: { cols: 90, rows: 25 } }], layouts: [] };
       },
       checkedHerdrSocket: () => "/fixture/never-opened", herdrSocketPath: () => "/fixture/never-opened",
     },
-    "server/herdr-core/runtime.ts": { hcBin: () => "/fixture/hc", coreConnection: () => hc },
-    "server/runtime/capabilities.ts": { capabilities: () => ({ attach: backend }) },
-    "server/pty/session.ts": { PtySession: Pty },
+    "apps/host/herdr-core/runtime.ts": { hcBin: () => "/fixture/hc", coreConnection: () => hc },
+    "apps/host/runtime/capabilities.ts": { capabilities: () => ({ attach: backend }) },
+    "apps/host/pty/session.ts": { PtySession: Pty },
   })({
     options: {}, clients: new Set(Object.values(viewers)), stopped: () => false, terminalAttach: async () => true,
     holdFor: 100, heldRetry: 3000, retryFor: 20000, relookupFor: 5000,

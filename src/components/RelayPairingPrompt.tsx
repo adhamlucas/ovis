@@ -18,7 +18,7 @@ import { failureText } from "./RelayPanel.tsx";
  */
 export type DecidedPrompt = (RelayPairingRequest & { readonly own_window?: "join" }) | TailnetPrompt;
 /**
- * A Tailscale device removed on this PC that asks to get back in by the owner's login (server/tailnet-nodes.ts): its node
+ * A Tailscale device removed on this PC that asks to get back in by the owner's login (apps/host/services/access/tailnet-nodes.ts): its node
  * id in `digits`, shown as it is. Plain Allow or Decline, on this PC's own window: the tailnet authenticated the node and
  * its login, so nothing is compared.
  */
@@ -293,7 +293,7 @@ export function RelayPairingPrompt({ pairings, onDecided }: { pairings: readonly
               {failure?.id === pairing.id && <span className="relay-error" role="alert"> {failure.text}</span>}
             </span>
             {pairing.own_window === "key" ? (
-              // decided only on the confirm page, which checks the user behind the connection (server/account/local-confirm.ts)
+              // decided only on the confirm page, which checks the user behind the connection (apps/host/account/local-confirm.ts)
               <div className="device-paired-actions">
                 <button type="button" className="btn btn-primary" onClick={() => {
                   setFailure(null);

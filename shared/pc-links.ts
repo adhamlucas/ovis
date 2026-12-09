@@ -33,7 +33,7 @@ export interface PcLinks {
     readonly account_device_key?: string; readonly current?: true; readonly route?: DeviceRoute }[];
   /**
    * The account's devices this PC has a row of: whether it has each connected now, and the day it last saw it used, the
-   * later of its own and the account's (server/devices.ts joinedAsPaired), so every device words one date alike.
+   * later of its own and the account's (apps/host/services/access/devices.ts joinedAsPaired), so every device words one date alike.
    */
   readonly devices: readonly { readonly account_device_key: string; readonly connected: boolean; readonly route?: DeviceRoute; readonly last_used_day?: string }[];
 }

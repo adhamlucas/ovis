@@ -17,7 +17,7 @@ it("keeps the verified collector and wire declarations in sync", () => fail(drif
 it("ignores comments inside a guard but catches a change to the replay decision", () => {
   const pins = collectorPins();
   const guard = "if (newerThan(pane.pane_id, askedAt) || before === undefined";
-  const edited = (replacement: string) => collectorPins(file => file === "server/collector.ts"
+  const edited = (replacement: string) => collectorPins(file => file === "apps/host/herdr-host/collector.ts"
     ? read(file).replace(guard, replacement) : read(file));
   expect(edited(guard.replace("before", "/* a comment */ before"))).toEqual(pins);
   expect(edited("if (before === undefined")).not.toEqual(pins);

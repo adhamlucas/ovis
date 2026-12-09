@@ -31,7 +31,7 @@ final class WebPushDecrypt {
         if ((header.get() & 0xff) != 65) throw new GeneralSecurityException("the key id is not a P-256 key");
         byte[] senderKey = new byte[65];
         header.get(senderKey);
-        // server/push.ts sends one record (4096 bytes at most, the size it declares)
+        // apps/host/services/notify/push.ts sends one record (4096 bytes at most, the size it declares)
         if (message.length - HEADER_BYTES > recordSize) throw new GeneralSecurityException("more than one record");
 
         KeyAgreement agreement = KeyAgreement.getInstance("ECDH");

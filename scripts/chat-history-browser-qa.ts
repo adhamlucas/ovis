@@ -7,7 +7,7 @@ import { chromium } from "playwright-core";
 import { VOICE_DEFAULTS, type VoiceStatus } from "../shared/voice.ts";
 import type { HerdrUiConfig } from "../shared/protocol.ts";
 import type {} from "./chat-history-fixture.tsx";
-import { parseAgyTranscript } from "../server/agy.ts";
+import { parseAgyTranscript } from "../apps/host/agents/agy/agy.ts";
 import { chromePath } from "./chrome-path.ts";
 
 const root = mkdtempSync(join(tmpdir(), "herdr-history-browser-"));

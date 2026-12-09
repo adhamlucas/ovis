@@ -3,9 +3,9 @@ import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, type Browser } from "playwright-core";
-import { createServer } from "../server/index.ts";
-import { herdrRpc, workspaceCreate, workspaceClose } from "../server/herdr/client.ts";
-import { systemUsageContext, UsageService } from "../server/usage.ts";
+import { createServer } from "../apps/host/index.ts";
+import { herdrRpc, workspaceCreate, workspaceClose } from "../apps/host/herdr/client.ts";
+import { systemUsageContext, UsageService } from "../apps/host/services/usage/usage.ts";
 import { checkPushSettings } from "./push-settings-regression.ts";
 import { checkWakeLock } from "./wake-lock-regression.ts";
 import { checkSecretInput } from "./secret-input-regression.ts";

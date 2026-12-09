@@ -24,7 +24,7 @@ const rounds = new Map<string, number>();
 const listeners = new Set<() => void>();
 /** the herdr each PC's answers came from (the snapshot's `herdr_lifetime`): another may give a workspace id to another folder */
 const lifetimes = new Map<string, string | undefined>();
-/** herdr's connection failing mid-call, which the bridge answers as a 404 (server/http.ts): no refusal, so asked again */
+/** herdr's connection failing mid-call, which the bridge answers as a 404 (apps/host/platform/http.ts): no refusal, so asked again */
 const NOT_ANSWERED = new Set(["closed", "socket_error", "bad_frame", "cancelled"]);
 const readers = new Map<string, number>();
 const unanswered = new Map<string, { asked: string; ids: Set<string> }>();

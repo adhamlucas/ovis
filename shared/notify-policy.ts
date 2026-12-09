@@ -58,7 +58,7 @@ export const ENDED_NOTIFICATION_BODY = "terminal ended";
 export const PERMISSION_NOTIFICATION_BODY = "waiting for your permission";
 export const ERROR_NOTIFICATION_BODY = "stopped on an error";
 
-/** herdr-core's holder died and took every terminal's program with it (server/collector.ts onHolderLost): one alert for the PC */
+/** herdr-core's holder died and took every terminal's program with it (apps/host/herdr-host/collector.ts onHolderLost): one alert for the PC */
 export const TERMINALS_LOST_NOTIFICATION_BODY = "all terminals stopped, likely out of memory";
 
 const isAlertLanguage = (value: unknown): value is AlertLanguage => value === "en" || value === "ko" || value === "ja" || value === "zh";

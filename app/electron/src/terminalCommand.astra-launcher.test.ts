@@ -18,7 +18,7 @@ function fixture() {
   writeFileSync(places.serverBinary, '#!/bin/sh\nexec "$TEST_BUN" "$TEST_SERVER" "$@"\n', { mode: 0o755 });
   const launcher = writeLauncher(cli, "darwin", places);
   const host: CommandHost = { platform: "darwin", home, launcher, shell: "/bin/zsh", isFile, terminalPath: async () => "/usr/bin:/bin", run: async () => null };
-  const env = { HOME: home, PATH: "/usr/bin:/bin", TMPDIR: tmpdir(), TEST_BUN: process.execPath, TEST_SERVER: join(import.meta.dir, "../../../server/main.ts") };
+  const env = { HOME: home, PATH: "/usr/bin:/bin", TMPDIR: tmpdir(), TEST_BUN: process.execPath, TEST_SERVER: join(import.meta.dir, "../../../apps/cli/main.ts") };
   return { home, cli, host, places, env };
 }
 

@@ -117,7 +117,7 @@ export function openCodeRefusalNote(code: string, message: string, tt: (text: st
 }
 
 /**
- * The note for a Send now a working Grok kept in its queue (server/core/grok-queue.ts sendGrokQueuedNow), on the row it
+ * The note for a Send now a working Grok kept in its queue (apps/host/core/grok-queue.ts sendGrokQueuedNow), on the row it
  * leaves uncertain: the message is in Grok's queue, not "not sent", and the row offers no Send now that would queue it
  * twice.
  */
@@ -139,7 +139,7 @@ export function submitNote(code: string, message: string, agent?: string | null)
   if (code === "held_input") return t("Not sent: send or discard the held input first.");
   if (code === "input_draft" && agent === "hermes") return t("Not sent: Hermes' input in the terminal is not empty. Send or clear it there, then send this message.");
   if (code === "input_draft" && message === CLAUDE_FOLDED_DRAFT_MESSAGE) return t("Not sent: Claude Code's input box in the terminal holds a paste or image it folded, whose lines are not shown here, so it cannot be sent over. Send or clear it there, then send this message.");
-  // any other agent's box, refused only over text typed there (server/core/composer.ts freeAgentInput); its message
+  // any other agent's box, refused only over text typed there (apps/host/core/composer.ts freeAgentInput); its message
   // names it also where the pane is labelled Claude Code (an OmO with its Claude SDK child)
   if (code === "input_draft" && (message === AGENT_INPUT_DRAFT_MESSAGE || (agent != null && agent !== "claude"))) return t("Not sent: the agent's input box in the terminal holds text typed there. Send or clear it there, then send this message.");
   if (code === "input_draft") return t("Not sent: Claude Code's input box in the terminal is not empty. Send or clear it there, then send this message.");
@@ -387,7 +387,7 @@ export function composerSendShown(state: { working: boolean; text: string }): bo
 
 /**
  * `cardWaits`: the PC's server also shows a pane blocked while it reads a card its agent did not report (herdr-core,
- * server/card-waits.ts). That agent may still be working, and nothing the page gets tells such a wait from the
+ * apps/host/panes/card-waits.ts). That agent may still be working, and nothing the page gets tells such a wait from the
  * agent's own blocked: a message for it waits as one for a working agent does. An agent that reports blocked
  * itself takes no message either way: the server refuses it at once or queued alike.
  */

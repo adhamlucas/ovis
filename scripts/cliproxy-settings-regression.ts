@@ -3,10 +3,10 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, type Browser } from "playwright-core";
-import { startFakeCLIProxy } from "../server/cliproxy.fake.ts";
-import { CLIProxyService } from "../server/cliproxy.ts";
-import { createServer } from "../server/index.ts";
-import { USAGE_PROVIDERS, UsageService, type UsageContext } from "../server/usage.ts";
+import { startFakeCLIProxy } from "../apps/host/services/usage/cliproxy.fake.ts";
+import { CLIProxyService } from "../apps/host/services/usage/cliproxy.ts";
+import { createServer } from "../apps/host/index.ts";
+import { USAGE_PROVIDERS, UsageService, type UsageContext } from "../apps/host/services/usage/usage.ts";
 import { buildDemoApp } from "./demo-build.ts";
 import { chromePath } from "./chrome-path.ts";
 import { openSettingsPage } from "./settings-page.ts";

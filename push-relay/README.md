@@ -2,7 +2,7 @@
 
 The Cloudflare Worker that carries the PC's alerts to the Ovis phone app, at `push.ovis.sh`.
 The app's web view gets no Web Push, so the relay stands in for a browser's push service: to the
-PC's `server/push.ts` it is one more Web Push endpoint, and it hands each push to Apple's push
+PC's `apps/host/services/notify/push.ts` it is one more Web Push endpoint, and it hands each push to Apple's push
 service (APNs) for the iOS app, or to Firebase Cloud Messaging (FCM) for the Android app.
 
 Pushes are end-to-end encrypted. The PC encrypts each alert for keys the app made and keeps in
@@ -120,7 +120,7 @@ token of an iPhone that has the app (a development build's token is a `sandbox` 
 bun push-relay/test-push.ts <device token> sandbox
 ```
 
-It registers the token with a throwaway VAPID key and sends one push as `server/push.ts` would.
+It registers the token with a throwaway VAPID key and sends one push as `apps/host/services/notify/push.ts` would.
 `push: 201` means APNs took it, and the phone shows "herdr needs you" (it cannot decrypt a push
 made with throwaway keys). Anything else is APNs' or the relay's answer to look into.
 

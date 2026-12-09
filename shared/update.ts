@@ -280,7 +280,7 @@ export function unmanagedUpdateStatus(desktopApp = false): UpdateStatus {
 }
 
 /**
- * herdr itself, updated from the app (server/herdr-update.ts): the server runs
+ * herdr itself, updated from the app (apps/host/services/updates/herdr-update.ts): the server runs
  * `herdr update --handoff` for the herdr it talks to, on its own PC.
  */
 export interface HerdrUpdateStatus {

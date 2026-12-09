@@ -2,18 +2,23 @@ name: Remote PC bundles
 on:
   pull_request:
     paths:
+      - 'apps/host/**'
+      - 'apps/cli/**'
       - 'server/**'
       - 'shared/**'
       # no bundle carries a unit test or a note: the Windows smoke's own test file is the one they run
       - '!server/**/*.test.ts'
+      - '!apps/host/**/*.test.ts'
+      - '!apps/cli/**/*.test.ts'
       - '!shared/**/*.test.ts'
       - '!server/**/*.md'
-      - 'server/windows-native.test.ts'
+      - '!apps/host/**/*.md'
+      - '!apps/cli/**/*.md'
+      - 'apps/host/services/machines/windows-native.test.ts'
       - 'scripts/build-remote-bundle.ts'
       - 'scripts/release-asset.ts'
       - 'scripts/server-artifact.ts'
       - 'scripts/install-*-integration.ts'
-      - 'integrations/**'
       - 'scripts/remote-bundle-smoke.ts'
       - 'scripts/pty-sidecar.ts'
       - 'crates/pty-sidecar/**'
@@ -167,13 +172,13 @@ jobs:
         run: curl.exe -fsSLo install.cmd https://herdr.dev/install.cmd && install.cmd && del install.cmd
       - run: bun run scripts/remote-bundle-smoke.ts
         shell: pwsh
-      # what only a real Windows PC shows: its process table and its path rules (server/windows-native.test.ts)
+      # what only a real Windows PC shows: its process table and its path rules (apps/host/services/machines/windows-native.test.ts)
       - run: bun install --frozen-lockfile
       - name: Windows-only code on Windows
         shell: pwsh
         env:
           HERDR_TEST_MODE: unit
-        run: bun test ./server/windows-native.test.ts
+        run: bun test ./apps/host/services/machines/windows-native.test.ts
   ssh:
     if: github.event_name != 'pull_request'
     timeout-minutes: 20

@@ -26,7 +26,7 @@ import org.json.JSONObject;
 
 /**
  * One SSH connection to a PC and what the app does over it, following what Ovis on a PC does to add a
- * PC over SSH (server/remote-host.ts, server/pc-install.ts): read the bridge descriptors under
+ * PC over SSH (apps/host/services/machines/remote-host.ts, apps/host/services/machines/pc-install.ts): read the bridge descriptors under
  * ~/.config/herdr-web-ui/bridges for a running Ovis, start an installed one through its own launcher,
  * run the official installer where there is none, and add or take away a key line in authorized_keys.
  * Only an Ovis that serves its own app (not a bridge another PC's Ovis started, which serves that PC
@@ -302,8 +302,8 @@ final class SshLink {
     }
 
     /**
-     * The live descriptors (their PID answers kill -0, as server/remote-host.ts checks), whether herdr
-     * runs, and the launcher test of server/pc-install.ts.
+     * The live descriptors (their PID answers kill -0, as apps/host/services/machines/remote-host.ts checks), whether herdr
+     * runs, and the launcher test of apps/host/services/machines/pc-install.ts.
      */
     static final String DISCOVER =
         REMOTE_PATH +
@@ -352,7 +352,7 @@ final class SshLink {
         return parseDiscovery(run(connection, DISCOVER, 20_000));
     }
 
-    /** The one command that starts an installed Ovis there through its launcher, as server/pc-install.ts viaLauncher; null for none. */
+    /** The one command that starts an installed Ovis there through its launcher, as apps/host/services/machines/pc-install.ts viaLauncher; null for none. */
     static String startCommand(String launcher) {
         switch (launcher) {
             case "plugin":
@@ -416,7 +416,7 @@ final class SshLink {
         return ovisPort(connection, 30_000, System::currentTimeMillis);
     }
 
-    /** Adds `keyLine` to the account's authorized_keys once, as server/remote-host.ts authorizeKey does. */
+    /** Adds `keyLine` to the account's authorized_keys once, as apps/host/services/machines/remote-host.ts authorizeKey does. */
     static void authorizeKey(Connection connection, String keyLine) throws SshFailure {
         checkKeyLine(keyLine);
         runOk(
@@ -522,16 +522,16 @@ final class SshLink {
     // First install from the phone. The PC flow's remote bundle (scripts/build-remote-bundle.ts) is no use
     // here: it starts a bridge-only server (bridgeOnly, a token only that PC's Ovis has), with no app of its
     // own to open. What a phone can drive is the PC flow's other path, the official installer as one shell
-    // command (server/pc-install.ts installerRun), which installs the full Ovis as a herdr plugin.
+    // command (apps/host/services/machines/pc-install.ts installerRun), which installs the full Ovis as a herdr plugin.
 
-    /** One look at the machine before an install, as server/pc-install.ts PROBE. */
+    /** One look at the machine before an install, as apps/host/services/machines/pc-install.ts PROBE. */
     static final String PROBE = REMOTE_PATH +
         "printf 'os=%s\\narch=%s\\n' \"$(uname -s)\" \"$(uname -m)\"; " +
         "for tool in curl git tar unzip; do command -v \"$tool\" >/dev/null 2>&1 && printf 'has=%s\\n' \"$tool\"; done; " +
         "test -w \"$HOME\" && printf 'writable=1\\n'; " +
         "printf 'free_kb=%s\\n' \"$(df -Pk \"$HOME\" 2>/dev/null | awk 'NR==2 { print $4 }')\"; true";
 
-    /** The space server/pc-install.ts asks for (MIN_FREE_KB). */
+    /** The space apps/host/services/machines/pc-install.ts asks for (MIN_FREE_KB). */
     static final long MIN_FREE_KB = 1024L * 1024L;
 
     /** Why the install cannot start on the machine `probe` describes, or null. */
@@ -563,7 +563,7 @@ final class SshLink {
     }
 
     /**
-     * The official installer's run, for one SSH command, as server/pc-install.ts installerRun: downloaded
+     * The official installer's run, for one SSH command, as apps/host/services/machines/pc-install.ts installerRun: downloaded
      * first (a failed download is told as one), run with nothing on stdin on herdr, and its exit status
      * printed. A watcher writes an empty line every two seconds and, once nobody reads (the phone gone),
      * stops the command's whole process group: an install whose phone left ends instead of running on

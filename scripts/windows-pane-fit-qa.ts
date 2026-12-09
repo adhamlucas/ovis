@@ -24,9 +24,9 @@ const name = process.env["HERDR_TEST_SESSION"], root = process.env["XDG_CONFIG_H
 assert.equal(process.platform, "win32");
 assert(root && name && name.startsWith("ovis-fit-") && process.env["HERDR_TEST_LIVE"] !== "1");
 assert.equal(process.env["HERDR_SOCKET"], join(root, "herdr", "sessions", name, "herdr.sock"));
-const { createServer } = await import("../server/index.ts");
-const { ping, workspaceCreate, workspaceClose, paneSendText, paneSendKeys, paneScrollInfo } = await import("../server/herdr/client.ts");
-const { WindowsControl } = await import("../server/windows-control.ts");
+const { createServer } = await import("../apps/host/index.ts");
+const { ping, workspaceCreate, workspaceClose, paneSendText, paneSendKeys, paneScrollInfo } = await import("../apps/host/herdr/client.ts");
+const { WindowsControl } = await import("../apps/host/terminal/windows-control.ts");
 const identity = await ping();
 const state = join(root, "fit-qa");
 mkdirSync(state, { recursive: false });

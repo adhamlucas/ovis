@@ -328,7 +328,7 @@ export function FileViewer({ path: asked, paneId, onClose, onOpen, keyboardActiv
   };
 
   const url = fileUrl(info?.path ?? target.path, paneId);
-  // drawn by its own script in a sandbox with no origin and no network (server/file-view.ts); a PC
+  // drawn by its own script in a sandbox with no origin and no network (apps/host/services/files/file-view.ts); a PC
   // whose bridge predates `render` answers with the source, which the frame shows as text
   const htmlPage = info !== null && info.kind === "text" && info.mime === "text/html";
   const pageUrl = `${url}&render=1`;

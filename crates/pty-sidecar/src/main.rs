@@ -1,5 +1,5 @@
 //! Runs ONE command on a pseudo-terminal and bridges it to its parent, with the protocol of
-//! server/pty/pty-host.mjs:
+//! apps/host/pty/pty-host.mjs:
 //!   argv:   <cols> <rows> <command> [args...]
 //!   stdin:  newline-delimited JSON control frames (see frames.rs)
 //!   stdout: the pty's bytes

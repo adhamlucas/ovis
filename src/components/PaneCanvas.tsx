@@ -258,7 +258,7 @@ export function PaneCanvas({ snapshot, pane, selectedPaneId, onSelect, onChanged
     return tabs.length === 1 ? workspace : `${workspace} · ${tab}`;
   };
   // herdr's pane.move into the target's tab, right of it as Split right puts a new pane: the pane keeps its terminal
-  // and process, and a tab it leaves empty closes (server/herdr/client.ts `paneMoveBeside`); a drag of its title then
+  // and process, and a tab it leaves empty closes (apps/host/herdr/client.ts `paneMoveBeside`); a drag of its title then
   // puts it on another side
   const bring = (moving: HerdrPane, target: HerdrPane): void => {
     const tabId = latest.current.tabId;

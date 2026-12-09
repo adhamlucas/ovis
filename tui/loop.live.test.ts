@@ -416,7 +416,7 @@ describe.skipIf(!bin || process.platform === "win32")("the screen's entry agains
     await git("commit", "-q", "-m", "a");
     await hc.call("terminal.run", { argv: ["sh", "-c", "echo REPO-MARK; exec sh"], labels: { [SPACE_LABEL]: "w-repo", [TAB_LABEL]: "t-repo" }, cwd: repo });
     // Ovis binds its own ephemeral port atomically and prints the bound origin when ready.
-    const server = Bun.spawn([process.execPath, "server/index.ts"], {
+    const server = Bun.spawn([process.execPath, "apps/host/index.ts"], {
       cwd: join(import.meta.dir, ".."),
       env: { ...isolated.env, PATH: process.env["PATH"] ?? "/usr/bin:/bin", HOME: root, HOST: "127.0.0.1", PORT: "0", OVIS_STATE_DIR: join(root, "ovis-state"), OVIS_RUNTIME: "herdr-core", OVIS_HC_BIN: bin!, TMPDIR: root, HERDR_TEST_MODE: "unit" },
       stdin: "ignore", stdout: "pipe", stderr: "inherit",

@@ -7,7 +7,7 @@
  * The rules come from recordings of every command the automatic return lists, at 119 or 120 and at 40
  * columns, idle, open and closed (Codex 0.163.0, omp 18.8.7, pi 0.86.0, gjc 0.18.12, OmO 5.1.40,
  * Hermes classic 0.21.5, Devin 3000.11.92, agy 1.4.4, Grok 1.0.67), and Claude Code's box follows
- * server/prompt.ts claudeInputBox.
+ * apps/host/panes/prompt.ts claudeInputBox.
  */
 
 export type InputRowState = "ready" | "covered" | "draft" | "gone" | "unknown";
@@ -201,7 +201,7 @@ const POWERLINE_RULE = /^ [↑↓─]─{9,}$/;
 /**
  * its upper border while pi works: the turn's spinner and label in it (`── ⠸ Working ───`), as pi 1.5.2 draws it
  * (CustomEditor.renderTopBorder): the label cut to leave one dash at least, ` ↑ 2 more ` in the dashes where the editor
- * scrolls. The send's two reads (server/core/composer.ts showsLive) take this row alone as the same whichever frame
+ * scrolls. The send's two reads (apps/host/core/composer.ts showsLive) take this row alone as the same whichever frame
  * its spinner shows.
  */
 export const POWERLINE_WORKING_RULE = /^ ── [^─]+ ─+(?: ↑ \d+ more ─+)?$/;

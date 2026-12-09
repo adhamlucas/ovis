@@ -9,7 +9,7 @@
  * run. A unit run without `sh` runs every file in one bun process, and none again.
  */
 import { availableParallelism } from "node:os";
-import { probeRustHost, RUST_HOST_FIX, rustSidecarPath } from "../server/pty/host.ts";
+import { probeRustHost, RUST_HOST_FIX, rustSidecarPath } from "../apps/host/pty/host.ts";
 import { readTestTimings, testFiles, testQueue } from "./ci-test-timings.ts";
 import { install, PTY_HOST } from "./pty-sidecar.ts";
 import { retryAlone, type FileRun } from "./queue-flakes.ts";
@@ -19,7 +19,7 @@ if (suite !== "unit" && suite !== "integration") throw new Error("Usage: bun scr
 const kind: "unit" | "integration" = suite;
 const files = testFiles(process.cwd());
 // The legacy updater suite mixes Git-only cases with real bridge restart/rollback cases.
-const needsHerdr = (file: string) => file.endsWith(".contract.test.ts") || file === "server/updater.test.ts" || file.startsWith("server/herdr/") || file.startsWith("server/pty/");
+const needsHerdr = (file: string) => file.endsWith(".contract.test.ts") || file === "apps/host/services/updates/updater.test.ts" || file.startsWith("apps/host/herdr/") || file.startsWith("apps/host/pty/");
 const selected = files.filter((file) => needsHerdr(file) === (suite === "integration"));
 if (!selected.length) throw new Error(`No ${suite} tests found`);
 const herdr = process.env["OVIS_HERDR_BIN"] || "herdr";

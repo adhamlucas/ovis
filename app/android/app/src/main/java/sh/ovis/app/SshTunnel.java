@@ -22,7 +22,7 @@ import java.util.function.LongSupplier;
  * The WebView's way to one SSH PC: a listener on the PC's loopback origin on this phone, each of whose
  * connections becomes an SSH channel (direct-tcpip) to the PC's own Ovis on its 127.0.0.1. That Ovis
  * sees a request from its own loopback with no proxy headers, which it lets in as its own PC's
- * (server/access.ts decideAccess, `local`): no token is typed or kept.
+ * (apps/host/services/access/access.ts decideAccess, `local`): no token is typed or kept.
  *
  * <p>Every app on the phone can reach the phone's loopback, so a connection is passed on only when its
  * first request carries this tunnel's gate cookie, which the app put in the WebView's cookie store once

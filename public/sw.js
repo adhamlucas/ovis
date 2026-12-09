@@ -348,7 +348,7 @@ async function closeEarlierAlerts(tag, earlier) {
   }
 }
 
-// Answer buttons (#2916): an alert for a question the server found answerable whole (server/push.ts
+// Answer buttons (#2916): an alert for a question the server found answerable whole (apps/host/services/notify/push.ts
 // promptActions) carries its options as buttons. A tap answers through POST /api/pane/prompt/answer
 // with the prompt's id, so the server's own check decides: a prompt that changed or was answered on
 // another device takes nothing, and a new alert says so; its tap opens the pane. Only the worker a
@@ -456,7 +456,7 @@ self.addEventListener("notificationclick", (event) => {
   const workspaceId = event.notification.data?.workspace_id || null;
   const selection = paneId ? { type: "select-pane", pane_id: paneId, machine_id: machineId, view: "chat", ...(workspaceId ? { workspace_id: workspaceId } : {}) } : null;
   latestNotificationSelection = selection;
-  // a tapped pane alert, for the daily anonymous usage counts (server/telemetry.ts): posted only when
+  // a tapped pane alert, for the daily anonymous usage counts (apps/host/services/telemetry.ts): posted only when
   // the server says the counts are on and their notice was shown, so nothing tells it of a tap while
   // they are off; a refusal (signed out, an older server) changes nothing
   if (paneId && typeof self.fetch === "function") {

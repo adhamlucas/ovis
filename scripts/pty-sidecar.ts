@@ -188,7 +188,7 @@ const isObject = (value: unknown): value is Record<string, unknown> => typeof va
 /**
  * What was verified of the installed host, kept beside it: only a host that matches its record survives a
  * failed install, and the server runs an installed host only when the record's SHA-256 and version match
- * (server/pty/host.ts), so one that could not be removed is never run.
+ * (apps/host/pty/host.ts), so one that could not be removed is never run.
  */
 interface Installed { crate: string; sha256: string; version: string }
 const recordOf = (target: string) => `${target}.json`;

@@ -11,7 +11,7 @@
  * dropped, and the reader ignores everything after it. A chunk is split, and its partial tail kept,
  * before any callback runs, so a callback that throws loses no other line: every line of the chunk
  * is still delivered, and the first throw is rethrown after the last. Exported for
- * server/herdr/seam.test.ts.
+ * apps/host/herdr/seam.test.ts.
  */
 export function makeLineReader(
   limit: number,

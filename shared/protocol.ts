@@ -82,7 +82,7 @@ export type PaneContext = { used: number; window: number | null };
 
 /**
  * `background_tasks`: an OmO pane's `task` children, a Claude Code or OpenCode pane's subagents and background commands, or an agy or grok pane's background tasks, still running, counted by the server; absent when none.
- * `background_wait`: the pane is at rest while work its turn started still runs, and the turn goes on when it ends (server/background-wait.ts); absent when not.
+ * `background_wait`: the pane is at rest while work its turn started still runs, and the turn goes on when it ends (apps/host/panes/background-wait.ts); absent when not.
  * `turn_failed`: the pane is at rest (`idle`) because its last turn ended in a failure the agent's own records name (Claude Code, Codex, OmO, GJC, Letta), until it works, asks or answers again; absent when not, and for an agent that records none. The status stays `idle`, so a client that does not know the field draws what it drew.
  * `plan`: how far the pane's agent's task list or checklist has progressed; absent when it keeps none.
  * `context`: how much of its context a Claude Code or Codex pane's last request filled, read from its transcript as the chat's ring reads it; absent before one reports it.
@@ -119,7 +119,7 @@ export type HerdrPane = PaneInfo & {
   finish_id?: number;
   /**
    * When the hub server last saw this agent's state change, in its own clock (ms since the epoch,
-   * server/agent-changes.ts). One clock for every PC, so rows of different PCs compare; absent until
+   * apps/host/panes/agent-changes.ts). One clock for every PC, so rows of different PCs compare; absent until
    * a change is seen, and from older servers.
    */
   changed_at?: number;
@@ -135,14 +135,14 @@ export type SessionSnapshot = Omit<HerdrSnapshot, "panes" | "workspaces"> & {
   /** Random per bridge start and observed herdr socket/marker replacement, independently per PC. */
   finish_epoch?: string;
   /**
-   * An opaque digest of the herdr this snapshot was read from (server/finishes.ts): the same across
+   * An opaque digest of the herdr this snapshot was read from (apps/host/panes/finishes.ts): the same across
    * server restarts, new once herdr itself is replaced and gives its pane IDs out again. Absent when
    * the read could not prove one herdr, and from older servers. A browser keeps each pane's drafts
    * and lens for the lifetime they were made in (src/lib/paneLifetime.ts).
    */
   herdr_lifetime?: string;
   /**
-   * Workspace-order evidence of the server that read this snapshot (server/order-sequence.ts):
+   * Workspace-order evidence of the server that read this snapshot (apps/host/platform/order-sequence.ts):
    * `order_epoch` is that server's `web_ui.boot_id`, and `read_seq` the number of workspace moves
    * it had confirmed when this read started. Both or neither; a snapshot without them comes from an
    * older server. Relays, caches and status patches carry the pair unchanged and never make one.
@@ -203,7 +203,7 @@ export type { DevicePairedEvent, DevicePairedSeenEvent, DeviceRemovedEvent, Pair
  *  GET    /api/session                   -> { snapshot: SessionSnapshot }
  *  POST   /api/runtime                   -> 202 { accepted: true }; body { runtime: "herdr" | "herdr-core" }, X-Herdr-Update: 1,
  *         a driving owner only (not watch, not an open install's stranger): saves the choice (runtime-<port>.json) and has
- *         the launcher restart the server on it (server/herdr-core/runtime-choice.ts); 409 runtime_locked (the desktop app,
+ *         the launcher restart the server on it (apps/host/herdr-core/runtime-choice.ts); 409 runtime_locked (the desktop app,
  *         OVIS_RUNTIME, no launcher, the OS), runtime_unavailable (this PC lacks it, or serves it already), runtime_switching
  *  GET    /api/herdr-ui                  -> HerdrUiConfig (this server PC's herdr [ui] copy_on_select and
  *         [keys] prefix bindings, for local and remote panes alike), no-store
@@ -218,7 +218,7 @@ export type { DevicePairedEvent, DevicePairedSeenEvent, DeviceRemovedEvent, Pair
  *  POST   /api/access/tailscale/open     -> 204 once the Tailscale app is opened on this PC (macOS, Windows); this PC's own
  *         window only (403 local_required), x-herdr-machine: 1. 409 tailscale_app_unavailable (Linux, or no app)
  *  GET    /api/portal                    -> PortalStatus (an optional public HTTPS address through
- *         Portal, server/portal.ts), no-store
+ *         Portal, apps/host/services/access/portal.ts), no-store
  *  POST   /api/portal/start              -> 202 { accepted: true }; body { relay, auth? } (PortalAuth: who may
  *         open the address; unset, only the app's own token or a paired device); 400 invalid_relay /
  *         invalid_portal_auth, 409 token_required / serve_only / portal_busy / portal_state_in_use /
@@ -690,7 +690,7 @@ export type RelayErrorCode = "start_failed" | "identity_unreadable" | "relay_unr
   | "pass_required" | "pass_not_listed" | "pass_limit" | "pass_unavailable" | "pass_refused" | "pass_unsupported";
 
 /**
- * A firewall on this PC that keeps phones off the direct carrier's port (server/relay/firewall.ts): `blocked` when its
+ * A firewall on this PC that keeps phones off the direct carrier's port (apps/host/relay/firewall.ts): `blocked` when its
  * own rules say so, `maybe` when it is on and its rules cannot be read or do not settle it. `command` opens the port:
  * the person runs it on this PC (in an administrator PowerShell on Windows).
  */
@@ -731,7 +731,7 @@ export interface RelayStatus {
   readonly direct?: { readonly on: boolean; readonly carriers: readonly string[]; readonly firewall?: DirectFirewall };
   /**
    * This PC's relay pass, on Ovis's own relays only (docs/relay.md, "Relay pass"): `state` is where
-   * getting one stands (server/relay/pass.ts), `relay` what the relay last said of it (null before it
+   * getting one stands (apps/host/relay/pass.ts), `relay` what the relay last said of it (null before it
    * said anything, or on a relay that asks for none) and `enforce_at` from when it will be needed.
    */
   readonly pass?: {

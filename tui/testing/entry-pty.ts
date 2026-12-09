@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { settledWithin, type Tail } from "./drain.ts";
 import { answerQueries, gridText, runSupervised, screenOutput, type PtyRun, type SupervisedRun } from "./pty.ts";
 
-export const SOURCE_OVIS = [process.execPath, join(import.meta.dir, "../../scripts/plugin.ts")] as const;
+export const SOURCE_OVIS = [process.execPath, join(import.meta.dir, "../../apps/cli/plugin.ts")] as const;
 /** The transcript an entry run keeps by default: past it the run is ended and every wait rejects. */
 export const ENTRY_MAX_OUTPUT_CHARS = 16 * 1024 * 1024;
 export const DETACH = "\x02q";

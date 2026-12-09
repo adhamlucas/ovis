@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
-import { herdrRpc } from "../server/herdr/client.ts";
+import { herdrRpc } from "../apps/host/herdr/client.ts";
 import { paneStorageId } from "../shared/machines.ts";
 import { openPcMenu, pcHeaderOf } from "./pc-menu.ts";
 import { openSettingsPage } from "./settings-page.ts";

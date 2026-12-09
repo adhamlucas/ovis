@@ -1,7 +1,7 @@
 /**
  * Sees the Content-Security-Policy violations a browser reports.
  *
- * The app's policy rides on every static response (`CSP_DIRECTIVES` in server/static.ts), and
+ * The app's policy rides on every static response (`CSP_DIRECTIVES` in apps/host/routes/static.ts), and
  * a violation is invisible to everything else here: the browser logs it to the console and
  * fires a `securitypolicyviolation` event on the document, never an uncaught exception and
  * never a failed request. A blocked font is neither a page error nor a failed script, so a

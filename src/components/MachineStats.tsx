@@ -76,7 +76,7 @@ export function formatPcLoad(t: Translate, report: SystemReport): string | null 
 
 /**
  * Asks only while `active` (lib/system.ts), and draws nothing for a herdr-core PC (whose server runs
- * on this PC and cannot read that machine's load: server/system-stats.ts) or a PC that cannot say.
+ * on this PC and cannot read that machine's load: apps/host/services/system-stats.ts) or a PC that cannot say.
  */
 export function PcLoadStatus({ machine, active = true }: { machine: Machine | null; active?: boolean }) {
   const t = useT();

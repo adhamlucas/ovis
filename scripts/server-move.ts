@@ -71,7 +71,7 @@ if (folders.length === 0) {
 
 const PLAN = existsSync(join(root, "server", "layers.ts")) ? "server/layers.ts" : "apps/host/layers.ts";
 const { FOLDERS, LAYERS, PENDING, TOP_LEVEL } = existsSync(join(root, PLAN))
-  ? (await import(join(root, PLAN))) as typeof import("../server/layers.ts")
+  ? (await import(join(root, PLAN))) as typeof import("../apps/host/layers.ts")
   : { FOLDERS: {}, LAYERS: [], PENDING: {}, TOP_LEVEL: [] };
 const git = (...command: string[]): string => {
   const run = Bun.spawnSync(["git", ...command], { cwd: root, stdout: "pipe", stderr: "pipe" });

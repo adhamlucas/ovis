@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import webpush from "web-push";
-import { RELAY_MAX_BODY_BYTES } from "../server/push.ts";
+import { RELAY_MAX_BODY_BYTES } from "../apps/host/services/notify/push.ts";
 import {
   DEVICE_RATE_LIMIT, ENDPOINTS_PER_TOKEN, ENDPOINT_TTL_SECONDS, FALLBACK_BODY, RATE_LIMIT, RATE_WINDOW_SECONDS,
   expire, handle, readRegistration, verifyVapid, type Env,
@@ -414,7 +414,7 @@ describe("push relay: pushes", () => {
     expect((await r.handle(request)).status).toBe(201);
   });
 
-  test("passes on a body of the size a PC counts on (server/push.ts RELAY_MAX_BODY_BYTES), and refuses one byte more", async () => {
+  test("passes on a body of the size a PC counts on (apps/host/services/notify/push.ts RELAY_MAX_BODY_BYTES), and refuses one byte more", async () => {
     const endpoint = await register(r);
     const { headers } = pushRequest(endpoint);
     const send = (size: number) => r.handle(new Request(endpoint, { method: "POST", headers, body: new Uint8Array(size) }));

@@ -128,12 +128,12 @@ export interface Settings {
   agentSort: AgentSort;
   agentMarks: AgentMarks;
   agentLocks: boolean;
-  /** Settings -> Experimental -> OpenCode: subagent ends from their session: the server ends an OpenCode subagent where its parent session's record does (server/opencode-subagents.ts); off, by its own rows */
+  /** Settings -> Experimental -> OpenCode: subagent ends from their session: the server ends an OpenCode subagent where its parent session's record does (apps/host/agents/opencode/opencode-subagents.ts); off, by its own rows */
   opencodeParentEnds: boolean;
-  /** Settings -> Experimental -> OMP on macOS herdr-core: the server reads an omp pane's chat from the session its omp holds open, through lsof (server/omp.ts ompHeldOpen); off, the chat there falls back to the terminal */
+  /** Settings -> Experimental -> OMP on macOS herdr-core: the server reads an omp pane's chat from the session its omp holds open, through lsof (apps/host/agents/omp/omp.ts ompHeldOpen); off, the chat there falls back to the terminal */
   ompHeldFiles: boolean;
   restoreReplacedServer: boolean;
-  /** hc 0.1.23's restore_screen: a terminal hc brings back after a loss shows the screen it lost (server/herdr-core/restore-screen.ts) */
+  /** hc 0.1.23's restore_screen: a terminal hc brings back after a loss shows the screen it lost (apps/host/herdr-core/restore-screen.ts) */
   restoreLostScreen: boolean;
   lockedAgents: string[];
   agentNamedGroups: boolean;
@@ -260,7 +260,7 @@ export interface Settings {
   codexLaunchModel: string;
   /** and Codex's effort (`-c model_reasoning_effort=`) */
   codexLaunchEffort: (typeof CODEX_EFFORTS)[number] | "";
-  /** Settings -> Agents -> pi: a pi this PC's server starts asks before each shell command (server/approvals/pi.ts); off, it gets no approval extension */
+  /** Settings -> Agents -> pi: a pi this PC's server starts asks before each shell command (apps/host/approvals/pi.ts); off, it gets no approval extension */
   piApprovals: boolean;
   /** Settings -> Permissions: the permission flag each other agent starts with from Ovis (lib/agentLaunchMode.ts AGENT_PERMISSIONS); an agent absent adds none */
   agentPermissions: AgentPermissions;

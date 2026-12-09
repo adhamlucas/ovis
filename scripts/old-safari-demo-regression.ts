@@ -11,7 +11,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import panes from "../site/demo/fixtures/panes.json";
-import { CONTENT_SECURITY_POLICY } from "../server/static.ts";
+import { CONTENT_SECURITY_POLICY } from "../apps/host/routes/static.ts";
 import { shownRows } from "./shown-rows.ts";
 import { withDemoBrowser } from "./demo-browser.ts";
 

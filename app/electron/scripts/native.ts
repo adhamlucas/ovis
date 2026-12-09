@@ -4,7 +4,7 @@ import { PTY_HOST, runsHere } from "../../../scripts/pty-sidecar.ts";
 import { checked, signedHelpers } from "../../../scripts/server-release-files.ts";
 import { ptyAssetFor, type ServerPlatform } from "../../../scripts/server-manifest.ts";
 import type { ArtifactOptions } from "../../../scripts/server-artifact.ts";
-import { installedBinaryDigest } from "../../../server/native-binary.ts";
+import { installedBinaryDigest } from "../../../apps/host/platform/native-binary.ts";
 
 export function installedHelpers(bin: string): Pick<ArtifactOptions, "ptySidecar"> {
   const binary = join(bin, "ovis-pty-sidecar");

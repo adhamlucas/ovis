@@ -4,8 +4,8 @@ import { mkdtempSync, readFileSync, existsSync, rmSync, mkdirSync } from "node:f
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { chromium, type Browser } from "playwright-core";
-import { createServer } from "../server/index.ts";
-import { workspaceCreate, workspaceClose, paneSendText, paneSendKeys, paneRead } from "../server/herdr/client.ts";
+import { createServer } from "../apps/host/index.ts";
+import { workspaceCreate, workspaceClose, paneSendText, paneSendKeys, paneRead } from "../apps/host/herdr/client.ts";
 import { openSettingsPage } from "./settings-page.ts";
 import { chromePath } from "./chrome-path.ts";
 import { openLens } from "./header-lens.ts";

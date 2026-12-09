@@ -4,8 +4,8 @@ import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
-import { parseClaudeTranscript } from "../server/conversation.ts";
-import { parseCodexTranscript } from "../server/codex.ts";
+import { parseClaudeTranscript } from "../apps/host/panes/conversation.ts";
+import { parseCodexTranscript } from "../apps/host/agents/codex/codex.ts";
 import { chromePath } from "./chrome-path.ts";
 
 const root = mkdtempSync(join(tmpdir(), "herdr-skill-browser-"));

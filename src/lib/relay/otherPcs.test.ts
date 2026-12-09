@@ -1,7 +1,7 @@
 import { expect, it, spyOn } from "bun:test";
 import { act, createElement } from "react";
 import { openPage } from "../page.fixture.ts";
-import { bounded } from "../../../server/relay/test-helpers.ts";
+import { bounded } from "../../../apps/host/relay/test-helpers.ts";
 import type { Machine } from "../../../shared/machines.ts";
 import { MuxProtocolError } from "../../../shared/relay-mux.ts";
 import { ACCOUNT_REREAD_MS, FOLD_CLOSE_MS, NO_ROSTER_MS, OtherPcs, otherPcId, RETRY_MS, useAccountOtherPcs, type AccountOtherPc, type OtherPcEvents, type OtherPcsDeps, type OtherPcTransport } from "./otherPcs.ts";

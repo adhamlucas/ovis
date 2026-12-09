@@ -5,8 +5,8 @@ import { join, resolve } from "node:path";
 import type { Socket } from "node:net";
 import { chromium } from "playwright-core";
 import { preview } from "vite";
-import { createServer } from "../server/index.ts";
-import { paneRead, paneSendText, workspaceClose, workspaceCreate } from "../server/herdr/client.ts";
+import { createServer } from "../apps/host/index.ts";
+import { paneRead, paneSendText, workspaceClose, workspaceCreate } from "../apps/host/herdr/client.ts";
 import { chromePath } from "./chrome-path.ts";
 import { shownRow } from "./shown-rows.ts";
 

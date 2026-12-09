@@ -162,7 +162,7 @@ describe("pick_runtime", () => {
 });
 
 describe("core_settings", () => {
-  it("adds OVIS_RUNTIME=herdr-core to the env file scripts/plugin.ts reads, owner-only, once", () => {
+  it("adds OVIS_RUNTIME=herdr-core to the env file apps/cli/plugin.ts reads, owner-only, once", () => {
     const { home, env } = pc();
     sh("core_settings; core_settings", env);
     const file = join(home, ".config", "ovis", "env");

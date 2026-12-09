@@ -1,10 +1,25 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "lib": ["ES2022"],
-    "types": ["bun"]
+    "lib": [
+      "ES2022"
+    ],
+    "types": [
+      "bun"
+    ]
   },
-  "references": [{ "path": "./shared/vendor/paseo-e2ee" }],
-  "include": ["server"],
-  "exclude": ["server/**/*.test.ts", "server/**/*.fixture.ts", "server/**/*.fake.ts", "server/**/*test-helpers.ts", "server/main.ts"]
+  "references": [
+    {
+      "path": "./shared/vendor/paseo-e2ee"
+    }
+  ],
+  "include": [
+    "apps/host"
+  ],
+  "exclude": [
+    "apps/host/**/*.test.ts",
+    "apps/host/**/*.fixture.ts",
+    "apps/host/**/*.fake.ts",
+    "apps/host/**/*test-helpers.ts"
+  ]
 }

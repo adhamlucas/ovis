@@ -304,7 +304,7 @@ export function App() {
   const { notifications, setNotifications, pushOn, setPushOn, pushOnRef } = useNotificationState();
   const { receive: receivePreferences, saveError: settingsSaveError, paused: settingsSavePaused, retrying: settingsSaveRetrying, retry: retrySettingsSave, resubscribed: preferencesResubscribed, disconnected: preferencesDisconnected, closed: preferencesClosed, known: sharedSettingsKnown } = usePreferencesSync(locked === false);
   const tabLabelWatching = auth?.role === "watch";
-  // a file is edited only from a browser that drives this PC, as the server checks too (server/file-edit.ts)
+  // a file is edited only from a browser that drives this PC, as the server checks too (apps/host/services/files/file-edit.ts)
   const fileEditable = auth?.role === "drive" && auth.via !== "portal" && auth.via !== "open";
   useEffect(() => {
     setTabLabelLearning(settings.autoTabNames, tabLabelWatching);

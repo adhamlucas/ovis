@@ -27,7 +27,7 @@ import { files, read } from "./source-scan.ts";
 /** The factory and the harness make the one call of each kind the scripts share. */
 const SHARED = ["scripts/app-context.ts", "scripts/demo-browser.ts"];
 
-export const browserScriptFiles = (): string[] => files("scripts/**/*.{ts,tsx,mjs,js}").filter((file) => !SHARED.includes(file));
+export const browserScriptFiles = (): string[] => [...new Set(["scripts/**/*.{ts,tsx,mjs,js}", "apps/cli/plugin-cli.test.ts", "apps/cli/plugin-cli.ts", "apps/cli/plugin-launch.test.ts", "apps/cli/plugin-launch.ts", "apps/cli/plugin-link.contract.test.ts", "apps/cli/plugin-link.test.ts", "apps/cli/plugin-link.ts", "apps/cli/plugin-logout.test.ts", "apps/cli/plugin-logout.ts", "apps/cli/plugin-port.ts", "apps/cli/plugin-runtime.test.ts", "apps/cli/plugin-runtime.ts", "apps/cli/plugin-settings.ts", "apps/cli/plugin-state.ts", "apps/cli/plugin-tui-waiter.ts", "apps/cli/plugin-tui.contract.test.ts", "apps/cli/plugin-tui.test.ts", "apps/cli/plugin-tui.ts", "apps/cli/plugin.test.ts", "apps/cli/plugin.ts", "apps/cli/tui-entry.ts"].flatMap((pattern) => files(pattern)))].sort().filter((file) => !SHARED.includes(file));
 
 /** `node` without the parentheses, `!`, `as` and `await` around it. */
 function inner(node: ts.Expression): ts.Expression {

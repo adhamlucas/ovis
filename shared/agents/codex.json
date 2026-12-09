@@ -65,7 +65,7 @@
         "only_when": "working"
       },
       "screen_end": null,
-      "note": "The TUI on Codex's own app server (server/approvals/codex.ts): a task goes as turn/start and its own turn/completed ends it. The flags outrank a saved never, danger-full-access and auto_review (fixtures/codex-0.171.0-approval-flags.json).",
+      "note": "The TUI on Codex's own app server (apps/host/approvals/codex.ts): a task goes as turn/start and its own turn/completed ends it. The flags outrank a saved never, danger-full-access and auto_review (fixtures/codex-0.171.0-approval-flags.json).",
       "tested": {
         "agent": {
           "from": "0.171.0",

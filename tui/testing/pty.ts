@@ -2,11 +2,11 @@ import type { Socket } from "bun";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PtySession } from "../../server/pty/session.ts";
+import { PtySession } from "../../apps/host/pty/session.ts";
 import { GhosttyEngine, GhosttyModule } from "../../shared/ghostty/engine.ts";
 
 /**
- * Runs a command on a real pseudo-terminal for tests, through server/pty/session.ts on the Rust PTY
+ * Runs a command on a real pseudo-terminal for tests, through apps/host/pty/session.ts on the Rust PTY
  * host (built, or installed in bin/). The command is the leader of the pty's session; this process
  * only holds the PTY host.
  *

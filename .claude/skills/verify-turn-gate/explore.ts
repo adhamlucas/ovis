@@ -1,4 +1,4 @@
-// Explores the real PendingInputs class (server/pending-input.ts): every order of the steps its callers take and
+// Explores the real PendingInputs class (apps/host/panes/pending-input.ts): every order of the steps its callers take and
 // of the events around them, up to the bounds of a Config. README.md says what is real code here and what is a
 // description of the callers and of herdr; the comments below name the code each step stands for.
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
 export const ROOT = resolve(import.meta.dir, "../../..");
-const SOURCE = join(ROOT, "server/pending-input.ts");
+const SOURCE = join(ROOT, "apps", "host", "panes", "pending-input.ts");
 
 export const RULES = ["QueueWaitsForTurnEvidence", "NoAutomaticEnterIntoQueuedTurn"] as const;
 export type Rule = (typeof RULES)[number];
@@ -49,7 +49,7 @@ type InstClass = new (changed: () => void, now: () => number, startTimeoutMs: nu
 
 export interface Config {
   name: string;
-  /** which agent's keys the callers press: only Codex gets the Escape of server/codex-steering.ts */
+  /** which agent's keys the callers press: only Codex gets the Escape of apps/host/agents/codex/codex-steering.ts */
   agent: "claude" | "codex";
   /** how many messages are sent to the queue in one run */
   messages: number;
@@ -61,7 +61,7 @@ export interface Config {
   free: boolean;
   /** what herdr calls the agent at rest: `done` for a finish nobody saw, else `idle` */
   rest: "idle" | "done";
-  /** a snapshot may answer ahead of status events herdr sent before it (server/collector.ts REPLAY_SETTLE_MS) */
+  /** a snapshot may answer ahead of status events herdr sent before it (apps/host/herdr-host/collector.ts REPLAY_SETTLE_MS) */
   overtake: boolean;
   /** an Enter that lands during a turn may wait in the agent's own queue past that turn's end, and run as a turn of its own */
   ownQueue: boolean;
@@ -78,7 +78,7 @@ export interface Config {
   /** the agent or herdr may change between an Enter's `committing` and the Enter reaching the agent */
   slowEnter: boolean;
   /**
-   * Codex is on the server Ovis started for it (server/approvals/codex.ts), which a send asks before it types: at rest it
+   * Codex is on the server Ovis started for it (apps/host/approvals/codex.ts), which a send asks before it types: at rest it
    * takes a message as a turn and tells that turn's end, on a turn it takes nothing and tells that turn's end, and it can
    * lose its connection at any time. Where it answers neither, the message is typed as in every other run
    */
@@ -101,7 +101,7 @@ export interface Config {
   expect: "holds" | Rule;
 }
 
-/** Broken copies of server/pending-input.ts: one edit each, of text that must be there exactly once. */
+/** Broken copies of apps/host/panes/pending-input.ts: one edit each, of text that must be there exactly once. */
 export const VARIANTS: Record<string, { what: string; find: string; put: string }> = {
   "claim-replaces-wait": {
     what: "claim() starts a new gate over a committed one, so a refused Send now ends the wait",
@@ -168,7 +168,7 @@ export async function loadClass(variant?: string): Promise<InstClass> {
   const edit = VARIANTS[variant];
   if (!edit) throw new Error(`no variant named ${variant}`);
   const source = readFileSync(SOURCE, "utf8");
-  if (source.split(edit.find).length !== 2) throw new Error(`variant ${variant}: its text is not in server/pending-input.ts exactly once. The code changed: bring the variant up to date (README.md beside this file, "When you change the covered code on purpose")`);
+  if (source.split(edit.find).length !== 2) throw new Error(`variant ${variant}: its text is not in apps/host/panes/pending-input.ts exactly once. The code changed: bring the variant up to date (README.md beside this file, "When you change the covered code on purpose")`);
   if (scratch === null) { mkdirSync(tmpdir(), { recursive: true }); scratch = mkdtempSync(join(tmpdir(), "verify-turn-gate-")); }
   const file = join(scratch, `${variant}.ts`);
   writeFileSync(file, source.replace(edit.find, edit.put).replace(/from "(\.\.?\/[^"]+)"/g, (_all, path: string) => `from ${JSON.stringify(resolve(dirname(SOURCE), path))}`));
@@ -178,7 +178,7 @@ export async function loadClass(variant?: string): Promise<InstClass> {
 // ---- the saved state ----------------------------------------------------------------------------------------
 
 interface Task {
-  /** the pane id the task was started for: its lane (server/core/input.ts serialize), and the id its calls name */
+  /** the pane id the task was started for: its lane (apps/host/core/input.ts serialize), and the id its calls name */
   lane: string;
   kind: "auto" | "steer" | "submit";
   id: string;
@@ -452,7 +452,7 @@ export async function explore(config: Config, limit = 60_000_000): Promise<Resul
         // ready reading of it. (One that reads the agent at work re-tells what the tracker last recorded: not described.)
         if (config.baseline && w0.base === null && w0.baselines < 1) out.push([`a reconcile reads the pane ${w0.h}`, (w) => { w.base = { s: w.h, at: ++w.seq, p: w.pane }; w.baselines++; }]);
       }
-      // server/core/status.ts reportStatus: pending.status(paneId, ...), then drainPending
+      // apps/host/core/status.ts reportStatus: pending.status(paneId, ...), then drainPending
       if (w0.q.length > 0) out.push([`status event applied: ${w0.q[0]!.s}`, (w, inst) => { const event = w.q.shift()!; applied(w, inst, event.s, event.at, event.p); }]);
       if (w0.base !== null) out.push([`the reconcile's reading is told to the queue as its baseline: ${w0.base.s}`, (w, inst) => {
         const base = w.base!;
@@ -461,7 +461,7 @@ export async function explore(config: Config, limit = 60_000_000): Promise<Resul
         // asked for before any commit of the class's clock (gates are saved as committed at 0) and after no reading the class
         // keeps (readAt is not saved): the class takes it as the pane's status under an open wait, and as a snapshot read
         // with none. Its other cases (asked after the Enter, or before a later reading) are the unit tests' of
-        // server/core/pending-turn-gate.test.ts
+        // apps/host/core/pending-turn-gate.test.ts
         if (resting(base.s) && !base.stale) inst.baseline(base.p, base.s, -1);
       }]);
     }

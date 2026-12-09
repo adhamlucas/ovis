@@ -8,7 +8,7 @@ import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Browser, Page, Route, WebSocketRoute } from "playwright-core";
-import { paneRead, sessionSnapshot, workspaceClose, workspaceCreate } from "../server/herdr/client.ts";
+import { paneRead, sessionSnapshot, workspaceClose, workspaceCreate } from "../apps/host/herdr/client.ts";
 import { chromePath } from "./chrome-path.ts";
 
 type Way = "plus" | "sheet" | "dialog";
@@ -385,8 +385,8 @@ export async function checkNewTabTypeAhead(browser: Browser, origin: string): Pr
 if (import.meta.main) {
   await import("./test-herdr.ts");
   const { chromium } = await import("playwright-core");
-  const { createServer } = await import("../server/index.ts");
-  const { UsageService } = await import("../server/usage.ts");
+  const { createServer } = await import("../apps/host/index.ts");
+  const { UsageService } = await import("../apps/host/services/usage/usage.ts");
   const state = mkdtempSync(join(tmpdir(), "ovis-newtab-typeahead-state-"));
   const server = createServer({ port: 0, hostname: "127.0.0.1", token: "", stateDir: state, usage: new UsageService(undefined, []) });
   const browser = await chromium.launch({ executablePath: chromePath(), headless: true, args: ["--no-sandbox"] });

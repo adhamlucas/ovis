@@ -3,7 +3,7 @@
  * the dialog's fields, with its launch arguments (lib/agentLaunchMode.ts), and where the first
  * message goes. Codex takes it as its own positional argument behind the end-of-options separator;
  * any other agent gets it as the request's `first_message`, which the bridge queues for the agent's
- * first ready turn through its pending path (server/core/pending.ts). Either way the request is the
+ * first ready turn through its pending path (apps/host/core/pending.ts). Either way the request is the
  * one send: nothing is typed by this page afterwards.
  */
 import type { CreateTabRequest, CreateWorkspaceRequest, WorkspaceCreated } from "../../shared/protocol.ts";

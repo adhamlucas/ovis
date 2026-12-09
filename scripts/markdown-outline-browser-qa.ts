@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import type { Page } from "playwright-core";
-import { serveStatic } from "../server/static.ts";
+import { serveStatic } from "../apps/host/routes/static.ts";
 import { withViteFixtureBrowser } from "./fixture-browser-harness.ts";
 import { sheetsSettled } from "./sheets-settled.ts";
 

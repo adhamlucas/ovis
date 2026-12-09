@@ -15,7 +15,7 @@ const URL_PLACEHOLDER: Readonly<Record<Exclude<AlertWebhookPreset, "telegram">, 
 };
 
 /**
- * Settings → Alerts → Also send to (server/alert-webhook.ts): one destination this PC also posts its
+ * Settings → Alerts → Also send to (apps/host/services/notify/alert-webhook.ts): one destination this PC also posts its
  * alerts to, with its own choice of alerts. The URL or token is typed into an uncontrolled field and
  * sent once; the server only ever answers it masked.
  */

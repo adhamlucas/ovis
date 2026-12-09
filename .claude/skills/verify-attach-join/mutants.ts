@@ -1,5 +1,5 @@
-export const registryFile = "server/core/terminals.ts";
-export const processFile = "server/core/terminal-process.ts";
+export const registryFile = "apps/host/core/terminals.ts";
+export const processFile = "apps/host/core/terminal-process.ts";
 
 export const mutations = {
   "broken-late-flush": [registryFile, "attachment.clients.add(client);", "attachment.clients.add(client); attachment.history?.flush();"],

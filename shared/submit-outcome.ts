@@ -1,4 +1,4 @@
-/** An input_draft refusal over typed text in an agent's box other than Claude Code's or Hermes' (server/core/composer.ts freeAgentInput). */
+/** An input_draft refusal over typed text in an agent's box other than Claude Code's or Hermes' (apps/host/core/composer.ts freeAgentInput). */
 export const AGENT_INPUT_DRAFT_MESSAGE = "The agent's input box in the terminal holds typed text; send or clear it there, then send this message";
 
 /** An input_draft refusal over Claude Code's box holding a paste or an image it folded, whose lines are not shown: no send anyway (#3563). */
@@ -12,7 +12,7 @@ export const FALLBACK_ENTER_WITHHELD_MESSAGE = "The message was pasted, but the 
 
 /**
  * The bridge's `submit_changed` message when Send now queued its message in a working Grok and pressed nothing more
- * (server/core/grok-queue.ts): Grok's screen showed the message queued, but not as the one row of a queue empty before
+ * (apps/host/core/grok-queue.ts): Grok's screen showed the message queued, but not as the one row of a queue empty before
  * it under Grok's empty prompt, whose Enter sends it now; or Grok was in minimal mode, where Send now presses nothing more.
  * It names no reason, as these differ.
  */

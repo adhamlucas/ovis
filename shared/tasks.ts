@@ -53,8 +53,8 @@ export interface OmoActivity {
 
 /**
  * GET /api/pane/background-agent?pane_id=&agent_id=: what a running Claude Code subagent's own
- * transcript holds now, read-only and bounded (server/claude-subagents.ts backgroundAgentDetail),
- * or an OpenCode subagent's child session (server/opencode-subagents.ts opencodeAgentDetail):
+ * transcript holds now, read-only and bounded (apps/host/agents/claude/claude-subagents.ts backgroundAgentDetail),
+ * or an OpenCode subagent's child session (apps/host/agents/opencode/opencode-subagents.ts opencodeAgentDetail):
  * the prompt it was dispatched with, then its prose and the tools it called, as text. The read
  * covers the start of its file (the prompt) and its end (recent activity): `truncated` when the
  * file, the events or the text went past the `limits`, `incomplete` when a record inside what was

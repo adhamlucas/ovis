@@ -46,7 +46,7 @@ if ($env:OS -ne 'Windows_NT' -or $env:PROCESSOR_ARCHITECTURE -ne 'AMD64') {
     throw 'Ovis supports Windows x64. Use install.sh on Linux or macOS.'
 }
 # before anything is installed: a misspelt account must not install without the add it asked for. The shape is the one
-# `ovis add --account` takes (scripts/plugin-link.ts, ACCOUNT_SHAPE), never starting with '-', as install.sh refuses it
+# `ovis add --account` takes (apps/cli/plugin-link.ts, ACCOUNT_SHAPE), never starting with '-', as install.sh refuses it
 if ($Account -and $Account -cnotmatch '^(?!-)[A-Za-z0-9_-]{1,64}\z') {
     throw "-Account (or OVIS_ADD_ACCOUNT) takes your Ovis account's id: ovis status on a PC already in it shows it. $usage"
 }
@@ -89,7 +89,7 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
 # manifest and signature it was checked against), and plugin\ is the herdr plugin that runs it.
 $ovisHome = Join-Path $env:LOCALAPPDATA 'ovis'
 # Ovis on herdr-core (hc, the core the Herdr app runs on), with no herdr, as install.sh runs it on Linux and macOS: its
-# settings and state dirs, the ones scripts/plugin.ts takes when herdr hands it none (pluginConfigDir, ownDir), named to
+# settings and state dirs, the ones apps/cli/plugin.ts takes when herdr hands it none (pluginConfigDir, ownDir), named to
 # it all the same, so a herdr plugin's settings found later are not read in their place. $coreMarker says the install is
 # of this kind, so a rerun keeps it.
 function Get-OwnDir([string]$Parent) {
@@ -102,9 +102,9 @@ $coreMarker = Join-Path $ovisHome 'runtime'
 # its start at this account's sign-in: a value of its own under HKCU's Run key, beside herdr's (Ovis), which starts herdr
 # only for a plugin, so the two never stand in for each other
 $coreSignInName = 'Ovis on herdr-core'
-# One setting from a folder's env and .env, .env winning, as scripts/plugin-settings.ts reads them; '' where neither sets it
+# One setting from a folder's env and .env, .env winning, as apps/cli/plugin-settings.ts reads them; '' where neither sets it
 # The first of $Names the files set (`.env` over `env`): a name from before the rename comes after its new one, as
-# scripts/plugin.ts reads them, where the new one wins (server/legacy-env.ts)
+# apps/cli/plugin.ts reads them, where the new one wins (apps/host/platform/legacy-env.ts)
 function Get-Setting([string]$Dir, [string[]]$Names) {
     if (-not $Dir) { return '' }
     foreach ($name in $Names) {
@@ -136,7 +136,7 @@ function Test-Core([string]$Path) {
     }
     $process.ExitCode -eq 0 -and "$($first.Result)" -match '^hc \d+\.\d+\.\d+'
 }
-# herdr-core where Ovis looks for it (server/herdr-core/discovery.ts): one named (OVIS_HC_BIN, the one an earlier run saved,
+# herdr-core where Ovis looks for it (apps/host/herdr-core/discovery.ts): one named (OVIS_HC_BIN, the one an earlier run saved,
 # $Named), then the Herdr app's folder and Cargo's, then PATH. One found, not named, is taken only inside the user's
 # profile, as the server takes it (insideProfile): it is saved as OVIS_HC_BIN, which the server runs unchecked.
 function Find-Core([string[]]$Named = @()) {
@@ -202,8 +202,8 @@ function Find-Plugin([string]$Id = $pluginId) {
         Where-Object { $_.plugin_id -eq $Id } | Select-Object -First 1
 }
 # The runtime the installed plugin runs on: OVIS_RUNTIME in its settings, else the one Settings > About > Terminals saved
-# (server/herdr-core/runtime-file.ts: runtime-<port>.json in Ovis's state dir, the OVIS_STATE_DIR its settings name, else
-# ~\.config\ovis, for the port the plugin serves on: PORT in its settings, else scripts/plugin.ts's plugin-port there)
+# (apps/host/herdr-core/runtime-file.ts: runtime-<port>.json in Ovis's state dir, the OVIS_STATE_DIR its settings name, else
+# ~\.config\ovis, for the port the plugin serves on: PORT in its settings, else apps/cli/plugin.ts's plugin-port there)
 function Get-AppLocation([string]$ConfigDir) {
     $state = Get-Setting $ConfigDir 'OVIS_STATE_DIR', 'HERDR_WEB_STATE_DIR'
     if (-not $state) { $state = $env:OVIS_STATE_DIR }
@@ -519,7 +519,7 @@ function Install-OvisLauncher([string]$At, [string]$Release, [string]$Version) {
         if (-not (Test-OvisLauncher $target)) { throw 'it does not run on this PC' }
         [IO.File]::WriteAllText("$target.json", $record, (New-Object Text.UTF8Encoding $false))
         New-Item -ItemType Directory -Force -Path $bin | Out-Null
-        # the record first: a launcher left without its own record is never run (server/native-binary.ts)
+        # the record first: a launcher left without its own record is never run (apps/host/platform/native-binary.ts)
         Move-Item -LiteralPath "$target.json" -Destination "$installed.json" -Force
         Move-Item -LiteralPath $target -Destination $installed -Force
         Write-Host "Ovis: the Ovis launcher checked against $name"
@@ -765,7 +765,7 @@ function Get-HerdrStartPlace {
 # herdr in this account's signed-in desktop session, out of this process's tree and of any job it is in (an SSH session
 # ends its processes with it, and an agent's tool may end what its command started): a task of this account's, with its
 # ordinary rights and its interactive token (no password kept), runs the launcher once and is removed, as Ovis's SSH setup
-# starts herdr (server/windows-herdr-start.ts); removing it leaves what it started running. 'started', 'refused' (Task
+# starts herdr (apps/host/herdr-host/windows-herdr-start.ts); removing it leaves what it started running. 'started', 'refused' (Task
 # Scheduler did not take or start it, so nothing ran) or 'silent' (herdr did not answer).
 function Start-HerdrInDesktop([string]$Herdr) {
     try { Write-HerdrLauncher $Herdr }
@@ -780,7 +780,7 @@ function Start-InDesktop([string]$Launcher, [string]$What, [scriptblock]$Ready) 
     $task = "Ovis $What start " + [Guid]::NewGuid().ToString('N').Substring(0, 12)
     try {
         $action = New-ScheduledTaskAction -Execute $windowsPowerShell -Argument (Get-LauncherArguments $Launcher)
-        # by SID, which every account has, as server/windows-herdr-start.ts registers its task; Priority 4 is normal (a
+        # by SID, which every account has, as apps/host/herdr-host/windows-herdr-start.ts registers its task; Priority 4 is normal (a
         # task's default, 7, would run herdr and all it starts below normal)
         $principal = New-ScheduledTaskPrincipal -UserId ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value) -LogonType Interactive -RunLevel Limited
         $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero) -Priority 4
@@ -804,7 +804,7 @@ function Start-HerdrHere([string]$Herdr) {
     Wait-Herdr
 }
 # -Headless, with nobody of this account signed in: herdr through WMI, outside the session's job, in no desktop, as Ovis's
-# SSH setup starts it on a "Start without Windows sign-in" (server/windows-herdr-start.ts), with this run's environment
+# SSH setup starts it on a "Start without Windows sign-in" (apps/host/herdr-host/windows-herdr-start.ts), with this run's environment
 function Start-HerdrHeadless([string]$Herdr) { Start-Headless "`"$Herdr`" server" 'herdr' { Wait-Herdr } }
 function Start-Headless([string]$CommandLine, [string]$What, [scriptblock]$Ready) {
     $environment = [string[]]@(Get-ChildItem Env: | Where-Object { $_.Name -notmatch '[=\r\n\0]' -and "$($_.Value)" -notmatch '[\r\n\0]' } | ForEach-Object { "$($_.Name)=$($_.Value)" })
@@ -955,12 +955,12 @@ function Write-OvisCommand([switch]$Core, [switch]$Remove) {
     } finally { $key.Dispose() }
 }
 
-# herdr's state dir, as scripts/plugin-state.ts finds it: under it, each plugin's (plugins\<id>)
+# herdr's state dir, as apps/cli/plugin-state.ts finds it: under it, each plugin's (plugins\<id>)
 $herdrState = if ($null -ne $env:XDG_STATE_HOME) { [IO.Path]::Combine($env:XDG_STATE_HOME, 'herdr') }
     elseif ($env:LOCALAPPDATA) { Join-Path $env:LOCALAPPDATA 'herdr' }
     else { Join-Path $env:USERPROFILE 'AppData\Local\herdr' }
 # A server a start of this plugin recorded that still runs, read without the checkout's packages: its pid in server.pid
-# and the creation time Windows gave it in server.owner (scripts/plugin.ts writes both, and its stop reads them), in the
+# and the creation time Windows gave it in server.owner (apps/cli/plugin.ts writes both, and its stop reads them), in the
 # state dir herdr gives the plugin under either id, or in ~\.local\state when it was started by hand (ByHand: by any
 # checkout). Each record of a live pid is given back with its file: Reused where that process has another creation time
 # (it is not the server, but a stop that cannot verify it fails on it), unverified where none could be compared (no
@@ -1536,7 +1536,7 @@ function Restore-ReplacedCompiled {
 if (-not $plugin) {
     if (-not $Ref) { $Ref = Get-LatestRef }
     Write-Host "Ovis: installing the plugin at $Ref"
-    # a branch builds its own sources, as install.sh has it: the plugin's launcher (scripts/plugin-launch.ts) would
+    # a branch builds its own sources, as install.sh has it: the plugin's launcher (apps/cli/plugin-launch.ts) would
     # otherwise run the release binary of the branch's package.json version, and the status read below would find a
     # checkout without its packages; a release tag takes its binary, or its sources without one
     $givenSource = $env:OVIS_FROM_SOURCE
@@ -1557,7 +1557,7 @@ if (-not $plugin) {
     Write-Host 'Ovis: already installed; Settings > Updates keeps it current'
     $launcherScript = Join-Path $plugin.plugin_root 'scripts\plugin-launch.ts'
     $repairing = $false
-    # The installed checkout's commit, by what git answers, by the rule scripts/plugin-launch.ts (checkoutCommit) and
+    # The installed checkout's commit, by what git answers, by the rule apps/cli/plugin-launch.ts (checkoutCommit) and
     # install.sh (ref_not_moved) read it by: at a checkout's top level its commit; none in a folder inside another
     # repository (--show-prefix names its path there: git would read that repository's commit, not the plugin's) or one
     # git says is no repository (a plugin linked from such a folder); anything else is git failing ($gitFailed: what it
@@ -1661,13 +1661,13 @@ if (-not $plugin) {
             try {
                 # a marker a build cut off left would send the stop below to the sources it never built
                 Remove-Item -LiteralPath $marker -Force -ErrorAction SilentlyContinue
-                # Succeeded is not stopped: scripts/plugin.ts's stop says "stopped Ovis (pid N)" for a server it stopped,
+                # Succeeded is not stopped: apps/cli/plugin.ts's stop says "stopped Ovis (pid N)" for a server it stopped,
                 # and also exits 0 for none.
                 $stopped = $null
                 $stoppedOne = $false
                 if ($keptBinary -or (Test-Path -LiteralPath (Join-Path $plugin.plugin_root 'node_modules'))) {
                     $env:OVIS_FROM_SOURCE = if ($keptBinary) { $null } else { '1' }
-                    # told herdr's state dir for the plugin, as herdr's own stop is: run by hand without it, scripts/plugin.ts takes
+                    # told herdr's state dir for the plugin, as herdr's own stop is: run by hand without it, apps/cli/plugin.ts takes
                     # a live record in ~\.local\state first, and would stop a server started by hand, of any checkout.
                     $givenState = $env:HERDR_PLUGIN_STATE_DIR
                     if (-not $givenState) { $env:HERDR_PLUGIN_STATE_DIR = Join-Path $herdrState "plugins\$pluginId" }
@@ -2065,7 +2065,7 @@ function Read-Answer {
 }
 # The add, with the account named (-Account): run with no terminal and an empty input, as install.sh runs it, only where
 # the add of the release that runs checks that account (an older one would not); at a terminal without it, `ovis add`
-# itself, whose answers are read only once its question shows (scripts/plugin-link.ts, askLine); anywhere else, the
+# itself, whose answers are read only once its question shows (apps/cli/plugin-link.ts, askLine); anywhere else, the
 # command to run. $addResult: done, failed, old (a release whose add does not do it), waits (Ovis is not running), the
 # terminal it lacks (terminal), or other: the add said done, yet the PC is in another account than -Account names (the
 # add refuses that itself since `ovis join`'s release; `ovis status --json` is asked once more where it answers, and a
@@ -2082,7 +2082,7 @@ if ($wantAdd) {
             @() | & $ovisCli[0] $ovisCli[1] add --account $addAccount
             $addResult = if ($LASTEXITCODE -eq 0) { 'done' } else { 'failed' }
             $inAccount = if ($addResult -eq 'done') { try { @(& $ovisCli[0] $ovisCli[1] status --json 2>$null) | Select-Object -Last 1 | ConvertFrom-Json } catch { $null } }
-            # an id as `ovis add --account` takes it (scripts/plugin-link.ts, pins): the whole id, or its start of 12 or more
+            # an id as `ovis add --account` takes it (apps/cli/plugin-link.ts, pins): the whole id, or its start of 12 or more
             if ($inAccount.account_known -eq $true -and $inAccount.account -is [string] -and -not ($inAccount.account -ceq $addAccount -or
                 ($addAccount.Length -ge 12 -and $inAccount.account.StartsWith($addAccount, [StringComparison]::Ordinal)))) {
                 $addResult = 'other'

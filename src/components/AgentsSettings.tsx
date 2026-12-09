@@ -142,7 +142,7 @@ export function LaunchDefaultRow({ agent, name, mark, model, effort, efforts, on
   );
 }
 
-/** Whether a pi this PC's server starts asks before each shell command (server/approvals/pi.ts). */
+/** Whether a pi this PC's server starts asks before each shell command (apps/host/approvals/pi.ts). */
 export function PiApprovalsRow({ name, mark }: { name?: string; mark?: ReactNode }) {
   const { settings, update } = useSettings();
   const t = useT();

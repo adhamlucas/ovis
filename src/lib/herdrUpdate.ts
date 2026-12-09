@@ -5,7 +5,7 @@ import { usePageVisible } from "./visibility.ts";
 
 /**
  * herdr itself, updated from Settings: the server runs `herdr update --handoff` on its own PC
- * (server/herdr-update.ts). Asked only while Settings is open; an update in progress is
+ * (apps/host/services/updates/herdr-update.ts). Asked only while Settings is open; an update in progress is
  * followed closely, since it replaces the herdr server under the open terminals.
  */
 export function useHerdrUpdate(enabled: boolean) {

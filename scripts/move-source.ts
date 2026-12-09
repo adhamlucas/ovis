@@ -24,6 +24,7 @@ interface SourceMove extends MoveTree {
 export function sourceEdits({ moves, trackedSet, dirs, split, entries, formTo, at, repoMode, byHand, refused }: SourceMove) {
   const moving = (file: string) => moves.has(file);
   const movedFolders = new Set([...moves.keys()].map(posix.dirname));
+  const movingDirectory = (path: string): boolean => repoMode && dirs.has(path) && (at(path) !== path || split.has(path));
   const rootNames = new Set([...moves.keys()].map((file) => file.split("/")[0]));
   const movedNames = [...new Set([...moves.keys()].map((file) => posix.basename(file)))].sort((a, b) => b.length - a.length);
   /** A relative path ending in a moved file's name, inside a string this tool does not read as a path. */
@@ -116,6 +117,12 @@ export function sourceEdits({ moves, trackedSet, dirs, split, entries, formTo, a
       return null;
     };
     const plain = (node: ts.Node): node is ts.StringLiteral => ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node);
+    // A directory in a staging list or under a computed base can describe the installed layout.
+    // Preserve the literal for the later text pass too; only the caller knows its contract.
+    const keepPiece = (node: ts.Node, path: string): void => {
+      flag(node, `${path} is a moved path under a computed base or in a folder list: check source and staged layouts`);
+      edits.push({ start: node.getStart(source), end: node.getEnd(), text: node.getText(source) });
+    };
     /** A path from the file's own place that names an entry at server/'s top: the compiled binary has no such place. */
     const entryFromHere = (node: ts.Node, target: string, changed: boolean): void => {
       if ((changed || moving(file)) && entries.has(at(target)) && !isTestCode(file))
@@ -146,8 +153,10 @@ export function sourceEdits({ moves, trackedSet, dirs, split, entries, formTo, a
         while (last + 1 < args.length && plain(args[last + 1]!)) last++;
         const run = args.slice(first, last + 1) as ts.StringLiteral[];
         const path = posix.normalize(run.map((arg) => arg.text).join("/"));
-        if (repoMode && split.has(path) && args[last + 1] !== undefined) {
-          flag(call, `joins the split folder ${path} to a computed name: choose its destination after resolving that name`);
+        if (repoMode && split.has(path)) {
+          flag(call, `joins the split folder ${path}: choose the subtree(s) this caller needs`);
+          const start = run[0]!.getStart(source), end = run.at(-1)!.getEnd();
+          edits.push({ start, end, text: code.slice(start, end) });
           first = last + 1;
           continue;
         }
@@ -212,7 +221,10 @@ export function sourceEdits({ moves, trackedSet, dirs, split, entries, formTo, a
             const next = rebase(file, written, false, last.whole);
             if (next === OWN_FOLDER) { if (moving(file)) flag(node, `path "${written}…" from import.meta.dir names a neighbour by a computed name`); }
             else if (next === null) { if (moving(file)) flag(node, `path "${written}" from import.meta.dir names nothing tracked`); }
-            else {
+            else if (!last.whole && movingDirectory(next.target)) {
+              flag(node, `joins ${next.target} to a computed name from this file: check source and staged layouts`);
+              edits.push({ start: first.start, end: last.end, text: code.slice(first.start, last.end) });
+            } else {
               entryFromHere(node, next.target, next.text !== written);
               if (next.text !== written) {
                 if (run.length === 1) edits.push({ start: first.start, end: first.end, text: next.text });
@@ -225,6 +237,13 @@ export function sourceEdits({ moves, trackedSet, dirs, split, entries, formTo, a
           }
         }
         if (ts.isCallExpression(node)) repositoryParts(node);
+      } else if (repoMode && ts.isArrayLiteralExpression(node)) {
+        for (const item of node.elements) if (plain(item) && movingDirectory(item.text)) keepPiece(item, item.text);
+      } else if (repoMode && ts.isTemplateExpression(node) && !handled.has(node)) {
+        for (const { literal } of node.templateSpans) {
+          const path = literal.text.startsWith("/") ? literal.text.slice(1).replace(/\/$/, "") : "";
+          if (movingDirectory(path) || moves.has(path)) keepPiece(literal, path);
+        }
       } else if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken && isPlace(node.left)) {
         handled.add(node.left);
         handled.add(node.right);

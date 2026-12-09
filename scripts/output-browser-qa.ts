@@ -4,8 +4,8 @@ import { mkdtempSync, rmSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
-import { createServer } from "../server/index.ts";
-import { herdrRpc, paneSendText, paneSendKeys } from "../server/herdr/client.ts";
+import { createServer } from "../apps/host/index.ts";
+import { herdrRpc, paneSendText, paneSendKeys } from "../apps/host/herdr/client.ts";
 import { chromePath } from "./chrome-path.ts";
 
 const root = mkdtempSync(join(tmpdir(), "herdr-output-browser-"));

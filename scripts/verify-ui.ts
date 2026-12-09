@@ -12,7 +12,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { BrowserContext, BrowserContextOptions } from "playwright-core";
-import { bindScope } from "../server/access.ts";
+import { bindScope } from "../apps/host/services/access/access.ts";
 import { LIVE_HERDR, changedFiles, findBrowserChecks } from "./browser-checks.ts";
 import { withDemoBrowser } from "./demo-browser.ts";
 import { withLiveBrowser } from "./verify-ui-live.ts";
@@ -76,7 +76,7 @@ function ownTailnetSuffix(): string | null {
 }
 
 /**
- * Validates that a preview URL stays on loopback or within this PC's tailnet (`bindScope` in `server/access.ts`,
+ * Validates that a preview URL stays on loopback or within this PC's tailnet (`bindScope` in `apps/host/services/access/access.ts`,
  * or this machine's own MagicDNS `.ts.net` suffix), never a wildcard/LAN bind, credentialed URL, or external origin.
  */
 export function assertSafeVerifyUrl(raw: string, options: { readonly tailnetSuffix?: string | null } = {}): URL {
@@ -138,7 +138,7 @@ export function resolveTargetUrl(baseUrl: string, suffix: string, options: { rea
 
 /**
  * Strips live `HERDR_*` / `HC_*` session variables so QA commands never attach to or mutate the user's running
- * session, and validates `HOST` through `bindScope` (`server/access.ts`).
+ * session, and validates `HOST` through `bindScope` (`apps/host/services/access/access.ts`).
  */
 export function sanitizedVerifyEnv(
   source: Readonly<Record<string, string | undefined>>,

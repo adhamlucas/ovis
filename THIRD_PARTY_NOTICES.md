@@ -51,7 +51,7 @@ app's authors.
 
 ## Agent of Empires request correlation
 
-`server/request-log.ts` adapts the request-completion boundary and client correlation-ID
+`apps/host/routes/request-log.ts` adapts the request-completion boundary and client correlation-ID
 validation approach from
 [`agent-of-empires/agent-of-empires`](https://github.com/agent-of-empires/agent-of-empires),
 `src/server/router.rs` and `src/server/access.rs`, under MIT, Copyright (c) 2026 Nathan Brake.
@@ -71,11 +71,11 @@ preedit and commit handling, not that project's hidden-input model.
 
 ## Collie Muse record mapping
 
-`server/muse.ts` adapts the choice of Muse Code session records that carry a conversation, and
+`apps/host/agents/muse/muse.ts` adapts the choice of Muse Code session records that carry a conversation, and
 the reading of a tool result's JSON envelope and `tool denied:` / `tool failed:` verdicts, from
 [`AltanS/collie`](https://github.com/AltanS/collie), `bridge/journal/muse.ts`, under MIT,
 Copyright (c) 2026 Altan Sarisin. The MIT license text below applies. The session binding in
-`server/muse-store.ts` is Ovis's own.
+`apps/host/agents/muse/muse-store.ts` is Ovis's own.
 
 ## GOAT FleetGraph orbit layout and spring drag
 
@@ -123,7 +123,7 @@ Ovis's own.
 
 ## oh-my-pi theme dim colors
 
-`server/omp-input.ts` lists the `dim` colors of oh-my-pi's built-in themes (`OMP_DIM_TRUECOLOR`,
+`apps/host/agents/omp/omp-input.ts` lists the `dim` colors of oh-my-pi's built-in themes (`OMP_DIM_TRUECOLOR`,
 `OMP_DIM_256`), taken from [`can1357/oh-my-pi`](https://github.com/can1357/oh-my-pi)
 `packages/tui/src/theme/defaults.json`, `dark.json` and `light.json` (omp 18.18), under MIT,
 Copyright (c) 2025 Mario Zechner, Copyright (c) 2025-2026 Can Bölük, Copyright (c) 2026 Stencil

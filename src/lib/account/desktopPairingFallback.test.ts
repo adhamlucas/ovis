@@ -1,7 +1,7 @@
 import { expect, it, jest, spyOn } from "bun:test";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { act, createElement, useEffect } from "react";
-import { bounded } from "../../../server/relay/test-helpers.ts";
+import { bounded } from "../../../apps/host/relay/test-helpers.ts";
 import { windowPcId } from "../../../shared/machines.ts";
 import { generateKeyPair } from "../../../shared/relay-e2ee.ts";
 import { deriveServerId } from "../../../shared/relay-server-proof.ts";

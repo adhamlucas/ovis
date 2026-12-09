@@ -26,7 +26,7 @@ export const CODEX_EFFORTS = ["low", "medium", "high", "xhigh", "max", "ultra"] 
 /**
  * DeepSeek Harness's reasoning-effort levels, as its DeepSeek adapter offers them (`REASONING_EFFORTS` of
  * @deepseek-ai/dsh-llm-deepseek 0.2.2-rc.1). dsh-tui 0.20.0 takes no effort flag: the bridge saves the level
- * where dsh-tui's own `/effort <id>` does and leaves the flag off its command line (server/agent-launch.ts).
+ * where dsh-tui's own `/effort <id>` does and leaves the flag off its command line (apps/host/panes/agent-launch.ts).
  */
 export const DSH_EFFORTS = ["off", "low", "high", "max"] as const;
 
@@ -36,7 +36,7 @@ export const DSH_EFFORTS = ["off", "low", "high", "max"] as const;
  */
 export const MODEL_NAME = /^[A-Za-z0-9][\w.:/-]*(?:\[[A-Za-z0-9]+\])?$/;
 
-/** the most a first message (and a queued chat message, server/core/composer.ts pendingText) may hold */
+/** the most a first message (and a queued chat message, apps/host/core/composer.ts pendingText) may hold */
 export const MAX_FIRST_MESSAGE_CHARS = 20_000;
 
 /**

@@ -7,7 +7,7 @@ import { paneLifetimes } from "./paneLifetime.ts";
 import { useComposerSends, type ComposerSendsDeps } from "./useComposerSends.ts";
 import type { ServerMessage } from "../../shared/protocol.ts";
 import type { HerdrSocket, SubmitResult } from "./ws.ts";
-import { PendingInputs } from "../../server/pending-input.ts";
+import { PendingInputs } from "../../apps/host/panes/pending-input.ts";
 function fixture() {
   const data = new Map<string, string>();
   const storage = { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => { data.set(key, value); }, removeItem: (key: string) => { data.delete(key); } };

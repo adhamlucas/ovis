@@ -30,7 +30,7 @@ export interface MarkdownDocument {
  * newest first: in a repository git's tracked and untracked files that are not ignored, elsewhere a
  * bounded walk that counts only Markdown files. Read only: each opens through /api/fs/file as
  * `root` + `/` + `path`. Every file found is looked at and the newest `MAX_MARKDOWN_DOCUMENTS`
- * (server/files.ts) listed; `truncated` says some were left out, by that cap, the walk's caps or the
+ * (apps/host/services/files/files.ts) listed; `truncated` says some were left out, by that cap, the walk's caps or the
  * listing's time limit on a slow disk. 400 missing_pane_id; 403 read_only for a watching device,
  * as /api/pane/files.
  */
@@ -89,7 +89,7 @@ export interface TextSaved {
 
 /**
  * GET /api/fs/favicon?root=: the icon the project in folder `root` keeps, or null. The PC looks
- * through every place a project keeps one (`FAVICON_CANDIDATES` in server/project-favicon.ts),
+ * through every place a project keeps one (`FAVICON_CANDIDATES` in apps/host/services/files/project-favicon.ts),
  * best first, each read as /api/fs/stat reads `<root>/<place>`, and answers once: a folder with
  * no icon is `{ icon: null }`, never a 404. 400 missing_root; the access rules of /api/fs/stat
  * (no watching device, no other site's page).

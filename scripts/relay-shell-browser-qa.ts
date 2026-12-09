@@ -14,7 +14,7 @@ import { visitPcList } from "./relay-qa-list.ts";
  * (lib/account/service.ts shellAccountServiceOf): that part routes https://app.ovis.sh to the same built shell and
  * https://account.ovis.sh to the in-memory account service (shared/account-service-fake.ts), which its PCs use too.
  *
- * Headless Chrome has no push service: each PC's server pushes to a fake one (server/push.fake.ts,
+ * Headless Chrome has no push service: each PC's server pushes to a fake one (apps/host/services/notify/push.fake.ts,
  * which decrypts what it gets as a browser would), and the page's PushManager hands over that
  * fake's subscription for its PC's scope.
  */
@@ -28,12 +28,12 @@ import { chromium } from "playwright-core";
 import type { Browser, BrowserContext, Locator, Page } from "playwright-core";
 import { startBunRelay } from "../relay/bun.ts";
 import type { BunRelay } from "../relay/bun.ts";
-import { herdrRpc, workspaceClose, workspaceCreate } from "../server/herdr/client.ts";
-import { startFakePushService } from "../server/push.fake.ts";
-import type { FakePushService } from "../server/push.fake.ts";
-import { shellContentSecurityPolicy } from "../server/static.ts";
+import { herdrRpc, workspaceClose, workspaceCreate } from "../apps/host/herdr/client.ts";
+import { startFakePushService } from "../apps/host/services/notify/push.fake.ts";
+import type { FakePushService } from "../apps/host/services/notify/push.fake.ts";
+import { shellContentSecurityPolicy } from "../apps/host/routes/static.ts";
 import { REGIONAL_APPS } from "../shared/relay-regions.ts";
-import type { UpdateService } from "../server/update-api.ts";
+import type { UpdateService } from "../apps/host/services/updates/update-api.ts";
 import { MIN_SERVER_VERSION } from "../shared/relay-mux.ts";
 import { noInstalledNotes, noUpdateNotes, INSTALL_ID } from "../shared/update.ts";
 import type { UpdateRequest, UpdateStatus } from "../shared/update.ts";
@@ -1636,7 +1636,7 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
 
     {
       const shot19 = async (page: Page, name: string): Promise<void> => { if (evidence) await page.screenshot({ path: join(evidence, `task-19-${name}.png`) }); };
-      /** `floor`: the oldest client it says it supports in WELCOME (server/relay/client-floor.ts), this checkout's servers only */
+      /** `floor`: the oldest client it says it supports in WELCOME (apps/host/relay/client-floor.ts), this checkout's servers only */
       const skewPc = async (version: string, updates?: UpdateService, floor?: string) => {
         const dir = mkdtempSync(join(tmpdir(), "ovis-relay-skew-qa-"));
         const ready = deferred<void>();

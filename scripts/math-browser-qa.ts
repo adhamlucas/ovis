@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "playwright-core";
-import { transcriptPage } from "../server/conversation.ts";
+import { transcriptPage } from "../apps/host/panes/conversation.ts";
 import type { ConversationResponse } from "../shared/protocol.ts";
 import { withViteFixtureBrowser } from "./fixture-browser-harness.ts";
 

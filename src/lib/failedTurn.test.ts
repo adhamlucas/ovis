@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 
 import { agentGroup, rollupStatus } from "../../shared/attention.ts";
 import type { HerdrPane, SessionSnapshot } from "../../shared/protocol.ts";
-import { paneAfterStatus } from "../../server/machines.ts";
+import { paneAfterStatus } from "../../apps/host/services/machines/machines.ts";
 import { filterPanesByStatus, statusCounts } from "./paletteSearch.ts";
 import { shownStatus } from "./sidebarOrder.ts";
 import { applyPaneStatus } from "./snapshot.ts";

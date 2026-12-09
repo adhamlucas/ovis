@@ -5,8 +5,8 @@ import { copyFileSync, mkdirSync, mkdtempSync, openSync, closeSync, readFileSync
 import { dirname, join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { chromium } from "playwright-core";
-import { runCommand } from "../server/updater.ts";
-import { workspaceCreate, workspaceClose, sessionSnapshot } from "../server/herdr/client.ts";
+import { runCommand } from "../apps/host/services/updates/updater.ts";
+import { workspaceCreate, workspaceClose, sessionSnapshot } from "../apps/host/herdr/client.ts";
 import type { UpdateStatus } from "../shared/update.ts";
 import { openSettingsPage } from "./settings-page.ts";
 import { chromePath } from "./chrome-path.ts";
@@ -46,7 +46,7 @@ try {
   const reserve = Bun.serve({ port: 0, fetch: () => new Response() });
   const port = reserve.port!; await reserve.stop(true);
   const origin = `http://127.0.0.1:${port}`;
-  supervisor = Bun.spawn([process.execPath, "server/managed.ts"], {
+  supervisor = Bun.spawn([process.execPath, "apps/host/managed.ts"], {
     cwd: install, stdout: log, stderr: log,
     env: { ...process.env, HOST: "127.0.0.1", PORT: String(port), OVIS_TOKEN: "",
       OVIS_AUTO_UPDATE: "0", OVIS_TELEMETRY: "0", OVIS_STATE_DIR: join(temp, "state") },

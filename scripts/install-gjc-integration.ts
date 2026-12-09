@@ -17,9 +17,9 @@ export interface InstallGjcIntegrationResult {
 }
 
 export async function buildIntegration(name: string, target: "bun" | "node"): Promise<string> {
-  const built = join(import.meta.dir, "..", "integrations", `${name}.js`);
+  const built = join(import.meta.dir, "../integrations", `${name}.js`);
   if (existsSync(built)) return readFileSync(built, "utf8");
-  const entrypoint = join(import.meta.dir, "..", "integrations", `${name}.ts`);
+  const entrypoint = join(import.meta.dir, "../apps/host/integrations", `${name}.ts`);
   const staging = mkdtempSync(join(tmpdir(), `herdr-${name}-integration-`));
   try {
     const result = await Bun.build({

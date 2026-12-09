@@ -35,28 +35,28 @@ the next release.
 In scope, for example:
 
 - getting in without a matching token, a paired device, the PC's own Tailscale login, a local
-  connection or a visitor Portal's own sign-in vouches for with its proof (`server/access.ts`,
-  `server/auth.ts`, `server/portal.ts`), including through a proxy or forged headers; and a visitor
+  connection or a visitor Portal's own sign-in vouches for with its proof (`apps/host/services/access/access.ts`,
+  `apps/host/services/access/auth.ts`, `apps/host/services/access/portal.ts`), including through a proxy or forged headers; and a visitor
   Portal let in using the app's own controls to leave access behind, such as pairing a device,
   subscribing to push alerts, controlling the relay or issuing a link. A watch-only Portal visitor
   that can type, send keys, resize, read files or perform a write action is also in scope;
-- pairing codes, device cookies and revocation (`server/devices.ts`); a revoked or observe-only
+- pairing codes, device cookies and revocation (`apps/host/services/access/devices.ts`); a revoked or observe-only
   device that can still type, send keys or resize;
 - reading files, transcripts or screens outside what the app shows a signed-in client;
 - script injection in the web client (chat Markdown, file viewer, prompt cards, push payloads);
-- the remote-PC path: SSH, the bridge bundle's checksums and the relay (`server/ssh.ts`,
-  `server/remote-bundle.ts`, `server/machine-api.ts`, `server/machine-relay.ts`);
-- updates installing anything other than a published release (`server/updater.ts`,
-  `server/supervisor.ts`, `install.sh`);
-- sign-ins the subscription usage strip reads (`server/usage.ts`) leaving the server's PC other than
+- the remote-PC path: SSH, the bridge bundle's checksums and the relay (`apps/host/services/machines/ssh.ts`,
+  `apps/host/services/machines/remote-bundle.ts`, `apps/host/routes/machine-api.ts`, `apps/host/services/machines/machine-relay.ts`);
+- updates installing anything other than a published release (`apps/host/services/updates/updater.ts`,
+  `apps/host/supervisor.ts`, `install.sh`);
+- sign-ins the subscription usage strip reads (`apps/host/services/usage/usage.ts`) leaving the server's PC other than
   to their own provider;
-- push keys and subscriptions (`server/push.ts`);
+- push keys and subscriptions (`apps/host/services/notify/push.ts`);
 - the Ovis relay path: anything that lets the relay, whoever runs it or anyone else read, change,
   replay or inject traffic between a phone and the PC, or get in through the relay without a paired
   device's key, anyone taking a PC's place on the relay without that PC's secret key, and a revoke or relay identity reset that leaves a phone connected. That covers
   `shared/relay-server-proof.ts`, `shared/relay-e2ee.ts` and the paseo code it wraps (`shared/vendor/paseo-e2ee/`),
-  `shared/relay-mux.ts`, `shared/relay-mux-engine.ts`, `server/relay/`, the relay parts of
-  `server/devices.ts` and `server/access.ts`, and the relay service itself (`relay/`,
+  `shared/relay-mux.ts`, `shared/relay-mux-engine.ts`, `apps/host/relay/`, the relay parts of
+  `apps/host/services/access/devices.ts` and `apps/host/services/access/access.ts`, and the relay service itself (`relay/`,
   `relay.ovis.sh`);
 - the hosted app at `app.ovis.sh` (`src/lib/relay/`, `scripts/shell-build.ts`): script injection,
   anything that lets a file shown from one PC reach a device key or another PC's connection, and

@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import { OutputZstd } from "../server/output-zstd.ts";
+import { OutputZstd } from "../apps/host/terminal/output-zstd.ts";
 import { offersZstd, opensZstdStream, TERMINAL_ZSTD, zstdStream } from "./terminal-zstd.ts";
 
 it("takes only the app's own offer: an older app's missing field and any other codec keep plain frames", () => {

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "bun:test";
 import { ApiError, errorFrom, fetchSession } from "./api.ts";
 import { withChatReadDeadline } from "./chatReadDeadline.ts";
 import { setCurrentLanguage, translate } from "./i18n.ts";
-import { RemoteResponseInvalid, RemoteResponseTooLarge } from "../../server/remote-json.ts";
+import { RemoteResponseInvalid, RemoteResponseTooLarge } from "../../apps/host/platform/remote-json.ts";
 import { failureReason, machineErrorText, saysHerdrAway, setupErrorLines, setupStepText, sshFailure, uploadFailure, userErrorMessage, userFailure } from "./userError.ts";
 
 const api = (status: number, detail = "herdr said no") => new ApiError("/api/x", status, detail, null);

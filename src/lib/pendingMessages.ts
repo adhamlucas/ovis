@@ -39,7 +39,7 @@ const PREFIX = "ovis:pending:";
 const HELD_RECEIPT_MS = 10 * 60 * 1000;
 /**
  * The clock a held receipt's proof ends on. The bridge ends its receipt on a clock that only moves forward
- * (server/core/pending.ts `elapsed`), so the proof must not outlast it because this device's clock was set back.
+ * (apps/host/core/pending.ts `elapsed`), so the proof must not outlast it because this device's clock was set back.
  * This clock starts as `Date.now()` and, each time it is read, steps forward by the larger of what the wall clock
  * and `performance.now()` moved since the last reading: a wall clock set back takes nothing from the time that
  * passed, and a sleep that `performance.now()` did not count is counted by the wall clock. A wall clock set

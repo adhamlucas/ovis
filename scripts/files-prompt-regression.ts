@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page, Request } from "playwright-core";
-import { herdrRpc, paneRead, tabCreate } from "../server/herdr/client.ts";
+import { herdrRpc, paneRead, tabCreate } from "../apps/host/herdr/client.ts";
 import { PANE_DRAG_TYPE } from "../src/lib/split.ts";
 import { waitUntil } from "./browser-page.ts";
 import { runMoreItem } from "./header-more.ts";

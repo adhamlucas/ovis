@@ -35,7 +35,7 @@ try {
     assert.equal(host.exitCode, 2, "the bundle's Rust PTY host runs and prints its usage");
     assert.match(host.stderr.toString(), /^pty-sidecar: usage:/);
   }
-  for (const sources of ["server", "shared"]) assert.equal(existsSync(join(bundle, sources)), false, `the bundle holds no ${sources}/`);
+  for (const sources of ["apps/host", "apps/cli", "server", "shared"]) assert.equal(existsSync(join(bundle, sources)), false, `the bundle holds no ${sources}/`);
   child = Bun.spawn([server, "remote"], { env, stdout: "inherit", stderr: "inherit" });
   const { createHash } = await import("node:crypto");
   const socket = join(xdg, "herdr/sessions/smoke/herdr.sock");
@@ -92,7 +92,7 @@ try {
     record({ type: "user", uuid: prompt, parentUuid: null, message: { role: "user", content: "look at the screenshot" } })
     + record({ type: "assistant", uuid: call, parentUuid: prompt, message: { role: "assistant", content: [{ type: "tool_use", id: "toolu_smoke", name: "Read", input: { file_path: "shot.png" } }] } })
     + record({ type: "user", uuid: result, parentUuid: call, message: { role: "user", content: [{ type: "tool_result", tool_use_id: "toolu_smoke", content: [{ type: "image", source: { type: "base64", media_type: "image/png", data: png.toString("base64") } }] }] } }));
-  const { herdrRpc } = await import("../server/herdr/client.ts");
+  const { herdrRpc } = await import("../apps/host/herdr/client.ts");
   await herdrRpc("pane.report_agent", { pane_id: paneId, source: "manual", agent: "claude", state: "idle" }, socket);
   await herdrRpc("pane.report_agent_session", { pane_id: paneId, source: "herdr:claude", agent: "claude", agent_session_id: session, session_start_source: "new", seq: 1 }, socket);
   const image = `http://127.0.0.1:${descriptor.port}/api/pane/conversation/image?${new URLSearchParams({ pane_id: paneId, ref: `${result}:0:0` })}`;

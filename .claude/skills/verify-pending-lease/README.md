@@ -39,7 +39,7 @@ When a rule breaks, go through the path `/statechart` reports, step by step:
 2. Is the step one stretch of code with no `await` on I/O in it? The model lets any event land
    between two steps. If the code runs both steps with no herdr call, timer or file read between
    them, the model split them wrongly.
-3. Play the path on the real code. `server/core/pending.test.ts` shows the harness:
+3. Play the path on the real code. `apps/host/core/pending.test.ts` shows the harness:
    `createPendingDelivery` with a fake `sight`, `clientSnapshot` and `serialize`, and
    `mock.module("../herdr/client.ts")` to record `paneSendText` and `paneSendKeys`. Make
    `clientSnapshot` wait on a promise the test holds: that is the `await` at which the test plays
@@ -81,7 +81,7 @@ differently, say so to the maintainer first.
   same wrappers. A complete newline-terminated frame is one modeled write; a partial frame cannot
   be acted on. Every drain repeats the same checks. A cut-short frame may leave delivery uncertain.
   The model does not simulate byte offsets or the agent's editor. The backpressure and zero-byte
-  refusal cases run on real fixture sockets in `server/herdr/rpc-write.test.ts`.
+  refusal cases run on real fixture sockets in `apps/host/herdr/rpc-write.test.ts`.
 - **Identities.** The code compares objects (the attachment, its process, the authority). The
   model keeps the answer of each comparison on the lease (`a`, `p`, `k`), which is the same thing
   and needs no bound on how many objects are made.
@@ -108,7 +108,7 @@ differently, say so to the maintainer first.
 - **Not covered.** That a queued message waits for the turn before it to start and finish by the
   statuses herdr reads (the turn gate, `PendingInputs.apply`: `verify-turn-gate`), and what that
   gate does once a told turn's end can no longer be told. Whether Codex's server tells the right
-  turn's end (`Connection` in `server/approvals/codex.ts`: its tests). Which agent, process or session a message is typed into. A
+  turn's end (`Connection` in `apps/host/approvals/codex.ts`: its tests). Which agent, process or session a message is typed into. A
   pane that ends or moves, beyond its attachment closing (`holdPendingPane`, `movePendingPane`).
   Discard. A chat message sent at once to a pane that was not ready as its frame came, and is then
   queued behind a starting omp (`way = askFirstMessage(client.data.connectionId)` notes a leave

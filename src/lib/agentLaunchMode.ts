@@ -20,7 +20,7 @@ const CODEX_ARGS: Record<Exclude<CodexLaunchMode, "default">, string[]> = {
  * The permission flag each other agent's own command line takes, read from its `--help` in an isolated HOME on
  * 2026-11-29 (the version beside each). `switch`: one setting that skips asking; `modes`: the values of one flag, with
  * the one that skips asking (Settings → Permissions' "Skip confirmations for every agent"). Kiro takes its flag on
- * `chat` only (the top level refuses it), and herdr types `kiro-cli` for the kind kiro (server/herdr-core/adapter.ts),
+ * `chat` only (the top level refuses it), and herdr types `kiro-cli` for the kind kiro (apps/host/herdr-core/adapter.ts),
  * so its words lead the launch. Ovis only adds these to the command line; no agent's own settings file is written.
  */
 export type AgentPermission =
@@ -118,7 +118,7 @@ const CAPABILITIES: Readonly<Record<string, LaunchCapabilities>> = {
   // keeps only the last of two; nothing in Ovis or herdr passes another. Verified on 2.1.311 on 2026-10-28:
   // `claude --effort medium --settings '{"ultracode":true}'` started at medium with Ultracode on, and a
   // model or a configuration without Ultracode ignores the key without an error. On a Windows PC the bridge
-  // passes the same object as a settings file's path (server/claude-settings-file.ts).
+  // passes the same object as a settings file's path (apps/host/agents/claude/claude-settings-file.ts).
   claude: { model: true, efforts: CLAUDE_EFFORTS, ultracode: true, positionalPrompt: false },
   // `codex [OPTIONS] [PROMPT]`: "Optional user prompt to start the session" (codex-rs/tui/src/cli.rs);
   // `--model`/`-m` (codex-rs/utils/cli/src/shared_options.rs); `-c model_reasoning_effort=<level>` is
@@ -130,7 +130,7 @@ const CAPABILITIES: Readonly<Record<string, LaunchCapabilities>> = {
   // `codex -- logout extra` failed with the root `[PROMPT]` usage, `codex logout extra` with the subcommand's
   codex: { model: true, efforts: CODEX_EFFORTS, ultracode: false, positionalPrompt: true },
   // dsh-tui 0.20.0 takes no effort flag: the bridge saves `--effort <level>` to ~/.dsh-tui/effort.json, which its
-  // `/effort <id>` writes and its boot reads, and types the command without it (server/agent-launch.ts).
+  // `/effort <id>` writes and its boot reads, and types the command without it (apps/host/panes/agent-launch.ts).
   "dsh-tui": { model: false, efforts: DSH_EFFORTS, ultracode: false, positionalPrompt: false },
   // the other agents' own `--help`, 2026-11-30: a model flag each, and an effort flag with the levels it lists
   agy: { model: true, efforts: ["low", "medium", "high", "xhigh", "max"], ultracode: false, positionalPrompt: false }, // 1.5.20

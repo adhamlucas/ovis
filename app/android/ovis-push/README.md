@@ -1,7 +1,7 @@
 # ovis-push: Android push through FCM
 
 The Android half of the phone app's push (push-relay/README.md). The PC's
-`server/push.ts` sends Web Push as it does to a browser; the push relay (`push-relay/`) hands
+`apps/host/services/notify/push.ts` sends Web Push as it does to a browser; the push relay (`push-relay/`) hands
 each push to Firebase Cloud Messaging (FCM) as a data message holding the PC's ciphertext; this
 module receives it, decrypts it with keys only the phone holds, and shows it. Neither the relay
 nor Google can read a push.

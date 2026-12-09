@@ -4,7 +4,7 @@ Sign in to your Ovis account (GitHub, Google or Apple) on a device, and that dev
 the account. The account sign-in is the gate. **Settings → PCs & devices → Manage account → Devices** lists
 the account's devices. **Disconnect** removes a device's account key from all of them.
 
-This page is the contract between the PC (`server/account/`), the apps and the account service. The
+This page is the contract between the PC (`apps/host/account/`), the apps and the account service. The
 shared code is [`shared/account-records.ts`](../shared/account-records.ts); tests use the in-memory
 service in [`shared/account-service-fake.ts`](../shared/account-service-fake.ts). The steps for people
 are in [the guide](guide.md#through-an-account).
@@ -134,7 +134,7 @@ relay too. Mutations need the app's mutation guard. Routes marked "own window" a
 | `POST /api/account/enroll` | `{ "account", "records" }`: a linked account device hands over signed records in order, at most 512 |
 
 The PC's own device list stays under `/api/devices` (pairing, **Revoke**, **Revoke all**) in
-[`server/devices.ts`](../server/devices.ts).
+[`apps/host/services/access/devices.ts`](../apps/host/services/access/devices.ts).
 
 ## Account service API
 

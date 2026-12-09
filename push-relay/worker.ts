@@ -1,6 +1,6 @@
 /**
  * The push relay of the Ovis phone app. The app's web view
- * gets no Web Push, so this Cloudflare Worker looks to the PC's server/push.ts like one more Web
+ * gets no Web Push, so this Cloudflare Worker looks to the PC's apps/host/services/notify/push.ts like one more Web
  * Push service and hands each push to Apple's push service (APNs) or, for Android, to Firebase
  * Cloud Messaging (FCM):
  *

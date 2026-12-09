@@ -6,10 +6,10 @@ import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
-import { DEVICE_COOKIE } from "../server/auth.ts";
-import { DeviceStore } from "../server/devices.ts";
-import { createServer } from "../server/index.ts";
-import { herdrRpc, sessionSnapshot, workspaceClose, workspaceCreate } from "../server/herdr/client.ts";
+import { DEVICE_COOKIE } from "../apps/host/services/access/auth.ts";
+import { DeviceStore } from "../apps/host/services/access/devices.ts";
+import { createServer } from "../apps/host/index.ts";
+import { herdrRpc, sessionSnapshot, workspaceClose, workspaceCreate } from "../apps/host/herdr/client.ts";
 import { chromePath } from "./chrome-path.ts";
 
 const root = mkdtempSync(join(tmpdir(), "ovis-chat-browser-"));

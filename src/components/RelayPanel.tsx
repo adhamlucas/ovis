@@ -158,7 +158,7 @@ export function RelayPairing({ phone = false, compact = false, qrOnly = false, o
   refused.current = onInAccount;
   const drawn = useRef(onOffer);
   drawn.current = onOffer;
-  // a six-digit code started anywhere else ends the typed code on the PC (server/relay/pair-code.ts): its words go too
+  // a six-digit code started anywhere else ends the typed code on the PC (apps/host/relay/pair-code.ts): its words go too
   const [typedReset, setTypedReset] = useState(0);
   const [typedId, setTypedId] = useState<string | null>(null);
   const dropTyped = () => setTypedReset((value) => value + 1);

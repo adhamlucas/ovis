@@ -108,9 +108,9 @@ whatever the pass says. The setting is off unless the relay's operator turns it 
 yourself stays open.
 
 **Ovis's own relays run with passes off** (`wrangler.toml` sets no `RELAY_PASS_MODE`; its staging copy
-enforces). An Ovis PC asks the account service for a pass, keeps and renews it (`server/relay/pass.ts`, since
-0.5.1), and sends it on every PC socket (`server/relay/link.ts`) and, since 0.5.2, with its typed-code pairing hosts
-(`server/relay/pair-code.ts`). Only a PC in an account gets one (`no_account` otherwise), so
+enforces). An Ovis PC asks the account service for a pass, keeps and renews it (`apps/host/relay/pass.ts`, since
+0.5.1), and sends it on every PC socket (`apps/host/relay/link.ts`) and, since 0.5.2, with its typed-code pairing hosts
+(`apps/host/relay/pair-code.ts`). Only a PC in an account gets one (`no_account` otherwise), so
 `enforce` would refuse every PC outside an account and every PC on an older release; `grace` only adds a notice.
 Turning passes on for Ovis's relays is the maintainer's call.
 

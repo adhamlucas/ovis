@@ -8,7 +8,7 @@ import { drawsColour, screenFromAnsi, typedDraft } from "../../shared/input-row.
 import { SCREEN_AUTO_RETURN, watchReturn } from "./terminalPeek.ts";
 
 const FIXTURES = join(import.meta.dir, "fixtures-input-rows");
-const CLAUDE = join(import.meta.dir, "../../server/fixtures");
+const CLAUDE = join(import.meta.dir, "../../apps/host/fixtures");
 
 const parse = (term: TestTerminal, data: string): Promise<void> => new Promise((resolve) => term.write(data, resolve));
 const terminal = (cols: number, rows = 40) => testTerminal({ cols, rows });
@@ -190,7 +190,7 @@ describe("inputRowState on recorded screens", () => {
     expect(files).toEqual(listed);
   });
 
-  test("Claude Code's box (server/prompt.ts claudeInputBox): ready under its rules, gone under a panel", async () => {
+  test("Claude Code's box (apps/host/panes/prompt.ts claudeInputBox): ready under its rules, gone under a panel", async () => {
     const claude = readdirSync(CLAUDE).filter((file) => file.startsWith("claude-") && file.endsWith(".txt"));
     const found = Object.fromEntries(await Promise.all(claude.map(async (file) =>
       [file, inputRowState("claude", await screenOf(readFileSync(join(CLAUDE, file), "utf8"), columnsOf(file)))] as const)));
@@ -284,7 +284,7 @@ describe("FrameGate", () => {
     expect(gate.settle(gate.enqueue("\u001b[2J\u001b[Hscreen", true), true)).toBe(true);
   });
 
-  // hc 0.1.21's attach paint (server/herdr-core/adapter.test.ts): CAN, DECSTR and an end of synchronized update, then the
+  // hc 0.1.21's attach paint (apps/host/herdr-core/adapter.test.ts): CAN, DECSTR and an end of synchronized update, then the
   // screen outside any block ending at win32-input-mode (?9001l/h); the server puts its history clear (attach-session.ts CLEAR_HISTORY) ahead of it
   const CORE_PAINT = "\u001b[?1049l\u001b[3J\u001b[H\u001b[2J\u0018\u001b[!p\u001b[?2026l\u001b[H\u001b[2J\u00bb Ask Codex to do anything\u001b[?9001l";
 

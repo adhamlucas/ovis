@@ -2,7 +2,7 @@
  * The screen's one way to the Ovis server, for what only the server does: herdr's New worktree and Delete worktree
  * checkout... (git runs there, never in the screen). Two calls, the routes the web's dialogs use, on the address the
  * launcher handed over (start.ts `SCREEN_SERVER`), as `ovis status` reaches the app over TCP: with no token and no
- * cookie, so the server's own access rules decide (server/access.ts); a server that asks for more is said so, and nothing
+ * cookie, so the server's own access rules decide (apps/host/services/access/access.ts); a server that asks for more is said so, and nothing
  * else changes. The address must be this PC's loopback (127.0.0.0/8, ::1, localhost), plain http with no path; any other is
  * refused before a request leaves. A request goes to that origin and those two routes only, straight to it: never through a
  * proxy the environment names (HTTP_PROXY, HTTPS_PROXY, ALL_PROXY), which would receive the request and could answer

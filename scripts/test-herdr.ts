@@ -12,24 +12,24 @@
 import { chmodSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, realpathSync, statSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
-import { HerdrError, herdrRpc, ping, sessionSnapshot, workspaceCreate } from "../server/herdr/client.ts";
+import { HerdrError, herdrRpc, ping, sessionSnapshot, workspaceCreate } from "../apps/host/herdr/client.ts";
 import { testShellEnv } from "./test-shell.ts";
 
 // macOS's temp dir is behind a symlink (/var -> /private/var): herdr reports a pane's cwd
 // resolved, so a fixture made under the unresolved path never matches the pane it is for
 process.env["TMPDIR"] = realpathSync(tmpdir());
 
-// the config folder this run started with: the live-herdr guard (server/herdr/client.ts) refuses its
+// the config folder this run started with: the live-herdr guard (apps/host/herdr/client.ts) refuses its
 // herdr socket, in this process and the children tests spawn, whatever XDG_CONFIG_HOME a test sets later
 process.env["OVIS_TEST_USER_XDG_CONFIG_HOME"] ??= process.env["XDG_CONFIG_HOME"] ?? "";
 
 // under bun test, no test runs the account's ssh -G or reads its SSH config: addresses resolve as written, and a test that
-// needs another answer replaces the resolver itself (server/ssh-address.ts)
+// needs another answer replaces the resolver itself (apps/host/services/machines/ssh-address.ts)
 if (process.env["NODE_ENV"] === "test") {
-  const { literalAddress, sshAddresses } = await import("../server/ssh-address.ts");
+  const { literalAddress, sshAddresses } = await import("../apps/host/services/machines/ssh-address.ts");
   sshAddresses.resolve = async (target) => literalAddress(target);
-  // nor the real `tailscale whois`: a source with no WhoIs reader of its own names no node (server/tailscale.ts)
-  const { tailscaleWhois } = await import("../server/tailscale.ts");
+  // nor the real `tailscale whois`: a source with no WhoIs reader of its own names no node (apps/host/services/access/tailscale.ts)
+  const { tailscaleWhois } = await import("../apps/host/services/access/tailscale.ts");
   tailscaleWhois.read = async () => null;
 }
 

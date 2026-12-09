@@ -8,7 +8,7 @@ it when the pinned code changes; each run's verdict is `expected` in `check.ts`.
 ## What runs
 
 Each schedule starts with fresh clients, registry, output windows, processes, clock and promises.
-`load.ts` compiles the checkout's `server/core/{terminals,terminal-process,attach-batch}.ts`
+`load.ts` compiles the checkout's `apps/host/core/{terminals,terminal-process,attach-batch}.ts`
 in memory. It supplies an explicit import table and a local clock; a new unknown import fails,
 not falls back to the host. The native PTY is a fake. On hc the **real** `CoreAttachSession`
 runs over an in-memory channel. Snapshot lookup, command discovery and the conversation monitor

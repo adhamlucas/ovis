@@ -17,7 +17,7 @@ function reach(...paths: string[]): string {
 
 describe("a pull request's reach into the server-side jobs", () => {
   it.each([
-    ["the server", ["server/index.ts"]],
+    ["the server", ["apps/host/index.ts"]],
     ["the wire contract", ["shared/protocol.ts"]],
     ["the terminal client", ["tui/core/pane.ts"]],
     ["the PTY host and the Ovis launcher", ["crates/pty-sidecar/src/main.rs"], ["crates/ovis-launcher/src/main.rs"]],
@@ -31,7 +31,7 @@ describe("a pull request's reach into the server-side jobs", () => {
     ["a folder the list does not name", ["plugins/new/index.ts"]],
     ["a folder's own name, which is no path inside it", ["src"]],
     ["a name git quotes", ["\"src/\\303\\251.ts\""]],
-    ["one reaching path among client ones", ["src/App.tsx", "server/index.ts", "src/styles.css"]],
+    ["one reaching path among client ones", ["src/App.tsx", "apps/host/index.ts", "src/styles.css"]],
     ["no path at all", []],
   ])("keeps them for %s", (_, ...lists) => {
     for (const paths of lists as string[][]) expect(reach(...paths)).toBe("server=true\n");
@@ -66,7 +66,7 @@ describe("a pull request's reach into the server-side jobs", () => {
         for (const line of (step.run ?? "").split("\n")) {
           for (const word of line.split(/[\s"()]+/)) {
             const path = normalize(word.replace(/^\.\//, ""));
-            if (/^(server|shared|scripts|tui|src)\//.test(path) && existsSync(join(root, path))) for (const test of tests(path)) add(test, `ci.yml ${id}`);
+            if (/^(apps\/(?:host|cli)|server|shared|scripts|tui|src)\//.test(path) && existsSync(join(root, path))) for (const test of tests(path)) add(test, `ci.yml ${id}`);
           }
         }
       }
@@ -96,7 +96,7 @@ describe("a pull request's reach into the server-side jobs", () => {
 
   it("leaves out no file that the jobs' tests load", () => {
     const files = filesTheJobsTestsLoad();
-    expect(files.has("server/remote-entry.ts"), "a file a test reads through new URL(..., import.meta.url) is counted").toBe(true);
+    expect(files.has("apps/host/remote-entry.ts"), "a file a test reads through new URL(..., import.meta.url) is counted").toBe(true);
     expect(files.size).toBeGreaterThan(300);
     for (const id of SERVER_JOBS) expect([...files.values()].some((by) => by === `ci.yml ${id}`), `found no bun test of ${id} in ci.yml`).toBe(true);
     const result = spawnSync("bash", ["-c", "while IFS= read -r path; do printf '%s\\n' \"$path\" | bash \"$0\" | grep -q server=false && echo \"$path\"; done; true", join(root, "scripts/ci-server-reach.sh")], { input: [...files.keys()].map((path) => `${path}\n`).join(""), encoding: "utf8" });
@@ -108,9 +108,9 @@ describe("a pull request's reach into the server-side jobs", () => {
 
 describe("ci.yml and the server-side jobs a change cannot reach", () => {
   it("gives bun test only paths from the repository's root, which match no file of the client's", () => {
-    // bun test's bare filter (server/x) also selects a client test such as src/lib/server/x-view.test.ts: ./server/x does not
+    // bun test's bare filter (apps/host/x) also selects a client test such as src/lib/server/x-view.test.ts: ./apps/host/x does not
     const bare = SERVER_JOBS.flatMap((id) => (ci.jobs[id]!.steps ?? []).flatMap((step) => (step.run ?? "").split("\n")))
-      .flatMap((line) => line.split(/[\s"()]+/)).filter((word) => /^(server|shared|scripts|tui|src)\//.test(word));
+      .flatMap((line) => line.split(/[\s"()]+/)).filter((word) => /^(apps\/(?:host|cli)|server|shared|scripts|tui|src)\//.test(word));
     expect(bare).toEqual([]);
   });
 

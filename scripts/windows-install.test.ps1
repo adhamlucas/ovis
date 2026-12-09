@@ -102,12 +102,12 @@ function bun {
         $state.stopStateDirs += "$env:HERDR_PLUGIN_STATE_DIR"
         if ($state.handStarted -and $env:HERDR_PLUGIN_STATE_DIR) { 'herdr web ui is not running' } else { 'stopped herdr web ui (pid 1234)' }
     }
-    # the plugin's launcher: its command, and whether it was told to build from source. As scripts/plugin-launch.ts does,
+    # the plugin's launcher: its command, and whether it was told to build from source. As apps/cli/plugin-launch.ts does,
     # a stop runs the release's binary of this version kept in .ovis/server/bin once it passes its check, unless
     # OVIS_FROM_SOURCE=1 or a marker naming this version chose the sources; under either, or with no such binary for any
     # reason (none kept, another version's, one failing its check, the release out of reach: a branch's sources are not
-    # the release's, and a stop only works with the server that runs), it goes to scripts/plugin.ts, which fails without all
-    # the packages (node_modules\all-installed stands for bun install's end). As scripts/plugin.ts's stop on Windows, it
+    # the release's, and a stop only works with the server that runs), it goes to apps/cli/plugin.ts, which fails without all
+    # the packages (node_modules\all-installed stands for bun install's end). As apps/cli/plugin.ts's stop on Windows, it
     # stops a recorded server it identifies by the creation time its start recorded, takes its record away and says so,
     # fails on a live pid it cannot identify (another creation time, or none recorded: this process is no Ovis) and keeps
     # its record, and says it is not running without a record. An install under it says `started` in .ovis/server/source-build and names the version
@@ -313,7 +313,7 @@ exit /b 1
 '@
     $env:PATH = "$ghStandIn;$env:PATH"
     # herdr's state dir is the test's own (a section that needs another sets it and puts this back): the installer reads
-    # a server a start recorded there (scripts/plugin.ts's server.pid and server.owner), and none of this PC's
+    # a server a start recorded there (apps/cli/plugin.ts's server.pid and server.owner), and none of this PC's
     $env:XDG_STATE_HOME = Join-Path $ghStandIn 'state home'
     $env:XDG_CONFIG_HOME = Join-Path $ghStandIn 'app config'
     # and so is %LOCALAPPDATA%, where the installer writes the launcher of herdr's sign-in start (ovis\start-herdr.ps1)

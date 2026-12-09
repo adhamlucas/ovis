@@ -22,7 +22,7 @@ Everything here rests on three rules. A change that breaks one of them is a bug,
    as any message. A request that reached nothing (no verified session, no connection, a refusal
    before anything ran) falls back to typing; one that may have reached the agent is never typed
    as well, so a command never runs twice. The same holds for a plain message Ovis hands to a
-   Codex app server it started ([`server/approvals/codex.ts`](../server/approvals/codex.ts)).
+   Codex app server it started ([`apps/host/approvals/codex.ts`](../apps/host/approvals/codex.ts)).
 3. **An outcome changes only on evidence tied to that send.** Sending a command records
    `accepted` and nothing more. A later state needs evidence that belongs to this send, listed
    under [Outcome states](#outcome-states-and-their-evidence). A screen that changed, an idle agent
@@ -30,7 +30,7 @@ Everything here rests on three rules. A change that breaks one of them is a bug,
 
 ## Commands sent as data
 
-[`server/command-data-send.ts`](../server/command-data-send.ts) decides, per send, whether a
+[`apps/host/panes/command-data-send.ts`](../apps/host/panes/command-data-send.ts) decides, per send, whether a
 command has a data route (`commandDataRoute`) and sends it (`sendCommandAsData`); the composer
 types it otherwise. Only a send that is exactly one command, with no `@skill`, is routed. A 4xx
 answer or a connection that never opened types the command; no answer after the connection opened
@@ -40,16 +40,16 @@ where the TUI's own Enter would commit it first.
 
 ## Where the rows come from
 
-Every agent has a source in [`server/skills/`](../server/skills/), registered in
-`AGENT_SOURCES` of [`server/skills/index.ts`](../server/skills/index.ts) and compiled into rows by
-[`server/commands.ts`](../server/commands.ts). A source has a static builtin table pinned to one
+Every agent has a source in [`apps/host/skills/`](../apps/host/skills/), registered in
+`AGENT_SOURCES` of [`apps/host/skills/index.ts`](../apps/host/skills/index.ts) and compiled into rows by
+[`apps/host/panes/commands.ts`](../apps/host/panes/commands.ts). A source has a static builtin table pinned to one
 upstream release (the pin is in the file header), and a scan of the skill and command folders the
 agent itself reads. A row is `verified` only when the pane's agent version, read from its own
-store by [`server/agent-version.ts`](../server/agent-version.ts), matches the pin.
-[`resolveAgent`](../server/pane-context.ts) is the one place that decides a pane's agent and
+store by [`apps/host/agents/common/agent-version.ts`](../apps/host/agents/common/agent-version.ts), matches the pin.
+[`resolveAgent`](../apps/host/agents/common/pane-context.ts) is the one place that decides a pane's agent and
 version.
 
-A native provider ([`server/catalog-sources.ts`](../server/catalog-sources.ts)) adds the agent's
+A native provider ([`apps/host/agents/common/catalog-sources.ts`](../apps/host/agents/common/catalog-sources.ts)) adds the agent's
 own answer, marked `native` and verified, and drops the scanned rows of the kinds it `owns`
 (commands, skills or both; with no `owns`, the kinds its answer holds). pi owns none: it only
 `shadows` the scanned rows with the same trigger and name as one of its rows. A provider never
@@ -72,7 +72,7 @@ seconds, which marks it `terminal-required`.
 Some listed commands only work with an argument: their row has forms, none of them `bare`
 (Claude's `/fast`, Codex's `/review`, Hermes' `/new`, cmd's `/model`). Sent without one, the agent
 opens its own picker in the pane, so the send is marked `terminal-required` from the start
-([`commandSendFrom`](../server/prompt.ts)). It still goes to the agent.
+([`commandSendFrom`](../apps/host/panes/prompt.ts)). It still goes to the agent.
 
 Chat opens **Earlier sessions** for a bare `/resume` and never sends it. An app of 0.5.16 or older
 (the Android 1.0.13 shell bundles one) still sends it as plain text, because it only caught
@@ -91,7 +91,7 @@ suggestions only: typed, they still run.
 
 ## Outcome states and their evidence
 
-[`server/outcome.ts`](../server/outcome.ts) tracks each command sent from Chat per pane, found in
+[`apps/host/panes/outcome.ts`](../apps/host/panes/outcome.ts) tracks each command sent from Chat per pane, found in
 the text by the per-agent syntax the composer uses
 ([`shared/skill-syntax.ts`](../shared/skill-syntax.ts)). Recording an outcome never delays the
 send. Commands show a chip under their bubble ([`src/lib/outcomeChip.ts`](../src/lib/outcomeChip.ts)).
@@ -112,16 +112,16 @@ the send's window. It is never merged into history, never starts another action,
 from observe-role connections.
 
 A row belongs to the agent session it was sent in (`commandOutcomes` in
-[`server/prompt.ts`](../server/prompt.ts)); once herdr reports another session, terminal or agent
+[`apps/host/panes/prompt.ts`](../apps/host/panes/prompt.ts)); once herdr reports another session, terminal or agent
 process in the pane, the row is hidden. Where the session cannot be told apart for sure, the row is
 hidden rather than shown with a wrong result.
 
 ## Readers
 
-A reader turns a screen into a card. Each agent's readers live in `server/dialogs/<agent>.ts` and
-are registered, in a fixed order, by [`server/dialogs/index.ts`](../server/dialogs/index.ts). A
+A reader turns a screen into a card. Each agent's readers live in `apps/host/dialogs/<agent>.ts` and
+are registered, in a fixed order, by [`apps/host/dialogs/index.ts`](../apps/host/dialogs/index.ts). A
 picker reader also has an interaction plan
-([`interaction-plan.ts`](../server/dialogs/interaction-plan.ts)): where the cursor is, which keys
+([`interaction-plan.ts`](../apps/host/dialogs/interaction-plan.ts)): where the cursor is, which keys
 move it, how it commits, and when it gives up to the terminal. Running a plan always reads the
 screen again before the committing key and refuses when the prompt changed. A step that needs an
 editor or native editing ends as `terminal-required` and keeps the draft.
@@ -131,7 +131,7 @@ Messages in Chat carry no rewind action: an agent's own `/rewind` runs in the pa
 ## Earlier sessions
 
 `GET /api/sessions/history` lists a folder's earlier sessions from each agent's own store
-([`server/session-history.ts`](../server/session-history.ts)) and refuses any path that resolves
+([`apps/host/panes/session-history.ts`](../apps/host/panes/session-history.ts)) and refuses any path that resolves
 outside the store. Resume opens a new tab with the agent's own resume flag, only where that flag is
 cited in the code; a row without one has no Resume button.
 
@@ -141,7 +141,7 @@ New workspace and New tab pass a model and an effort only where the agent's laun
 (Claude Code and Codex); every other agent starts with its own configuration. Claude Code's
 Ultracode switch adds `--settings '{"ultracode":true}'` when on and nothing when off; on a Windows PC
 the same text goes as the path of a file holding it
-([`claude-settings-file.ts`](../server/claude-settings-file.ts)). A resumed session starts with the
+([`claude-settings-file.ts`](../apps/host/agents/claude/claude-settings-file.ts)). A resumed session starts with the
 agent's resume flag alone. The bridge checks launch arguments by the dialog's rules in
 `shared/launch-rules.ts`.
 
@@ -155,21 +155,21 @@ bridge's memory, so a restart drops the ones not sent.
 
 ## Adding a command form or a reader
 
-To describe a form, add it to the agent's source in `server/skills/<agent>.ts`: the name, its
+To describe a form, add it to the agent's source in `apps/host/skills/<agent>.ts`: the name, its
 `match`, and its interaction. A `dialog` form names the reader id that will parse it.
 
 To add a reader:
 
 1. Record the screen at two widths from an isolated session of the pinned version, and save it
-   under `server/fixtures/`, usually as `<agent>-<feature>-<version>-<state>-<width>.txt`.
-2. Add the reader to `server/dialogs/<agent>.ts`, with an interaction plan if it moves a cursor,
+   under `apps/host/fixtures/`, usually as `<agent>-<feature>-<version>-<state>-<width>.txt`.
+2. Add the reader to `apps/host/dialogs/<agent>.ts`, with an interaction plan if it moves a cursor,
    or `kind: "result"` if it recognizes a finished result. Words the card gets from the bridge
    rather than from the screen go in as `own("…")`, with their English key in
    `shared/card-text.ts` and translations in `src/lib/i18n/composer.*.ts`.
 3. Switch the form to `dialog` with that reader's id.
 4. Test the reader against its fixtures in the agent's test file.
 
-[`server/catalog.conventions.test.ts`](../server/catalog.conventions.test.ts) enforces the reader
+[`apps/host/catalog.conventions.test.ts`](../apps/host/catalog.conventions.test.ts) enforces the reader
 registry, reader tests, version pins and the no-process rule for sources.
 
 ## Adding an agent

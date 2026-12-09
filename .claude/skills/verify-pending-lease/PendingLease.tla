@@ -27,16 +27,16 @@ CONSTANTS
   BreakNoWaitForTurn        \* the queue does not go behind the turn its message became (no pending.awaitTurn)
 
 VARIABLES
-  \* server/core/terminals.ts and terminal-process.ts: the pane's attachment
+  \* apps/host/core/terminals.ts and terminal-process.ts: the pane's attachment
   att,        \* attachments.has(pane)
   alive,      \* attachment.process has not ended
   ready,      \* attachment.ready
   held,       \* attachment.held: another bridge has the terminal
   members,    \* attachment.clients (a member also has the pane in client.data.attached)
-  \* server/core/connections.ts
+  \* apps/host/core/connections.ts
   conn,       \* "open", "revoked" (ended, its close event not yet handled), "closed"
   mode,       \* "interact" or "observe"
-  \* server/core/pending.ts and server/pending-input.ts
+  \* apps/host/core/pending.ts and apps/host/panes/pending-input.ts
   st,         \* the message's state; "none": not accepted; "asked": a first message's request has come and
               \* it is not listed yet; "lost": typed with no record kept
   fl,         \* PendingRecord.inFlight

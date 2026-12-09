@@ -2,13 +2,13 @@ import { afterAll, describe, expect, it } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync } from "node:fs";
 import { constants, tmpdir } from "node:os";
 import { join } from "node:path";
-import { readProcessBirth } from "../../server/process-owner.ts";
+import { readProcessBirth } from "../../apps/host/platform/process-owner.ts";
 import { fresh } from "../testing/entry-pty.ts";
 import { runOnPty, runSupervised, stopAllPtyRuns, type SupervisedRun } from "../testing/pty.ts";
 
 /**
  * `restore`: the real host (tui/host/unix.ts) in a fixture entry on a real pseudo-terminal that this
- * test creates (server/pty/session.ts, on the Rust PTY host). The entry runs
+ * test creates (apps/host/pty/session.ts, on the Rust PTY host). The entry runs
  * under the harness's supervisor, which started it and alone signals it, through its own handle.
  * After a normal exit, a thrown error and each signal, the terminal is cooked again and the last
  * bytes written are the exact undo of the setup, written once.

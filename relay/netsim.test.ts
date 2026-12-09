@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { loadRelayIdentity } from "../server/relay/identity.ts";
-import { RelayLink } from "../server/relay/link.ts";
-import { RelaySession } from "../server/relay/session.ts";
-import { bounded, deferred, relayDevice, relayFixture, TestClock } from "../server/relay/test-helpers.ts";
+import { loadRelayIdentity } from "../apps/host/relay/identity.ts";
+import { RelayLink } from "../apps/host/relay/link.ts";
+import { RelaySession } from "../apps/host/relay/session.ts";
+import { bounded, deferred, relayDevice, relayFixture, TestClock } from "../apps/host/relay/test-helpers.ts";
 import { importPublicKey, importSecretKey, openDaemonSecureChannel } from "../shared/relay-e2ee.ts";
 import type { Transport } from "../shared/relay-e2ee.ts";
 import type { RelayDevice, RelayDeviceStore } from "../shared/relay-device.ts";

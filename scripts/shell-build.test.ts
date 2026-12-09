@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { pagePolicy } from "../server/file-view.ts";
-import { CONTENT_SECURITY_POLICY, IMMUTABLE_CACHE, REVALIDATE, shellContentSecurityPolicy } from "../server/static.ts";
+import { pagePolicy } from "../apps/host/services/files/file-view.ts";
+import { CONTENT_SECURITY_POLICY, IMMUTABLE_CACHE, REVALIDATE, shellContentSecurityPolicy } from "../apps/host/routes/static.ts";
 import { REGIONAL_APPS } from "../shared/relay-regions.ts";
 import { RENDER_PATH } from "../shared/render-host.ts";
 import { SHELL_POLICY_FILES } from "../shared/web-policy.ts";

@@ -37,12 +37,12 @@ Vendors change their install commands. When one changes, or every few releases:
      afterwards.
    - Windows: the Windows VM (`ssh winvm`), lease it, run in its desktop session, then
      `winvm reset`.
-3. `bun test shared/agent-catalog.test.ts server/agent-catalog-detect.test.ts server/agent-catalog-routes.test.ts`.
+3. `bun test shared/agent-catalog.test.ts apps/host/panes/agent-catalog-detect.test.ts apps/host/routes/agent-catalog-routes.test.ts`.
 
 ## Detection
 
 The server looks for an agent's binary on its own `PATH`, then on the `PATH` its user's login shell
-sets ([`server/agent-catalog-detect.ts`](../server/agent-catalog-detect.ts)), so an agent an
+sets ([`apps/host/panes/agent-catalog-detect.ts`](../apps/host/panes/agent-catalog-detect.ts)), so an agent an
 installer put in `~/.local/bin` reads as installed on a server run as a service. A version is kept
 until the executable file changes. On Windows, Command Code's `cmd` is the name of Windows' own
 command prompt, so Ovis does not say whether it is installed there. After editing a shell profile

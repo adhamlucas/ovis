@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { tuiEnv } from "../../scripts/plugin-tui.ts";
+import { tuiEnv } from "../../apps/cli/plugin-tui.ts";
 import { HcConnection } from "../../server/herdr-core/connection.ts";
 import { FakeHcCore } from "../../server/herdr-core/core.fake.ts";
 import { OVIS_LAYOUT_DOC } from "../../server/herdr-core/layout-doc.ts";
@@ -274,7 +274,7 @@ describe("read state through herdr.seen (UB Q7)", () => {
   }, TEST_MS);
 
   it("core only", async () => {
-    // the launcher hands the screen no Ovis server token or address (scripts/plugin-tui.ts tuiEnv)
+    // the launcher hands the screen no Ovis server token or address (apps/cli/plugin-tui.ts tuiEnv)
     expect(tuiEnv({ TERM: "xterm", OVIS_TOKEN: "exported", OVIS_URL: "http://127.0.0.1:9", HC_SOCKET: "/s/hc.sock" })).toEqual({ TERM: "xterm", HC_SOCKET: "/s/hc.sock" });
     // with no Ovis server at all, the read state reaches every client through the core alone, on the screen's own line
     const run = await started(twoAgents());

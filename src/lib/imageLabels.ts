@@ -4,7 +4,7 @@ import { followMention, mentionWhole, type PlacedMention, type TextEdit } from "
 /** Never localized: it is the box's own text, which goes out as the image's path. */
 export const imageLabel = (n: number): string => `[Image #${n}]`;
 
-/** An upload's file name (server/paste.ts: `<name>-<YYYYMMDD>-<HHMMSS>-<8 hex>.<ext>`): another image path stays the user's text. */
+/** An upload's file name (apps/host/services/files/paste.ts: `<name>-<YYYYMMDD>-<HHMMSS>-<8 hex>.<ext>`): another image path stays the user's text. */
 const UPLOAD = /[\\/][^\s\\/]*-\d{8}-\d{6}-[0-9a-f]{8}\.(?:png|jpe?g|gif|webp)$/i;
 /** the box texts and history states kept for the labels an undo or redo brings back */
 const KEPT = 100;

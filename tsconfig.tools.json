@@ -10,7 +10,8 @@
   ],
   "include": [
     "scripts",
-    "integrations",
+    "apps/cli",
+    "apps/host/integrations",
     "site",
     "app/scripts"
   ],
@@ -59,10 +60,9 @@
     "scripts/phone-glass-header-demo-regression.ts",
     "scripts/phone-safe-area-demo-regression.ts",
     "scripts/phone-setup.contract.test.ts",
-    "scripts/plugin-launch.test.ts",
-    "scripts/plugin-launch.ts",
-    "scripts/plugin-link.test.ts",
-    "scripts/plugin.test.ts",
+    "apps/cli/plugin-launch.test.ts",
+    "apps/cli/plugin-link.test.ts",
+    "apps/cli/plugin.test.ts",
     "scripts/portal-regression.ts",
     "scripts/prompt-dock-demo-regression.ts",
     "scripts/push-health-demo-regression.ts",

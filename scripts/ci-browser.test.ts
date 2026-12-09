@@ -114,7 +114,7 @@ describe("browser lane", () => {
     };
     const steps = Object.values(workflow.jobs).flatMap((job) => job.steps)
       .filter((step) => step.name === "Pinned ffmpeg for the relay media run");
-    // the browser lane's; the relay-skew job, which had the other, returns once a release holds server/relay/
+    // the browser lane's; the relay-skew job, which had the other, returns once a release holds apps/host/relay/
     expect(steps).toHaveLength(1);
     for (const step of steps) {
       const dir = mkdtempSync(join(tmpdir(), "hwc-ffmpeg-step-"));

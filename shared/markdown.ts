@@ -89,7 +89,7 @@ export function webLikeHref(target: string): string | null {
 /**
  * A path that begins with two separators (`//nas/work/a.md`, a network share on a Windows PC) stays a
  * link: whether it opens is the server's to say, which knows its system and where its panes work
- * (server/windows-share.ts).
+ * (apps/host/platform/windows-share.ts).
  */
 export function markdownFileTarget(href: string): string | null {
   const value = href.trim();

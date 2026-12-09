@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Browser } from "playwright-core";
-import { workspaceClose, workspaceCreate } from "../server/herdr/client.ts";
+import { workspaceClose, workspaceCreate } from "../apps/host/herdr/client.ts";
 import { chromePath } from "./chrome-path.ts";
 import { KEY_BAR_FULL_ITEMS } from "../src/lib/keyBar.ts";
 
@@ -113,8 +113,8 @@ export async function checkTerminalInputSpacing(browser: Browser, origin: string
 if (import.meta.main) {
   await import("./test-herdr.ts");
   const { chromium } = await import("playwright-core");
-  const { createServer } = await import("../server/index.ts");
-  const { UsageService } = await import("../server/usage.ts");
+  const { createServer } = await import("../apps/host/index.ts");
+  const { UsageService } = await import("../apps/host/services/usage/usage.ts");
   const state = mkdtempSync(join(tmpdir(), "ovis-input-spacing-state-"));
   const evidence = process.env["UI_EVIDENCE_DIR"];
   if (evidence) mkdirSync(evidence, { recursive: true });

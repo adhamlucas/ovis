@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "bun:test";
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { recordDesktopListener } from "../../../server/desktop-listener.ts";
+import { recordDesktopListener } from "../../../apps/host/services/desktop-listener.ts";
 import { processStartSync } from "../../../shared/desktop-process.ts";
 import { commandState, installCommand, launcherText, PROFILE_LINE, readMacShellPath, shellPath, writeLauncher, type CommandHost, type LauncherPlaces } from "./terminalCommand.ts";
 
@@ -45,7 +45,7 @@ describe.skipIf(WINDOWS_HOST)("the launcher on a Mac or Linux", () => {
   it("does not query an unrelated Ovis at the remembered desktop port after the desktop server stops", async () => {
     const dir = folder();
     const at = places(dir, null);
-    const plugin = join(import.meta.dir, "../../../scripts/plugin.ts");
+    const plugin = join(import.meta.dir, "../../../apps/cli/plugin.ts");
     writeFileSync(at.serverBinary, '#!/bin/sh\nshift\nexec "$TEST_BUN" "$TEST_PLUGIN" "$@"\n', { mode: 0o755 });
     let requests = 0;
     using other = Bun.serve({
@@ -79,7 +79,7 @@ describe.skipIf(WINDOWS_HOST)("the launcher on a Mac or Linux", () => {
   it("uses the desktop port only after the recorded server is ready and still has the recorded start time", async () => {
     const dir = folder();
     const at = places(dir, null);
-    const plugin = join(import.meta.dir, "../../../scripts/plugin.ts");
+    const plugin = join(import.meta.dir, "../../../apps/cli/plugin.ts");
     writeFileSync(at.serverBinary, '#!/bin/sh\nshift\nexec "$TEST_BUN" "$TEST_PLUGIN" "$@"\n', { mode: 0o755 });
     let requests = 0;
     using server = Bun.serve({
@@ -155,7 +155,7 @@ describe.skipIf(WINDOWS_HOST)("the launcher on a Mac or Linux", () => {
     const dir = folder();
     const at = places(dir, null);
     writeFileSync(at.serverBinary, '#!/bin/sh\nshift\nexec "$TEST_BUN" "$TEST_PLUGIN" "$@"\n', { mode: 0o755 });
-    const env = { HOME: dir, TMPDIR: dir, TEST_BUN: process.execPath, TEST_PLUGIN: join(import.meta.dir, "../../../scripts/plugin.ts") };
+    const env = { HOME: dir, TMPDIR: dir, TEST_BUN: process.execPath, TEST_PLUGIN: join(import.meta.dir, "../../../apps/cli/plugin.ts") };
     const file = writeLauncher(join(dir, "cli"), "linux", at);
     for (const saved of [null, JSON.stringify({ port: null, server: null })]) {
       if (saved !== null) writeFileSync(at.desktopJson, saved);

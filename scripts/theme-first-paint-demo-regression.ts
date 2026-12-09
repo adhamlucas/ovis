@@ -1,5 +1,5 @@
 /**
- * Two builds, each served with the app's own Content-Security-Policy (server/static.ts): the
+ * Two builds, each served with the app's own Content-Security-Policy (apps/host/routes/static.ts): the
  * production build at the root, and the demo's relative build under /herdr-web-ui/demo/app/.
  * No herdr session and no user state: loopback servers on port 0 and temporary directories, all
  * removed at the end.
@@ -10,7 +10,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, devices, type Browser, type BrowserContextOptions, type Page, type Response } from "playwright-core";
-import { CONTENT_SECURITY_POLICY } from "../server/static.ts";
+import { CONTENT_SECURITY_POLICY } from "../apps/host/routes/static.ts";
 import { loadSettings, resolveTheme } from "../src/lib/settings.ts";
 import { themeFor } from "../src/lib/themeFor.ts";
 import { rowFor, type ThemeEntry } from "../src/lib/themes.ts";

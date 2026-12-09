@@ -1,8 +1,8 @@
 /**
  * Targeted AST pin for `.claude/skills/verify-turn-gate`: hashes only the covered turn-gate
- * declarations in `server/pending-input.ts`, `server/codex-steering.ts`, `server/completion.ts`
- * and `server/core/input.ts` plus the call sites and control-flow guards in
- * `server/core/{pending,status,server-core}.ts` and `server/collector.ts` that read or mutate the
+ * declarations in `apps/host/panes/pending-input.ts`, `apps/host/agents/codex/codex-steering.ts`, `apps/host/panes/completion.ts`
+ * and `apps/host/core/input.ts` plus the call sites and control-flow guards in
+ * `apps/host/core/{pending,status,server-core}.ts` and `apps/host/herdr-host/collector.ts` that read or mutate the
  * turn gate, with comments stripped. Unrelated edits in those shared files leave the pin unchanged,
  * while an unverified turn-gate change fails `scripts/verify-turn-gate.test.ts` in `check fast`.
  */
@@ -31,10 +31,10 @@ const COMPLETION_MEMBERS = new Set([
 ]);
 
 const CALLER_FILES = [
-  "server/core/pending.ts",
-  "server/core/status.ts",
-  "server/core/server-core.ts",
-  "server/collector.ts",
+  "apps/host/core/pending.ts",
+  "apps/host/core/status.ts",
+  "apps/host/core/server-core.ts",
+  "apps/host/herdr-host/collector.ts",
 ] as const;
 
 const GATE_CALL_PATTERN = /\bpending\.(?:status|observe|baseline|mark|current|waiting|next|claim|committing|typedAtOnce|settle|confirmRecorded|discard|enqueue|hold|holdQueued|holdItem|rehold|holdPane|move|forget|expire|resend|close|awaitTurn|turnOver)\b|\b(?:committing|behindCodexTurn|interruptCodexSteering|pendingContext|holdPending|holdPendingPane|movePendingPane|drainPending|deliverySnapshot|clientSnapshot|reconcileCodexDeliveries|steerMark|enterMark)\b|\bhandlers\.onBaseline\b|\bonBaseline\b|\bdeps\.snapshot\b/;
@@ -123,7 +123,7 @@ function controlContextPath(node: ts.Node, sf: ts.SourceFile): string {
 }
 
 export function extractPendingInputGateSlice(code: string): string {
-  const sf = parseSource("server/pending-input.ts", code);
+  const sf = parseSource("apps/host/panes/pending-input.ts", code);
   const chunks: string[] = [];
   for (const stmt of sf.statements) {
     if (ts.isInterfaceDeclaration(stmt) && stmt.name.text === "TurnGate") {
@@ -147,7 +147,7 @@ export function extractPendingInputGateSlice(code: string): string {
 }
 
 export function extractCodexSteeringSlice(code: string): string {
-  const sf = parseSource("server/codex-steering.ts", code);
+  const sf = parseSource("apps/host/agents/codex/codex-steering.ts", code);
   const chunks: string[] = [];
   for (const stmt of sf.statements) {
     if (ts.isFunctionDeclaration(stmt) && stmt.name && CODEX_STEERING_DECLS.has(stmt.name.text)) {
@@ -164,7 +164,7 @@ export function extractCodexSteeringSlice(code: string): string {
 }
 
 export function extractCompletionSlice(code: string): string {
-  const sf = parseSource("server/completion.ts", code);
+  const sf = parseSource("apps/host/panes/completion.ts", code);
   const chunks: string[] = [];
   for (const stmt of sf.statements) {
     if (ts.isClassDeclaration(stmt) && stmt.name?.text === "CompletionTracker") {
@@ -180,7 +180,7 @@ export function extractCompletionSlice(code: string): string {
 }
 
 export function extractInputSerializeSlice(code: string): string {
-  const sf = parseSource("server/core/input.ts", code);
+  const sf = parseSource("apps/host/core/input.ts", code);
   const chunks: string[] = [];
   function visit(node: ts.Node): void {
     if (ts.isFunctionDeclaration(node) && node.name?.text === "serialize") {
@@ -221,10 +221,10 @@ export function extractCallerGateSlice(file: string, code: string): string {
 
 export function computeTurnGatePins(readText: (relPath: string) => string = (relPath) => readFileSync(join(repo, relPath), "utf8")): Record<string, string> {
   const pins: Record<string, string> = {
-    "server/pending-input.ts#TurnGate": sha256(extractPendingInputGateSlice(readText("server/pending-input.ts"))),
-    "server/codex-steering.ts#SEND_NOW": sha256(extractCodexSteeringSlice(readText("server/codex-steering.ts"))),
-    "server/completion.ts#readSnapshot": sha256(extractCompletionSlice(readText("server/completion.ts"))),
-    "server/core/input.ts#serialize": sha256(extractInputSerializeSlice(readText("server/core/input.ts"))),
+    "apps/host/panes/pending-input.ts#TurnGate": sha256(extractPendingInputGateSlice(readText("apps/host/panes/pending-input.ts"))),
+    "apps/host/agents/codex/codex-steering.ts#SEND_NOW": sha256(extractCodexSteeringSlice(readText("apps/host/agents/codex/codex-steering.ts"))),
+    "apps/host/panes/completion.ts#readSnapshot": sha256(extractCompletionSlice(readText("apps/host/panes/completion.ts"))),
+    "apps/host/core/input.ts#serialize": sha256(extractInputSerializeSlice(readText("apps/host/core/input.ts"))),
   };
   for (const file of CALLER_FILES) {
     pins[`${file}#gate-calls`] = sha256(extractCallerGateSlice(file, readText(file)));

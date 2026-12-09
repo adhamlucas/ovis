@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { version } from "../../../package.json";
 import { stageServerArtifact } from "../../../scripts/server-artifact.ts";
-import { installedHostVouched } from "../../../server/pty/host.ts";
+import { installedHostVouched } from "../../../apps/host/pty/host.ts";
 import { installedHelpers, releaseHelpers } from "./native.ts";
 
 const root = mkdtempSync(join(tmpdir(), "ovis-desktop-host-"));

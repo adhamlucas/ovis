@@ -36,9 +36,9 @@ describe("the test files the workflows run", () => {
 
   it("names a path that is gone, with or without ./, and leaves other words alone", () => {
     const planted = new Map([["ci.yml", [
-      "      - run: bun test ./scripts/here.test.ts ./server/gone.test.ts",
+      "      - run: bun test ./scripts/here.test.ts ./apps/host/gone.test.ts",
       "      # run scripts/also-gone.test.tsx again; see notes.test.ts.md and https://x.test.ts/y",
     ].join("\n")]]);
-    expect(missingTestPaths(planted, (path) => path === "scripts/here.test.ts")).toEqual(["ci.yml:1 server/gone.test.ts", "ci.yml:2 scripts/also-gone.test.tsx"]);
+    expect(missingTestPaths(planted, (path) => path === "scripts/here.test.ts")).toEqual(["ci.yml:1 apps/host/gone.test.ts", "ci.yml:2 scripts/also-gone.test.tsx"]);
   });
 });

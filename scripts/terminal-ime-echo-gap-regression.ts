@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { CDPSession, Page } from "playwright-core";
-import { herdrRpc } from "../server/herdr/client.ts";
+import { herdrRpc } from "../apps/host/herdr/client.ts";
 import { delayInbound } from "./delay-inbound.ts";
 import { withLiveBrowser } from "./live-browser-harness.ts";
 import { shownRows } from "./shown-rows.ts";

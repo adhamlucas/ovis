@@ -6,7 +6,7 @@ import { base64url } from "../../../shared/relay-device.ts";
 import { fromBase64Url } from "../../../shared/relay-pair-sas.ts";
 import { generateKeyPair } from "../../../shared/relay-e2ee.ts";
 import { deriveServerId } from "../../../shared/relay-server-proof.ts";
-import { bounded, TestClock } from "../../../server/relay/test-helpers.ts";
+import { bounded, TestClock } from "../../../apps/host/relay/test-helpers.ts";
 import { ShellPcs } from "../../components/ShellPcs.tsx";
 import { openPage } from "../page.fixture.ts";
 import { NO_ROSTER_MS } from "../relay/pcHub.ts";

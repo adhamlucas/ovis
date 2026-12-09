@@ -81,7 +81,7 @@ All five `finding-*` configurations use unmutated code behavior:
 - The quote workload begins after both tabs have adopted the persisted source mark; the
   destination starts unmarked. It follows move, mark adoption and handoff, not quote creation,
   cold reads racing deletion or post-send edits. `passing-marked` checks both lock modes.
-  Separately, `server/core/pending-agent-only.test.ts` tests the server refusing marked sends
+  Separately, `apps/host/core/pending-agent-only.test.ts` tests the server refusing marked sends
   when a shell is in front. No proof is claimed for arbitrary text starting with `>`.
 - Only text, mark and lease keys are represented. Pane retirement, failed storage writes,
   attachments, reply-comment queues, receipt IDs and transport behavior are out of scope.

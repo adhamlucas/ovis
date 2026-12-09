@@ -1,6 +1,6 @@
 import type { HerdrPane } from "../../../shared/protocol.ts";
-import type { StatusCollectorDeps } from "../../../server/collector.ts";
-import { HerdrError, type EventFrame } from "../../../server/herdr/client.ts";
+import type { StatusCollectorDeps } from "../../../apps/host/herdr-host/collector.ts";
+import { HerdrError, type EventFrame } from "../../../apps/host/herdr/client.ts";
 import { Clock } from "./clock.ts";
 import { Observations } from "./observations.ts";
 

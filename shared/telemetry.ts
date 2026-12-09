@@ -1,7 +1,7 @@
 /**
- * Anonymous install and update counts (server/telemetry.ts). On by default after a one-time
+ * Anonymous install and update counts (apps/host/services/telemetry.ts). On by default after a one-time
  * notice in the app; nothing is sent before that notice was shown (and a grace period after it,
- * server/telemetry.ts NOTICE_GRACE_MS), and nothing between an install and an update. An event
+ * apps/host/services/telemetry.ts NOTICE_GRACE_MS), and nothing between an install and an update. An event
  * also carries the browser's latest allowlisted settings snapshot; no raw user-entered values or
  * account identifiers are included. Once per UTC day a browser visits, a separate active message
  * (POST /v1/active on the receiver) names the install and the kinds of coding agents running, from
@@ -209,7 +209,7 @@ export function telemetrySettings(value: unknown): TelemetrySettings | null {
   }
 }
 export type InstallMethod = "plugin" | "managed" | "source";
-/** The terminal runtime the server serves (server/herdr-core/runtime.ts): herdr's TUI server, or herdr-core. */
+/** The terminal runtime the server serves (apps/host/herdr-core/runtime.ts): herdr's TUI server, or herdr-core. */
 export type TelemetryRuntime = "herdr" | "herdr-core";
 
 /** Harness kinds an active message may name: the supported agents (shared/supported-agents.ts) and "other". A literal list, not an import, so the Worker's copy only changes with a deploy. */
@@ -242,7 +242,7 @@ export const TELEMETRY_SURFACES = ["android-app", "browser", "ios-app", "mac-app
 export type TelemetrySurface = typeof TELEMETRY_SURFACES[number];
 
 /**
- * How a visit reached this server: the observed ingress /api/health reports (server/dispatch.ts
+ * How a visit reached this server: the observed ingress /api/health reports (apps/host/routes/dispatch.ts
  * `requestIngress`), with the Ovis relay and Portal, and an unforwarded request split into one from
  * this PC itself (`local`) and one from another device (`lan`). Only the word, never an address,
  * Portal name or relay id.

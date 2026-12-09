@@ -1,7 +1,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join, posix } from "node:path";
 import ts from "typescript-api";
-import { FILE_LAYER, FOLDERS, LAYERS, PENDING, TOP_LEVEL, type Layer } from "../server/layers.ts";
+import { FILE_LAYER, FOLDERS, LAYERS, PENDING, TOP_LEVEL, type Layer } from "../apps/host/layers.ts";
 import { HOME, folderOf, folders, isTestCode, read, relativeImports, repo, resolveSource, under } from "./source-scan.ts";
 
 const { host, scripts } = HOME;
@@ -94,7 +94,7 @@ Never add to ${scripts}/ratchets/layer-violations.json, and never re-export thro
 
 /** Every file directly in a folder of the server that is there, of any kind, but a hidden one. */
 const topFiles = (): string[] => hostFolders.filter((folder) => existsSync(join(repo, folder))).flatMap((folder) => readdirSync(join(repo, folder), { withFileTypes: true })
-  .filter((entry) => entry.isFile() && !entry.name.startsWith(".")).map((entry) => `${folder}/${entry.name}`)).sort();
+  .filter((entry) => entry.isFile() && !entry.name.startsWith(".") && entry.name !== "package.json").map((entry) => `${folder}/${entry.name}`)).sort();
 
 /** Files of the server no layer claims, a file at the top level that is no entry, and rows of the tables that name nothing. */
 export function unplaced(code: readonly string[] = serverCode(), exists: (file: string) => boolean = (file) => existsSync(join(repo, file)), top: readonly string[] = topFiles()): string[] {
@@ -131,7 +131,7 @@ export function unplaced(code: readonly string[] = serverCode(), exists: (file: 
 export interface PendingRow { path: string; folder: string; start: number; end: number }
 
 /**
- * The rows of PENDING in a text of server/layers.ts as TypeScript reads the object, whatever its quotes, spacing or
+ * The rows of PENDING in a text of apps/host/layers.ts as TypeScript reads the object, whatever its quotes, spacing or
  * comments, with where each sits; `unread` lists what in it is no `"file": "folder"` row, and what does not parse.
  */
 export function pendingTable(text: string): { rows: PendingRow[]; unread: string[] } {

@@ -9,7 +9,7 @@
  *   omo record it) is the same model.
  * - OpenAI: `gpt-<version>` is "GPT-<version>" (gpt-5.6 is GPT-5.6), and `gpt-<version>-sol` is
  *   "GPT-<version>-Sol", written as Codex's own status line writes it (the "GPT-6-Sol" captured
- *   in server/prompt.test.ts). No other tier word has a source here, so none is named.
+ *   in apps/host/panes/prompt.test.ts). No other tier word has a source here, so none is named.
  * - Z.ai: `glm-<version>` is "GLM-<version>" (glm-5.3 is GLM-5.3).
  *
  * The patterns follow the vendor's id SYNTAX, not a list of released versions. That was chosen

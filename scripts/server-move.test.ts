@@ -44,6 +44,28 @@ describe("server-move", () => {
     expect(read(root, "scripts/shell.ts")).toBe('export const lost = /lost the relay/;\nexport const asset = "index.html";\n');
   });
 
+  it("reports moved folder pieces used by a CI script to stage or load a separate tree", () => {
+    const file = "scripts/pwa-browser-qa.ts";
+    const lines = [
+      'const entry = join(tree, "integrations", "adapter.ts");',
+      'for (const dir of ["integrations", "untouched"]) copy(join(root, dir), join(stage, dir));',
+      'const generated = `${stage}/integrations/${name}.js`;',
+      'const other = `${stage}/untouched/${name}.js`;',
+      'const built = join(import.meta.dir, "../integrations", `${name}.js`);',
+      'const imported = `${tree}/integrations/adapter.ts`;',
+      'const all = join(repo, "server");',
+    ];
+    const source = lines.join("\n") + "\n";
+    const root = repoOf({
+      "integrations/adapter.ts": "", "untouched/a.ts": "", "server/a.ts": "", "server/main.ts": "", [file]: source,
+    });
+    const { code, out } = move(root, "--only", "host");
+    expect(code).toBe(2);
+    for (const line of [1, 2, 3, 5, 6, 7]) expect(out).toContain(`${file}:${line}:`);
+    expect(out).not.toContain(`${file}:4:`);
+    expect(read(root, file)).toBe(source);
+  });
+
   it("moves package script paths but keeps script names, pin values and ratchet values", () => {
     const root = repoOf({
       "src/x.ts": "",
@@ -96,6 +118,15 @@ describe("server-move", () => {
     const before = tree(root);
     expect(move(root, "--only", "web").code).toBe(1);
     expect(tree(root)).toBe(before);
+  });
+
+  it("keeps a resident workspace manifest outside the moved workflow filter", () => {
+    const root = repoOf({
+      "server/a.ts": "", "apps/host/package.json": "{}",
+      ".github/workflows/host.yml": "paths:\n  - 'server/**'\n",
+    });
+    expect(move(root, "--only", "host").code).toBe(0);
+    expect(read(root, ".github/workflows/host.yml")).toBe("paths:\n  - 'apps/host/a.ts'\n");
   });
 
   it("does not move a more specific root in its parent's wave, or lose a file-only package's references", () => {

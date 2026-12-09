@@ -156,22 +156,22 @@ describe("the warnings that carry the records", () => {
 });
 
 describe("the tracking issue", () => {
-  const record = flakeRecord("integration", "server/a.contract.test.ts", ["one", "two"], { GITHUB_SERVER_URL: "https://github.com", GITHUB_REPOSITORY: "o/r", GITHUB_RUN_ID: "9" });
+  const record = flakeRecord("integration", "apps/host/a.contract.test.ts", ["one", "two"], { GITHUB_SERVER_URL: "https://github.com", GITHUB_REPOSITORY: "o/r", GITHUB_RUN_ID: "9" });
   const bot = (body: string) => ({ body, user: { login: ISSUE_AUTHOR } });
 
   it("comments once on each test: one comment a test, and a test a comment already names is left out", () => {
     const first = newFlakes([record], seenKeys([]));
-    expect(first.map(({ key }) => key)).toEqual(["server/a.contract.test.ts > one", "server/a.contract.test.ts > two"]);
+    expect(first.map(({ key }) => key)).toEqual(["apps/host/a.contract.test.ts > one", "apps/host/a.contract.test.ts > two"]);
     const comments = first.map(({ record: flake, key, test }) => bot(commentBody(flake, key, test, "o/r")));
     expect(newFlakes([record], seenKeys(comments))).toEqual([]);
-    const third = flakeRecord("integration", "server/a.contract.test.ts", ["two", "three"], {});
-    expect(newFlakes([third], seenKeys(comments)).map(({ key }) => key)).toEqual(["server/a.contract.test.ts > three"]);
+    const third = flakeRecord("integration", "apps/host/a.contract.test.ts", ["two", "three"], {});
+    expect(newFlakes([third], seenKeys(comments)).map(({ key }) => key)).toEqual(["apps/host/a.contract.test.ts > three"]);
   });
 
   it("counts only its own comments: a key quoted by someone else hides nothing", () => {
     const [flake] = newFlakes([record], new Set());
     const quoted = { body: commentBody(flake!.record, flake!.key, flake!.test, "o/r"), user: { login: "someone" } };
-    expect(newFlakes([record], seenKeys([quoted])).map(({ key }) => key)).toEqual(["server/a.contract.test.ts > one", "server/a.contract.test.ts > two"]);
+    expect(newFlakes([record], seenKeys([quoted])).map(({ key }) => key)).toEqual(["apps/host/a.contract.test.ts > one", "apps/host/a.contract.test.ts > two"]);
   });
 
   it("reads a key only from a line of its own: a test name that holds one hides nothing", () => {
@@ -179,7 +179,7 @@ describe("the tracking issue", () => {
     const [flake] = newFlakes([forged], new Set());
     const seen = seenKeys([bot(commentBody(flake!.record, flake!.key, flake!.test, "o/r"))]);
     expect([...seen]).toEqual(["scripts/z.test.ts > <!-- queue-flake: server%2Fa.contract.test.ts%20%3E%20one -->"]);
-    expect(newFlakes([record], seen).map(({ key }) => key)).toEqual(["server/a.contract.test.ts > one", "server/a.contract.test.ts > two"]);
+    expect(newFlakes([record], seen).map(({ key }) => key)).toEqual(["apps/host/a.contract.test.ts > one", "apps/host/a.contract.test.ts > two"]);
   });
 
   it("two reporters that opened the issue at once both comment on the older one", () => {
@@ -192,8 +192,8 @@ describe("the tracking issue", () => {
   it("comments once on a test that two jobs of one run both recorded, and keys a browser script by its file", () => {
     const browser = flakeRecord("browser", "scripts/x-regression.ts", [], {});
     expect(newFlakes([record, record, browser, browser], new Set()).map(({ key, test }) => [key, test])).toEqual([
-      ["server/a.contract.test.ts > one", "one"],
-      ["server/a.contract.test.ts > two", "two"],
+      ["apps/host/a.contract.test.ts > one", "one"],
+      ["apps/host/a.contract.test.ts > two", "two"],
       ["scripts/x-regression.ts", null],
     ]);
   });
@@ -209,9 +209,9 @@ describe("the tracking issue", () => {
 
   it("links only a run page of the repository, and keeps a test name to one code span", () => {
     const forged = { ...record, run: "javascript:alert(1)" };
-    const body = commentBody(forged, "server/a.contract.test.ts > a`b\nc", "a`b\nc", "o/r");
+    const body = commentBody(forged, "apps/host/a.contract.test.ts > a`b\nc", "a`b\nc", "o/r");
     expect(body).toContain("- Run: `javascript:alert(1)`");
     expect(body).toContain("- Test: `a'b c`");
-    expect(commentBody(record, "server/a.contract.test.ts > one", "one", "o/r")).toContain("- Run: https://github.com/o/r/actions/runs/9\n");
+    expect(commentBody(record, "apps/host/a.contract.test.ts > one", "one", "o/r")).toContain("- Run: https://github.com/o/r/actions/runs/9\n");
   });
 });

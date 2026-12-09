@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { readSaved } from "../../../shared/desktop-command-listener.ts";
 import { processStart, processStartSync, runProcess, windowsProcessQuery, withoutInherited } from "../../../shared/desktop-process.ts";
-import { RENAMED } from "../../../server/legacy-env.ts";
+import { RENAMED } from "../../../apps/host/platform/legacy-env.ts";
 import { choosePort, compareVersions, coreEnv, endLeftover, installCore, layout, openLog, portFree, processCommand, serverEnv, startCore, startServer, stopServer, writeSaved } from "./children.ts";
 
 const dirs: string[] = [];
@@ -29,6 +29,15 @@ function fakeServer(script: string): ReturnType<typeof layout> {
   chmodSync(join(root, "server", "ovis-server"), 0o755);
   return layout(root);
 }
+
+it("uses the staged server folder as the binary working directory", () => {
+  const resources = tempDir();
+  for (const platform of ["linux", "win32"] as const) {
+    const actual = layout(resources, platform);
+    expect(actual.server).toBe(join(resources, "server"));
+    expect(actual.serverBinary).toBe(join(actual.server, platform === "win32" ? "ovis-server.exe" : "ovis-server"));
+  }
+});
 
 describe("environments", () => {
   it("gives hc the app's own session unless one is named", () => {
@@ -379,16 +388,17 @@ describe("endLeftover", () => {
     log.end();
   });
 
-  it.skipIf(!posix)("ends the server an app from before the binary left: its Bun on the server's source", async () => {
+  for (const source of ["server/index.ts", "apps/host/index.ts"]) it.skipIf(!posix)(`ends this app's leftover Bun serving ${source}`, async () => {
     const programs = fakeServer(`process.on("SIGTERM", () => process.exit(0)); console.log("Ovis listening on http://127.0.0.1:1"); setInterval(() => {}, 1000);`);
     const log = openLog(join(tempDir(), "ovis.log"));
     const server = await startServer(programs, process.env, log, 20_000);
     const pid = server.child.pid!;
-    const ours = { command: async () => `${programs.bun} ${programs.server}/server/index.ts`, started: async () => "then" };
-    expect(await endLeftover({ pid, bun: programs.bun, started: "then" }, { ...ours, command: async () => `/other/bun ${programs.server}/server/index.ts` })).toBe(false);
-    expect(await endLeftover({ pid, bun: programs.bun, started: "then" }, ours)).toBe(true);
-    expect(await server.exited).toBe(0);
-    log.end();
+    const ours = { command: async () => `${programs.bun} ${programs.server}/${source}`, started: async () => "then" };
+    try {
+      expect(await endLeftover({ pid, bun: programs.bun, started: "then" }, { ...ours, command: async () => `/other/bun ${programs.server}/${source}` })).toBe(false);
+      expect(await endLeftover({ pid, bun: programs.bun, started: "then" }, ours)).toBe(true);
+      expect(await server.exited).toBe(0);
+    } finally { await stopServer(server); log.end(); }
   });
 
   /**

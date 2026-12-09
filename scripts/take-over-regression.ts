@@ -3,9 +3,9 @@ import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Browser, Page } from "playwright-core";
-import { createServer } from "../server/index.ts";
-import { workspaceClose, workspaceCreate } from "../server/herdr/client.ts";
-import { UsageService } from "../server/usage.ts";
+import { createServer } from "../apps/host/index.ts";
+import { workspaceClose, workspaceCreate } from "../apps/host/herdr/client.ts";
+import { UsageService } from "../apps/host/services/usage/usage.ts";
 import { ensureEvidenceDir, saveEvidence, withBrowserPage } from "./browser-page.ts";
 import { type ptyFrameText, ptyFrameTextInPage } from "./pty-frame-text.ts";
 

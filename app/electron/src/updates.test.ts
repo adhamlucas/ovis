@@ -470,7 +470,7 @@ describe("writeUpdateChannel", () => {
   it("writes the choice the next start and updateChannel read, into a state dir that may not exist yet", () => {
     const root = mkdtempSync(join(tmpdir(), "ovis-desktop-channel-"));
     try {
-      const stateDir = join(root, "server");
+      const stateDir = join(root, "apps", "host");
       writeUpdateChannel(stateDir, "stable");
       expect(updateChannel({}, stateDir, "0.5.11-beta.3")).toBe("stable");
       writeUpdateChannel(stateDir, "beta");
@@ -483,7 +483,7 @@ describe("keepBetaChannel", () => {
   it("keeps a beta build on the betas through the release it updates to, which has no switch", () => {
     const root = mkdtempSync(join(tmpdir(), "ovis-desktop-channel-"));
     try {
-      const stateDir = join(root, "server");
+      const stateDir = join(root, "apps", "host");
       expect(keepBetaChannel({}, stateDir, "0.5.11-beta.3")).toBe(true);
       // the release 0.5.11 that replaces it reads the file
       expect(updateChannel({}, stateDir, "0.5.11")).toBe("beta");
@@ -494,7 +494,7 @@ describe("keepBetaChannel", () => {
   it("leaves a channel already chosen, OVIS_UPDATE_CHANNEL, and a release build alone", () => {
     const root = mkdtempSync(join(tmpdir(), "ovis-desktop-channel-"));
     try {
-      const stateDir = join(root, "server");
+      const stateDir = join(root, "apps", "host");
       expect(keepBetaChannel({}, stateDir, "0.5.10")).toBe(false);
       expect(keepBetaChannel({ OVIS_UPDATE_CHANNEL: "stable" }, stateDir, "0.5.11-beta.3")).toBe(false);
       expect(updateChannel({}, stateDir, "0.5.11")).toBe("stable");

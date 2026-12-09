@@ -27,9 +27,9 @@
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { PtySession, type PtySessionOptions } from "../server/pty/session.ts";
-import { herdrRpc } from "../server/herdr/client.ts";
-import { STARTUP_PROBES } from "../server/attach-output.ts";
+import { PtySession, type PtySessionOptions } from "../apps/host/pty/session.ts";
+import { herdrRpc } from "../apps/host/herdr/client.ts";
+import { STARTUP_PROBES } from "../apps/host/terminal/attach-output.ts";
 import { withLiveBrowser } from "./live-browser-harness.ts";
 import { shownRows } from "./shown-rows.ts";
 import { type ptyFrameText, ptyFrameTextInPage } from "./pty-frame-text.ts";

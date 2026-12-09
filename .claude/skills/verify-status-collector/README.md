@@ -13,7 +13,7 @@ These checks drive `startStatusCollector` itself, not a translation of its recon
 | COL-4: short-gap finish | A known-working pane finishes while no live stream covers it. If it stays finished and present, with no intervening unknown loss, `onStatus` must tell that finish. A baseline/resync alone does not count. | Status may look correct but the done alert never comes (#245). |
 | COL-5: silent recovery | After an established stream is lost, do not replay alerts during recovery; resync from a request made with the replacement stream already started. At quiescence a nonempty roster must no longer await that resync. Short gaps do not warrant resync. | Old work alerts as new, or a consumer never learns what changed during the outage. |
 
-**Real:** `server/collector.ts`, including its parsers, asynchronous reconciliation,
+**Real:** `apps/host/herdr-host/collector.ts`, including its parsers, asynchronous reconciliation,
 subscriptions, timers and handlers' actual arguments. No server, socket or herdr process.
 `explore.ts` imports it directly. A `broken-*` run edits one uniquely matched fragment of
 a disposable copy, rewrites only relative import paths to the original dependencies, imports
@@ -65,7 +65,7 @@ through every delivery and timer. The 80-action circuit breaker throws, never co
 subtree as verified. A reported witness is deterministic, not necessarily shortest.
 
 This is not a proof about the lifecycle subscription starting after a snapshot was read (the explorer starts it
-first; `server/collector.test.ts` covers that re-read), arbitrary clocks, both spellings of rest in the same execution,
+first; `apps/host/herdr-host/collector.test.ts` covers that re-read), arbitrary clocks, both spellings of rest in the same execution,
 arbitrary sleep lengths, split registration/ACK, unbounded delays/faults, a failed snapshot,
 focus, move, exit, tracking, restarting herdr, connection loss on the lifecycle channel, or
 the downstream push policy. No assumption that a pending event arrives before replay settle.
@@ -80,12 +80,12 @@ fires (`ticks`). Rest is `idle` except `backstop` (`done`). Each run's `expect` 
 changes. `WRONG` or a missing mutation site is a failure.
 
 1. Walk the printed path. For each packet, check the filter, FIFO, close/ACK and frame shape
-   against `subscribeEvents` in `server/herdr/client.ts`. For a snapshot, find its request,
+   against `subscribeEvents` in `apps/host/herdr/client.ts`. For a snapshot, find its request,
    source revision, answer, outstanding generation and settle timer. Only I/O and timer
    boundaries admit another step. Check the oracle's obligation against the rules above;
    a later baseline is neither a done alert nor evidence that an older event never arrived.
 2. Play that path without the explorer, using `fakeHerdr`, `hold`, `answerAll`, `start`,
-   `drop`, `elapse` and the recorder pattern in `server/collector.test.ts`. Assert the wrong
+   `drop`, `elapse` and the recorder pattern in `apps/host/herdr-host/collector.test.ts`. Assert the wrong
    callback/output, not just the input order. If the real collector does not produce it, fix
    the fake or oracle. If it does, keep the rule, report the trace and commit a separate
    failing regression test. Do not repair the collector as part of this verification.

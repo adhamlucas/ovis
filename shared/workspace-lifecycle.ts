@@ -13,7 +13,7 @@ export interface CreateWorkspaceRequest {
   agent?: { kind: string; name?: string; args?: string[] } | null;
   /**
    * the user's first message for the agent, sent by this request: the bridge queues it for the
-   * agent's first ready turn through its pending path (server/core/pending.ts), where the pane's
+   * agent's first ready turn through its pending path (apps/host/core/pending.ts), where the pane's
    * connections see it as a pending message and may discard or send it now; needs `agent`, at most
    * 20000 characters without terminal control characters (shared/launch-rules.ts). Leave it out when there
    * is none: a bridge that predates it answers without `first_message`, which tells the page it was not taken.

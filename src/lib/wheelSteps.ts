@@ -1,7 +1,7 @@
 import { HERDR_MOUSE_SCROLL_LINES } from "../../shared/herdr-input.ts";
 import { labelledAgent } from "../../shared/supported-agents.ts";
 
-// the value is shared with the server, which hands herdr that many lines per report (server/windows-control.ts)
+// the value is shared with the server, which hands herdr that many lines per report (apps/host/terminal/windows-control.ts)
 export { HERDR_MOUSE_SCROLL_LINES };
 
 /**
@@ -9,7 +9,7 @@ export { HERDR_MOUSE_SCROLL_LINES };
  * null when they must not be sent. A mirror carries no mouse modes, so only pi, whose full-screen view reads them, gets them
  * (#1446): a shell would print them as text. `agent` is herdr's label, so a launcher that runs pi counts as pi.
  * On herdr's Windows control session (`windows`) Claude Code gets them too: that session hands herdr a wheel report as a
- * wheel (server/windows-control.ts), which herdr routes by the program's own mouse mode, so none is typed as text.
+ * wheel (apps/host/terminal/windows-control.ts), which herdr routes by the program's own mouse mode, so none is typed as text.
  */
 export function mirrorWheelReports(mirrored: boolean, agent: string | null | undefined, lines: number, cols: number, rows: number, windows = false): string | null {
   const program = labelledAgent(agent);

@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { BUNDLE_PLATFORMS, BUNDLE_WORKFLOW, bundleInput, bunPins, bundleProblems, check, DEPLOYED_FILE, type Get, manifestUrl, publishedProblems, releaseCheck, WORKER_SOURCES, workerFingerprint, workerProblems } from "./release-guards.ts";
-import { bundleManifestSource } from "../server/remote-bundle.ts";
+import { bundleManifestSource } from "../apps/host/services/machines/remote-bundle.ts";
 import { REMOTE_BUNDLE_VERSION } from "../shared/machines.ts";
 
 const made: string[] = [];
@@ -23,8 +23,8 @@ describe("bundleProblems", () => {
   });
 
   it("fails a release whose server changed under a bundle number that is already published", () => {
-    const [problem] = bundleProblems({ version: 27, published: [27], changed: ["server/index.ts"], publishing: false });
-    expect(problem).toContain("server/index.ts");
+    const [problem] = bundleProblems({ version: 27, published: [27], changed: ["apps/host/index.ts"], publishing: false });
+    expect(problem).toContain("apps/host/index.ts");
     expect(problem).toContain("from 27 to 28");
   });
 
@@ -34,8 +34,8 @@ describe("bundleProblems", () => {
   });
 
   it("counts what the bundle runs, not its tests, docs or fixtures", () => {
-    expect(["server/index.ts", "shared/machines.ts", "integrations/gjc.ts", "bun.lock", "patches/x.patch", "scripts/build-remote-bundle.ts", "scripts/server-artifact.ts", "scripts/install-gjc-integration.ts", "scripts/install-pi-integration.ts", "integrations/pi-ask.ts", "scripts/pty-sidecar.ts", "crates/pty-sidecar/src/main.rs", "crates/pty-sidecar/Cargo.lock"].every(bundleInput)).toBe(true);
-    expect(["server/index.test.ts", "integrations/gjc.test.ts", "scripts/install-gjc-integration.test.ts", "scripts/install-pi-integration.test.ts", "server/AGENTS.md", "server/fixtures/a.json", "src/App.tsx", "serverless.ts", "scripts/release-notes.ts", "crates/pty-sidecar/README.md"].some(bundleInput)).toBe(false);
+    expect(["apps/host/index.ts", "shared/machines.ts", "apps/host/integrations/gjc.ts", "bun.lock", "patches/x.patch", "scripts/build-remote-bundle.ts", "scripts/server-artifact.ts", "scripts/install-gjc-integration.ts", "scripts/install-pi-integration.ts", "apps/host/integrations/pi-ask.ts", "scripts/pty-sidecar.ts", "crates/pty-sidecar/src/main.rs", "crates/pty-sidecar/Cargo.lock"].every(bundleInput)).toBe(true);
+    expect(["apps/host/index.test.ts", "apps/host/integrations/gjc.test.ts", "scripts/install-gjc-integration.test.ts", "scripts/install-pi-integration.test.ts", "apps/host/AGENTS.md", "apps/host/fixtures/a.json", "src/App.tsx", "serverless.ts", "scripts/release-notes.ts", "crates/pty-sidecar/README.md"].some(bundleInput)).toBe(false);
   });
 });
 
@@ -151,7 +151,7 @@ describe("check", () => {
       "release-summaries.json": JSON.stringify({ [version]: Object.fromEntries(["en", "ko", "ja", "zh"].map((language) => [language, { fixed: ["Fixed."] }])) }),
     });
     const worker = { "telemetry/worker.ts": "worker", "shared/telemetry.ts": "schema" };
-    write({ ...metadata("1.0.0"), ...worker, "shared/machines.ts": 'export const REMOTE_BUNDLE_VERSION = "1";\n', "server/index.ts": "a", "src/App.tsx": "a",
+    write({ ...metadata("1.0.0"), ...worker, "shared/machines.ts": 'export const REMOTE_BUNDLE_VERSION = "1";\n', "apps/host/index.ts": "a", "src/App.tsx": "a",
       [DEPLOYED_FILE]: JSON.stringify({ sha256: workerFingerprint(WORKER_SOURCES.map((path) => worker[path as keyof typeof worker])) }) });
     git("init", "-q");
     git("add", "-A");
@@ -173,7 +173,7 @@ describe("check", () => {
   };
 
   it("leaves any tree whose version is already released alone, whatever it changed", () => {
-    expect(check(released({ "server/index.ts": "b", "telemetry/worker.ts": "new" }), false)).toEqual({ version: null, problems: [] });
+    expect(check(released({ "apps/host/index.ts": "b", "telemetry/worker.ts": "new" }), false)).toEqual({ version: null, problems: [] });
   });
 
   it("passes a release PR that changed only the client", () => {
@@ -183,14 +183,14 @@ describe("check", () => {
   });
 
   it("fails a release PR that changed the server or the dependencies but kept the bundle number", () => {
-    for (const edit of [{ "server/index.ts": "b" }, { "bun.lock": "new" }]) {
+    for (const edit of [{ "apps/host/index.ts": "b" }, { "bun.lock": "new" }]) {
       const dir = released(edit);
       releasePr(dir);
       const { problems } = check(dir, false);
       expect(problems).toHaveLength(1);
       expect(problems[0]).toContain(Object.keys(edit)[0]!);
     }
-    const dir = released({ "server/index.ts": "b", "package.json": JSON.stringify({ version: "1.0.0", dependencies: { a: "2" } }) });
+    const dir = released({ "apps/host/index.ts": "b", "package.json": JSON.stringify({ version: "1.0.0", dependencies: { a: "2" } }) });
     releasePr(dir);
     writeFileSync(join(dir, "package.json"), JSON.stringify({ version: "1.1.0", dependencies: { a: "2" } }));
     run(dir, "commit", "-qam", "deps");
@@ -198,7 +198,7 @@ describe("check", () => {
   });
 
   it("passes the raised bundle in the PR and fails the Release run until it is published", () => {
-    const dir = released({ "server/index.ts": "b", "shared/machines.ts": 'export const REMOTE_BUNDLE_VERSION = "2";\n' });
+    const dir = released({ "apps/host/index.ts": "b", "shared/machines.ts": 'export const REMOTE_BUNDLE_VERSION = "2";\n' });
     releasePr(dir);
     expect(check(dir, false).problems).toEqual([]);
     expect(check(dir, true).problems[0]).toContain("remote-v2 is not published");
@@ -207,7 +207,7 @@ describe("check", () => {
   });
 
   it("fails the Release run while the tagged bundle is not downloadable, and asks only about a tagged one", async () => {
-    const dir = released({ "server/index.ts": "b", "shared/machines.ts": 'export const REMOTE_BUNDLE_VERSION = "2";\n' });
+    const dir = released({ "apps/host/index.ts": "b", "shared/machines.ts": 'export const REMOTE_BUNDLE_VERSION = "2";\n' });
     releasePr(dir);
     const asked: string[] = [];
     const unpublished: Get = async (url) => { asked.push(url); return new Response("Not Found", { status: 404 }); };
@@ -228,15 +228,15 @@ describe("check", () => {
   });
 
   it("passes a change merged after the release PR, which the Release run checks instead", () => {
-    const dir = released({ "server/index.ts": "b", "shared/machines.ts": 'export const REMOTE_BUNDLE_VERSION = "2";\n' });
+    const dir = released({ "apps/host/index.ts": "b", "shared/machines.ts": 'export const REMOTE_BUNDLE_VERSION = "2";\n' });
     releasePr(dir);
     expect(check(dir, false, "HEAD^1").version).toBe("1.1.0");
     run(dir, "tag", "remote-v2");
-    writeFileSync(join(dir, "server/other.ts"), "c");
+    writeFileSync(join(dir, "apps/host/other.ts"), "c");
     run(dir, "add", "-A");
     run(dir, "commit", "-qm", "feature");
     expect(check(dir, false, "HEAD^1")).toEqual({ version: null, problems: [] });
-    expect(check(dir, false, "0000000000000000000000000000000000000000").problems[0]).toContain("server/other.ts");
+    expect(check(dir, false, "0000000000000000000000000000000000000000").problems[0]).toContain("apps/host/other.ts");
     expect(check(dir, true).problems[0]).toContain("from 2 to 3");
   });
 

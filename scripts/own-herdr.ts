@@ -45,7 +45,7 @@ export async function runOnOwnHerdr(what: string, run: () => Promise<unknown>): 
     });
     stopped = result.exitCode === 0;
     if (stopped) {
-      const { ping } = await import("../server/herdr/client.ts");
+      const { ping } = await import("../apps/host/herdr/client.ts");
       const deadline = Date.now() + 10_000;
       while (await ping(socket).then(() => true, () => false)) {
         if (Date.now() >= deadline) {

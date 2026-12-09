@@ -34,7 +34,7 @@ into its history, and leave a model list alone, since Enter there saves a defaul
 delivery never retries automatically. Secret input stays outside this path. Send now delivers
 through the same paste-and-Enter path, except to a working Codex that Ovis started on its own
 server: a plain message (no command, mention, `$skill` or path) goes as that server's `turn/steer`,
-and is typed only when no steer went (`server/core/pending.ts`).
+and is typed only when no steer went (`apps/host/core/pending.ts`).
 
 Direct input arriving before readiness or during a disconnect is held for explicit Send/Discard.
 The promise is scoped to what the app knows: keys typed while it knows the link is down are never

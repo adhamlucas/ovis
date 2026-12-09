@@ -25,13 +25,13 @@
 # the release's Rust PTY host beside it.
 # 3. When Tailscale runs on this PC, serves the app to your tailnet (`tailscale serve`, on the first
 #    free HTTPS port, or only the one OVIS_TAILSCALE_HTTPS_PORT names) and prints the address
-#    a phone opens as a QR code (scripts/plugin.ts phone).
+#    a phone opens as a QR code (apps/cli/plugin.ts phone).
 # 4. On a first install, mentions a GitHub star once. When the gh CLI is signed in and has not
 #    starred the repository, it asks at the terminal, for 20 seconds, and stars only on "y"; it
 #    never stars by itself.
 #
 # It also puts an `ovis` command into ~/.local/bin, which runs the installed Ovis's own command line
-# (scripts/plugin.ts): `ovis login` (also `ovis add`) adds this PC to your Ovis account from its terminal,
+# (apps/cli/plugin.ts): `ovis login` (also `ovis add`) adds this PC to your Ovis account from its terminal,
 # `ovis pair` shows a pairing code, `ovis status` says whether the app runs, `ovis --help` lists the rest. To end the install with `ovis add`:
 #
 #   curl -fsSL https://ovis.sh/install.sh | sh -s -- --add
@@ -75,7 +75,7 @@ HERDR_SERVICE="ovis-herdr"
 HERDR_UNIT_DESCRIPTION="herdr for Ovis: herdr's server, headless, which starts Ovis"
 # the Mac app's (app/mac/Sources/OvisMac/Run.swift, Ovis.agentLabel): one LaunchAgent, whichever of the two set it up
 HERDR_AGENT_LABEL="sh.ovis.herdr-server"
-# the first release whose `ovis add` takes --account (scripts/plugin-link.ts): an older one would not check the account
+# the first release whose `ovis add` takes --account (apps/cli/plugin-link.ts): an older one would not check the account
 ACCOUNT_SINCE="0.5.10"
 # the Node a signature check fetches where it has neither openssl 3 nor node (pick_checker); official digests from
 # nodejs.org/dist/v22.23.2/SHASUMS256.txt
@@ -246,10 +246,10 @@ open_app() {
 }
 
 # JavaScript, with no single quote in it, since the launcher keeps it in one. It finds what
-# scripts/plugin.ts finds, the same way:
+# apps/cli/plugin.ts finds, the same way:
 # - the settings: the shell's own, then the plugin's `env` and `.env` files (KEY=value lines, read and
 #   never run; `.env` wins, and a file wins over the shell), and the state dir under its name from before
-#   the rename where the new one is set nowhere (server/legacy-env.ts: the plugin's first start renames it).
+#   the rename where the new one is set nowhere (apps/host/platform/legacy-env.ts: the plugin's first start renames it).
 #   The files are in HERDR_PLUGIN_CONFIG_DIR, else the folder herdr
 #   names for the plugin, else ~/.config/ovis;
 # - the release: updates/<the first 16 of sha256("<checkout>:<port>")>/current.json and no other
@@ -282,7 +282,7 @@ release_js() {
       return null;
     };
     let config = process.env.HERDR_PLUGIN_CONFIG_DIR ?? asked() ?? own(join(homedir(), ".config"));
-    // the new id has no settings yet: scripts/plugin.ts copies the old id there and reads them
+    // the new id has no settings yet: apps/cli/plugin.ts copies the old id there and reads them
     if (basename(config) === IDS[0] && !holds(config)) config = join(dirname(config), IDS[1]);
     const read = (file) => {
       const vars = {};
@@ -296,7 +296,7 @@ release_js() {
       return vars;
     };
     const env = Object.assign({}, process.env, ...FILES.map((name) => join(config, name)).filter((file) => existsSync(file)).map(read));
-    // an install the plugin has not started since the rename keeps the old name (server/legacy-env.ts); the new one wins
+    // an install the plugin has not started since the rename keeps the old name (apps/host/platform/legacy-env.ts); the new one wins
     env.OVIS_STATE_DIR = env.OVIS_STATE_DIR ?? env.HERDR_WEB_STATE_DIR;
     const isDir = (path) => { try { return statSync(path).isDirectory(); } catch { return false; } };
     const same = (left, right) => { try { return readFileSync(left).equals(readFileSync(right)); } catch { return false; } };
@@ -343,7 +343,7 @@ EOF
 launcher_text() {
   printf '%s\n' '#!/bin/sh' "$LAUNCHER_MARK"
   cat <<'EOF'
-# Runs the installed Ovis's command line (scripts/plugin.ts): ovis add, ovis pair, ovis status.
+# Runs the installed Ovis's command line (apps/cli/plugin.ts): ovis add, ovis pair, ovis status.
 set -eu
 # the settings and state dirs a herdr-core service gives Ovis, unless already set; the old names' dirs where only they exist
   set_core_dirs() {
@@ -531,7 +531,7 @@ find_add_name() {
 # typed during the minutes of its sign-in would approve the first device that asks: nothing this
 # installer discards before the add starts covers those. The reader that takes a line only when it
 # was typed under the request shown, and approves only with that request's own digits, is `answerOf`
-# (scripts/plugin-link.ts), a name only releases with that reader have.
+# (apps/cli/plugin-link.ts), a name only releases with that reader have.
 add_reads_answers() {
   [ "${binary:-0}" != 1 ] || return 0
   grep -qs 'export function answerOf' "${code:-$root}/scripts/plugin-link.ts"
@@ -548,7 +548,7 @@ add_command() {
 
 # Whether the add step that would run checks the account --account names: one from before it would not check it, so
 # it is not started for --account. From source that is the release that runs, as add_reads_answers reads it: the
-# checkout's script hands the add on to it (scripts/plugin.ts, linkCommand), and Settings → Updates may have made it
+# checkout's script hands the add on to it (apps/cli/plugin.ts, linkCommand), and Settings → Updates may have made it
 # newer, or the checkout newer than it.
 add_takes_account() {
   if [ "${binary:-0}" = 1 ]; then
@@ -636,7 +636,7 @@ add_pc() {
   (exec 3<>/dev/tty) 2>/dev/null || return 0
   in_foreground || return 0
   trap ':' INT
-  # what is typed from here on is the add step's own to tell from an answer (scripts/plugin-link.ts)
+  # what is typed from here on is the add step's own to tell from an answer (apps/cli/plugin-link.ts)
   if ! discard_typed; then
     trap - INT
     return 0
@@ -828,7 +828,7 @@ server_arch() {
 }
 
 # herdr's checkout stays at the version first installed: Settings → Updates builds each newer release
-# in the app's state dir and runs it from there (server/updater.ts, current.json).
+# in the app's state dir and runs it from there (apps/host/services/updates/updater.ts, current.json).
 running_code() {
   running_found=$(bun --no-env-file -e "$(release_js)" "$1" 2>/dev/null </dev/null) || running_found=""
   printf '%s\n' "${running_found:-$1}"
@@ -1275,7 +1275,7 @@ pick_runtime() {
   fi
 }
 
-# The settings file of Ovis on herdr-core (core_dirs), which its service hands scripts/plugin.ts as
+# The settings file of Ovis on herdr-core (core_dirs), which its service hands apps/cli/plugin.ts as
 # HERDR_PLUGIN_CONFIG_DIR, so a herdr plugin's settings found later are not read in its place; owner-only,
 # as the token in it needs.
 core_settings() {
@@ -1608,7 +1608,7 @@ herdr_failed() {
 
 ref_not_moved() {
   [ -n "${OVIS_REF:-${HERDR_WEB_UI_REF:-}}" ] || return 0
-  # What git answers, by the rule scripts/plugin-launch.ts (checkoutCommit) and install.ps1 read the installed commit
+  # What git answers, by the rule apps/cli/plugin-launch.ts (checkoutCommit) and install.ps1 read the installed commit
   # by: a checkout's top level has its commit; a folder inside another repository (--show-prefix names its path there:
   # git would read that repository's commit, not the plugin's) or one git says is no repository has none; anything else
   # is git failing, which is said with git's first line (untranslated: LC_ALL=C). Only git's stdout is the prefix and
@@ -1748,7 +1748,7 @@ install_plugin() {
     ref_not_moved "$(plugin_root "$PLUGIN")"
   else
     say "installing the herdr plugin at $ref (herdr clones and builds it: about a minute)"
-    # a branch builds its own sources: the plugin's launcher (scripts/plugin-launch.ts) would otherwise run the
+    # a branch builds its own sources: the plugin's launcher (apps/cli/plugin-launch.ts) would otherwise run the
     # release binary of the branch's package.json version; a release tag takes its binary, or its sources without one
     plugin_source=${OVIS_FROM_SOURCE:-}
     case "$ref" in v[0-9]*.[0-9]*.[0-9]*) ;; *) plugin_source=1 ;; esac
@@ -1857,7 +1857,7 @@ pick_install() {
   case "$probe_status" in
     0) binary=1 ;;
     # any HTTP error (curl -f's 22) or no such file (37) reads as a release from before the compiled server: the source
-    # of the same tag over TLS. Todo 7 (the updater) narrows this to 404 only, as scripts/plugin-launch.ts has it
+    # of the same tag over TLS. Todo 7 (the updater) narrows this to 404 only, as apps/cli/plugin-launch.ts has it
     22 | 37)
       [ "$old_shape" = 0 ] || say "Ovis $ref's signed ovis-server.json has the shape from before this installer"
       if [ "$binary_home" = 1 ]; then
@@ -1906,7 +1906,7 @@ EOF
   mv -f "$OVIS_HOME/plugin/.herdr-plugin.toml.new" "$OVIS_HOME/plugin/herdr-plugin.toml"
 }
 
-# The plugin's own Ovis, by the state dir herdr gives the plugin (scripts/plugin-state.ts): without it, `stop` takes
+# The plugin's own Ovis, by the state dir herdr gives the plugin (apps/cli/plugin-state.ts): without it, `stop` takes
 # ~/.local/state/ovis whenever a live server is recorded there, which is Ovis on herdr-core's, or one started by hand.
 stop_plugin_server() {
   (

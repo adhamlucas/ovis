@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { platform, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { activePluginScript } from "./plugin-runtime.ts";
+import { activePluginScript } from "../apps/cli/plugin-runtime.ts";
 /**
  * install.sh's `ovis` command and its `--add` step. The launcher's functions are cut out of install.sh
  * itself and run under /bin/sh with a HOME of their own; the whole script is run as `curl … | sh` runs
@@ -60,14 +60,14 @@ function pluginScript(knows: "add" | "link" | "neither" = "add", tui = false): s
   return `${tui ? '// "tui": this release knows ovis tui\n' : ""}${knows === "add" ? "// COMMAND_ALIASES: this release knows add and login\n" : ""}const [command = "status", ...rest] = process.argv.slice(2);
 if (command === "phone") console.log("the phone step");
 else if (command === "status" && (await import("node:fs")).existsSync(process.env.SCRATCH + "/running")) console.log("running http://127.0.0.1:7317 (pid 1234)");
-else if (['add', 'login', 'link'].includes(command) && ${knows === "neither" ? "true" : knows === "link" ? `command !== "link"` : "false"}) { console.error("usage: bun scripts/plugin.ts <start|stop|status|pair|phone|phone-setup>"); process.exit(2); }
+else if (['add', 'login', 'link'].includes(command) && ${knows === "neither" ? "true" : knows === "link" ? `command !== "link"` : "false"}) { console.error("usage: bun apps/cli/plugin.ts <start|stop|status|pair|phone|phone-setup>"); process.exit(2); }
 else if (${knows === "neither" ? "false" : knows === "add" ? `["add", "login", "link"].includes(command)` : `command === "link"`}) ${record}
 else console.log(JSON.stringify({ root: import.meta.dir, command, rest, config: process.env.HERDR_PLUGIN_CONFIG_DIR ?? null, state: process.env.HERDR_PLUGIN_STATE_DIR ?? null }));
 `;
 }
 
 /**
- * scripts/plugin-link.ts, as a stand-in: the code that asks about the device that adds the PC. `new` tells a line
+ * apps/cli/plugin-link.ts, as a stand-in: the code that asks about the device that adds the PC. `new` tells a line
  * typed ahead from an answer, by the function install.sh knows such a release by; `old` is v0.5.2's, which asks
  * [y/N] and takes the next line the terminal hands it (the words are its own).
  */
@@ -296,7 +296,7 @@ describe.skipIf(platform() === "win32")("the ovis launcher install.sh writes", (
     expect(JSON.parse(pc.ovis(["pair"]).out)).toMatchObject({ root: join(pc.app, "scripts") });
   });
 
-  it("tells a release by words the real scripts/plugin.ts has", () => {
+  it("tells a release by words the real apps/cli/plugin.ts has", () => {
     // install.sh and the launcher grep the installed script for these: a refactor that drops them would
     // make --add print its hint, and the launcher say link, with every stand-in here still passing
     const real = readFileSync(join(ROOT, "scripts", "plugin.ts"), "utf8");
@@ -603,7 +603,7 @@ describe.skipIf(platform() === "win32")("the ovis launcher install.sh writes", (
     expect(ran()).toBe("running");
   });
 
-  it("reads the plugin's settings files as scripts/plugin.ts does: the state dir, its old name, PORT and XDG_CONFIG_HOME", () => {
+  it("reads the plugin's settings files as apps/cli/plugin.ts does: the state dir, its old name, PORT and XDG_CONFIG_HOME", () => {
     const pc = () => {
       const made = new Pc().written().flag("running");
       return { pc: made, root: made.checkout("first-install") };
@@ -625,7 +625,7 @@ describe.skipIf(platform() === "win32")("the ovis launcher install.sh writes", (
     legacy.pc.release(legacy.root, "add", { state: join(legacy.pc.scratch, "old-name"), label: "in HERDR_WEB_STATE_DIR" });
     legacy.pc.release(legacy.root, "add", { state: join(legacy.pc.scratch, "shell"), label: "in the shell's" });
     legacy.pc.settings("env", `HERDR_WEB_STATE_DIR='${join(legacy.pc.scratch, "old-name")}'\n`);
-    // until the plugin's first start renames it, as scripts/plugin.ts reads it: the old name where the new one is set nowhere
+    // until the plugin's first start renames it, as apps/cli/plugin.ts reads it: the old name where the new one is set nowhere
     expect(ran(legacy.pc, legacy.root)).toBe("in HERDR_WEB_STATE_DIR");
     expect(ran(legacy.pc, legacy.root, { OVIS_STATE_DIR: join(legacy.pc.scratch, "shell") })).toBe("in the shell's");
 
@@ -705,7 +705,7 @@ describe.skipIf(platform() === "win32")("the ovis launcher install.sh writes", (
     expect(stale.addCalls()).toEqual([]);
     // the word in a comment is not the function
     expect(readerScript("old")).toContain("answerOf");
-    expect(readFileSync(join(ROOT, "scripts", "plugin-link.ts"), "utf8")).toContain("\nexport function answerOf(");
+    expect(readFileSync(join(ROOT, "apps", "cli", "plugin-link.ts"), "utf8")).toContain("\nexport function answerOf(");
   });
 
   // the checkout's script hands the add on to the release that runs, which Settings → Updates may have moved either way

@@ -1,5 +1,5 @@
 /**
- * The release's server binaries and what vouches for them: `ovis-server.json` (the version, the git trees of server/
+ * The release's server binaries and what vouches for them: `ovis-server.json` (the version, the logical trees of server
  * and shared/ they were built from, the SHA-256 and size of each platform's file and of the built client,
  * `ovis-dist.tar.gz`), `ovis-server.SHA256SUMS`, and `ovis-server.json.sig`, an Ed25519 signature over the
  * manifest's exact bytes, base64 on one line.
@@ -9,7 +9,7 @@
  * offline; the public key is 32 raw bytes in base64. This file imports Node's built-ins alone, so the release job
  * that signs runs it without installing a single package next to the key.
  */
-import { createPrivateKey, createPublicKey, generateKeyPairSync, sign, verify } from "node:crypto";
+import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, sign, verify } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { type Companion, companionAssets, companionManifestText, isAsset, LAUNCHER, type LauncherAsset, nativeAssets, PTY_ASSETS, type PtyAsset, sameKeys, sha256 } from "./release-assets.ts";
@@ -27,7 +27,7 @@ export const KEY_FILE = "ovis-server-signing-key.pem";
 export const DIST_ARCHIVE = "ovis-dist.tar.gz";
 /**
  * The public half of OVIS_SERVER_SIGNING_KEY: the release's sign and publish jobs refuse a manifest it does not verify,
- * and install.sh, install.ps1 and scripts/plugin-launch.ts trust no other key. A new key changes this line and the two
+ * and install.sh, install.ps1 and apps/cli/plugin-launch.ts trust no other key. A new key changes this line and the two
  * installers' copies of it (scripts/server-manifest.test.ts holds them equal).
  */
 export const RELEASE_PUBLIC_KEY = "C8+dOD0gpFHoy008ZqHO89vXutaLqlt5uWyIh250OiY=";
@@ -60,7 +60,7 @@ const releaseFiles = (companions: readonly Companion[]): string[] => [...SERVER_
 const root = resolve(import.meta.dir, "..");
 
 /**
- * The git trees of server/ and shared/ in this checkout, or why there are none to name: outside a git checkout, or
+ * The logical server and shared source trees in this checkout, or why there are none to name: outside a git checkout, or
  * with changes there that are not committed, a manifest would name sources the binaries were not built from. The trees
  * are this folder's own (`./`), also where it sits inside another repository: a tree id names the content wherever it is,
  * while `HEAD:server` would name the server/ at that repository's top level. Without git on PATH nothing can tie them
@@ -69,9 +69,10 @@ const root = resolve(import.meta.dir, "..");
 export function sourceTrees(cwd = root): { server: string; shared: string } | { error: string } {
   // untranslated (LC_ALL=C): git's "not a git repository" and its distrust are told by its words
   const git = (...args: string[]) => Bun.spawnSync(["git", ...args], { cwd, env: { ...process.env, LC_ALL: "C" }, stdout: "pipe", stderr: "pipe", timeout: 10_000, killSignal: "SIGKILL" });
+  const folders = ["apps/cli", "apps/host", "server", "shared"];
   let status: ReturnType<typeof git>;
   try {
-    status = git("status", "--porcelain", "--untracked-files=all", "--", "server", "shared");
+    status = git("status", "--porcelain", "--untracked-files=all", "--", ...folders);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
     return { error: "git is not on PATH, so the binaries cannot be tied to their sources" };
@@ -83,9 +84,15 @@ export function sourceTrees(cwd = root): { server: string; shared: string } | { 
     if (/^fatal: detected dubious ownership in repository at /.test(first)) return { error: "git does not trust this folder (another account owns it), so the binaries cannot be tied to their sources" };
     return { error: `git could not read this checkout (${first}), so the binaries cannot be tied to their sources` };
   }
-  if (status.stdout.toString().trim() !== "") return { error: "server/ or shared/ has changes that are not committed, so the binaries would not be built from HEAD's sources" };
-  const [server, shared] = ["server", "shared"].map((dir) => git("rev-parse", `HEAD:./${dir}`).stdout.toString().trim());
-  return { server: server!, shared: shared! };
+  if (status.stdout.toString().trim() !== "") return { error: "Server or shared sources have changes that are not committed, so the binaries would not be built from HEAD's sources" };
+  const trees = git("rev-parse", ...folders.map((dir) => `HEAD:./${dir}`));
+  const [cli, host, legacy, shared] = trees.stdout.toString().trim().split("\n");
+  if (trees.exitCode !== 0 || !cli || !host || !legacy || !shared || ![cli, host, legacy, shared].every((id) => /^[0-9a-f]{40}$/.test(id))) {
+    return { error: "The checkout does not contain all the server and shared source trees" };
+  }
+  // A Git tree containing these three subtrees in name order. Compute its ID without writing into the install's .git.
+  const tree = Buffer.concat(([["cli", cli], ["host", host], ["server", legacy]] as const).flatMap(([name, id]) => [Buffer.from(`40000 ${name}\0`), Buffer.from(id, "hex")]));
+  return { server: createHash("sha1").update(`tree ${tree.length}\0`).update(tree).digest("hex"), shared };
 }
 
 /** Writes the manifest and the sums for the five binaries and the client archive in `dir`, and drops a signature an earlier manifest had. */

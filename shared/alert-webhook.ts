@@ -1,6 +1,6 @@
 /**
  * Settings → Alerts → Also send to: one destination this PC also posts its pane alerts to, in a
- * preset format (server/alert-webhook.ts). The URL or bot token is written once and never read back:
+ * preset format (apps/host/services/notify/alert-webhook.ts). The URL or bot token is written once and never read back:
  * the view names it masked.
  *
  *   GET    /api/alerts/webhook        -> AlertWebhookView

@@ -23,7 +23,7 @@ reviews:
     - '!bun.lock'
     - '!src/lib/fixtures-input-rows/**'
   path_instructions:
-    - path: 'server/**'
+    - path: '{apps/host,apps/cli,server}/**'
       instructions: >-
         Pass --takeover to herdr terminal attach only on a user's explicit
         request for that pane, never on an automatic attach or retry. Verify attach cancellation, shared
@@ -34,7 +34,7 @@ reviews:
       instructions: >-
         Never queue terminal input while disconnected. Render the append-only PTY stream with term.write. Keep
         observe and ended panes read-only. Preserve IME input and native clipboard behavior.
-    - path: '{shared,scripts}/**'
+    - path: '{shared,scripts,apps/cli}/**'
       instructions: >-
         Keep HTTP and WebSocket contracts consistent on
         both sides. Release tags are visible to installed updaters immediately;

@@ -167,7 +167,7 @@ jobs:
             echo "browser=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if grep -q '^server/fixtures/' <<< "$CHANGED" || grep -qvE '^docs/|\.(md|txt)$|^LICENSE$|^\.github/ISSUE_TEMPLATE/' <<< "$CHANGED"; then
+          if grep -q '^apps/host/fixtures/' <<< "$CHANGED" || grep -qvE '^docs/|\.(md|txt)$|^LICENSE$|^\.github/ISSUE_TEMPLATE/' <<< "$CHANGED"; then
             echo "code=true" >> "$GITHUB_OUTPUT"
           else
             echo "code=false" >> "$GITHUB_OUTPUT"
@@ -180,7 +180,7 @@ jobs:
           # A pull request that changes the Windows installer, or what it runs and checks it with, runs it for real in
           # Native Windows install at its head (installer: that commit); the Windows install workflow runs the published
           # one on a schedule. Not a fork's: its head is not among this repository's refs, which herdr's plugin install clones
-          if [ "$HEAD_REPO" = "$REPOSITORY" ] && [ -n "$HEAD_SHA" ] && grep -qE '^(install\.ps1|herdr-plugin\.toml|scripts/(plugin\.ps1|plugin-launch\.ts|windows-install-e2e\.ps1))$' <<< "$CHANGED"; then
+          if [ "$HEAD_REPO" = "$REPOSITORY" ] && [ -n "$HEAD_SHA" ] && grep -qE '^(install\.ps1|herdr-plugin\.toml|scripts/(plugin\.ps1|windows-install-e2e\.ps1)|(scripts|apps/cli)/plugin(-launch|-link)?\.ts|apps/cli/plugin-entry\.ts|(server|apps/host)/(managed|supervisor|index)\.ts)$' <<< "$CHANGED"; then
             echo "installer=$HEAD_SHA" >> "$GITHUB_OUTPUT"
           fi
           # Only a pull request may skip herdr-core live contract, Rust PTY host and Native macOS session identity, and
@@ -219,7 +219,7 @@ jobs:
         if: needs.changes.outputs.draft != 'true'
       - run: bun run build
         if: needs.changes.outputs.draft != 'true'
-      - run: bun test ./scripts/windows-plugin.test.ts ./scripts/plugin-stop-forms.test.ts ./scripts/plugin-stop-identity.test.ts ./scripts/plugin-runtime.test.ts ./scripts/phone-setup.test.ts ./server/windows-native.test.ts ./server/omp-images.test.ts ./server/claude-command-history.test.ts
+      - run: bun test ./scripts/windows-plugin.test.ts ./scripts/plugin-stop-forms.test.ts ./scripts/plugin-stop-identity.test.ts ./apps/cli/plugin-runtime.test.ts ./scripts/phone-setup.test.ts ./apps/host/services/machines/windows-native.test.ts ./apps/host/agents/omp/omp-images.test.ts ./apps/host/agents/claude/claude-command-history.test.ts
         if: needs.changes.outputs.draft != 'true'
       # This pull request's install.ps1 run on this runner as a user runs it, its plugin installed from the pull request's
       # head (scripts/windows-install-e2e.ps1): with herdr stopped (one an earlier step left is stopped first) it must
@@ -258,7 +258,7 @@ jobs:
           exit 0
       - run: bun install --frozen-lockfile
         if: needs.changes.outputs.draft != 'true'
-      - run: bun test ./server/claude-store.test.ts ./server/process-start.test.ts ./server/darwin-process.test.ts ./server/herdr-discovery.test.ts ./server/remote-entry.test.ts ./server/grok.test.ts ./server/omp-images.test.ts ./scripts/install-herdr-core.test.ts ./scripts/install-herdr-service.test.ts
+      - run: bun test ./apps/host/agents/claude/claude-store.test.ts ./apps/host/platform/process-start.test.ts ./apps/host/platform/darwin-process.test.ts ./apps/host/herdr-host/herdr-discovery.test.ts ./apps/host/remote-entry.test.ts ./apps/host/agents/grok/grok.test.ts ./apps/host/agents/omp/omp-images.test.ts ./scripts/install-herdr-core.test.ts ./scripts/install-herdr-service.test.ts
         if: needs.changes.outputs.draft != 'true'
       # The Mac runner's job-started.sh (scripts/self-hosted-runner/README.md "Mac runner") under macOS's bash and
       # jq: the job it allows, alone. Its refusals may kill and run only isolated, never on this host: in the Linux
@@ -323,13 +323,13 @@ jobs:
         if: needs.changes.outputs.draft != 'true'
         env:
           OVIS_LAUNCHER_BIN: ${{ github.workspace }}/crates/ovis-launcher/target/release/ovis-launcher
-        run: bun test ./server/launcher.test.ts
+        run: bun test ./apps/host/services/updates/launcher.test.ts
       - name: PtySession on the Rust PTY host
         if: needs.changes.outputs.draft != 'true'
-        run: bun test ./server/pty/host.test.ts
+        run: bun test ./apps/host/pty/host.test.ts
       - name: The session's own checks, on the Rust PTY host
         if: needs.changes.outputs.draft != 'true'
-        run: bun test ./server/pty/session.test.ts
+        run: bun test ./apps/host/pty/session.test.ts
   herdr-core-live:
     # hc is pinned by version and sha256 from herdr-core's
     # release server, and only this step sees it: a failed download or checksum fails the job.
@@ -407,13 +407,13 @@ jobs:
           # one file per line: a new live test file is added by adding its line. Every test file that reads
           # OVIS_TEST_HC_BIN is named in this job, or it skips in CI without a word (the hc-live-files guard test)
           files=(
-            ./scripts/plugin-tui.contract.test.ts
+            ./apps/cli/plugin-tui.contract.test.ts
             ./tui/entry.contract.test.ts
-            ./server/herdr-core/live.test.ts
+            ./apps/host/herdr-core/live.test.ts
             ./server/herdr-core/socket-transport.live.test.ts
             ./server/herdr-core/core.fake.live.test.ts
-            ./server/herdr-core/resume-report.live.test.ts
-            ./server/herdr-core/terminal-env.contract.test.ts
+            ./apps/host/agents/common/resume-report.live.test.ts
+            ./apps/host/herdr-core/terminal-env.contract.test.ts
             ./tui/testing/with-core.contract.test.ts
             ./tui/core/link.live.test.ts
             ./tui/core/pane.live.test.ts
@@ -426,7 +426,7 @@ jobs:
           )
           # these read herdr's session as well: the test herdr's own isolated session (the test-herdr preload), never the browser scripts'
           herdr_files=(
-            ./server/runtime-move-service.contract.test.ts
+            ./apps/host/services/machines/runtime-move-service.contract.test.ts
           )
           # a failed file is named at the end, and every file still runs and tells its time
           failed=()

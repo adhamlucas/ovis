@@ -39,7 +39,7 @@ const CODEX_WRITE_METHODS = new Set(["steer", "startTurn"]);
 
 export const CALLER_PATTERNS: ReadonlyArray<{ file: string; pattern: RegExp; wholeDecls?: ReadonlySet<string> }> = [
   {
-    file: "server/core/pending.ts",
+    file: "apps/host/core/pending.ts",
     wholeDecls: new Set([
       "FIRST_MESSAGE_RETRY_CODES", "pendingLease", "authorizePending", "holdPending",
       "holdPendingPane", "holdRequested", "closeConnection", "askFirstMessage", "queueFirstMessage",
@@ -51,23 +51,23 @@ export const CALLER_PATTERNS: ReadonlyArray<{ file: string; pattern: RegExp; who
     pattern: /\b(?:pendingAuthorities|pendingLease|authorizePending|authorizeSocket|holdPending|holdPendingPane|holdRequested|closeConnection|askFirstMessage|queueFirstMessage|typists|paneSendText|paneSendKeys|typeWithSkills|freeClaudeBox|refusedFirstWrite|behindCodexTurn|target\.send|pending\.(?:enqueue|next|claim|settle|discard|hold|holdItem|rehold|holdPane|move|close|awaitTurn|turnOver|waiting)|item\.lease|way\.(?:at|left)|arrived)\b/,
   },
   {
-    file: "server/core/terminals.ts",
+    file: "apps/host/core/terminals.ts",
     pattern: /\b(?:sightingFacts|holdPending|holdPendingPane|closeAttachment|closeAttachments|detachClaimed|dropClaims|drainingAttachments|attachment\.clients\.(?:add|delete)|client\.data\.attached\.(?:set|delete|has|get))\b/,
   },
   {
-    file: "server/core/terminal-process.ts",
+    file: "apps/host/core/terminal-process.ts",
     pattern: /\b(?:holdPendingPane|inputReady|attachment\.ready|attachment\.held|attachment\.clients)\b/,
   },
   {
-    file: "server/core/socket.ts",
+    file: "apps/host/core/socket.ts",
     pattern: /\b(?:setRole|holdPending|end)\b/,
   },
   {
-    file: "server/core/server-core.ts",
+    file: "apps/host/core/server-core.ts",
     pattern: /\b(?:createTerminalRegistry|createPendingDelivery|createConnections|createInputLane|holdPending|holdPendingPane|closeConnection|detachClaimed|dropClaims|authorizeSocket|mayType)\b/,
   },
   {
-    file: "server/workspace-routes.ts",
+    file: "apps/host/routes/workspace-routes.ts",
     pattern: /\bfirstMessages\.(?:ask|queue)\b|\basked(?:\?\.)?\.(?:at|end)\b|\basked\?\.(?:at|end)\b/,
   },
 ];
@@ -174,11 +174,11 @@ function extractNamedDeclarations(file: string, code: string, names: ReadonlySet
 }
 
 export function extractInputGuardLeaseSlice(code: string): string {
-  return extractNamedDeclarations("server/input-guard.ts", code, INPUT_GUARD_DECLS);
+  return extractNamedDeclarations("apps/host/terminal/input-guard.ts", code, INPUT_GUARD_DECLS);
 }
 
 export function extractPendingInputLeaseSlice(code: string): string {
-  const sf = parseSource("server/pending-input.ts", code);
+  const sf = parseSource("apps/host/panes/pending-input.ts", code);
   const chunks: string[] = [];
   for (const stmt of sf.statements) {
     if (ts.isInterfaceDeclaration(stmt) && PENDING_INPUT_INTERFACES.has(stmt.name.text)) {
@@ -196,15 +196,15 @@ export function extractPendingInputLeaseSlice(code: string): string {
 }
 
 export function extractConnectionsLeaseSlice(code: string): string {
-  return extractNamedDeclarations("server/core/connections.ts", code, CONNECTION_FN_DECLS);
+  return extractNamedDeclarations("apps/host/core/connections.ts", code, CONNECTION_FN_DECLS);
 }
 
 export function extractHerdrClientWriteSlice(code: string): string {
-  return extractNamedDeclarations("server/herdr/client.ts", code, HERDR_WRITE_DECLS);
+  return extractNamedDeclarations("apps/host/herdr/client.ts", code, HERDR_WRITE_DECLS);
 }
 
 export function extractCodexWriteSlice(code: string): string {
-  const sf = parseSource("server/approvals/codex.ts", code);
+  const sf = parseSource("apps/host/approvals/codex.ts", code);
   const chunks: string[] = [];
   for (const stmt of sf.statements) {
     if (ts.isClassDeclaration(stmt) && stmt.name?.text === "Connection") {
@@ -220,15 +220,15 @@ export function extractCodexWriteSlice(code: string): string {
 }
 
 export function extractComposerLeaseSlice(code: string): string {
-  return extractNamedDeclarations("server/core/composer.ts", code, COMPOSER_DECLS);
+  return extractNamedDeclarations("apps/host/core/composer.ts", code, COMPOSER_DECLS);
 }
 
 export function extractSkillAttachLeaseSlice(code: string): string {
-  return extractNamedDeclarations("server/opencode-skill-attach.ts", code, SKILL_ATTACH_DECLS);
+  return extractNamedDeclarations("apps/host/agents/opencode/opencode-skill-attach.ts", code, SKILL_ATTACH_DECLS);
 }
 
 export function extractInputSerializeSlice(code: string): string {
-  return extractNamedDeclarations("server/core/input.ts", code, new Set(["serialize"]));
+  return extractNamedDeclarations("apps/host/core/input.ts", code, new Set(["serialize"]));
 }
 
 export function extractLeaseCallerSlice(
@@ -280,14 +280,14 @@ export function extractLeaseCallerSlice(
 
 export function computePendingLeasePins(readText: (relPath: string) => string = (relPath) => readFileSync(join(repo, relPath), "utf8")): Record<string, string> {
   const pins: Record<string, string> = {
-    "server/input-guard.ts#pendingLease": sha256(extractInputGuardLeaseSlice(readText("server/input-guard.ts"))),
-    "server/pending-input.ts#lease": sha256(extractPendingInputLeaseSlice(readText("server/pending-input.ts"))),
-    "server/core/connections.ts#lease": sha256(extractConnectionsLeaseSlice(readText("server/core/connections.ts"))),
-    "server/herdr/client.ts#writeRequest": sha256(extractHerdrClientWriteSlice(readText("server/herdr/client.ts"))),
-    "server/approvals/codex.ts#write": sha256(extractCodexWriteSlice(readText("server/approvals/codex.ts"))),
-    "server/core/composer.ts#lease": sha256(extractComposerLeaseSlice(readText("server/core/composer.ts"))),
-    "server/opencode-skill-attach.ts#lease": sha256(extractSkillAttachLeaseSlice(readText("server/opencode-skill-attach.ts"))),
-    "server/core/input.ts#serialize": sha256(extractInputSerializeSlice(readText("server/core/input.ts"))),
+    "apps/host/terminal/input-guard.ts#pendingLease": sha256(extractInputGuardLeaseSlice(readText("apps/host/terminal/input-guard.ts"))),
+    "apps/host/panes/pending-input.ts#lease": sha256(extractPendingInputLeaseSlice(readText("apps/host/panes/pending-input.ts"))),
+    "apps/host/core/connections.ts#lease": sha256(extractConnectionsLeaseSlice(readText("apps/host/core/connections.ts"))),
+    "apps/host/herdr/client.ts#writeRequest": sha256(extractHerdrClientWriteSlice(readText("apps/host/herdr/client.ts"))),
+    "apps/host/approvals/codex.ts#write": sha256(extractCodexWriteSlice(readText("apps/host/approvals/codex.ts"))),
+    "apps/host/core/composer.ts#lease": sha256(extractComposerLeaseSlice(readText("apps/host/core/composer.ts"))),
+    "apps/host/agents/opencode/opencode-skill-attach.ts#lease": sha256(extractSkillAttachLeaseSlice(readText("apps/host/agents/opencode/opencode-skill-attach.ts"))),
+    "apps/host/core/input.ts#serialize": sha256(extractInputSerializeSlice(readText("apps/host/core/input.ts"))),
   };
   for (const { file, pattern, wholeDecls } of CALLER_PATTERNS) {
     pins[`${file}#lease-calls`] = sha256(extractLeaseCallerSlice(file, readText(file), pattern, wholeDecls));

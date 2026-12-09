@@ -2,7 +2,7 @@ import { afterEach, expect, it, jest } from "bun:test";
 import { sweepLocks } from "../lib/relay/pcSweepLocks.fixture.ts";
 import { act, createElement } from "react";
 
-import { bounded } from "../../server/relay/test-helpers.ts";
+import { bounded } from "../../apps/host/relay/test-helpers.ts";
 import { exportPublicKey, generateKeyPair } from "../../shared/relay-e2ee.ts";
 import { deriveServerId } from "../../shared/relay-server-proof.ts";
 import { useDesktopKeyPcs, type KeyPcsDeps } from "../lib/account/desktopPcs.ts";

@@ -179,7 +179,7 @@ it("display-only intent never turns into a queue discard after an uncertain row 
 
 const waiting = "Waiting for 2 background agents to finish";
 const idleBox = ["─".repeat(40), "❯", "─".repeat(40)];
-const closedClaude = readFileSync(new URL("../../server/fixtures/claude-rewind-2.1.304-closed-40.txt", import.meta.url), "utf8");
+const closedClaude = readFileSync(new URL("../../apps/host/fixtures/claude-rewind-2.1.304-closed-40.txt", import.meta.url), "utf8");
 
 it("refuses composer choices and confirmation while the answered card waits for its next read", async () => {
   const prompt: InteractivePrompt = {

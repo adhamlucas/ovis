@@ -728,8 +728,8 @@ export async function checkLineImagePaste(browser: Browser, origin: string, pane
  * one Enter of the bridge's own after them.
  */
 async function checkCanonicalSubmit(browser: Browser): Promise<void> {
-  const { createServer } = await import("../server/index.ts");
-  const { herdrRpc, workspaceCreate, workspaceClose } = await import("../server/herdr/client.ts");
+  const { createServer } = await import("../apps/host/index.ts");
+  const { herdrRpc, workspaceCreate, workspaceClose } = await import("../apps/host/herdr/client.ts");
   const { existsSync, mkdtempSync, readFileSync, rmSync, watch, writeFileSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");
   const { join } = await import("node:path");
@@ -918,8 +918,8 @@ async function checkKeyBarWhileLineComposes(browser: Browser, origin: string, pa
 
 if (import.meta.main) {
   await import("./test-herdr.ts");
-  const { createServer } = await import("../server/index.ts");
-  const { workspaceCreate, workspaceClose } = await import("../server/herdr/client.ts");
+  const { createServer } = await import("../apps/host/index.ts");
+  const { workspaceCreate, workspaceClose } = await import("../apps/host/herdr/client.ts");
   const { chromium } = await import("playwright-core");
   const { mkdtempSync, rmSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");

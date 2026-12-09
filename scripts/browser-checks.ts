@@ -17,7 +17,8 @@ const DEFAULT_LIMIT = 12;
 const MAX_TOKEN_DOC_FREQ = 8;
 const MAX_CALLER_FAN_IN = 6;
 const CODE_FILE = /\.(?:[cm]?[jt]sx?)$/;
-const INDEXED_SOURCE = /^(?:src|server|shared|site\/demo)\/.*\.(?:[cm]?[jt]sx?|css)$/;
+const HOST_ROOTS = ["apps/host", "server"];
+const INDEXED_SOURCE = /\.(?:[cm]?[jt]sx?|css)$/;
 const TEST_SOURCE = /\.(?:test|contract\.test)\.[cm]?[jt]sx?$/;
 /** CI's own script filters, which would narrow or empty the set this tool picked, and a reused check directory, whose herdr sessions the runner stops. */
 const CI_SELECTION = ["BROWSER_SHARD", "BROWSER_EXCLUDE", "BROWSER_LIVE_ONLY", "CHECK_DIR"];
@@ -49,7 +50,7 @@ export interface BrowserSurface {
   readonly scripts: RegExp;
 }
 
-// A server file matches by its name, at server/'s top or in the folders server/layers.ts moves files to: a move never
+// A server file matches by its name, at server/'s top or in the folders apps/host/layers.ts moves files to: a move never
 // renames a file, so it keeps its surfaces. machines also keeps the files that left herdr-core/ for their layer.
 export const BROWSER_SURFACES: readonly BrowserSurface[] = [
   {
@@ -292,7 +293,7 @@ function buildIndex(root: string): RepoIndex {
     return list;
   };
 
-  const sources = ["src", "server", "shared", "site/demo"]
+  const sources = ["src", ...HOST_ROOTS, "shared", "site/demo"]
     .flatMap((dir) => walkFiles(root, dir))
     .filter((file) => INDEXED_SOURCE.test(file) && !TEST_SOURCE.test(file));
 
@@ -442,15 +443,17 @@ export function findBrowserChecks(targets: readonly string[], options: { root?: 
 
   const matchedSurfaces = new Set<string>(requestedSurfaces);
   for (const path of effectivePaths) {
+    // The rules describe a host-relative feature; indexing and import resolution use the real path.
+    const featurePath = path.replace(/^apps\/host\//, "server/");
     for (const surface of BROWSER_SURFACES) {
-      if (surface.sources.test(path) || surface.scripts.test(path)) matchedSurfaces.add(surface.id);
+      if (surface.sources.test(featurePath) || surface.scripts.test(path)) matchedSurfaces.add(surface.id);
     }
   }
 
   // A change strictly inside server/ cannot reach demo-only browser scripts (ci-browser-parallel.ts).
   const serverOnly = requestedSurfaces.size === 0
     && effectivePaths.size > 0
-    && [...effectivePaths].every((path) => path.startsWith("server/"));
+    && [...effectivePaths].every((path) => HOST_ROOTS.some((dir) => path.startsWith(`${dir}/`)));
 
   // Collect rare tokens for the changed files, plus 1-hop importer/CSS companions in src/.
   const targetTokenWeights = new Map<string, number>();

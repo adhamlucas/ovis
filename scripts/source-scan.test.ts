@@ -6,17 +6,17 @@ import { files, isTestCode, resolveSource, roleOf, rolesOf, under } from "./sour
 
 describe("isTestCode", () => {
   it("tells tests, fakes, fixtures and test helpers from the code they test", () => {
-    const test = ["server/a.test.ts", "src/b.live.test.tsx", "server/core/status.fake.ts", "shared/account-service-fake.ts", "src/lib/settings.legacy-fixture.ts", "server/relay/test-helpers.ts", "src/lib/x/fixture.test-support.ts", "server/fixtures/launcher.ts", "tui/testing/pty.ts"];
+    const test = ["apps/host/a.test.ts", "src/b.live.test.tsx", "apps/host/core/status.fake.ts", "shared/account-service-fake.ts", "src/lib/settings.legacy-fixture.ts", "apps/host/relay/test-helpers.ts", "src/lib/x/fixture.test-support.ts", "apps/host/fixtures/launcher.ts", "tui/testing/pty.ts"];
     expect(test.filter((file) => !isTestCode(file))).toEqual([]);
-    expect(["server/a.ts", "src/testing.tsx", "server/test-session.ts", "src/lib/fixtureRows.ts"].filter(isTestCode)).toEqual([]);
+    expect(["apps/host/a.ts", "src/testing.tsx", "apps/host/test-session.ts", "src/lib/fixtureRows.ts"].filter(isTestCode)).toEqual([]);
   });
 });
 
 describe("resolveSource", () => {
   it("finds the file an import loads as Bun does, whatever extension it is written with", () => {
-    const known = new Set(["server/a.ts", "server/b.tsx", "server/c.mts", "server/d.js", "server/dir/index.ts"]);
-    expect(["./a.ts", "./a.js", "./a", "./b.js", "./b.jsx", "./c.mjs", "./c", "./d.js", "./dir", "./e.js"].map((specifier) => resolveSource(`server/${specifier.slice(2)}`, known)))
-      .toEqual(["server/a.ts", "server/a.ts", "server/a.ts", "server/b.tsx", "server/b.tsx", "server/c.mts", "server/c.mts", "server/d.js", "server/dir/index.ts", undefined]);
+    const known = new Set(["apps/host/a.ts", "apps/host/b.tsx", "apps/host/c.mts", "apps/host/d.js", "apps/host/dir/index.ts"]);
+    expect(["./a.ts", "./a.js", "./a", "./b.js", "./b.jsx", "./c.mjs", "./c", "./d.js", "./dir", "./e.js"].map((specifier) => resolveSource(`apps/host/${specifier.slice(2)}`, known)))
+      .toEqual(["apps/host/a.ts", "apps/host/a.ts", "apps/host/a.ts", "apps/host/b.tsx", "apps/host/b.tsx", "apps/host/c.mts", "apps/host/c.mts", "apps/host/d.js", "apps/host/dir/index.ts", undefined]);
   });
 });
 
@@ -44,7 +44,7 @@ describe("roles", () => {
   });
 
   it("tells the role a path is in by its deepest folder, a folder after the first included", () => {
-    expect(["server/herdr-core/a.ts", "apps/host", "apps/web/site/x.ts", "apps/web/lib/x.ts", "apps/webby/x.ts", "serverless/x.ts"].map((path) => roleOf(path, roles)))
+    expect(["apps/host/herdr-core/a.ts", "apps/host", "apps/web/site/x.ts", "apps/web/lib/x.ts", "apps/webby/x.ts", "serverless/x.ts"].map((path) => roleOf(path, roles)))
       .toEqual(["apps/host", "apps/host", "apps/web/site", "apps/web", undefined, undefined]);
   });
 

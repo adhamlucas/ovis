@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Browser, Page } from "playwright-core";
-import { herdrRpc, paneRead, paneSendText, workspaceCreate, workspaceClose } from "../server/herdr/client.ts";
+import { herdrRpc, paneRead, paneSendText, workspaceCreate, workspaceClose } from "../apps/host/herdr/client.ts";
 import { shownRow } from "./shown-rows.ts";
 
 export async function checkTerminalCopy(browser: Browser, origin: string): Promise<void> {

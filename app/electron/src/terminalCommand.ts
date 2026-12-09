@@ -5,7 +5,7 @@ import { delimiter, join, posix, win32 } from "node:path";
 import { withoutInherited } from "../../../shared/desktop-process.ts";
 
 /**
- * The `ovis` command of the desktop app: the app's own command line (scripts/plugin.ts, compiled into its server as
+ * The `ovis` command of the desktop app: the app's own command line (apps/cli/plugin.ts, compiled into its server as
  * `ovis-server plugin`) aimed at the server this app runs, as install.sh's launcher aims it at a plugin install's. The
  * app writes the launcher on each start, since an AppImage's folder and an update can move the server; Settings links
  * it onto the PATH (Settings → About → Terminal command) and never over an `ovis` it did not put there.
@@ -75,7 +75,7 @@ export function launcherText(platform: NodeJS.Platform, places: LauncherPlaces):
     "unset HC_SOCKET HERDR_PLUGIN_ROOT HERDR_PLUGIN_STATE_DIR",
     `OVIS_STATE_DIR=${shQuote(places.stateDir)}`,
     `HC_SESSION=${shQuote(places.coreSession)}`,
-    // `ovis start` and `ovis stop` say the app runs its server (scripts/plugin.ts)
+    // `ovis start` and `ovis stop` say the app runs its server (apps/cli/plugin.ts)
     "OVIS_DESKTOP_COMMAND=1",
     `OVIS_DESKTOP_COMMAND_RECORD=${shQuote(places.desktopJson)}`,
     `HERDR_PLUGIN_CONFIG_DIR=${shQuote(places.configDir)}`,

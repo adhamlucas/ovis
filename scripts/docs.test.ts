@@ -360,7 +360,7 @@ describe("links in the docs", () => {
 
 // c. No doc links a line of this repository's code ---------------------------------------------------------------------
 
-/** Links to lines of this repository's files: `…/blob/<ref>/server/x.ts#L10-L20`, or a relative `../server/x.ts#L10`. */
+/** Links to lines of this repository's files: `…/blob/<ref>/server/x.ts#L10-L20`, or a relative `../apps/host/x.ts#L10`. */
 function lineLinks(file: string, text: string): string[] {
   const body = file.endsWith(".md") ? prose(text) : text;
   const addresses = [...body.matchAll(/https:\/\/github\.com\/(?:ovis-sh\/ovis|devswha\/(?:ovis|herdr-web-ui))\/blob\/[^\s)"'#]+#L\d+[^\s)"']*/g)]
@@ -380,9 +380,9 @@ describe("links to lines of code", () => {
 
   it("knows a line link from a link to a file or a section", () => {
     const found = (text: string) => lineLinks("docs/x.md", text).length;
-    expect(found("[guard](../server/dispatch.ts#L223-L243)")).toBe(1);
+    expect(found("[guard](../apps/host/routes/dispatch.ts#L223-L243)")).toBe(1);
     expect(found("see https://github.com/ovis-sh/ovis/blob/main/server/dispatch.ts#L223")).toBe(1);
-    expect(found("[dispatch](../server/dispatch.ts) and [the guide](guide.md#quick-start)")).toBe(0);
+    expect(found("[dispatch](../apps/host/routes/dispatch.ts) and [the guide](guide.md#quick-start)")).toBe(0);
     expect(found("[upstream](https://github.com/xtermjs/xterm.js/blob/master/src/x.ts#L10)")).toBe(0);
   });
 });

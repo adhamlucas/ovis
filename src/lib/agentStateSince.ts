@@ -7,19 +7,19 @@
  *
  * A pane's ID is not the pane for good: herdr gives a pane it moves to another workspace a new ID,
  * and an ID may come to name another pane (the server reckons with an ended pane's ID being given
- * out again, server/finishes.ts). A pane's terminal is its own for as long as it lives, so a stamp
+ * out again, apps/host/panes/finishes.ts). A pane's terminal is its own for as long as it lives, so a stamp
  * names the terminal of the pane it tells of, and tells of no other.
  *
  * A kept stamp is trusted by a look that did not see its state begin only on proof that the state
  * held meanwhile. Two counters give it together: herdr's `state_change_seq`, which moves with every
  * state of herdr's own, and the server's `finish_id`, which moves whenever the status Ovis shows
  * turns done. The state Ovis shows is not always herdr's (a Claude whose turn ended while a
- * subagent keeps herdr at working rests; server/core/status.ts), and every way back to a state
+ * subagent keeps herdr at working rests; apps/host/core/status.ts), and every way back to a state
  * left that way passes a finish. For the agents whose state Ovis reads from their own session
  * files, herdr's counter stands still whatever they do, so nothing proves their stamps. The server
- * counts a pane's finishes by its ID (server/finishes.ts): a count is held against another only
+ * counts a pane's finishes by its ID (apps/host/panes/finishes.ts): a count is held against another only
  * where both were counted under the same ID. One thing no counter follows: the hold that a turn's
- * background work puts on a row at rest (`background_wait`, server/background-wait.ts). A hold
+ * background work puts on a row at rest (`background_wait`, apps/host/panes/background-wait.ts). A hold
  * that began and ended wholly out of sight leaves a kept stamp of that rest standing.
  */
 import type { Machine } from "../../shared/machines.ts";
@@ -96,7 +96,7 @@ export interface SeenStamps { stamps: StateStamps; last: LastLook }
 
 /**
  * The agents whose state Ovis reads from their own session files in place of herdr's: the names the server's trackers
- * report under (server/omo-status.ts for OmO, and server/gjc-status.ts and server/letta-status.ts, built on it). herdr
+ * report under (apps/host/agents/omo/omo-status.ts for OmO, and apps/host/agents/gjc/gjc-status.ts and apps/host/agents/letta/letta-status.ts, built on it). herdr
  * goes on calling such a pane what it took it for, so its counter stands still while the agent works, waits and
  * rests.
  */
