@@ -102,20 +102,9 @@ export interface TerminalWire {
   wire: "terminal";
 }
 
-export interface FapWire {
-  command: string[];
-  default_model?: string;
-  env?: Record<string, string>;
-  resume?: boolean;
-  steer?: boolean;
-  usage?: "none" | "tokens" | "tokens+cost" | (string & {});
-  wire: "fap";
-}
-
-export type AgentWire = AcpWire | TerminalWire | FapWire;
+export type AgentWire = AcpWire | TerminalWire;
 
 export interface AgentDescription {
-  fap?: 1;
   id: string;
   label?: string;
   wires: AgentWire[];
@@ -127,6 +116,4 @@ export interface AgentDescription {
 export const AGENT_DESCRIPTIONS: readonly AgentDescription[] = [claude, codex, copilot, opencode, agy, gjc, gemini, kiro, kimi, qwen, primeAgent, omo, omp, pi] as AgentDescription[];
 
 const byId = new Map(AGENT_DESCRIPTIONS.map(description => [description.id, description]));
-export const acpWire = (id: string): AcpWire | null => (byId.get(id)?.wires.find(wire => wire.wire === "acp") as AcpWire | undefined) ?? null;
-export const modeHeld = (wire: TerminalWire): boolean => wire.mode.pinned !== undefined || wire.mode.told_by !== undefined || wire.mode.none === true;
 export const terminalWire = (id: string): TerminalWire | null => (byId.get(id)?.wires.find(wire => wire.wire === "terminal") as TerminalWire | undefined) ?? null;

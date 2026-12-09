@@ -1,9 +1,9 @@
 {
   "server/input-guard.ts#pendingLease": "410fb0c7bcaf4b133bbe9e31e4b56124077b727bf88e02063772fcf34fecb92d",
-  "server/pending-input.ts#lease": "19043c5508d2ba51ad9105522876731efbb80847a8139e141cca53f5cf33bc66",
+  "server/pending-input.ts#lease": "367518e866274ba295f32a9c51052e5b3e254a8e9271d1ff94ee5cf01ad7d775",
   "server/core/connections.ts#lease": "84a9eadd4a8df5a268ddd5f9d70be188762e68e4cd739ab571a1a14ce1d041eb",
   "server/herdr/client.ts#writeRequest": "92462537f9593f6e7c9faf852238e0d0c193cb8447558bac988bd54296f888f5",
-  "server/approvals/codex.ts#write": "0d0c577f7fa8041ed00edd988e61f3969deb3068aec2318f47bdd71539705d93",
+  "server/approvals/codex.ts#write": "f970c85256d96f5e7367eca2d9fe8a846936435236b27363048b7c2cd186b120",
   "server/core/composer.ts#lease": "19bd8131b29066412d78851e2d583f8c94ec4267b316b994da3b89b683dd3a95",
   "server/opencode-skill-attach.ts#lease": "5a2381d280c3d6679d51a0fc91dec54730e28c106625632825dc439be42b26f0",
   "server/core/input.ts#serialize": "5a19063395476d450f7b0db6b26979c7bf50fa1be2a3b733d1f54dcf5d345504",

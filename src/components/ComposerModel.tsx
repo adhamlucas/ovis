@@ -57,10 +57,10 @@ export const CHANGE_DEADLINE_MS = 15_000;
 /**
  * The model controls of the pane's agent (GET /api/pane/model), read again whenever what the pane reports of it may
  * have moved, and the model and effort the pill shows: what the agent answered a change with, until the conversation
- * reports something else or the pane runs another agent, then the conversation's, else the agent's own answer (an ACP
- * child's conversation names none). What the agent answered is held by the id the conversation gives that model, which
- * OmO's agent spells another way (`<provider>/<id>`), and a change of level answers for the level alone: one model
- * then has one name on the pill, before the conversation reports the change and after.
+ * reports something else or the pane runs another agent, then the conversation's, else the agent's own answer. What
+ * the agent answered is held by the id the conversation gives that model, which OmO's agent spells another way
+ * (`<provider>/<id>`), and a change of level answers for the level alone: one model then has one name on the pill,
+ * before the conversation reports the change and after.
  *
  * An agent that takes no change says so (404 `no_model_control`), and its pill is words alone; one picked in its own
  * terminal says why (`model_in_terminal`), and the pill opens that reason. A read that failed says nothing of the pane:

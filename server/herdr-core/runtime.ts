@@ -139,15 +139,9 @@ let terminalEnvironment: Record<string, string> = {};
 /** a running core's environment is fixed once per server (fixCoreEnvironment), never again after its restart */
 let coreEnvironmentFixed = false;
 let coreFix: Promise<void> = Promise.resolve();
-/**
- * Settles once a running core's environment was fixed or found right: what reads the core's terminals at the start (ACP
- * restore) waits for it, as the restart ends every connection to the core meanwhile.
- */
 export function coreEnvironmentSettled(): Promise<void> {
   return coreFix;
 }
-/** the PATH the login shell gives this PC's terminals, where it differs from this server's: what an agent started in one finds */
-export function terminalPath(): string | undefined { return terminalEnvironment["PATH"]; }
 
 let connection: HcConnection | null = null;
 

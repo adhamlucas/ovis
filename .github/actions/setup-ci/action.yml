@@ -94,10 +94,6 @@ runs:
         key: bun-workspace-v2-${{ runner.environment }}-${{ runner.os }}-${{ runner.arch }}-${{ inputs.bun-version }}-${{ hashFiles('bun.lock') }}
         restore-keys: |
           bun-workspace-v2-${{ runner.environment }}-${{ runner.os }}-${{ runner.arch }}-${{ inputs.bun-version }}-
-    # the PTY host alone (no ACP keeper beside it), only ever one built from this checkout's crates/pty-sidecar: the
-    # release's for this version, checked against its manifest, into bin/; else, as between a version bump and its
-    # release, the latest release's when its manifest names this crate tree; else a cargo build. The last two go where
-    # the server takes a host without one in bin/ (server/pty/host.ts). A runner with none of these fails here.
     - name: Rust PTY host
       if: inputs.pty-host == 'true' && runner.os != 'Windows'
       shell: bash

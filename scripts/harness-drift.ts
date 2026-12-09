@@ -45,8 +45,8 @@ function releasesOf(kind: string): string {
 export const HARNESSES: readonly Harness[] = [
   ...APPROVAL_ADAPTERS.map((adapter) => ({ kind: adapter.kind, link: "Ovis's hook", npm: releasesOf(adapter.kind), supports: (version: string) => adapter.supports(version) })),
   { kind: "codex", link: "its own server", npm: releasesOf("codex"), supports: supportsCodexServer },
-  // measured on 0.10.5: its ACP child's own daemon (--daemon-socket, a shutdown scoped to it), and the daemon's `list` and
-  // direct worker link that prove which session a pane's chat shows; a release past 0.10 may change any of them
+  // measured on 0.10.5: the daemon's `list` and direct worker link that prove which session a pane's chat shows; a
+  // release past 0.10 may change either
   { kind: "prime-agent", link: "its daemon's protocol", npm: "github:PrimeIntellect-ai/prime-agent", supports: (version) => version.startsWith("0.10.") },
 ];
 

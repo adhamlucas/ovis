@@ -19,7 +19,7 @@ const runsAsLauncher = (binary: string, env: Record<string, string | undefined>)
  * The Rust launcher `plugin start` runs (crates/ovis-launcher), or null for the TypeScript one
  * (server/managed.ts): none with OVIS_NATIVE_LAUNCHER=0; OVIS_LAUNCHER_BIN when set (an absolute path that
  * runs as the launcher; when it does not, no other is tried); else the installed bin/ovis-launcher while its
- * record vouches for it (the PTY host's and the keeper's rule), else a local cargo build that runs as it.
+ * record vouches for it (the PTY host's rule), else a local cargo build that runs as it.
  */
 export function ovisLauncherBin(env: Record<string, string | undefined> = process.env, paths = launcherPaths()): string | null {
   if (env["OVIS_NATIVE_LAUNCHER"] === "0") return null;

@@ -14,7 +14,7 @@ export interface OwnerRecord { pid: number; generation: string; birth?: ProcessB
 export type BirthReading = { state: "absent" } | { state: "identified"; birth: ProcessBirth } | { state: "unknown" };
 
 /** Field 22 of /proc/<pid>/stat (start time in clock ticks after boot), counted after the last ") " because the command name may hold one. */
-export function linuxStartTicks(stat: string): string | null {
+function linuxStartTicks(stat: string): string | null {
   const end = stat.lastIndexOf(") ");
   if (end < 0) return null;
   const ticks = stat.slice(end + 2).split(" ")[19];

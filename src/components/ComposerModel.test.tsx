@@ -58,7 +58,7 @@ describe("the composer's model switch", () => {
     window.requestAnimationFrame = () => 0;
     window.cancelAnimationFrame = () => {};
     agent = {
-      via: "acp",
+      via: "codex",
       models: [{ id: "opus", label: "Opus 5.5" }, { id: "sonnet", label: "Sonnet 5" }],
       efforts: [{ id: "low", label: "low" }, { id: "high", label: "high" }],
       current: { model: "opus", effort: "high" },

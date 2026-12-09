@@ -125,7 +125,6 @@ export function createCore({ options, devices, preferences, usage, usageLogin, b
      * Readies an agent's input box before typing a command (such as Claude Code's `/model` switch).
      */
     freeAgentInput(paneId: string, kind: string, sent: string | null, deadline: number, mayType: () => boolean): Promise<void> {
-      // asked before each key it presses: a person who took the child over meanwhile stops it
       const authorize = () => { if (!mayType()) throw new HerdrError("taken_over", "A person took this session over."); };
       return kind === "claude" ? freeClaudeBox(paneId, false, authorize, deadline, false, sent) : freeAgentInput(paneId, kind);
     },

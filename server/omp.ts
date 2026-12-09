@@ -621,8 +621,3 @@ export function ompBlobStore(transcript: string): string | null {
   }
   return null;
 }
-
-export async function ompHeldTranscript(paneId: string, cwd: string, core = false): Promise<string | null> {
-  const route = await ompPaneRoute(paneId);
-  return route === null || route === "unproved" ? null : ompRouteTranscript(await ompHeldOpen(route, core), cwd);
-}

@@ -108,7 +108,7 @@ describe("a pull request's reach into the server-side jobs", () => {
 
 describe("ci.yml and the server-side jobs a change cannot reach", () => {
   it("gives bun test only paths from the repository's root, which match no file of the client's", () => {
-    // bun test's bare filter (server/acp) also selects src/lib/server/acp-view.test.ts: ./server/acp does not
+    // bun test's bare filter (server/x) also selects a client test such as src/lib/server/x-view.test.ts: ./server/x does not
     const bare = SERVER_JOBS.flatMap((id) => (ci.jobs[id]!.steps ?? []).flatMap((step) => (step.run ?? "").split("\n")))
       .flatMap((line) => line.split(/[\s"()]+/)).filter((word) => /^(server|shared|scripts|tui|src)\//.test(word));
     expect(bare).toEqual([]);

@@ -12,10 +12,16 @@ import * as darwinKernel from "./darwin-process.ts";
 import * as served from "./runtime/capabilities.ts";
 import { HERDR, HERDR_CORE } from "./runtime/capabilities.ts";
 import { terminalBreadcrumb } from "./gjc-runtime.ts";
-import { isOmpHelper, isOmpProcess, ompAgentDir, ompHeldOpen, ompHeldTranscript, ompLaunch, ompLaunchDir, ompLoadsIntegration, ompPaneRoute, ompRouteTranscript, ompStoreLayout, readOmpHeldFilesSetting } from "./omp.ts";
+import { isOmpHelper, isOmpProcess, ompAgentDir, ompHeldOpen, ompLaunch, ompLaunchDir, ompLoadsIntegration, ompPaneRoute, ompRouteTranscript, ompStoreLayout, readOmpHeldFilesSetting } from "./omp.ts";
 import layouts from "./fixtures/omp-18.8.7-store-layouts.json";
 import * as ompProbe from "./omp-process.ts";
 import * as omo from "./omo.ts";
+
+/** The transcript a pane's omp holds open: its route, the files the route's processes hold, then the transcript among them. */
+async function ompHeldTranscript(paneId: string, cwd: string, core = false): Promise<string | null> {
+  const route = await ompPaneRoute(paneId);
+  return route === null || route === "unproved" ? null : ompRouteTranscript(await ompHeldOpen(route, core), cwd);
+}
 
 it("recognizes native and interpreter-launched omp, not look-alikes", () => {
   expect(isOmpProcess(["omp", "--profile", "personal", "--resume"])).toBe(true);

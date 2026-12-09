@@ -16,7 +16,7 @@ export const isAsset = (entry: unknown, file: string): entry is ReleaseAsset =>
   sameKeys(entry, ["file", "sha256", "size"]) && entry["file"] === file && typeof entry["sha256"] === "string" && /^[0-9a-f]{64}$/.test(entry["sha256"])
   && typeof entry["size"] === "number" && Number.isSafeInteger(entry["size"]) && entry["size"] >= 0;
 
-export type NativeAssets = Record<PtyAsset, ReleaseAsset>;
+type NativeAssets = Record<PtyAsset, ReleaseAsset>;
 export const nativeAssets = (asset: (build: PtyAsset) => ReleaseAsset): NativeAssets => ({
   "linux-x64": asset("linux-x64"), "linux-arm64": asset("linux-arm64"), "darwin-universal": asset("darwin-universal"),
 });

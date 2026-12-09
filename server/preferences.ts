@@ -241,13 +241,11 @@ export class PreferenceStore {
   }
 }
 
-export const preferencesForClient = (doc: SharedPreferences): SharedPreferences => doc;
-
 /** /api/preferences: GET the shared document, PUT a change to it. A watching device's PUT is refused before this (index.ts). */
 export async function handlePreferencesRequest(request: Request, store: PreferenceStore): Promise<Response> {
   const reply = (body: unknown, status = 200) => jsonResponse(body, status, { "cache-control": "no-store" });
   const tooLarge = () => reply({ error: { code: "too_large", message: new PreferencesTooLarge().message } }, 413);
-  if (request.method === "GET") return reply(preferencesForClient(store.get()));
+  if (request.method === "GET") return reply(store.get());
   if (request.method !== "PUT") return reply({ error: { code: "method_not_allowed", message: "Use GET or PUT /api/preferences" } }, 405);
   // a body announced over the limit is refused unread; one that lies about its length is measured
   const announced = Number(request.headers.get("content-length"));
@@ -259,9 +257,9 @@ export async function handlePreferencesRequest(request: Request, store: Preferen
   const body = preferencesPutBody(raw);
   if (body === null) return badRequest("invalid_body", "Send { settings: object, pins?: string[], muted_panes?: string[], tab_labels?: { [pane|terminal]: string }, tab_labels_removed?: string[], expected_revision?: non-negative safe integer }");
   const { expected_revision: expectedRevision, ...change } = body;
-  try { return reply(preferencesForClient(store.set(change, expectedRevision))); }
+  try { return reply(store.set(change, expectedRevision)); }
   catch (error) {
-    if (error instanceof PreferencesRevisionConflict) return reply(preferencesConflict(preferencesForClient(store.get())), 409);
+    if (error instanceof PreferencesRevisionConflict) return reply(preferencesConflict(store.get()), 409);
     if (error instanceof PreferencesTooLarge) return tooLarge();
     return reply({ error: { code: "preferences_unwritable", message: error instanceof Error ? error.message : String(error) } }, 500);
   }
