@@ -44,10 +44,13 @@ export const TOP_LEVEL: readonly string[] = [
   "ssh-askpass.ts", "windows-launch.ts", "file-worker.ts", "layers.ts", "server-test-helpers.ts",
 ];
 
+/** The only folders whose files FILE_LAYER places one by one. */
+export const ONE_BY_ONE: readonly string[] = ["relay", "account"];
+
 /**
  * apps/host/relay/ and apps/host/account/ get their own refactor later and are not reorganized here. These of their files
  * already are routes (a second way in for requests, or a route table), and are checked as routes where they are.
- * The check refuses a row outside those two folders: this is not a way around FOLDERS.
+ * The check refuses a row outside those two folders (ONE_BY_ONE): this is not a way around FOLDERS.
  */
 export const FILE_LAYER: Record<string, Layer> = {
   "relay/routes.ts": "routes", "relay/session.ts": "routes", "relay/link.ts": "routes", "relay/direct.ts": "routes", "relay/service.ts": "routes",

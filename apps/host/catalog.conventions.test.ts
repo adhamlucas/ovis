@@ -5,7 +5,12 @@ import { describe, expect, it } from "bun:test";
 import ts from "typescript-api";
 import { readers } from "./dialogs/index.ts";
 import { AGENT_SOURCES } from "./skills/index.ts";
-import { files, read } from "../../scripts/source-scan.ts";
+import { HOME, files, ofRoles, read, under, within } from "../../scripts/source-scan.ts";
+
+// The top-level folders by role (scripts/ratchets/roots.json), so a move of one changes roots.json and nothing here.
+const { host, hc, web, shared, scripts, docs, tui } = HOME;
+// a path into the screen's own folder ("apps/tui/main.ts" once it moves), which is not an agent's /tui/ route
+const screenPath = (folder: string) => new RegExp(`(^|[^\\w/.-])(?:\\.\\.?/)*${folder.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/`, "g");
 
 const registeredReaderIds = new Set(readers.map(({ id }) => id));
 const emptyContext = (home: string) => ({
@@ -66,12 +71,12 @@ function forbiddenDeclarations(source: string, fileName?: string): string[] {
  * reads when a turn starts (`turn/started`), and starts a turn of the pane's own thread for a plain chat message to an
  * idle Codex (`turn/start`, never a command): those three names only, there.
  */
-const CODEX_APPROVALS = { file: "apps/host/approvals/codex.ts", names: new Set(["thread/resume", "turn/started", "turn/start"]) };
+const CODEX_APPROVALS = { file: `${host}/approvals/codex.ts`, names: new Set(["thread/resume", "turn/started", "turn/start"]) };
 
 /** OpenCode's command route, only where commands sent as data call it (docs/agent-commands.md#commands-sent-as-data). */
-const OPENCODE_COMMAND = { file: "apps/host/agents/opencode/opencode-service.ts", text: "/api/session/${}/command" };
+const OPENCODE_COMMAND = { file: `${host}/agents/opencode/opencode-service.ts`, text: "/api/session/${}/command" };
 
-function forbiddenBoundaryLiterals(source: string, fileName?: string): string[] {
+function forbiddenBoundaryLiterals(source: string, fileName?: string, screen = tui): string[] {
   const violations: string[] = [];
   const visit = (node: ts.Node): void => {
     const text = ts.isStringLiteralLike(node)
@@ -82,11 +87,11 @@ function forbiddenBoundaryLiterals(source: string, fileName?: string): string[] 
     if (text !== undefined && !(fileName === CODEX_APPROVALS.file && CODEX_APPROVALS.names.has(text))
       && !(fileName === OPENCODE_COMMAND.file && text === OPENCODE_COMMAND.text)) {
       if (
-        text.includes("/tui/") ||
+        text.replace(screenPath(screen), "$1").includes("/tui/") ||
         ["service.ensure", "turn/start", "thread/resume", "skill.invoke"].some((method) => text.includes(method)) ||
         /\/api\/session\/[^/]+\/command(?:[/?#]|$)/.test(text) ||
         // Only the terminal attachment may take over, after an explicit user request.
-        (text.includes("--takeover") && fileName !== "apps/host/core/terminal-process.ts" && fileName !== "apps/host/terminal/windows-control.ts")
+        (text.includes("--takeover") && fileName !== `${host}/core/terminal-process.ts` && fileName !== `${host}/terminal/windows-control.ts`)
       ) {
         violations.push(text);
       }
@@ -206,7 +211,7 @@ describe("agent command catalog conventions", () => {
   });
 
   it("covers every registered dialog reader in a server test", () => {
-    const testFiles = [...new Set(["apps/host/agents/**/*.test.ts", "apps/host/services/**/*.test.ts", "apps/host/account/**/*.test.ts", "apps/host/panes/**/*.test.ts", "apps/host/core/**/*.test.ts", "apps/host/*.test.ts", "apps/host/routes/**/*.test.ts", "apps/host/platform/**/*.test.ts", "apps/host/relay/**/*.test.ts", "apps/host/dialogs/**/*.test.ts", "apps/host/herdr-core/**/*.test.ts", "apps/host/skills/**/*.test.ts", "apps/host/terminal/**/*.test.ts", "server/**/*.test.ts", "apps/host/approvals/**/*.test.ts", "apps/host/herdr-host/**/*.test.ts", "apps/host/herdr/**/*.test.ts", "apps/host/pane-models/**/*.test.ts", "apps/host/pty/**/*.test.ts"].flatMap((pattern) => files(pattern)))].sort().filter((file) => file !== "apps/host/catalog.conventions.test.ts");
+    const testFiles = ofRoles([host, hc], "**/*.test.ts").filter((file) => file !== `${host}/catalog.conventions.test.ts` && !file.startsWith(`${host}/fixtures/`));
     const testSources = testFiles.map((file) => [file, read(file)] as const);
     for (const { id } of readers) {
       const coveringFile = testSources.find(([, source]) => source.includes(id))?.[0];
@@ -224,7 +229,7 @@ describe("agent command catalog conventions", () => {
   });
 
   it("does not declare unrepresentable catalog entries or terminal-only lists", () => {
-    const candidates = [...files("apps/host/**/*.{ts,mjs,js}"), ...files("server/**/*.{ts,mjs,js}"), "apps/cli/main.ts", ...files("src/**/*.{ts,tsx,mjs,js}")];
+    const candidates = [...under([host, hc], "**/*.{ts,mjs,js}"), within(scripts, "main.ts"), ...under([web], "**/*.{ts,tsx,mjs,js}")];
     for (const file of candidates) {
       expect(forbiddenDeclarations(read(file), file), `${file} declares forbidden catalog state`).toEqual([]);
     }
@@ -232,11 +237,10 @@ describe("agent command catalog conventions", () => {
 
   it("keeps non-test code inside the agent command boundaries", () => {
     const candidates = [
-      ...files("apps/host/**/*.{ts,tsx,mjs,js}"),
-      ...files("server/**/*.{ts,tsx,mjs,js}"),
-      "apps/cli/main.ts",
-      ...files("src/**/*.{ts,tsx,mjs,js}"),
-      ...files("shared/**/*.{ts,tsx,mjs,js}"),
+      ...under([host, hc], "**/*.{ts,tsx,mjs,js}"),
+      within(scripts, "main.ts"),
+      ...under([web], "**/*.{ts,tsx,mjs,js}"),
+      ...under([shared], "**/*.{ts,tsx,mjs,js}"),
     ].filter((file) => !/\.(?:test|spec)\.[^.]+$/.test(file));
     for (const file of candidates) {
       const violations = forbiddenBoundaryLiterals(read(file), file);
@@ -244,26 +248,29 @@ describe("agent command catalog conventions", () => {
         violations,
         `${file} contains forbidden agent command literals: ${JSON.stringify(violations)}. ` +
           "Send commands through the catalog and normal terminal submit path, not raw agent API calls " +
-          "(docs/agent-commands.md#the-three-contracts). Keep --takeover only in the user-requested terminal attachment path.",
+          `(${docs}/agent-commands.md#the-three-contracts). Keep --takeover only in the user-requested terminal attachment path.`,
       ).toEqual([]);
     }
   }, 60_000);
 
   it("finds a forbidden command route, not an unrelated route", () => {
     expect(forbiddenBoundaryLiterals('const route = "/tui/command";')).toEqual(["/tui/command"]);
+    expect(forbiddenBoundaryLiterals('const route = "/tui/command";', undefined, "moved/tui")).toEqual(["/tui/command"]);
+    expect(forbiddenBoundaryLiterals('const entries = ["moved/tui/main.ts", "../../moved/tui/x.ts"];', undefined, "moved/tui")).toEqual([]);
+    expect(forbiddenBoundaryLiterals('const route = "http://x/moved/tui/command";', undefined, "moved/tui")).toEqual(["http://x/moved/tui/command"]);
     expect(forbiddenBoundaryLiterals('const route = "/api/pane/prompt/answer";')).toEqual([]);
   });
 
   it("allows takeover only in the user-requested terminal attachment path", () => {
     const source = 'args.push("--takeover");';
-    expect(forbiddenBoundaryLiterals(source, "apps/host/core/terminal-process.ts")).toEqual([]);
-    expect(forbiddenBoundaryLiterals(source, "apps/host/other.ts")).toEqual(["--takeover"]);
+    expect(forbiddenBoundaryLiterals(source, `${host}/core/terminal-process.ts`)).toEqual([]);
+    expect(forbiddenBoundaryLiterals(source, `${host}/other.ts`)).toEqual(["--takeover"]);
   });
 
   it("keeps catalog readers and process metadata free of child processes", () => {
     const candidates = [
-      ...files("apps/host/skills/*.ts"),
-      ...["apps/host/panes/session-history.ts", "apps/host/agents/common/agent-version.ts", "apps/host/agents/codex/codex-daemon.ts", "apps/host/agents/common/catalog-sources.ts"].filter((file) =>
+      ...under([host], "skills/*.ts"),
+      ...[`${host}/panes/session-history.ts`, `${host}/agents/common/agent-version.ts`, `${host}/agents/codex/codex-daemon.ts`, `${host}/agents/common/catalog-sources.ts`].filter((file) =>
         files(file).includes(file),
       ),
     ];

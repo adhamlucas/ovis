@@ -1,7 +1,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join, posix } from "node:path";
 import ts from "typescript-api";
-import { FILE_LAYER, FOLDERS, LAYERS, PENDING, TOP_LEVEL, type Layer } from "../apps/host/layers.ts";
+import { FILE_LAYER, FOLDERS, LAYERS, ONE_BY_ONE, PENDING, TOP_LEVEL, type Layer } from "../apps/host/layers.ts";
 import { HOME, folderOf, folders, isTestCode, read, relativeImports, repo, resolveSource, under } from "./source-scan.ts";
 
 const { host, scripts } = HOME;
@@ -114,7 +114,7 @@ export function unplaced(code: readonly string[] = serverCode(), exists: (file: 
     if (folderLayer(folder) === null) problems.push(`${host}/layers.ts PENDING sends ${path} to ${folder}/, a folder no layer claims.`);
   }
   for (const path of Object.keys(FILE_LAYER)) {
-    if (!/^(?:relay|account)\//.test(path)) problems.push(`${host}/layers.ts FILE_LAYER names ${path}: only files of relay/ and account/ are placed one by one. Move the file to its layer's folder instead.`);
+    if (!ONE_BY_ONE.some((folder) => path.startsWith(`${folder}/`))) problems.push(`${host}/layers.ts FILE_LAYER names ${path}: only files of ${ONE_BY_ONE.map((folder) => `${folder}/`).join(" and ")} are placed one by one. Move the file to its layer's folder instead.`);
     if (!inAnyFolder(path, exists)) problems.push(`${host}/layers.ts FILE_LAYER names ${path}, which is not there: delete the row.`);
   }
   const targets = Object.values(PENDING);

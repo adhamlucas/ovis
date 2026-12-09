@@ -82,6 +82,13 @@ export function under(roles: readonly string[], pattern: string, table: Roles = 
 }
 
 /**
+ * The files of `roles` (each named by its home) matching `pattern`, each once and sorted: a file in a folder of another
+ * role nested in theirs, as the integrations sit in the host, is that role's and left out unless it is named too.
+ */
+export const ofRoles = (roles: readonly string[], pattern: string, table: Roles = ROLES, root: string = repo): string[] =>
+  [...new Set(under(roles, pattern, table, root))].filter((file) => roles.includes(roleOf(file, table) ?? ""));
+
+/**
  * The one path among a role's folders that holds `path` (a file or a folder), wherever the role's folders sit: a file
  * named by the place it lives in, as shared/protocol.ts becomes packages/protocol/protocol.ts. None, or two, throws.
  */

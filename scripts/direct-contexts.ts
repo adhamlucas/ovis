@@ -22,12 +22,15 @@
  */
 import { posix } from "node:path";
 import ts from "typescript-api";
-import { files, read } from "./source-scan.ts";
+import { HOME, read, under } from "./source-scan.ts";
+
+// The scripts by their role (ratchets/roots.json), so a move of one of its folders changes roots.json and nothing here.
+const { scripts } = HOME;
 
 /** The factory and the harness make the one call of each kind the scripts share. */
-const SHARED = ["scripts/app-context.ts", "scripts/demo-browser.ts"];
+const SHARED = [`${scripts}/app-context.ts`, `${scripts}/demo-browser.ts`];
 
-export const browserScriptFiles = (): string[] => [...new Set(["scripts/**/*.{ts,tsx,mjs,js}", "apps/cli/plugin-cli.test.ts", "apps/cli/plugin-cli.ts", "apps/cli/plugin-launch.test.ts", "apps/cli/plugin-launch.ts", "apps/cli/plugin-link.contract.test.ts", "apps/cli/plugin-link.test.ts", "apps/cli/plugin-link.ts", "apps/cli/plugin-logout.test.ts", "apps/cli/plugin-logout.ts", "apps/cli/plugin-port.ts", "apps/cli/plugin-runtime.test.ts", "apps/cli/plugin-runtime.ts", "apps/cli/plugin-settings.ts", "apps/cli/plugin-state.ts", "apps/cli/plugin-tui-waiter.ts", "apps/cli/plugin-tui.contract.test.ts", "apps/cli/plugin-tui.test.ts", "apps/cli/plugin-tui.ts", "apps/cli/plugin.test.ts", "apps/cli/plugin.ts", "apps/cli/tui-entry.ts"].flatMap((pattern) => files(pattern)))].sort().filter((file) => !SHARED.includes(file));
+export const browserScriptFiles = (): string[] => under([scripts], "**/*.{ts,tsx,mjs,js}").filter((file) => !SHARED.includes(file));
 
 /** `node` without the parentheses, `!`, `as` and `await` around it. */
 function inner(node: ts.Expression): ts.Expression {
@@ -54,13 +57,13 @@ const imported = (file: string, specifier: string): string | null =>
   specifier.startsWith(".") ? posix.normalize(posix.join(posix.dirname(file), specifier.replace(/\?.*$/, ""))) : null;
 
 const isDemoSetup = (file: string, specifier: string): boolean =>
-  ["scripts/demo-build.ts", "scripts/demo-browser.ts"].includes(imported(file, specifier) ?? "");
+  [`${scripts}/demo-build.ts`, `${scripts}/demo-browser.ts`].includes(imported(file, specifier) ?? "");
 
 /** The harnesses that launch a browser of their own, by the module that exports them. */
 const LAUNCHERS: Readonly<Record<string, readonly string[]>> = {
-  "scripts/browser-page.ts": ["launchBrowser", "withBrowser"],
-  "scripts/fixture-browser-harness.ts": ["withBunFixtureBrowser", "withViteFixtureBrowser"],
-  "scripts/live-browser-harness.ts": ["withLiveBrowser"],
+  [`${scripts}/browser-page.ts`]: ["launchBrowser", "withBrowser"],
+  [`${scripts}/fixture-browser-harness.ts`]: ["withBunFixtureBrowser", "withViteFixtureBrowser"],
+  [`${scripts}/live-browser-harness.ts`]: ["withLiveBrowser"],
 };
 
 interface Found { contexts: string[]; launches: string[] }

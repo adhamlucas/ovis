@@ -2,7 +2,10 @@ import { describe, expect, it } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript-api";
-import { fail, lineOf, files as scan, read, repo, stripComments } from "../scripts/source-scan.ts";
+import { HOME, fail, folders, lineOf, read, repo, stripComments, under } from "../scripts/source-scan.ts";
+
+// The top-level folders by role (scripts/ratchets/roots.json), so a move of one changes roots.json and nothing here.
+const { web, host, shared, scripts, hc, native } = HOME;
 
 function declarationValues(css: string): string[] {
   const values: string[] = [];
@@ -86,7 +89,7 @@ const COLOR_LITERAL = new RegExp(String.raw`#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|hw
 
 describe("component CSS", () => {
   it("sizes viewport fallbacks with dynamic height", () => {
-    const offenders = scan("src/**/*.css").flatMap((file) =>
+    const offenders = under([web], "**/*.css").flatMap((file) =>
       declarationValues(read(file)).filter((value) => /\b100vh\b/i.test(value)).map((value) => `${file}: ${value}`),
     );
     fail(offenders, "Use var(--app-height, 100dvh), or 100dvh for a measured-room fallback, so browser chrome and the phone keyboard do not enlarge the visible viewport.");
@@ -95,21 +98,21 @@ describe("component CSS", () => {
   // The light theme and the opt-in palettes are only token overrides in src/styles.css: a literal
   // in a component stylesheet stays the same in every theme, and `!important` beats the order the
   // primitives rely on.
-  it("uses tokens only: no color literal and no !important outside src/styles.css", () => {
-    const offenders = scan("src/**/*.css").filter((file) => file !== "src/styles.css").flatMap((file) => {
+  it(`uses tokens only: no color literal and no !important outside ${web}/styles.css`, () => {
+    const offenders = under([web], "**/*.css").filter((file) => file !== `${web}/styles.css`).flatMap((file) => {
       const css = read(file);
       return [
         ...declarationValues(css).filter((value) => COLOR_LITERAL.test(value)).map((value) => `${file}: ${value}`),
         ...(css.replace(/\/\*[\s\S]*?\*\//g, "").match(/!\s*important/g) ?? []).map(() => `${file}: !important`),
       ];
     });
-    fail(offenders, "Component CSS takes colors from the tokens in src/styles.css (var(--…), or color-mix() of tokens) and wins by order at the same specificity, never by !important. Add a token to src/styles.css (both themes) and DESIGN.md if none fits.");
+    fail(offenders, `Component CSS takes colors from the tokens in ${web}/styles.css (var(--…), or color-mix() of tokens) and wins by order at the same specificity, never by !important. Add a token to ${web}/styles.css (both themes) and DESIGN.md if none fits.`);
   });
 
   // Blink restyles the whole subtree under a `:has()` anchor (the pane's, with the terminal in it)
   // on any change below it when some `:has()` rule's subject has nothing to match on (#3921).
   it("gives every :has() rule a subject with a class, an id or a tag", () => {
-    const offenders = scan("src/**/*.css").flatMap((file) =>
+    const offenders = under([web], "**/*.css").flatMap((file) =>
       selectors(read(file)).filter((selector) => hasPseudo(selector) && !subjectNamesElements(selector)).map((selector) => `${file}: ${selector}`));
     fail(offenders, "A :has() rule whose subject is only `*`, :not(…) or other pseudo-classes makes Blink restyle every element under each :has() anchor on any DOM change, the terminal's rows included. Name the subject's class or tag (`> :is(.a, .b)`), or move the condition into a class the component sets.");
   });
@@ -155,13 +158,17 @@ interface DesignReference { kind: "class" | "token" | "path"; name: string; pref
  * (`.ZedMono`) or a file name (`logo-dark.png`) is none; a flag after its command (`claude --resume`)
  * is no custom property.
  */
+/** A file DESIGN.md names: in a folder of the web, the host, the scripts, shared or hc, or in the web's lib/ and components/. */
+const DESIGN_PATH = new RegExp(`(?<![\\w./-])((?:${[...[web, host, scripts, shared, hc].flatMap((role) => folders(role)), "lib", "components"]
+  .map((folder) => folder.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})/[\\w./-]*\\w\\.[a-z]+)(?![\\w/-])`, "g");
+
 function designReferences(markdown: string): DesignReference[] {
   const found: DesignReference[] = [];
   for (const [index, text] of markdown.split("\n").entries()) {
     for (const [, span] of text.matchAll(/\x60([^\x60\n]+)\x60/g)) {
       const line = index + 1;
-      for (const [, path] of span!.matchAll(/(?<![\w./-])((?:src|lib|components|apps\/(?:host|cli)|server|shared|scripts)\/[\w./-]*\w\.[a-z]+)(?![\w/-])/g)) {
-        found.push({ kind: "path", name: /^(?:lib|components)[/]/.test(path!) ? `src/${path}` : path!, prefix: false, line });
+      for (const [, path] of span!.matchAll(DESIGN_PATH)) {
+        found.push({ kind: "path", name: /^(?:lib|components)[/]/.test(path!) ? `${web}/${path}` : path!, prefix: false, line });
       }
       for (const [, name, star] of span!.matchAll(/(?<![\w-]\s*)(?<![\w-])(--[a-zA-Z][\w-]*)(\*?)/g)) found.push({ kind: "token", name: name!, prefix: star === "*", line });
       for (const [, compound] of span!.replace(/<[^>\s]+>/g, "@").matchAll(/(?:^|[\s(,>+~])((?:\.[a-z][a-z0-9-]*\*?(?:\[[^\]]*\]|::?[\w-]+(?:\([^)]*\))?)*)+)(?=$|[\s,;)>+~{])/g)) {
@@ -287,8 +294,8 @@ function tsClasses(file: string, text: string): Set<string> {
 const DESIGN_NAMES_ELSEWHERE: Readonly<Record<string, string>> = {};
 
 describe("DESIGN.md", () => {
-  it("lists the same token values as src/styles.css", () => {
-    const css = read("src/styles.css");
+  it(`lists the same token values as ${web}/styles.css`, () => {
+    const css = read(`${web}/styles.css`);
     const base = tokens(css, ":root");
     const second = { light: tokens(css, "[data-theme=\"light\"]"), compact: tokens(css, "[data-density=\"compact\"]") };
     const literal = (cell: string | undefined): string | null => cell !== undefined && /^`[^`]+`$/.test(cell) ? cell.slice(1, -1).replace(/\s+/g, " ").trim() : null;
@@ -312,12 +319,12 @@ describe("DESIGN.md", () => {
       if (other === null) continue;
       const column = header[at + 2] ?? "";
       const block = /light/i.test(column) ? second.light : /compact/i.test(column) ? second.compact : null;
-      if (block === null) { offenders.push(`${where}: no rule for the column "${column}"; teach this test which src/styles.css block it describes`); continue; }
+      if (block === null) { offenders.push(`${where}: no rule for the column "${column}"; teach this test which ${web}/styles.css block it describes`); continue; }
       compared += 1;
       const actual = block.get(token) ?? base.get(token);
-      if (actual !== other) offenders.push(`${where} (${column}): DESIGN.md says ${other}, src/styles.css has ${actual ?? "nothing"}`);
+      if (actual !== other) offenders.push(`${where} (${column}): DESIGN.md says ${other}, ${web}/styles.css has ${actual ?? "nothing"}`);
     }
-    fail(offenders, "DESIGN.md's token tables and src/styles.css disagree. Change both together: the token's value in src/styles.css (`:root`, `[data-theme=\"light\"]` or `[data-density=\"compact\"]`) and its row in DESIGN.md.");
+    fail(offenders, `DESIGN.md's token tables and ${web}/styles.css disagree. Change both together: the token's value in ${web}/styles.css (\`:root\`, \`[data-theme="light"]\` or \`[data-density="compact"]\`) and its row in DESIGN.md.`);
     // a reformatted table must not quietly turn this test off
     expect(compared).toBeGreaterThan(150);
   });
@@ -327,7 +334,7 @@ describe("DESIGN.md", () => {
   it("names only classes, custom properties and files that exist", () => {
     const classes = new Set<string>();
     const properties = new Set<string>();
-    for (const file of scan("src/**/*.{css,ts,tsx}").filter((name) => !/\.test\./.test(name))) {
+    for (const file of under([web], "**/*.{css,ts,tsx}").filter((name) => !/\.test\./.test(name))) {
       const text = read(file);
       if (file.endsWith(".css")) {
         for (const name of cssClasses(text)) classes.add(name);
@@ -345,9 +352,9 @@ describe("DESIGN.md", () => {
     const references = designReferences(read("DESIGN.md"));
     const written = (reference: DesignReference): string => reference.kind === "class" ? `.${reference.name}${reference.prefix ? "*" : ""}` : `${reference.name}${reference.prefix ? "*" : ""}`;
     fail(references.filter((reference) => !exists(reference) && !(reference.name in DESIGN_NAMES_ELSEWHERE)).map((reference) => `DESIGN.md:${reference.line} ${written(reference)}`),
-      "DESIGN.md names a class, a custom property or a file that src/ no longer has. Fix the statement to what the code does now, or delete it when the thing is gone; never add the name back to the code to satisfy this test. A name that is not this repository's (a flag, an example) goes in DESIGN_NAMES_ELSEWHERE with its reason.");
+      `DESIGN.md names a class, a custom property or a file that ${web}/ no longer has. Fix the statement to what the code does now, or delete it when the thing is gone; never add the name back to the code to satisfy this test. A name that is not this repository's (a flag, an example) goes in DESIGN_NAMES_ELSEWHERE with its reason.`);
     fail(Object.keys(DESIGN_NAMES_ELSEWHERE).filter((name) => !references.some((reference) => reference.name === name && !exists(reference))),
-      "DESIGN_NAMES_ELSEWHERE lists only names DESIGN.md still uses and src/ does not have: take the others out.");
+      `DESIGN_NAMES_ELSEWHERE lists only names DESIGN.md still uses and ${web}/ does not have: take the others out.`);
     // a changed span pattern must not quietly turn this test off
     expect(references.length).toBeGreaterThan(300);
     // CSS keywords and ordinary prose words must not pass as classes
@@ -375,8 +382,8 @@ describe("DESIGN.md", () => {
       .toEqual(["class drawer-toggle", "class is-mark", "class header-tabs", "class browser-tabs", "class modal*"]);
     expect(named(["--accent", "color-mix(in srgb, var(--accent) 9%, var(--bg))", "--syntax-*", "claude --resume"].map(span).join(" ")))
       .toEqual(["token --accent", "token --accent", "token --bg", "token --syntax-*"]);
-    expect(named(["lib/sheets.ts", "apps/host/routes/dispatch.ts:223-243", "bun scripts/check.ts", "app/electron/src/browsers.ts", "scripts/"].map(span).join(" ")))
-      .toEqual(["path src/lib/sheets.ts", "path apps/host/routes/dispatch.ts", "path scripts/check.ts"]);
+    expect(named(["lib/sheets.ts", `${host}/routes/dispatch.ts:223-243`, `bun ${scripts}/check.ts`, `${native}/electron/src/browsers.ts`, `${scripts}/`].map(span).join(" ")))
+      .toEqual([`path ${web}/lib/sheets.ts`, `path ${host}/routes/dispatch.ts`, `path ${scripts}/check.ts`]);
     expect(named("lib/sheets.ts outside a span")).toEqual([]);
   });
 });
@@ -413,7 +420,7 @@ function iconHash(): string {
 describe("icon cache", () => {
   const sw = read("public/sw.js");
   const cacheName = /const CACHE_NAME = "([^"]+)"/.exec(sw)?.[1];
-  const sources = ["index.html", "public/manifest.webmanifest", "public/sw.js", ...scan("src/**/*.{ts,tsx}").filter((file) => !file.endsWith(".test.ts"))];
+  const sources = ["index.html", "public/manifest.webmanifest", "public/sw.js", ...under([web], "**/*.{ts,tsx}").filter((file) => !file.endsWith(".test.ts"))];
   const iconPaths = new Set(iconFiles().map((file) => file.slice("public".length)));
   const queries = sources.flatMap((file) =>
     [...read(file).matchAll(/["'](\/[\w./-]+\.(?:png|ico|svg|webp))(?:\?v=([^"'&]*))?["']/g)]
@@ -422,17 +429,17 @@ describe("icon cache", () => {
 
   it("gives every icon URL the same ?v= query, the current one", () => {
     expect(queries.filter((entry) => entry.file === "index.html").length).toBeGreaterThanOrEqual(3);
-    expect(queries.some((entry) => entry.file.startsWith("src/"))).toBe(true);
+    expect(queries.some((entry) => entry.file.startsWith(`${web}/`))).toBe(true);
     fail(queries.filter((entry) => entry.query !== CURRENT_ICONS).map((entry) => `${entry.file}: ${entry.url}${entry.query ? `?v=${entry.query}` : " (no ?v=)"}`),
-      `Every icon URL carries ?v=${CURRENT_ICONS} (CURRENT_ICONS in src/conventions.test.ts): index.html, public/manifest.webmanifest, public/sw.js and the src/ files that show an icon (src/App.tsx, src/components/AccessGate.tsx, src/lib/notifications.ts and any new one). Bump them all together.`);
+      `Every icon URL carries ?v=${CURRENT_ICONS} (CURRENT_ICONS in ${web}/conventions.test.ts): index.html, public/manifest.webmanifest, public/sw.js and the ${web}/ files that show an icon (${web}/App.tsx, ${web}/components/AccessGate.tsx, ${web}/lib/notifications.ts and any new one). Bump them all together.`);
   });
 
   it("moves the query and CACHE_NAME when the icon files change", () => {
     const current = ICON_VERSIONS[CURRENT_ICONS];
-    if (!current) throw new Error(`CURRENT_ICONS (${CURRENT_ICONS}) has no entry in ICON_VERSIONS in src/conventions.test.ts.`);
+    if (!current) throw new Error(`CURRENT_ICONS (${CURRENT_ICONS}) has no entry in ICON_VERSIONS in ${web}/conventions.test.ts.`);
     const hash = iconHash();
     if (hash !== current.sha256) {
-      throw new Error(`The icon files (${iconFiles().join(", ")}) changed, but ?v=${CURRENT_ICONS} still names the old ones. Pick a new query, set it on every icon URL (index.html, public/manifest.webmanifest, public/sw.js, src/App.tsx, src/components/AccessGate.tsx, src/lib/notifications.ts), give public/sw.js a new CACHE_NAME, then add { sha256: "${hash}", cacheName: <the new CACHE_NAME> } under the new query to ICON_VERSIONS in src/conventions.test.ts and point CURRENT_ICONS at it. Keep the old entries.`);
+      throw new Error(`The icon files (${iconFiles().join(", ")}) changed, but ?v=${CURRENT_ICONS} still names the old ones. Pick a new query, set it on every icon URL (index.html, public/manifest.webmanifest, public/sw.js, ${web}/App.tsx, ${web}/components/AccessGate.tsx, ${web}/lib/notifications.ts), give public/sw.js a new CACHE_NAME, then add { sha256: "${hash}", cacheName: <the new CACHE_NAME> } under the new query to ICON_VERSIONS in ${web}/conventions.test.ts and point CURRENT_ICONS at it. Keep the old entries.`);
     }
     // CACHE_NAME may move without the icons (fonts, shell assets); it must only never fall back to
     // the cache of an older icon set, and each icon set names its own cache.
@@ -440,7 +447,7 @@ describe("icon cache", () => {
     fail([
       ...older.filter(([, entry]) => entry.cacheName === cacheName).map(([query]) => `public/sw.js's CACHE_NAME "${cacheName}" is the cache of the icons under ?v=${query}`),
       ...older.filter(([, entry]) => entry.cacheName === current.cacheName).map(([query]) => `ICON_VERSIONS.${CURRENT_ICONS}.cacheName "${current.cacheName}" is also ICON_VERSIONS.${query}'s`),
-    ], `New icons need a new CACHE_NAME in public/sw.js, recorded as cacheName of ICON_VERSIONS.${CURRENT_ICONS} in src/conventions.test.ts: an installed app keeps serving the old icons out of the old cache.`);
+    ], `New icons need a new CACHE_NAME in public/sw.js, recorded as cacheName of ICON_VERSIONS.${CURRENT_ICONS} in ${web}/conventions.test.ts: an installed app keeps serving the old icons out of the old cache.`);
   });
 });
 
@@ -448,22 +455,22 @@ describe("regular expressions", () => {
   // Safari before 16.4 cannot parse a lookbehind, and one in any module stops the whole app from
   // loading there (#2534); the build does not rewrite regular expressions.
   it("use no lookbehind in the client's code", () => {
-    const offenders = [...scan("src/**/*.{ts,tsx}"), ...scan("shared/**/*.ts")].filter((name) => !/\.test\./.test(name)).flatMap((file) => {
+    const offenders = [...under([web], "**/*.{ts,tsx}"), ...under([shared], "**/*.ts")].filter((name) => !/\.test\./.test(name)).flatMap((file) => {
       // read as written: comment stripping takes a `/*` in a regex class for a comment and hides what follows
       const source = read(file);
       return [...source.matchAll(/\(\?<[=!]/g)].map((match) => `${file}:${lineOf(source, match.index)}`);
     });
-    fail(offenders, "No lookbehind ((?<= or (?<!) in the client: match the character before with the pattern, or check it in code (shared/lookbehind.ts).");
+    fail(offenders, `No lookbehind ((?<= or (?<!) in the client: match the character before with the pattern, or check it in code (${shared}/lookbehind.ts).`);
   });
 });
 
 describe("opening outside the app", () => {
   // src/lib/externalLink.ts is the one way out: the place that will decide which browser a link opens in
-  const OWNER = "src/lib/externalLink.ts";
+  const OWNER = `${web}/lib/externalLink.ts`;
   const RAW = /["'\x60]_blank["'\x60]|\bwindow\s*\.\s*open\s*(?:\?\.\s*)?\(/gi;
 
-  it("goes through src/lib/externalLink.ts, never a raw new tab or window.open", () => {
-    const offenders = scan("src/**/*.{ts,tsx}").filter((name) => name !== OWNER && !/\.test\./.test(name)).flatMap((file) => {
+  it(`goes through ${web}/lib/externalLink.ts, never a raw new tab or window.open`, () => {
+    const offenders = under([web], "**/*.{ts,tsx}").filter((name) => name !== OWNER && !/\.test\./.test(name)).flatMap((file) => {
       const code = stripComments(read(file));
       return [...code.matchAll(RAW)].map((match) => `${file}:${lineOf(code, match.index)}: ${match[0]}`);
     });
@@ -479,14 +486,14 @@ describe("opening outside the app", () => {
 
 describe("the browser's offline flag", () => {
   // a Galaxy Z Flip6's WebView said navigator.onLine === false on working Wi-Fi (#4810): the flag only starts a real ask
-  const READERS = ["src/lib/useOffline.ts", "src/lib/ws.ts"];
+  const READERS = [`${web}/lib/useOffline.ts`, `${web}/lib/ws.ts`];
 
-  it("is read only by src/lib/useOffline.ts, which asks the network, and src/lib/ws.ts, whose pong does", () => {
-    const offenders = scan("src/**/*.{ts,tsx}").filter((name) => !READERS.includes(name) && !/\.test\./.test(name)).flatMap((file) => {
+  it(`is read only by ${web}/lib/useOffline.ts, which asks the network, and ${web}/lib/ws.ts, whose pong does`, () => {
+    const offenders = under([web], "**/*.{ts,tsx}").filter((name) => !READERS.includes(name) && !/\.test\./.test(name)).flatMap((file) => {
       const code = stripComments(read(file));
       return [...code.matchAll(/\bnavigator\s*\??\.\s*onLine\b/g)].map((match) => `${file}:${lineOf(code, match.index)}`);
     });
-    fail(offenders, "Read navigator.onLine through src/lib/useOffline.ts (useOffline, confirmOffline): a WebView can say offline on a working network, and only an answer to a real ask says so.");
+    fail(offenders, `Read navigator.onLine through ${web}/lib/useOffline.ts (useOffline, confirmOffline): a WebView can say offline on a working network, and only an answer to a real ask says so.`);
   });
 });
 
@@ -495,7 +502,7 @@ describe("popstate listeners", () => {
   // until it has. The order of the listeners does not matter to that; a listener that stops the
   // event does, since the read then never comes.
   it("never stop the event for the listeners after them", () => {
-    const offenders = scan("src/**/*.{ts,tsx}").filter((name) => !/\.test\./.test(name)).filter((file) => {
+    const offenders = under([web], "**/*.{ts,tsx}").filter((name) => !/\.test\./.test(name)).filter((file) => {
       const source = read(file);
       return /["'\x60]popstate["'\x60]/.test(source) && source.includes("stopImmediatePropagation");
     });
@@ -507,11 +514,11 @@ describe("polls that pause while the page is hidden", () => {
   // A poll that skips its reads while the page is hidden shows what it read before it was hidden
   // until its next turn after the page shows again, which can be after a join or a code timed out.
   it("read again at once when the page shows", () => {
-    const offenders = scan("src/**/*.{ts,tsx}").filter((name) => !/\.test\./.test(name)).filter((file) => {
+    const offenders = under([web], "**/*.{ts,tsx}").filter((name) => !/\.test\./.test(name)).filter((file) => {
       const code = stripComments(read(file));
       return /\bsetInterval\(/.test(code) && /\bdocument\.hidden\b|\bvisibilityState\b/.test(code) && !/\baddEventListener\(\s*["'\x60]visibilitychange["'\x60]|\busePageVisible\(/.test(code);
     });
-    fail(offenders, "A file that polls with setInterval and skips its reads while the page is hidden also reads at once when the page shows again: listen for visibilitychange beside the poll, or depend on usePageVisible() (src/lib/visibility.ts). A read from this PC also listens to its local socket's onBeforeReplay, as useOwnJoins does.");
+    fail(offenders, `A file that polls with setInterval and skips its reads while the page is hidden also reads at once when the page shows again: listen for visibilitychange beside the poll, or depend on usePageVisible() (${web}/lib/visibility.ts). A read from this PC also listens to its local socket's onBeforeReplay, as useOwnJoins does.`);
   });
 });
 
@@ -532,21 +539,21 @@ describe("surfaces over the app", () => {
   // (lib/sheetHistory.ts): a dialog, a menu or a drawer that holds none is passed over, and Back
   // leaves the app, or goes to the pane before, with it still on the screen.
   const OWN_ENTRY: Readonly<Record<string, string>> = {
-    "src/components/RepoDiffViewer.tsx#RepoDiffViewer": "src/lib/useRepoDiffViewer.ts",
-    "src/components/WebPanel.tsx#WebPanel": "src/lib/useWebPanel.ts",
+    [`${web}/components/RepoDiffViewer.tsx#RepoDiffViewer`]: `${web}/lib/useRepoDiffViewer.ts`,
+    [`${web}/components/WebPanel.tsx#WebPanel`]: `${web}/lib/useWebPanel.ts`,
   };
   const LEFT_ALONE: Readonly<Record<string, string>> = {
-    "src/components/Composer.tsx#Composer": "the / and @ lists follow what is typed and come and go with every key; the keyboard takes the first Back",
-    "src/components/LazySurface.tsx#ModalFallback": "it stands in for a dialog that claims Back itself (LazyFilesHost in the opening commit, the loaded dialog on mount); an entry of its own would be left over once that dialog mounts",
+    [`${web}/components/Composer.tsx#Composer`]: "the / and @ lists follow what is typed and come and go with every key; the keyboard takes the first Back",
+    [`${web}/components/LazySurface.tsx#ModalFallback`]: "it stands in for a dialog that claims Back itself (LazyFilesHost in the opening commit, the loaded dialog on mount); an entry of its own would be left over once that dialog mounts",
   };
-  const surfaces = scan("src/**/*.tsx").filter((name) => !/\.test\./.test(name))
+  const surfaces = under([web], "**/*.tsx").filter((name) => !/\.test\./.test(name))
     .flatMap((file) => declarations(read(file)).filter(({ code }) => SURFACE.test(code)).map(({ name, code }) => ({ id: `${file}#${name}`, takesPart: TAKES_PART.test(code) })));
 
   it("take part in Back", () => {
-    const kinds = ["src/App.tsx#App", "src/components/ConfirmDialog.tsx#ConfirmDialog", "src/components/MachineDialog.tsx#MachineDialog", "src/components/RowMenu.tsx#RowMenu", "src/components/AgentPicker.tsx#AgentPicker"];
+    const kinds = [`${web}/App.tsx#App`, `${web}/components/ConfirmDialog.tsx#ConfirmDialog`, `${web}/components/MachineDialog.tsx#MachineDialog`, `${web}/components/RowMenu.tsx#RowMenu`, `${web}/components/AgentPicker.tsx#AgentPicker`];
     expect(kinds.filter((id) => !surfaces.some((surface) => surface.id === id))).toEqual([]);
     const offenders = surfaces.filter(({ id, takesPart }) => !takesPart && !(id in OWN_ENTRY) && !(id in LEFT_ALONE)).map(({ id }) => id);
-    fail(offenders, "A component that draws a surface over the app (aria-modal, <dialog>, or role dialog, alertdialog, menu or listbox) calls usePhoneSheetBack(onClose, open) from src/lib/sheetHistory.ts: on a phone, Back then closes it, where it would leave the app with it still open (an onClose that returns false keeps a busy one). A surface whose history entry a hook of its own pushes goes in OWN_ENTRY with that module, and one Back must leave alone in LEFT_ALONE with the reason.");
+    fail(offenders, `A component that draws a surface over the app (aria-modal, <dialog>, or role dialog, alertdialog, menu or listbox) calls usePhoneSheetBack(onClose, open) from ${web}/lib/sheetHistory.ts: on a phone, Back then closes it, where it would leave the app with it still open (an onClose that returns false keeps a busy one). A surface whose history entry a hook of its own pushes goes in OWN_ENTRY with that module, and one Back must leave alone in LEFT_ALONE with the reason.`);
   });
 
   it("lists no exception that is none any more", () => {
@@ -569,7 +576,7 @@ describe("terminal mount", () => {
   // Only terminal-history panes opt into local history, after the server advertises it.
   it("mounts the Ghostty terminal with local history off by default", () => {
     const options: string[] = [];
-    for (const file of scan("src/**/*.{ts,tsx}").filter((name) => !/\.test\./.test(name))) {
+    for (const file of under([web], "**/*.{ts,tsx}").filter((name) => !/\.test\./.test(name))) {
       const source = read(file);
       for (const match of source.matchAll(/new GhosttyTerminal\(\{|const termOptions = \{/g)) {
         let depth = 1;
@@ -584,7 +591,7 @@ describe("terminal mount", () => {
   });
 
   it("mounts the terminal before the attach reset effect runs", () => {
-    const source = read("src/components/PaneTerminal.tsx");
+    const source = read(`${web}/components/PaneTerminal.tsx`);
     const mount = source.indexOf("useTerminalMount(");
     const reset = source.indexOf("usePaneAttach(");
     expect(mount).toBeGreaterThan(-1);
@@ -595,14 +602,14 @@ describe("terminal mount", () => {
 
 describe("herdr focus", () => {
   const USERS: Record<string, string> = {
-    "src/lib/api.ts": "focusPane, the request itself",
-    "src/lib/machineContext.tsx": "hands focusPane to a machine's context",
+    [`${web}/lib/api.ts`]: "focusPane, the request itself",
+    [`${web}/lib/machineContext.tsx`]: "hands focusPane to a machine's context",
   };
 
   it("asks herdr to move its focus from no selection", () => {
     const uses: string[] = [];
     const users = new Set<string>();
-    for (const file of scan("src/**/*.{ts,tsx}").filter((name) => !/\.test\./.test(name))) {
+    for (const file of under([web], "**/*.{ts,tsx}").filter((name) => !/\.test\./.test(name))) {
       const code = stripComments(read(file));
       for (const match of code.matchAll(/\bfocusPane\b|\/api\/pane\/focus/g)) {
         users.add(file);
@@ -610,8 +617,8 @@ describe("herdr focus", () => {
       }
     }
     fail(uses,
-      "Selecting a pane or tab in the browser never moves herdr's own focus: nothing in the client calls focusPane for a selection. A new caller is an explicit action that needs herdr to show the pane: list its file in USERS in src/conventions.test.ts with that action.");
+      `Selecting a pane or tab in the browser never moves herdr's own focus: nothing in the client calls focusPane for a selection. A new caller is an explicit action that needs herdr to show the pane: list its file in USERS in ${web}/conventions.test.ts with that action.`);
     fail(Object.keys(USERS).filter((file) => !users.has(file)),
-      "These files no longer name focusPane: remove them from USERS in src/conventions.test.ts.");
+      `These files no longer name focusPane: remove them from USERS in ${web}/conventions.test.ts.`);
   });
 });

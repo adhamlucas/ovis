@@ -1072,21 +1072,52 @@ describe("names from before Ovis", () => {
 
 describe("the top-level folders", () => {
   const SELF = `${scripts}/conventions.test.ts`;
+  // every conventions test, in whichever role's folder it sits, and the scripts they import
+  const TESTS = [...new Set(under(Object.values(HOME), "**/*conventions.test.ts"))];
+  const SCANNED = importClosure(TESTS, (path) => existsSync(join(repo, path)) ? read(path) : undefined, (path) => roleOf(path) === scripts).reached
+    .filter((file) => /\.tsx?$/.test(file)).sort();
   /**
    * The literals of `code` that name one of `folders`: the folder alone or as a pathspec's exclusion ("src", ":!src"),
    * a path in it ("src/x", "../src/x", and "/src/x" after a template's value), or one of a glob's or a pattern's
-   * alternatives ("{src,x}", "(?:src|x)"). A word of prose ("the server") or a folder under another ("/app/",
-   * "@shared/") names none.
+   * alternatives ("{src,x}", "(?:src|x)"). A word of prose ("the server"), a folder under another ("/app/",
+   * "@shared/", "/relay/" after `${host}`) or a module specifier, which the type check holds to its file, names none.
    */
   const namingFolders = (file: string, code: string, folders: readonly string[]): string[] => {
     const any = folders.map((folder) => folder.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
     const named = new RegExp(`(?:^|[^\\w.@/-])(?:\\.\\.?/)*(?:${any})/|^(?::?!)?(?:${any})$|[{,|(:](?:${any})[,}|]|[,|](?:${any})\\)`);
     const source = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true);
+    const specifier = (node: ts.Node): boolean => ts.isStringLiteral(node) && (ts.isImportDeclaration(node.parent) || ts.isExportDeclaration(node.parent)
+      || (ts.isCallExpression(node.parent) && node.parent.expression.kind === ts.SyntaxKind.ImportKeyword));
+    const binds = (name: ts.BindingName, text: string): boolean => ts.isIdentifier(name) ? name.text === text
+      : name.elements.some((element) => !ts.isOmittedExpression(element) && binds(element.name, text));
+    const declares = (list: ts.VariableDeclarationList, text: string, from?: (initializer: ts.Expression) => boolean): boolean =>
+      list.declarations.some((declaration) => binds(declaration.name, text) && (from === undefined || (declaration.initializer !== undefined && from(declaration.initializer))));
+    // the name stands for the role only where it comes from `const { role } = HOME` at the top, not from a parameter or local of that name
+    const homeBinding = (name: string): boolean => {
+      const top = source.statements.filter(ts.isVariableStatement).filter((statement) => declares(statement.declarationList, name));
+      return top.length === 1 && declares(top[0]!.declarationList, name, (initializer) => initializer.getText(source) === "HOME");
+    };
+    const redeclared = (value: ts.Identifier): boolean => {
+      for (let node: ts.Node = value.parent; !ts.isSourceFile(node); node = node.parent) {
+        if (ts.isFunctionLike(node) && node.parameters.some((parameter) => binds(parameter.name, value.text))) return true;
+        if ((ts.isBlock(node) || ts.isCaseClause(node) || ts.isDefaultClause(node)) && node.statements.some((statement) => ts.isVariableStatement(statement) && declares(statement.declarationList, value.text))) return true;
+        if ((ts.isForStatement(node) || ts.isForOfStatement(node) || ts.isForInStatement(node)) && node.initializer !== undefined && ts.isVariableDeclarationList(node.initializer) && declares(node.initializer, value.text)) return true;
+        if (ts.isCatchClause(node) && node.variableDeclaration !== undefined && binds(node.variableDeclaration.name, value.text)) return true;
+      }
+      return false;
+    };
+    // a role's folder by its name in HOME, destructured or not
+    const isRole = (value: ts.Expression): boolean => {
+      const name = ts.isIdentifier(value) ? (!redeclared(value) && homeBinding(value.text) ? value.text : undefined)
+        : ts.isPropertyAccessExpression(value) && value.expression.getText(source) === "HOME" ? value.name.text : undefined;
+      return name !== undefined && Object.hasOwn(HOME, name);
+    };
     const found: string[] = [];
     const visit = (node: ts.Node): void => {
-      const text = ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateHead(node) ? node.text
-        // a "/" right after a template's value starts a path in it
-        : ts.isTemplateMiddle(node) || ts.isTemplateTail(node) ? node.text.replace(/^\//, " ")
+      const text = specifier(node) ? null
+        : ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateHead(node) ? node.text
+        // a "/" right after a template's value starts a path in it, but goes on inside it after a role's folder
+        : ts.isTemplateMiddle(node) || ts.isTemplateTail(node) ? (isRole((node.parent as ts.TemplateSpan).expression) ? node.text : node.text.replace(/^\//, " "))
         : ts.isRegularExpressionLiteral(node) ? node.text.slice(1, node.text.lastIndexOf("/")).replaceAll("\\/", "/")
         : null;
       if (text !== null && named.test(text)) found.push(`${file}:${lineOf(code, node.getStart(source))}: ${node.getText(source)}`);
@@ -1097,11 +1128,22 @@ describe("the top-level folders", () => {
   };
 
   it("are named only through their roles in ratchets/roots.json", () => {
-    fail(namingFolders(SELF, read(SELF), FOLDERS),
-      `Write a top-level folder in ${SELF} by its role from ${scripts}/ratchets/roots.json (\`\${web}/lib/x.ts\`, \`under([web, host], "**/*.ts")\`), never as a literal: a move of the folder changes only roots.json, and a literal would go on naming the old place.`);
+    fail(SCANNED.flatMap((file) => namingFolders(file, read(file), FOLDERS)),
+      `Write a top-level folder in a conventions test, or a script one imports, by its role from ${scripts}/ratchets/roots.json (\`\${web}/lib/x.ts\`, \`under([web, host], "**/*.ts")\`, within() for a file of a role with several folders), never as a literal: a move of the folder changes only roots.json, and a literal would go on naming the old place.`);
   });
 
-  it("finds a folder alone, in a path, a glob, a pattern and after a template's value, and none in prose, under another folder or in the @shared alias", () => {
+  it("reads every conventions test and the scripts they import, and finds a literal planted in each", () => {
+    expect(SCANNED).toEqual(expect.arrayContaining([SELF, `${host}/conventions.test.ts`, `${host}/catalog.conventions.test.ts`, `${web}/conventions.test.ts`, `${tui}/conventions.test.ts`,
+      ...["source-scan.ts", "layer-scan.ts", "pc-row-convention.ts", "direct-contexts.ts", "fixed-sleeps.ts"].map((name) => `${scripts}/${name}`)]));
+    const missed = SCANNED.filter((file) => {
+      const code = read(file);
+      const at = `${file}:${code.split("\n").length + 1}: `;
+      return !namingFolders(file, `${code}\nconst planted = "${web}/x.ts";`, FOLDERS).some((found) => found.startsWith(at));
+    });
+    expect(missed).toEqual([]);
+  });
+
+  it("finds a folder alone, in a path, a glob, a pattern and after a template's value, and none in prose, under another folder, the @shared alias, an import or a role's folder", () => {
     const slashed = (folder: string) => folder.replaceAll("/", "\\/");
     const code = [
       `const a = "${web}";`,
@@ -1113,7 +1155,13 @@ describe("the top-level folders", () => {
       `const g = [":!${telemetry}"];`,
       `const h = "the server's code, /app/ and @shared/x";`,
       `const i = \`\${dir}/${scripts}\`;`,
+      `import { j } from "../${shared}/x.ts";`,
+      `const k = [\`\${host}/${relay}/x.ts\`, \`\${HOME.host}/${relay}/\`];`,
+      `const l = (web: string) => \`\${web}/${relay}/x.ts\`;`,
+      `for (const host of dirs) use(\`\${host}/${relay}/x.ts\`);`,
+      `{ const { web } = other; use(\`\${web}/${relay}/x.ts\`); }`,
     ].join("\n");
-    expect(namingFolders("planted.ts", code, FOLDERS).map((found) => found.split(":")[1])).toEqual(["1", "2", "3", "4", "5", "6", "7"]);
+    expect(namingFolders("planted.ts", `const { host, web } = HOME;\n${code}`, FOLDERS).map((found) => found.split(":")[1])).toEqual(["2", "3", "4", "5", "6", "7", "8", "13", "14", "15"]);
+    expect(namingFolders("planted.ts", code, FOLDERS).map((found) => found.split(":")[1]), "a role's name not bound from HOME is not the role").toContain("11");
   });
 });
