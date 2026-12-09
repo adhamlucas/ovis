@@ -4,12 +4,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { corePids, isolatedHcEnv, stopTestCores } from "../../scripts/test-hc.ts";
 import { workspaceCreate } from "../herdr/client.ts";
+import { atLeast } from "../portal.ts";
 import { coreDestination } from "../runtime-move-service.ts";
+import { hcVersion } from "./discovery.ts";
 import { startRuntime } from "./runtime.ts";
 
 /**
- * Terminals Ovis starts on a real hc whose core an agent's shell started first (herdr-core#86):
- * colour off there, and none of the tokens the user's profile exports.
+ * Terminals Ovis starts on a real hc whose core an agent's shell started first (herdr-core#86): before hc 0.1.23
+ * that core has the agent's environment, colour off and none of the tokens the user's profile exports.
  */
 const bin = process.env["OVIS_TEST_HC_BIN"];
 const TEST_MS = 60_000;
@@ -19,9 +21,13 @@ describe.skipIf(!bin || process.platform === "win32")("terminals Ovis starts on 
   let env: Record<string, string> = {};
   /** the core and holder the agent's `hc run` started, read right after it */
   let pids: number[] = [];
+  let version = "";
   const saved = Object.fromEntries(["OVIS_HC_ENV", "OVIS_HC_BIN", "OVIS_RUNTIME", "HERDR_SOCKET"].map((name) => [name, process.env[name]]));
 
   beforeAll(async () => {
+    const read = await hcVersion(bin!, process.env, 10_000);
+    if (read === null) throw new Error(`${bin} --version named no hc version`);
+    version = read;
     for (const sub of ["state", "config", "run", "home", "ovis-state"]) mkdirSync(join(root, sub), { mode: 0o700 });
     writeFileSync(join(root, "home", ".profile"), "export GH_TOKEN=from-profile\n");
     env = isolatedHcEnv(root, { PATH: "/usr/bin:/bin", SHELL: "/bin/sh" });
@@ -53,23 +59,29 @@ describe.skipIf(!bin || process.platform === "win32")("terminals Ovis starts on 
     return Object.fromEntries(readFileSync(out, "utf8").split("\n").filter((line) => line.includes("=")).map((line) => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1)]));
   }
 
-  const expected = { GH_TOKEN: "from-profile", NO_COLOR: "", TERM: "xterm-256color", COLORTERM: "truecolor" };
+  // hc before 0.1.23 hands every terminal the agent's NO_COLOR, which Ovis sets empty; 0.1.23 starts the core from the
+  // login's environment (its CHANGELOG, herdr-core#86), so there is none to turn back, and an empty one would turn colour off
+  const colour = (env: Record<string, string>) => {
+    const loginCore = atLeast(version, "0.1.23");
+    expect(env).toMatchObject({ GH_TOKEN: "from-profile", TERM: "xterm-256color", COLORTERM: "truecolor", ...(loginCore ? {} : { NO_COLOR: "" }) });
+    if (loginCore) expect(env["NO_COLOR"]).toBeUndefined();
+  };
 
   it("gives the move's panes the user's login environment in colour", async () => {
     const destination = await coreDestination(join(root, "ovis-state"), "env-move");
     try {
       const made = await destination.createWorkspace("env-move", join(root, "home"), "moved");
-      expect(await paneEnv(made.paneId)).toMatchObject(expected);
+      colour(await paneEnv(made.paneId));
     } finally { destination.close(); }
   }, TEST_MS);
 
   it("gives a workspace a herdr-core server opens the same", async () => {
     process.env["OVIS_RUNTIME"] = "herdr-core";
-    const adapter = await startRuntime(join(root, "ovis-state"), async () => ({ bin: bin!, version: "0.1.17" }));
+    const adapter = await startRuntime(join(root, "ovis-state"), async () => ({ bin: bin!, version }));
     if (!adapter) throw new Error("runtime did not start");
     try {
       const made = await workspaceCreate({ cwd: join(root, "home"), label: "served" }, adapter.socketPath);
-      expect(await paneEnv(made.root_pane.pane_id)).toMatchObject(expected);
+      colour(await paneEnv(made.root_pane.pane_id));
     } finally { await adapter.stop(); }
   }, TEST_MS);
 });
