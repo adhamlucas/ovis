@@ -124,9 +124,28 @@ describe("imports", () => {
 describe("the frontend build", () => {
   const BUILD_SCRIPTS = ["vite.config.ts", `${scripts}/compressed-assets.ts`, `${scripts}/service-worker-build.ts`, `${scripts}/theme-bootstrap-build.ts`, `${scripts}/shell-build.ts`, `${scripts}/build-cache.ts`];
 
+  /** The folder of `folders` an import in `file` reaches: a relative one by the path it resolves to, so `../server` and `../packages/host/index.ts` count. */
+  const reaches = (file: string, specifier: string, folders: readonly string[]): string | undefined => {
+    const path = specifier.startsWith(".") ? posix.normalize(posix.join(posix.dirname(file), specifier)) : specifier.replace(/^\/+/, "");
+    return folders.find((folder) => path === folder || path.startsWith(`${folder}/`));
+  };
+
   it(`imports nothing from ${host}/ or ${relay}/`, () => {
-    const offenders = BUILD_SCRIPTS.flatMap((file) => specifiers(file).filter(({ specifier }) => [host, relay].some((folder) => specifier.startsWith(`${folder}/`) || specifier.includes(`/${folder}/`))).map(({ at }) => at));
+    const offenders = BUILD_SCRIPTS.flatMap((file) => specifiers(file).filter(({ specifier }) => reaches(file, specifier, [host, relay]) !== undefined).map(({ at }) => at));
     fail(offenders, `The frontend build scripts import nothing from ${host}/ or ${relay}/ (they would load the server's environment): put what both need in ${shared}/ (${shared}/web-policy.ts) and import it from there.`);
+  });
+
+  it("tells an import that reaches a folder, however it is written, from one that does not", () => {
+    // made-up folders: a directory import, a deeper root like a workspace package, and a name that only starts alike
+    const folders = ["packages/back", "back", "wire"];
+    expect([
+      ["tools/a.ts", "../back"], ["tools/a.ts", "../back/http.ts"], ["build.config.ts", "./back/index.ts"],
+      ["tools/a.ts", "../packages/back/index.ts"], ["apps/web/build.ts", "../../packages/back"], ["tools/a.ts", "../wire/core.ts"],
+    ].map(([file, specifier]) => reaches(file!, specifier!, folders))).toEqual(["back", "back", "back", "packages/back", "packages/back", "wire"]);
+    expect([
+      ["tools/a.ts", "../common/policy.ts"], ["tools/a.ts", "../packages/backend/x.ts"], ["tools/a.ts", "../backless.ts"],
+      ["tools/a.ts", "./back-build.ts"], ["tools/a.ts", "node:path"],
+    ].map(([file, specifier]) => reaches(file!, specifier!, folders))).toEqual([undefined, undefined, undefined, undefined, undefined]);
   });
 });
 
