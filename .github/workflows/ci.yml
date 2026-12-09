@@ -305,6 +305,9 @@ jobs:
         run: cargo test --locked --manifest-path crates/pty-sidecar/Cargo.toml
       - run: bun install --frozen-lockfile
         if: needs.changes.outputs.draft != 'true'
+      - name: Ovis launcher formatting
+        if: needs.changes.outputs.draft != 'true'
+        run: cargo fmt --check --manifest-path crates/ovis-launcher/Cargo.toml
       - name: Ovis launcher unit tests and build
         if: needs.changes.outputs.draft != 'true'
         run: |
