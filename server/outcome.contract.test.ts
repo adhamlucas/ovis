@@ -36,7 +36,7 @@ process.stdin.on("data", (chunk) => {
 });
 `;
 
-it("follows Chat /context through the HTTP route and keeps /btw terminal-required on an isolated native transcript fixture", async () => {
+it("follows Chat /context through the HTTP route and keeps unconfirmed /btw accepted without transcript evidence", async () => {
   const root = mkdtempSync(join(tmpdir(), "herdr-command-outcome-"));
   const config = join(root, ".claude");
   const id = "1f478344-f736-489c-89af-327029230021";
@@ -95,7 +95,7 @@ it("follows Chat /context through the HTTP route and keeps /btw terminal-require
     expect(new Set(repeated.outcomes?.map((outcome) => outcome.id)).size).toBe(2);
     await submit("/btw hi", 3);
     const failure = await read();
-    expect(failure.outcomes?.at(-1)).toMatchObject({ text: "/btw hi", state: "terminal-required", evidence: [] });
+    expect(failure.outcomes?.at(-1)).toMatchObject({ text: "/btw hi", state: "accepted", evidence: [] });
     console.log(`OUTCOME_QA ${JSON.stringify({ mode: "native-envelope-fixture", happy, repeated, failure })}`);
   } finally {
     socket?.close();

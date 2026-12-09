@@ -637,10 +637,6 @@ function agentOf(paneId: string): string {
 const CLAUDE_FORMS: Record<string, CommandForm[]> = {
   clear: [{ match: "bare", interaction: "none" }],
   compact: [{ match: "bare", interaction: "none" }, { match: "other", interaction: "none" }],
-  config: [{ match: "bare", interaction: "terminal" }],
-  cost: [{ match: "bare", interaction: "terminal" }],
-  doctor: [{ match: "bare", interaction: "terminal" }],
-  help: [{ match: "bare", interaction: "terminal" }],
   init: [{ match: "bare", interaction: "none" }],
   login: [{ match: "bare", interaction: "dialog", dialog: "login" }],
   logout: [{ match: "bare", interaction: "none" }],
@@ -648,44 +644,41 @@ const CLAUDE_FORMS: Record<string, CommandForm[]> = {
   model: [{ match: "bare", interaction: "dialog", dialog: "model" }, { match: "other", interaction: "none" }],
   permissions: [{ match: "bare", interaction: "dialog", dialog: "permissions" }],
   "pr-comments": [{ match: "bare", interaction: "none" }, { match: "other", interaction: "none" }],
-  "release-notes": [{ match: "bare", interaction: "terminal" }],
   review: [{ match: "bare", interaction: "none" }, { match: "other", interaction: "none" }],
-  status: [{ match: "bare", interaction: "terminal" }],
-  "terminal-setup": [{ match: "bare", interaction: "terminal" }],
   vim: [{ match: "bare", interaction: "none" }],
 };
+const DEMO_OMITTED_CLAUDE = new Set(["config", "cost", "doctor", "help", "release-notes", "status", "terminal-setup"]);
 /** Claude's own menu hides these; they still run when typed, so the chat sends them as typed and never lists them. */
 const CLAUDE_HIDDEN: SlashCommand[] = [
   { name: "agents", description: "Manage agent configurations", source: "builtin", visibility: "agent-hidden", forms: [{ match: "bare", interaction: "dialog", dialog: "agents" }] },
   { name: "heapdump", description: "Write a heap snapshot", source: "builtin", visibility: "agent-hidden", forms: [{ match: "bare", interaction: "none" }] },
 ];
 /**
- * Claude builtins the recording predates: a side question answered on the screen alone (Chat asks it beside the
- * conversation instead, POST /api/pane/side-question), a context report the transcript keeps, a picker its screen
- * opens (/advisor), and the terminal's session picker (the chat opens the folder's
- * earlier sessions for it, components/SessionHistory.tsx).
+ * Claude builtins the recording predates: a side question (Chat asks it beside the conversation,
+ * POST /api/pane/side-question), a context report the transcript keeps, /advisor with an argument,
+ * and /resume (Chat opens the folder's earlier sessions for it, components/SessionHistory.tsx).
  */
 const CLAUDE_LATER: SlashCommand[] = [
-  { name: "btw", description: "Ask a side question without adding it to the conversation", source: "builtin", forms: [{ match: "bare", interaction: "terminal" }, { match: "other", interaction: "terminal" }] },
-  { name: "resume", description: "Resume a conversation by ID or name", source: "builtin", forms: [{ match: "bare", interaction: "terminal" }, { match: "other", interaction: "terminal" }] },
+  { name: "btw", description: "Ask a side question without adding it to the conversation", source: "builtin" },
+  { name: "resume", description: "Resume a conversation by ID or name", source: "builtin" },
   { name: "context", description: "Show how the context window is used", source: "builtin", forms: [{ match: "bare", interaction: "none" }] },
-  { name: "advisor", description: "Choose the advisor model", source: "builtin", forms: [{ match: "bare", interaction: "terminal" }, { match: "other", interaction: "none" }] },
+  { name: "advisor", description: "Choose the advisor model", source: "builtin", forms: [{ match: "other", interaction: "none" }] },
 ];
 
 /**
- * omp's terminal screens the demo draws (site/demo/agentScreens.ts), as server/skills/omp.ts
- * describes them: /settings opens a panel over the editor, /copy prints in an empty session.
+ * The terminal screens the demo draws, by agent (site/demo/agentScreens.ts): Claude's panels Chat leaves out of
+ * its menu, and omp's /settings panel and /copy in an empty session (server/skills/omp.ts). Another agent's
+ * `/help` is a message.
  */
-const OMP_TERMINAL: SlashCommand[] = [
-  { name: "settings", description: "Open the settings", source: "builtin", forms: [{ match: "bare", interaction: "terminal" }, { match: "other", interaction: "terminal" }] },
-  { name: "copy", description: "Copy the last answer", source: "builtin", forms: [{ match: "bare", interaction: "terminal" }, { match: "other", interaction: "terminal" }] },
-];
+const DEMO_TERMINAL_PANELS: Readonly<Record<string, ReadonlySet<string>>> = {
+  claude: DEMO_OMITTED_CLAUDE,
+  omp: new Set(["settings", "copy"]),
+};
 
 function paneCommandRows(paneId: string): SlashCommand[] {
   const rows = (commandsFixture as { commands: SlashCommand[] }).commands;
-  if (agentOf(paneId) === "omp") return [...rows, ...OMP_TERMINAL.map((row) => ({ ...row, provenance: { transport: "static" as const, verified: false }, id: row.name }))];
   if (agentOf(paneId) !== "claude") return rows;
-  const described = rows.map((row) => {
+  const described = rows.filter((row) => !DEMO_OMITTED_CLAUDE.has(row.name)).map((row) => {
     const forms = CLAUDE_FORMS[row.name];
     return { ...row, provenance: { transport: "static" as const, verified: false }, ...(forms ? { forms, id: row.name } : {}) };
   });
@@ -844,19 +837,19 @@ function submitToChat(paneId: string, text: string): void {
   const chat = key ? chats.get(key) : undefined;
   if (!chat) return;
   const command = sentCommand(paneId, text);
-  if (command?.form?.interaction === "terminal") {
-    const outcome = recordOutcome(paneId, text, "terminal-required");
-    const closes = agentOf(paneId) === "claude" ? CLAUDE_PANEL_CLOSED[command.name] : undefined;
-    if (closes !== undefined) openPanels.set(paneId, closes); else openPanels.delete(paneId);
-    openAgentScreen(paneId, text, command.name);
-    setTimeout(() => { outcome.preview = terminalPreview(paneId, text, command.name); outcome.updated_at = now(); }, OUTCOME_PREVIEW_MS);
-    return;
-  }
   const printed = agentOf(paneId) === "hermes" && command !== null ? HERMES_PRINTED[command.name] : undefined;
   if (printed !== undefined) {
     // Hermes prints /status on its screen and keeps no turn for it: the bridge's result reader shows what it printed
     const outcome = recordOutcome(paneId, text, "accepted");
     setTimeout(() => { outcome.result_text = printed; settleOutcome(outcome, "result-observed", "recognized-result"); }, OUTCOME_PREVIEW_MS);
+    return;
+  }
+  if (command !== null && DEMO_TERMINAL_PANELS[agentOf(paneId)]?.has(command.name)) {
+    const outcome = recordOutcome(paneId, text, "terminal-required");
+    const closes = agentOf(paneId) === "claude" ? CLAUDE_PANEL_CLOSED[command.name] : undefined;
+    if (closes !== undefined) openPanels.set(paneId, closes); else openPanels.delete(paneId);
+    openAgentScreen(paneId, text, command.name);
+    setTimeout(() => { outcome.preview = terminalPreview(paneId, text, command.name); outcome.updated_at = now(); }, OUTCOME_PREVIEW_MS);
     return;
   }
   if (command !== null) {

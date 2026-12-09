@@ -35,7 +35,7 @@ describe("omo's loaded commands", () => {
     skillRoots.forEach((root, index) => { skill(root, `root-${index}`); skill(root, "shared"); });
     const commands = paneCommands("omo", null, home, { agentDir, pluginDir });
     const builtins = commands.filter((command) => command.source === "builtin").map((command) => command.name);
-    expect(builtins).toEqual(["account", "answer", "btw", "changelog", "claude-account", "clone", "compact", "computer", "copy", "cursor-account", "dag", "diff", "doctor", "dream", "efforts", "exit", "export", "facts", "fallback", "fast", "favorite-models", "files", "fork", "goal", "gpt-account", "help", "history", "hotkeys", "import", "init", "ir", "keybindings", "login", "logout", "lookat", "loop", "mcp", "memfs", "memory", "memory-repository", "model", "name", "nested-agents", "new", "palace", "people", "quit", "reasoning", "recompile", "reflect", "reload", "reload-rules", "remember", "rename", "resume", "rules", "scoped-models", "search", "session", "sessions", "settings", "share", "sleeptime", "task-kill", "tasks", "thinking", "todo", "tree", "trust", "ttsr", "tui", "websearch"]);
+    expect(builtins).toEqual(["account", "answer", "btw", "changelog", "claude-account", "clone", "compact", "computer", "copy", "cursor-account", "diff", "doctor", "dream", "efforts", "exit", "export", "facts", "fallback", "fast", "files", "goal", "gpt-account", "help", "history", "hotkeys", "import", "init", "ir", "keybindings", "lookat", "loop", "mcp", "memfs", "memory", "memory-repository", "model", "name", "nested-agents", "new", "palace", "people", "quit", "reasoning", "recompile", "reflect", "reload", "reload-rules", "remember", "rename", "resume", "rules", "search", "session", "sleeptime", "task-kill", "todo", "ttsr", "tui", "websearch"]);
     expect(commands.filter((command) => command.source === "skill").map((command) => command.name)).toEqual(["skill:root-0", "skill:root-1", "skill:root-2", "skill:shared"]);
     expect(commands.find((command) => command.name === "skill:shared")?.description).toBe(`From ${join(agentDir, "skills")}`);
     expect(commands.filter((command) => command.source === "skill").map((command) => [command.name, command.origin])).toEqual([["skill:root-0", "user"], ["skill:root-1", "user"], ["skill:root-2", "bundled"], ["skill:shared", "user"]]);
@@ -415,9 +415,9 @@ describe("catalog rows", () => {
     expect(rows.find((command) => command.name === "clear")).toEqual({ name: "clear", description: "Clear the conversation", source: "builtin", forms: [{ match: "bare", interaction: "unknown" }], visibility: "offered", provenance: { transport: "static", verified: false } });
   });
 
-  it("emits declared forms and lists terminal-bound and agent-hidden builtins with their visibility", () => {
+  it("emits declared forms and lists agent-hidden builtins with their visibility", () => {
     const source: AgentCommandSource = {
-      builtins: ["model", "clear"], terminalBound: ["theme"], agentHidden: ["clear"],
+      builtins: ["model", "clear"], agentHidden: ["clear"],
       forms: { model: [{ match: "bare", interaction: "dialog", dialog: "model-picker" }, { match: "other", interaction: "none" }] },
       discover: () => [],
     };
@@ -425,7 +425,6 @@ describe("catalog rows", () => {
     expect(rows.map(({ name, visibility, forms }) => [name, visibility, forms])).toEqual([
       ["clear", "agent-hidden", [{ match: "bare", interaction: "unknown" }]],
       ["model", "offered", [{ match: "bare", interaction: "dialog", dialog: "model-picker" }, { match: "other", interaction: "none" }]],
-      ["theme", "terminal", [{ match: "bare", interaction: "unknown" }]],
     ]);
   });
 
@@ -440,7 +439,7 @@ describe("catalog rows", () => {
   });
 
   it("keeps the forms, visibility and provenance a scanner set, once per name and id", () => {
-    const row: SlashCommand = { name: "share", description: "Share", source: "builtin", id: "share", forms: [{ match: "bare", interaction: "none" }], visibility: "terminal", provenance: { transport: "static", verified: true } };
+    const row: SlashCommand = { name: "share", description: "Share", source: "builtin", id: "share", forms: [{ match: "bare", interaction: "none" }], visibility: "agent-hidden", provenance: { transport: "static", verified: true } };
     const rows = withSource({ builtins: [], discover: () => [row, { ...row }] }, (agent) => paneCommands(agent, null, temp("catalog-")));
     expect(rows).toEqual([row]);
   });
@@ -458,15 +457,15 @@ describe("pi's slash commands", () => {
   const put = (path: string, text: string) => { mkdirSync(join(path, ".."), { recursive: true }); writeFileSync(path, text); };
   const skill = (root: string, name: string, description: string) => put(join(root, name, "SKILL.md"), `---\nname: ${name}\ndescription: ${description}\n---\nbody\n`);
 
-  it("offers pi's own built-ins, in pi's words", () => {
+  it("offers pi's own Chat-usable built-ins, in pi's words", () => {
     const commands = paneCommands("pi", null, temp("pi-empty-home-"));
     expect(commands.map((command) => command.name)).toContain("compact");
     expect(commands).toContainEqual(expect.objectContaining({
-      name: "tree",
-      visibility: "terminal",
-      forms: [{ match: "bare", interaction: "terminal" }],
+      name: "model",
+      visibility: "offered",
+      forms: [{ match: "bare", interaction: "dialog", dialog: "pi-model" }, { match: "other", interaction: "none" }],
     }));
-    expect(commands).toContainEqual(expect.objectContaining({ name: "quit", description: "Quit pi", source: "builtin" }));
+    expect(commands.map((command) => command.name)).not.toContain("tree");
     expect(commands.map((command) => command.name)).not.toContain("sessions");
     expect(commands.every((command) => command.source === "builtin")).toBeTrue();
   });

@@ -1089,8 +1089,8 @@ export interface SlashCommand {
   origin?: "user" | "project" | "bundled" | "plugin";
   /** how the command behaves per typed form (bare, with a subcommand, anything else) */
   forms?: CommandForm[];
-  /** `terminal`: only works in the terminal; `agent-hidden`: the agent's own menu hides it, it still sends when typed */
-  visibility?: "offered" | "terminal" | "agent-hidden";
+  /** `agent-hidden`: the agent's own menu hides it, it still sends when typed */
+  visibility?: "offered" | "agent-hidden";
   /** Omit this ordinary live control from Chat suggestions without changing how typed commands run. */
   readonly chatPaletteHidden?: true;
   /** where this row came from, and whether it was checked against the running agent version */
@@ -1113,8 +1113,8 @@ export interface CommandForm {
     /** the subcommand this form applies to */
     sub: string;
   } | "other";
-  /** what the form needs from the user: `none` means its effect is persisted where the bridge reads it, `terminal` also covers output the agent never persists */
-  interaction: "none" | "dialog" | "terminal" | "unknown";
+  /** what the form needs from the user: `none` means its effect is persisted where the bridge reads it */
+  interaction: "none" | "dialog" | "unknown";
   /** the dialog this form opens, when `interaction` is `dialog` */
   dialog?: string;
 }

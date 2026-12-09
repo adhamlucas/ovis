@@ -23,8 +23,7 @@ import { formatElapsed, taskResultMarkdown } from "../lib/omoTasks.ts";
 import { extractCommandExitCode, summarizeTaskBatch, workLogPreview } from "../lib/taskResultSummary.ts";
 import { shouldFoldUserMessage } from "../lib/userMessageFold.ts";
 import { outcomeChip, outcomeCommand, outcomeLabel, outcomeNote, outcomeResultText, type OutcomeState } from "../lib/outcomeChip.ts";
-import { typedTerminalCommand } from "../lib/compose.ts";
-import type { CommandOutcome, ConversationPart, ConversationTurn, OmoTaskResult, SlashCommand } from "../../shared/protocol.ts";
+import type { CommandOutcome, ConversationPart, ConversationTurn, OmoTaskResult } from "../../shared/protocol.ts";
 import { TurnTime } from "./TurnTime.tsx";
 import { currentLocale, useT } from "../lib/i18n.ts";
 import { ImageGallery, ToolPathRootContext, turnWork, useUserImages, WorkBlockView } from "./ChatWork.tsx";
@@ -167,22 +166,6 @@ function UserMessage({ text, skills = null, images = null }: { text: string; ski
 export interface OutcomeActions {
   answer: (() => void) | null;
   terminal: ((text: string) => void) | null;
-  commands?: readonly SlashCommand[];
-}
-
-function terminalOnlyOutcome(outcome: CommandOutcome, actions: OutcomeActions | null): boolean {
-  return !outcome.result_text && !outcome.unattached_skills?.length
-    && typedTerminalCommand(actions?.commands ?? [], outcome.text) !== null;
-}
-
-function TerminalCommandRow({ outcome, actions }: { outcome: CommandOutcome; actions: OutcomeActions | null }) {
-  const t = useT();
-  return <article className="chat-turn chat-turn-user chat-terminal-command" data-outcome-id={outcome.id}>
-    <SquareTerminal aria-hidden="true" />
-    <code title={outcome.text}>{outcomeCommand(outcome.text)}</code>
-    <span>· {t("Ran in terminal")}</span>
-    {actions?.terminal && <button type="button" className="chat-outcome-action" onClick={() => actions.terminal?.(outcome.text)}>{t("Open Terminal")}</button>}
-  </article>;
 }
 
 const OUTCOME_ICONS: Record<OutcomeState, ComponentType<LucideProps>> = {
@@ -228,7 +211,6 @@ export function OutcomeRow({ outcome, actions, skills = null }: { outcome: Comma
   const t = useT();
   const [copyFailed, setCopyFailed] = useChatRowToggle("copy-failed", false);
   const metaTap = useMetaTap();
-  if (terminalOnlyOutcome(outcome, actions)) return <TerminalCommandRow outcome={outcome} actions={actions} />;
   return <article className="chat-turn chat-turn-user chat-turn-sent" data-outcome-id={outcome.id} {...metaTap}>
     <div className="chat-user-row">
       <UserMessage text={outcome.text} skills={skills} />
@@ -667,7 +649,6 @@ export const Turn = memo(function Turn({ paneId, agent = null, turn, rowKey, liv
     </article>;
   }
   if (turn.role === "user") {
-    if (outcome !== null && terminalOnlyOutcome(outcome, outcomeActions)) return <TerminalCommandRow outcome={outcome} actions={outcomeActions} />;
     const text = userText(turn);
     // a teammate's delivery is recorded as a user prompt, but nobody typed it here
     const teammateParts = teammateMessageParts(text);

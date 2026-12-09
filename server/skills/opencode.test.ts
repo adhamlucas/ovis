@@ -160,19 +160,13 @@ describe("OpenCode v1 catalog", () => {
   // continue), new (clear), models (mo), org (orgs, switch-org), exit (quit, q), compact (summarize),
   // timestamps (toggle-timestamps), thinking (toggle-thinking). org and update register only under a
   // runtime condition, workspaces and warp only behind OPENCODE_EXPERIMENTAL_WORKSPACES; the scan sees none.
-  const PINNED_V1_SLASH = [
-    "sessions", "new", "workspaces", "models", "agents", "mcps", "variants", "connect", "org", "status", "update", "debug",
-    "themes", "help", "exit", "editor", "skills", "warp", "move", "diff",
-    "rename", "timeline", "fork", "compact", "undo", "redo", "timestamps", "thinking", "copy", "export",
-    "init", "review",
-  ];
-  it("lists every command the pinned v1 TUI registers, once, in the terminal group where only the TUI can run it", () => {
+  const CHAT_V1_SLASH = ["new", "update", "exit", "move", "compact", "undo", "redo", "init", "review"];
+  it("lists Chat-usable pinned v1 builtins once and omits terminal-only screens", () => {
     const { home } = fixture();
     const rows = paneCommands("opencode", null, home, {}, "1.19.3").filter((row) => row.source === "builtin");
-    expect(PINNED_V1_SLASH.filter((name) => !rows.some((row) => row.name === name))).toEqual([]);
-    expect(rows.map((row) => row.name).sort()).toEqual([...PINNED_V1_SLASH].sort());
-    for (const name of ["rename", "timeline", "fork", "copy", "export", "thinking", "timestamps", "org", "warp", "workspaces"]) {
-      expect(rows.find((row) => row.name === name)).toMatchObject({ visibility: "terminal", forms: [{ match: "bare", interaction: "terminal" }] });
+    expect(rows.map((row) => row.name).sort()).toEqual([...CHAT_V1_SLASH].sort());
+    for (const name of ["rename", "timeline", "fork", "copy", "export", "thinking", "timestamps", "org", "warp", "workspaces", "models", "sessions", "themes"]) {
+      expect(rows.find((row) => row.name === name)).toBeUndefined();
     }
     expect(rows.every((row) => row.provenance?.verified === true)).toBe(true);
   });
@@ -202,6 +196,17 @@ describe("OpenCode v1 catalog", () => {
     }
   });
 
+  it("filters custom commands and skills only by the omitted builtins of the pane's own version", () => {
+    const r = fixture();
+    for (const name of ["open", "btw", "settings", "org", "timestamps", "diff"]) {
+      put(join(r.config, "commands", `${name}.md`), "---\ndescription: Custom\n---\nRun");
+    }
+    const custom = (version: string | null) => source.discover({ ...ctx(r, null), version })
+      .filter((row) => row.source === "user").map((row) => row.name).sort();
+    expect(custom(null)).toEqual(["btw", "open", "settings"]);
+    expect(custom("2.0.32")).toEqual(["org", "timestamps"]);
+  });
+
   it("honors XDG_CONFIG_HOME for the config directory", () => {
     const r = fixture();
     const xdg = join(r.root, "xdg");
@@ -211,24 +216,22 @@ describe("OpenCode v1 catalog", () => {
     expect(rows.filter((row) => row.origin === "user").map((row) => row.name)).toEqual(["from-xdg"]);
   });
 
-  it("offers the six former exclusions as terminal-bound and marks pickers terminal, undo and redo none", () => {
-    expect([...(source.terminalBound ?? [])].sort()).toEqual(["agents", "connect", "editor", "sessions", "skills", "themes"]);
-    for (const name of source.terminalBound ?? []) expect(source.builtins).toContain(name);
+  it("omits picker commands and marks undo and redo none", () => {
     for (const name of ["models", "variants", "mcps", "agents", "connect", "sessions", "themes", "skills", "editor", "status", "debug", "help", "diff"]) {
-      expect(source.forms?.[name]).toEqual([{ match: "bare", interaction: "terminal" }]);
+      expect(source.builtins).not.toContain(name);
     }
     for (const name of ["undo", "redo"]) expect(source.forms?.[name]).toEqual([{ match: "bare", interaction: "none" }]);
     expect(source.pin).toEqual(["1.19.3", "2.0.32"]);
   });
 
-  it("lists every former exclusion with visibility terminal and rows from a scan unverified", () => {
+  it("leaves scanned rows unverified and omits terminal-only builtins", () => {
     const { home, config } = fixture();
     skill(join(config, "skills", "plain"), "plain");
     const rows = paneCommands("opencode", null, home);
-    for (const name of ["agents", "connect", "editor", "sessions", "skills", "themes"]) {
-      expect(rows.find((row) => row.name === name)?.visibility).toBe("terminal");
+    for (const name of ["agents", "connect", "editor", "sessions", "skills", "themes", "models"]) {
+      expect(rows.find((row) => row.name === name)).toBeUndefined();
     }
-    expect(rows.find((row) => row.name === "models")?.visibility).toBe("offered");
+    expect(rows.find((row) => row.name === "new")?.visibility).toBe("offered");
     expect(rows.find((row) => row.name === "plain")?.provenance).toEqual({ transport: "scan", verified: false });
   });
 });
@@ -237,7 +240,7 @@ describe("OpenCode v2 catalog", () => {
   const V2 = "2.0.32";
   it("verifies the builtins both TUIs share on a v2 pane as on a v1 one", () => {
     const { home } = fixture();
-    const verified = (version: string) => paneCommands("opencode", null, home, {}, version).find((row) => row.name === "models")?.provenance?.verified;
+    const verified = (version: string) => paneCommands("opencode", null, home, {}, version).find((row) => row.name === "new")?.provenance?.verified;
     expect(verified(V2)).toBeTrue();
     expect(verified("1.19.9")).toBeTrue();
     expect(verified("2.1.0")).toBeFalse();
@@ -289,39 +292,26 @@ describe("OpenCode v2 catalog", () => {
     const rows = paneCommands("opencode", null, home, {}, V2).filter((row) => row.source === "builtin");
     const names = rows.map((row) => row.name);
     expect(names).not.toContain("move");
-    expect(names).toEqual(expect.arrayContaining(["open", "cd", "clear", "reload", "pair", "stats", "terminal", "highlights", "btw", "agents"]));
-    expect(rows.find((row) => row.name === "open")?.provenance).toEqual({ transport: "static", verified: true });
+    expect(names).toEqual(expect.arrayContaining(["cd", "clear", "reload", "pair", "stats", "terminal", "highlights"]));
+    expect(rows.find((row) => row.name === "clear")?.provenance).toEqual({ transport: "static", verified: true });
     expect(paneCommands("opencode", null, home, {}, "1.19.3").find((row) => row.name === "move")?.provenance).toEqual({ transport: "static", verified: true });
     expect(paneCommands("opencode", null, home, {}, null).find((row) => row.name === "move")?.provenance).toEqual({ transport: "static", verified: false });
-    expect(paneCommands("opencode", null, home, {}, null).find((row) => row.name === "open")).toBeUndefined();
+    expect(paneCommands("opencode", null, home, {}, null).find((row) => row.name === "clear")).toBeUndefined();
   });
 
-  // Every primary slash name registered at 843a6c51 by a `slash: { name }` entry in packages/tui/src:
-  // app.tsx, component/prompt/index.tsx, component/session-frame.tsx, routes/session/index.tsx,
-  // feature-plugins/prompt/btw.tsx, feature-plugins/system/{diff-viewer,plugins,stats}.tsx.
-  // (test/fixture/plugin/setup-keymap registers setup-check for a test and is no command.) No other
-  // package registers one. Aliases stay unlisted: sessions (resume, continue), open (projects, project),
-  // variants (thinking, effort), pair (web), exit (quit, q). update, restart and redo register only
-  // under a runtime condition the scan cannot see.
-  const PINNED_V2_SLASH = [
-    "sessions", "new", "clear", "open", "models", "agents", "mcps", "variants", "connect", "highlights", "settings", "status",
-    "update", "pair", "restart", "reload", "debug", "themes", "help", "exit",
-    "cd", "editor", "skills", "worktrees", "terminal", "btw", "diff", "plugins", "stats",
-    "rename", "timeline", "fork", "compact", "undo", "redo", "copy", "export",
+  const CHAT_V2_SLASH = [
+    "new", "clear", "highlights", "update", "pair", "restart", "reload", "exit",
+    "cd", "terminal", "stats", "rename", "compact", "undo", "redo", "init", "review",
   ];
-  it("lists every command the pinned v2 TUI registers", () => {
-    const names = new Set(source.discover(ctx(fixture(), V2)).filter((row) => row.source === "builtin").map((row) => row.name));
-    for (const name of source.builtins) names.add(name);
-    expect(PINNED_V2_SLASH.filter((name) => !names.has(name))).toEqual([]);
-    const paneNames = paneCommands("opencode", null, fixture().home, {}, V2).map((row) => row.name);
-    expect(PINNED_V2_SLASH.filter((name) => !paneNames.includes(name))).toEqual([]);
-    expect(paneCommands("opencode", null, fixture().home, {}, V2).find((row) => row.name === "settings")?.forms).toEqual([{ match: "bare", interaction: "terminal" }]);
+  it("lists Chat-usable v2 builtins and omits terminal-only screens", () => {
+    const paneNames = paneCommands("opencode", null, fixture().home, {}, V2).filter((row) => row.source === "builtin").map((row) => row.name);
+    expect(paneNames.sort()).toEqual([...CHAT_V2_SLASH].sort());
+    expect(paneCommands("opencode", null, fixture().home, {}, V2).find((row) => row.name === "settings")).toBeUndefined();
   });
 
-  it("emits the v2-only builtins with their forms and no v1-only ones", () => {
+  it("emits the Chat-usable v2-only builtins and no v1-only ones", () => {
     const rows = source.discover(ctx(fixture(), V2)).filter((row) => row.source === "builtin");
-    expect(rows.map((row) => row.name).sort()).toEqual(["btw", "cd", "clear", "compact", "copy", "export", "fork", "highlights", "open", "pair", "plugins", "reload", "rename", "restart", "settings", "stats", "terminal", "timeline", "update", "worktrees"]);
-    expect(rows.find((row) => row.name === "btw")?.forms).toEqual([{ match: "bare", interaction: "terminal" }, { match: "other", interaction: "terminal" }]);
+    expect(rows.map((row) => row.name).sort()).toEqual(["cd", "clear", "compact", "highlights", "pair", "reload", "rename", "restart", "stats", "terminal", "update"]);
     expect(rows.every((row) => row.provenance?.transport === "static" && row.provenance.verified)).toBe(true);
     expect(source.discover(ctx(fixture(), "2.1.0")).filter((row) => row.source === "builtin").every((row) => row.provenance?.verified === false)).toBe(true);
   });

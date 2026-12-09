@@ -13,60 +13,37 @@ import type { SlashCommand } from "../../shared/protocol.ts";
 
 /** pi states what each command opens or does, in its own words, read off its palette. */
 const PI_DESCRIPTIONS: Record<string, string> = {
-  settings: "Open settings menu", model: "Select model (opens selector UI)", thinking: "Set thinking level",
-  "scoped-models": "Enable/disable models for Ctrl+P cycling", login: "Configure provider authentication",
-  logout: "Remove provider authentication", new: "Start a new session",
-  resume: "Resume a different session", name: "Set session display name", session: "Show session info and stats",
-  fork: "Create a new fork from a previous user message",
+  model: "Select model (opens selector UI)", thinking: "Set thinking level",
+  new: "Start a new session",
+  resume: "Resume a different session", name: "Set session display name",
   clone: "Duplicate the current session at the current position", compact: "Manually compact the session context",
-  import: "Import and resume a session from a JSONL file", copy: "Copy last agent message to clipboard",
-  export: "Export session (HTML default, or specify path: .html/.jsonl)", share: "Share session via a Radius artifact or a GitHub gist",
-  bug: "Report a bug to the Pi developers", trust: "Save project trust decision for future sessions",
-  reload: "Reload keybindings, extensions, skills, prompts, themes, and context files", hotkeys: "Show all keyboard shortcuts",
-  changelog: "Show changelog entries", quit: "Quit pi", tree: "Navigate session tree (switch branches)",
   debug: "Write debug output to a log file", arminsayshi: "Armin says hi", dementedelves: "Show the Earendil announcement",
 };
 
 // Pi 1.4's submit handler runs these itself when typed exactly, though its menu does not list them.
 const PI_AGENT_HIDDEN = ["debug", "arminsayshi", "dementedelves"];
-// Canonical builtins and behavior from earendil-works/pi 5c1736f82d201d09664642ab0d88147da94b450e.
+// Chat-usable builtins from earendil-works/pi 5c1736f82d201d09664642ab0d88147da94b450e (terminal-only screens omitted).
 const PI_BUILTINS = [
-  "settings", "model", "tree", "thinking", "scoped-models", "export", "import", "share", "bug", "copy",
-  "name", "session", "changelog", "hotkeys", "fork", "clone", "trust", "login", "logout", "new",
-  "compact", "resume", "reload", "quit", ...PI_AGENT_HIDDEN,
+  "model", "thinking", "name", "clone", "new", "compact", "resume", ...PI_AGENT_HIDDEN,
 ];
-const PI_TERMINAL_BOUND = [
-  "tree",
-];
+/**
+ * Every builtin Pi's submit handler runs itself at that commit, listed in Chat or not, and whether it also runs
+ * with an argument (`/export out.html`). piRunsCommand reads it to know a typed `/reload` leaves no record, and
+ * an extension's command named like one stays out of the menu, as Pi's own menu leaves it out.
+ */
+export const PI_BUILTIN_REGISTRY: ReadonlyMap<string, boolean> = new Map([
+  ...["model", "thinking", "compact", "name", "login", "import", "export", "bug"].map((name) => [name, true] as const),
+  ...[
+    "settings", "tree", "scoped-models", "share", "copy", "session", "changelog", "hotkeys", "fork", "clone",
+    "trust", "logout", "new", "resume", "reload", "quit", ...PI_AGENT_HIDDEN,
+  ].map((name) => [name, false] as const),
+]);
 const PI_FORMS: NonNullable<AgentCommandSource["forms"]> = {
   model: [{ match: "bare", interaction: "dialog", dialog: "pi-model" }, { match: "other", interaction: "none" }],
   thinking: [{ match: "bare", interaction: "dialog", dialog: "pi-thinking" }, { match: "other", interaction: "none" }],
-  tree: [{ match: "bare", interaction: "terminal" }],
-  fork: [{ match: "bare", interaction: "terminal" }],
-  resume: [{ match: "bare", interaction: "terminal" }],
-  settings: [{ match: "bare", interaction: "terminal" }],
-  "scoped-models": [{ match: "bare", interaction: "terminal" }],
-  login: [{ match: "bare", interaction: "terminal" }, { match: "other", interaction: "terminal" }],
   // `/compact <instructions>` focuses the summary
   compact: [{ match: "bare", interaction: "none" }, { match: "other", interaction: "none" }],
-  session: [{ match: "bare", interaction: "terminal" }],
-  hotkeys: [{ match: "bare", interaction: "terminal" }],
-  changelog: [{ match: "bare", interaction: "terminal" }],
-  logout: [{ match: "bare", interaction: "terminal" }],
-  new: [{ match: "bare", interaction: "unknown" }],
-  name: [{ match: "bare", interaction: "terminal" }, { match: "other", interaction: "none" }],
-  clone: [{ match: "bare", interaction: "unknown" }],
-  import: [{ match: "bare", interaction: "terminal" }, { match: "other", interaction: "terminal" }],
-  copy: [{ match: "bare", interaction: "terminal" }],
-  export: [{ match: "bare", interaction: "terminal" }, { match: "other", interaction: "terminal" }],
-  share: [{ match: "bare", interaction: "terminal" }],
-  bug: [{ match: "bare", interaction: "terminal" }, { match: "other", interaction: "terminal" }],
-  trust: [{ match: "bare", interaction: "terminal" }],
-  reload: [{ match: "bare", interaction: "terminal" }],
-  quit: [{ match: "bare", interaction: "terminal" }],
-  debug: [{ match: "bare", interaction: "terminal" }],
-  arminsayshi: [{ match: "bare", interaction: "terminal" }],
-  dementedelves: [{ match: "bare", interaction: "terminal" }],
+  name: [{ match: "other", interaction: "none" }],
 };
 
 
@@ -171,7 +148,6 @@ export const source: AgentCommandSource = {
   builtins: PI_BUILTINS,
   descriptions: PI_DESCRIPTIONS,
   forms: PI_FORMS,
-  terminalBound: PI_TERMINAL_BOUND,
   agentHidden: PI_AGENT_HIDDEN,
   discover(ctx) {
     const { home, cwd } = ctx;

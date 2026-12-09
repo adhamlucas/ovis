@@ -11,7 +11,7 @@ import * as processStart from "../process-start.ts";
 import { createSubmitText } from "./composer.ts";
 import { handlePromptRequest, prepareCommandSend } from "../prompt.ts";
 import { commandOutcome } from "../outcome.ts";
-import type { HerdrPane, PanePromptResponse } from "../../shared/protocol.ts";
+import type { ClientMessage, HerdrPane, PanePromptResponse } from "../../shared/protocol.ts";
 
 afterEach(() => mock.restore());
 beforeEach(() => {
@@ -262,6 +262,32 @@ it("delivers a terminal input-line command without requiring paneGet", async () 
   expect(text).toHaveBeenCalledWith(pane.pane_id, "/context", undefined, expect.any(Function));
   expect(keys).toHaveBeenCalledWith(pane.pane_id, ["Enter"], undefined, expect.any(Function));
   expect(paneGet).not.toHaveBeenCalled();
+});
+
+it("answers an older app's bare /resume as terminal-required without typing it", async () => {
+  const target: HerdrPane = { ...pane, pane_id: "older-app-resume", agent: "codex",
+    agent_session: { agent: "codex", kind: "id", source: "herdr:codex", value: "known" } };
+  spyOn(client, "paneGet").mockResolvedValue(target);
+  spyOn(conversation, "readCommandTranscript").mockResolvedValue(null);
+  spyOn(client, "sessionSnapshot").mockResolvedValue({
+    panes: [target], layouts: [], agents: [], workspaces: [], tabs: [], protocol: 22, version: "fixture",
+  });
+  spyOn(client, "paneRead").mockResolvedValue({ ...target, text: "", source: "detection", format: "text", truncated: false });
+  const delivered = spyOn(client, "agentPrompt").mockResolvedValue();
+  const typed = spyOn(client, "paneSendText").mockResolvedValue();
+  const keys = spyOn(client, "paneSendKeys").mockResolvedValue();
+  // v0.5.16's Composer picks /resume from the menu ("/resume ") and sends it trimmed, as ws.ts submit() frames it
+  const frame: Extract<ClientMessage, { type: "submit" }> = { type: "submit", id: 7, pane_id: target.pane_id, text: "/resume", payload: "/resume" };
+  await submitter()(frame.pane_id, frame.text, frame.payload, Date.now(), frame.typed === true);
+  expect(delivered).not.toHaveBeenCalled();
+  expect(typed).not.toHaveBeenCalled();
+  expect(keys).not.toHaveBeenCalled();
+  const url = new URL(`http://localhost/api/pane/prompt?pane_id=${target.pane_id}`);
+  const shown = await (await handlePromptRequest(new Request(url), url))?.json() as PanePromptResponse;
+  expect(shown.outcomes).toMatchObject([{ text: "/resume", state: "terminal-required" }]);
+  // with a session named, it is not the picker: it goes to the agent
+  await submitter()(frame.pane_id, "/resume fixture-session", "/resume fixture-session", Date.now());
+  expect(delivered).toHaveBeenCalledWith(target.pane_id, "/resume fixture-session", undefined, expect.any(Function));
 });
 
 it("uses an already discovered inline skill only for the same pane identity", () => {

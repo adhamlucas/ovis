@@ -811,7 +811,7 @@ export function createPendingDelivery({ options, clients, attachments, sight, se
       if (agentOnly && !context.agentInFront) throw new HerdrError(AGENT_NOT_READY.code, AGENT_NOT_READY.message);
       if (agentOnly && context.collapsed) throw new HerdrError("agent_blocked", "The agent is waiting for an answer in the terminal");
       const sent = closeBackslash(context.identity.agent, modelSwitchText(context.identity.agent, text));
-      const piTracked = context.identity.agent !== "pi" || !piRunsCommand(context.pane, text);
+      const piTracked = context.identity.agent !== "pi" || !piRunsCommand(text);
       piReservation = piTracked ? reservePiReceipt(owner, context.identity) : null;
       const receiptText = piTracked ? piReceiptText(context.identity, text) : undefined;
       const piTemplate = piTracked && piListsTemplate(context.pane, text);
@@ -1685,6 +1685,9 @@ export function createPendingDelivery({ options, clients, attachments, sight, se
             const mark = pending.mark(message.pane_id);
             const acceptWaitingCard = capabilities().agents === "reported" || message.delivery === "hold" || cardWaiting(message.pane_id);
             const context = await pendingContext(client, message.pane_id, lease!, undefined, false, false, acceptWaitingCard);
+            // an older app's bare /resume (prompt.ts olderAppResume): answered as pane-only, never queued or typed
+            const withheld = prepareCommandSend(context.pane, text, context.screen);
+            if (withheld?.withheld) { noteSubmitted(message.pane_id, text, withheld); return { ok: true }; }
             const noPiSession = await pinPiSession(message.pane_id, context.identity);
             if (Date.now() - arrivedAt > (options.submitDeadlineMs ?? SUBMIT_DEADLINE_MS)) throw new HerdrError("submit_timeout", "This pending message waited too long; nothing was typed");
             if (agentOnly && !context.agentInFront) throw new HerdrError(AGENT_NOT_READY.code, AGENT_NOT_READY.message);
@@ -1768,7 +1771,7 @@ export function createPendingDelivery({ options, clients, attachments, sight, se
           if (message.typed === true && ompStarts.has(message.pane_id)) linesTyped.set(message.pane_id, (linesTyped.get(message.pane_id) ?? 0) + 1);
           const current = message.typed === true ? null : await currentIdentity(message.pane_id);
           if (agentOnly && (current === null || !agentRuns(current.identity, current.recognized))) throw new HerdrError(AGENT_NOT_READY.code, AGENT_NOT_READY.message);
-          const identity = current === null || (current.identity.agent === "pi" && piRunsCommand(current.pane, framed.text)) ? null : current.identity;
+          const identity = current === null || (current.identity.agent === "pi" && piRunsCommand(framed.text)) ? null : current.identity;
           const reservation = identity === null ? null : reservePiReceipt(client, identity);
           try {
             const receiptText = identity === null ? undefined : piReceiptText(identity, framed.text);

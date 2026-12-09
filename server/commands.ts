@@ -23,7 +23,6 @@ const UNKNOWN_FORMS: readonly CommandForm[] = [{ match: "bare", interaction: "un
 const majorMinor = (version: string | null | undefined): string | null => version?.match(/^(\d+)\.(\d+)(?:\D|$)/)?.slice(1, 3).join(".") ?? null;
 
 function visibility(source: AgentCommandSource, name: string): NonNullable<SlashCommand["visibility"]> {
-  if (source.terminalBound?.includes(name)) return "terminal";
   if (source.agentHidden?.includes(name)) return "agent-hidden";
   return "offered";
 }
@@ -34,7 +33,7 @@ export function builtinCommands(agent: string | null | undefined, version?: stri
   if (!source) return [];
   const running = majorMinor(version);
   const verified = running !== null && [source.pin ?? []].flat().some((pin) => majorMinor(pin) === running);
-  const builtinNames = [...new Set([...source.builtins, ...(source.terminalBound ?? []), ...(source.agentHidden ?? [])])];
+  const builtinNames = [...new Set([...source.builtins, ...(source.agentHidden ?? [])])];
   return builtinNames.map((name) => ({
     name, description: source.descriptions?.[name] ?? DESCRIPTIONS[name] ?? `Run /${name}`, source: "builtin",
     forms: [...(source.forms?.[name] ?? UNKNOWN_FORMS)], visibility: visibility(source, name), provenance: { transport: "static", verified },

@@ -3,37 +3,30 @@ import type { AgentCommandSource } from "./index.ts";
 import { readFileSync, realpathSync } from "node:fs";
 import { readJsonSync } from "../fs-json.ts";
 import {
-  ancestorsToRepoRoot, BARE_OTHER_TERMINAL, BARE_TERMINAL, BARE_TERMINAL_OTHER_NONE, BARE_UNKNOWN,
-  createWalkBudget, customCommands, environValue, formMap, plainObject, walkSkills,
+  ancestorsToRepoRoot, createWalkBudget, customCommands, environValue, formMap, plainObject, walkSkills,
 } from "./walk.ts";
 import type { WalkBudget } from "./walk.ts";
 import type { CommandForm, SlashCommand } from "../../shared/protocol.ts";
 
 /**
  * Claude Code 2.1.301, names from the commands reference (https://code.claude.com/docs/en/commands):
- * every row of its table except the ones it marks removed (pr-comments, vim, ultraplan). Bundled skills
- * and workflows are in the table, so they are offered as builtins too. --add-dir and lazily activated
- * descendant .claude/skills are not observable here.
- * Terminal rows are the commands Chat cannot see through. Sent bare in an isolated 2.1.306 session
- * (2026-10-22), these left a panel, picker, form or prompt on the screen until Esc: the Settings
- * tabs behind cost, usage, stats and status, help, memory, sandbox, tasks and the rest down to
- * passes; add-dir and cd still ask to confirm a path given with them. The account, cloud and setup
- * flows a signed-out session cannot open render the same kind of screen in their own definition.
- * The last group answers only on the PC itself: diff's side panel, ide, copy's clipboard, voice,
- * keybindings' editor, stickers and radio.
+ * Chat offers only commands that work in Chat (including dialog-backed ones and /resume for Earlier sessions);
+ * terminal-only screens are omitted from the Chat menu. `REFERENCE` retains the full upstream table so
+ * `claudeCommandNames()` and synced-skill collision checks still recognize every Claude builtin.
+ * --add-dir and lazily activated descendant .claude/skills are not observable here.
  */
-export const terminalBound = [
-  "config", "hooks", "permissions", "plugin", "resume", "skills", "theme",
+/** The reference's menu section: these four are typed in full and never shown in the `/` menu. */
+const agentHidden = ["agents", "heapdump", "setup-bedrock", "setup-vertex"] as const;
+
+const TERMINAL_ONLY: ReadonlySet<string> = new Set([
+  "config", "hooks", "permissions", "plugin", "skills", "theme",
   "cost", "usage", "stats", "status", "help", "memory", "sandbox", "tasks", "workflows", "powerup", "scroll-speed", "mobile", "passes",
   "add-dir", "cd", "mcp",
   "artifacts", "auto-mode-setup", "autofix-pr", "bug", "chrome", "design-login", "desktop", "feedback", "import", "install-github-app",
   "install-slack-app", "login", "logout", "privacy-settings", "rate-limit-options", "remote-control", "remote-env", "skill-doctor",
   "teleport", "terminal-setup", "ultrareview", "upgrade", "usage-credits", "web-setup",
-  "diff", "ide", "copy", "voice", "keybindings", "stickers", "radio",
-] as const;
-
-/** The reference's menu section: these four are typed in full and never shown in the `/` menu. */
-const agentHidden = ["agents", "heapdump", "setup-bedrock", "setup-vertex"] as const;
+  "diff", "ide", "copy", "voice", "keybindings", "stickers", "radio", "rewind",
+]);
 
 const REFERENCE: readonly string[] = [
     "add-dir", "advisor", "agents", "artifact-capabilities", "artifact-diagramming", "artifacts", "auto-mode-setup",
@@ -96,18 +89,13 @@ export function comparableName(name: string): string {
 }
 
 const PIN = "2.1.301";
+const OTHER_NONE: CommandForm[] = [{ match: "other", interaction: "none" }];
 const forms: Record<string, CommandForm[]> = {
   model: [{ match: "bare", interaction: "dialog", dialog: "claude-model" }, { match: "other", interaction: "none" }],
   effort: [{ match: "bare", interaction: "dialog", dialog: "claude-effort" }, { match: "other", interaction: "none" }],
   goal: [{ match: "bare", interaction: "dialog", dialog: "claude-goal" }, { match: { sub: "clear" }, interaction: "none" }, { match: "other", interaction: "none" }],
-  btw: BARE_OTHER_TERMINAL,
-  rewind: BARE_TERMINAL,
-  // bare opens a picker; given a value they set it and return
-  ...formMap(["fast", "autocompact", "advisor", "export"], BARE_TERMINAL_OTHER_NONE),
-  // `/plan open` opens the plan in the PC's editor
-  plan: [{ match: "bare", interaction: "unknown" }, { match: { sub: "open" }, interaction: "terminal" }, { match: "other", interaction: "unknown" }],
-  "code-review": BARE_UNKNOWN,
-  review: BARE_UNKNOWN,
+  // given a value they set it and return
+  ...formMap(["fast", "autocompact", "advisor", "export"], OTHER_NONE),
 };
 
 /** Skills docs: boolean frontmatter takes yes, no, on, off, 1 and 0 in any letter case. */
@@ -199,62 +187,49 @@ function pluginCommands(config: string, budget: WalkBudget): SlashCommand[] {
 
 
 export const source: AgentCommandSource = {
-  builtins: REFERENCE.filter((name) => !BUNDLED.has(name)),
+  builtins: REFERENCE.filter((name) => !BUNDLED.has(name) && !TERMINAL_ONLY.has(name)),
   forms,
-  terminalBound,
   agentHidden,
   pin: PIN,
   // Skills docs, "Resolve skills that share a name": a skill replaces a built-in command of the same name in a local session.
   skillsOverrideBuiltins: true,
   descriptions: {
-    "add-dir": "Add a new working directory", advisor: "Let Claude consult a stronger model",
-    artifacts: "Browse published and shared artifacts", "auto-mode-setup": "Teach auto mode about your environment",
-    autocompact: "Set how full context gets before summarizing", "autofix-pr": "Monitor and autofix issues with the current pull request",
+    advisor: "Let Claude consult a stronger model",
+    autocompact: "Set how full context gets before summarizing",
     background: "Send this session to the background", branch: "Branch the current conversation",
-    btw: "Ask a side question without interrupting the current work", bug: "Report a bug or share your conversation",
-    cd: "Move this session to a new working directory", chrome: "Open Claude in Chrome settings",
+    btw: "Ask a side question without interrupting the current work",
     color: "Set the prompt bar color", context: "Show current context usage",
     doctor: "Health-check your Claude Code setup and fix issues", init: "Initialize a new CLAUDE.md file with codebase documentation",
     insights: "Generate a report analyzing your Claude Code sessions", "security-review": "Complete a security review of the pending changes",
     statusline: "Set up Claude Code's status line UI", "team-onboarding": "Help teammates ramp on Claude Code with a guide from your usage",
-    copy: "Copy a response to the clipboard", "design-login": "Authorize design-system access",
     export: "Export the conversation to a file or clipboard", fast: "Toggle fast mode",
-    feedback: "Send feedback or report a bug", focus: "Toggle the focused conversation view",
-    fork: "Copy this conversation into a background session", ide: "Manage IDE integrations",
-    import: "Import configuration from another coding agent", "install-github-app": "Set up Claude GitHub Actions",
-    "install-slack-app": "Install the Claude Slack app", keybindings: "Open keyboard shortcuts",
-    "list-agents": "List subagents, teammates and other sessions", mcp: "Manage MCP servers",
-    mobile: "Show a QR code for the mobile app", "output-style": "List or switch output styles",
-    passes: "Share a free week of Claude Code", plan: "Enable plan mode or view the session plan",
-    powerup: "Discover Claude Code features through interactive lessons", "privacy-settings": "View and update privacy settings",
-    radio: "Listen to Claude FM radio", "rate-limit-options": "Manage usage limits and upgrade options",
+    focus: "Toggle the focused conversation view",
+    fork: "Copy this conversation into a background session",
+    "list-agents": "List subagents, teammates and other sessions",
+    "output-style": "List or switch output styles",
+    plan: "Enable plan mode or view the session plan",
     recap: "Generate a one-line session recap", "reload-plugins": "Activate pending plugin changes",
-    "reload-skills": "Reload skills added or changed on disk", "remote-control": "Control this session from your phone or browser",
-    "remote-env": "Choose the default cloud environment", rename: "Rename the current conversation",
-    rewind: "Restore code or conversation to an earlier point", sandbox: "Configure sandboxing",
-    "skill-doctor": "Show unused skills that cost context", stickers: "Order Claude Code stickers",
-    subtask: "Send a subagent off with the full context", tasks: "View and manage background work",
-    teleport: "Send this session to the cloud or resume a cloud session", tui: "Set the terminal UI renderer",
-    ultrareview: "Start a cloud agent that finds and verifies bugs", upgrade: "Upgrade your plan",
-    usage: "Show session cost, plan usage and activity", "usage-credits": "Configure or request usage credits",
+    "reload-skills": "Reload skills added or changed on disk",
+    rename: "Rename the current conversation",
+    subtask: "Send a subagent off with the full context",
+    tui: "Set the terminal UI renderer",
     agents: "Print a reminder to ask Claude to manage subagents",
     "artifact-capabilities": "Load the reference for what a published artifact can use", "artifact-diagramming": "Load diagramming guidance for artifacts",
     batch: "Orchestrate large-scale changes across a codebase in parallel", "claude-api": "Load Claude API and Managed Agents reference material",
     "claude-in-chrome": "Have Claude carry out a task in your browser", "code-review": "Review the current diff or a pull request for bugs",
-    review: "Alias of /code-review: review the current diff or a pull request", config: "Open the Settings interface",
-    cost: "Alias of /usage", dataviz: "Design guidance for charts, graphs and dashboards", debug: "Enable debug logging and troubleshoot issues",
+    review: "Alias of /code-review: review the current diff or a pull request",
+    dataviz: "Design guidance for charts, graphs and dashboards", debug: "Enable debug logging and troubleshoot issues",
     "deep-research": "Fan out web searches and synthesize a cited report", design: "Draft UI mockups and screen flows as artboards",
-    "design-sync": "Upload your React design system to Claude Design", desktop: "Continue the session in the Claude Code Desktop app",
+    "design-sync": "Upload your React design system to Claude Design",
     "fewer-permission-prompts": "Add an allowlist for common read-only commands", heapdump: "Write a heap snapshot and memory breakdown",
-    hooks: "View hook configurations", loop: "Run a prompt repeatedly while the session stays open", permissions: "Manage allow, ask and deny rules",
-    plugin: "Manage Claude Code plugins", "plugin-authoring": "Load the reference for writing a mod", resume: "Resume a conversation by ID or name",
+    loop: "Run a prompt repeatedly while the session stays open",
+    "plugin-authoring": "Load the reference for writing a mod", resume: "Resume a conversation by ID or name",
     run: "Launch and drive your app to see a change working", "run-skill-generator": "Teach /run and /verify how to launch your app",
-    schedule: "Create, update, list or run routines", "scroll-speed": "Adjust mouse wheel scroll speed", "setup-bedrock": "Configure Amazon Bedrock authentication",
+    schedule: "Create, update, list or run routines", "setup-bedrock": "Configure Amazon Bedrock authentication",
     "setup-vertex": "Configure Google Cloud's Agent Platform authentication", simplify: "Review changed code for cleanup and apply fixes",
-    skills: "List available skills", slides: "Make a presentation as a Claude Slides artifact", stats: "Alias of /usage, opened on the Stats tab",
-    stop: "Stop the background session you are attached to", theme: "Change the color theme", "update-config": "Describe a settings change and Claude edits settings.json",
+    slides: "Make a presentation as a Claude Slides artifact",
+    stop: "Stop the background session you are attached to", "update-config": "Describe a settings change and Claude edits settings.json",
     verify: "Confirm a code change works by running your app", "workflow-authoring": "Load the reference for writing workflow scripts",
-    voice: "Toggle voice mode", "web-setup": "Set up cloud sessions with GitHub", workflows: "Browse workflows",
   },
   discover({ home, cwd, env, version, serverEnv = process.env }) {
     const budget = createWalkBudget();

@@ -197,26 +197,15 @@ test("loads plugin manifests, relocated skills and disabled skill roots without 
   ]);
 });
 
-test("keeps Devin commands and lists formerly omitted terminal screens", () => {
+test("keeps Chat-usable Devin commands and omits terminal-only screens", () => {
   const f = fixture();
   const names = f.commands().map((command) => command.name);
-  for (const name of ["login", "goal", "code", "fusion", "share", "cloud", "handoff", "pickup", "ssh", "bypass-permissions", "models", "debug", "workspaces", "normal", "rename", "mcp", "upload-secrets", "declarative-repo-setup"]) expect(names).toContain(name);
-  for (const name of ["repo", "platform"]) expect(names).not.toContain(name);
+  for (const name of ["goal", "code", "share", "cloud", "pickup", "ssh", "bypass-permissions", "debug", "normal", "rename", "resume", "upload-secrets", "declarative-repo-setup"]) expect(names).toContain(name);
+  for (const name of ["repo", "platform", "status", "context", "help", "usage", "model", "models", "fusion", "login", "mcp", "config", "revert", "bug"]) expect(names).not.toContain(name);
 });
 
-test("describes Devin's terminal-bound and picker forms in the scanner source", () => {
-  const terminal = ["status", "context", "session-stats", "help", "usage", "workspaces", "recap", "steps"];
-  expect(source.terminalBound).toEqual(expect.arrayContaining([...terminal, "model", "fusion", "org", "billing"]));
-  for (const name of terminal) {
-    expect(source.forms?.[name]).toEqual([{ match: "bare", interaction: "terminal" }]);
-  }
-  for (const name of ["model", "fusion", "org", "billing", "shortcuts", "btw", "handoff", "logout"]) {
-    expect(source.forms?.[name]).toEqual([{ match: "bare", interaction: "terminal" }]);
-  }
-  // a picker or form bare, an action given a value; an untrusted directory asks first
-  for (const name of ["mode", "revert", "bug"]) expect(source.forms?.[name]?.[0]).toEqual({ match: "bare", interaction: "terminal" });
-  expect(source.forms?.mode?.[1]).toEqual({ match: "other", interaction: "none" });
-  expect(source.forms?.["add-dir"]).toEqual([{ match: "bare", interaction: "unknown" }, { match: "other", interaction: "terminal" }]);
+test("describes Devin's non-terminal forms in the scanner source", () => {
+  expect(source.forms).toEqual({ mode: [{ match: "other", interaction: "none" }] });
   expect(source.pin).toBe("3000.11.92");
 });
 
@@ -227,17 +216,6 @@ test("every Devin discovered skill has a stable identity", () => {
   f.put(join(f.home, ".claude/skills/imported/SKILL.md"));
   const discovered = source.discover({ home: f.home, cwd: f.cwd, repoRoot: f.cwd, env: null, roots: {} });
   expect(discovered.filter(({ source: type }) => type === "skill").every(({ id }) => typeof id === "string" && id.length > 0)).toBe(true);
-});
-
-test("catalog core marks Devin terminal commands", () => {
-  const f = fixture();
-  const commands = f.commands();
-  const status = commands.find(({ name }) => name === "status");
-  expect(status).toMatchObject({
-    visibility: "terminal",
-    forms: [{ match: "bare", interaction: "terminal" }],
-    provenance: { transport: "static", verified: false },
-  });
 });
 
 test("catalog core marks Devin bundled skills", () => {

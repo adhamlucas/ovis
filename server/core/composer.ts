@@ -700,6 +700,8 @@ export function createSubmitText({ options, lastTyped, attachments, terminalAtta
           inTime();
         }
         if (pane) command = prepareCommandSend(pane, text, beforeScreen);
+        // an older app's bare /resume (prompt.ts olderAppResume): answered as pane-only, nothing typed
+        if (command?.withheld) { noteSubmitted(paneId, text, recorded(command)); return; }
         const snapshotTop = pane?.scroll?.max_offset_from_bottom;
         if (command && beforeScreen !== undefined && snapshotTop !== undefined) {
           void paneScrollInfo(paneId).then((scroll) => {

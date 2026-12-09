@@ -13,7 +13,8 @@ import { description, environRecord, plainObject, readFrontmatter, readSkillText
  * capability/index.ts (`disabledProviders`, `enabledProviders`); discovery/{claude,codex,...}.ts.
  * No Python `$` menu. Invocation-only extension/plugin roots cannot be recovered from file settings.
  */
-const BUILTINS = [
+/** Full omp 18.12.3 registry builtins, used by discover() so file commands never shadow any builtin. */
+const ALL_BUILTINS = [
   "settings", "model", "effort", "agents", "tree", "mcp", "resume", "plugins", "skills", "skillful",
   "ratchet", "modelpreset", "forget-approvals", "seance",
   "login", "logout", "goal", "session", "usage", "security", "setup", "plan",
@@ -32,23 +33,16 @@ const BUILTINS = [
 // Registry aliases reserve their names as well: a file command named like one never runs.
 const ALIASES = ["providers", "models", "status", "rewind", "worktree", "plugin", "force:", "q"] as const;
 
-// Terminal-only: no `handle` in the registry (handleTui only), except btw whose answer omp stores
-// in its side store (#1380); the 18.5+ informational reports omp never writes to the transcript
-// (CHANGELOG 18.5.0); and the screens this list used to exclude by name.
-const TERMINAL_BOUND = [
-  "settings", "setup", "plan", "plan-review", "vibe", "goal", "guided-goal", "loop", "queue", "collab", "join",
-  "leave", "copy", "open", "hotkeys", "extensions", "agents", "git", "hub", "branch", "fork", "tree", "login",
-  "logout", "new", "clear", "delete", "resume", "tan", "omfg", "cleanse", "debug", "exit", "restart", "skills",
-  "live", "record", "pause", "quit", "seance",
-  "changelog", "context", "tools", "usage", "stats", "session", "dirs",
-  "mcp", "plugins", "effort",
-  // the MoveOverlay path picker, and a "Create directory?" confirmation for a path that does not exist
-  // (modes/controllers/command-controller.ts:1633-1675)
-  "move",
+/** Chat-usable builtins (terminal-only TUI screens are omitted; /resume opens Earlier sessions). */
+const BUILTINS = [
+  "model", "resume", "skillful", "ratchet", "modelpreset", "forget-approvals", "security",
+  "switch", "fast", "slow", "extended-context", "computer", "prewalk", "advisor", "export",
+  "trace", "dump", "share", "browser", "todo", "jobs", "ssh", "fresh", "compact", "shake",
+  "handoff", "pin", "btw", "retry", "memory", "rename", "wt", "add-dir", "remove-dir",
+  "reload-plugins", "force", "init",
 ] as const;
-const TERMINAL_FORMS: CommandForm[] = [{ match: "bare", interaction: "terminal" }, { match: "other", interaction: "terminal" }];
+
 const FORMS: Record<string, CommandForm[]> = {
-  ...Object.fromEntries(TERMINAL_BOUND.map((name) => [name, TERMINAL_FORMS])),
   // The chat sends a bare /model as /switch (server/core/composer.ts): omp's own /model opens its
   // Models hub, which saves the default role for later sessions, and /switch its session-only
   // picker, which the omp-model card answers. /model <args> sets the model and is stored as a model change.
@@ -58,16 +52,8 @@ const FORMS: Record<string, CommandForm[]> = {
   // omp compacts in place since 17.4.0, and with or without focus instructions shows only the
   // "Generating handoff" status, cancelled with Esc (recorded on 18.8.7): no $EDITOR step.
   handoff: [{ match: "bare", interaction: "dialog", dialog: "omp-handoff" }, { match: "other", interaction: "dialog", dialog: "omp-handoff" }],
-  // bare opens the BTW history overlay, which keeps focus until Esc (modes/controllers/btw-controller.ts:394-401);
-  // a question is answered in a panel while the editor keeps focus
-  btw: [{ match: "bare", interaction: "terminal" }, { match: "other", interaction: "none" }],
-  // bare opens a selector (builtin-modes.ts:857-880, slash-commands/builtin-marketplace.ts:246); the subcommands report a status
-  modelpreset: [{ match: "bare", interaction: "terminal" }, { match: "other", interaction: "none" }],
-  marketplace: [{ match: "bare", interaction: "terminal" }, { match: "other", interaction: "unknown" }],
-  // `/advisor configure` and `/todo edit` open the PC's editor (slash-commands/builtin-collaboration.ts:171,
-  // modes/controllers/todo-command-controller.ts:166)
-  advisor: [{ match: "bare", interaction: "unknown" }, { match: { sub: "configure" }, interaction: "terminal" }, { match: "other", interaction: "unknown" }],
-  todo: [{ match: "bare", interaction: "unknown" }, { match: { sub: "edit" }, interaction: "terminal" }, { match: "other", interaction: "unknown" }],
+  btw: [{ match: "other", interaction: "none" }],
+  modelpreset: [{ match: "other", interaction: "none" }],
 };
 
 const strings = (value: unknown): string[] => Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
@@ -257,7 +243,7 @@ function discover(ctx: AgentCommandContext): SlashCommand[] {
     return providerOn(scope) && ((toggle ? skillsSettings[toggle] !== false : thirdParty) || optedIn(scope));
   };
   const commands: SlashCommand[] = [];
-  const names = new Set<string>(BUILTINS);
+  const names = new Set<string>(ALL_BUILTINS);
   const seenPaths = new Set<string>();
   const admitted = new Map<string, Admitted>();
   const ignored = strings(skillsSettings.ignoredSkills).map((pattern) => new Bun.Glob(pattern));
@@ -356,15 +342,6 @@ function discover(ctx: AgentCommandContext): SlashCommand[] {
 // description, so it is not copied. init is omp's embedded command, which the registry does not define.
 const DESCRIPTIONS: Readonly<Record<string, string>> = {
   "security": "Plan, run, inspect, import, and compare OMP-native security scans",
-  "settings": "Open settings menu",
-  "setup": "Open provider setup",
-  "plan": "Toggle plan mode (agent plans before executing)",
-  "plan-review": "Re-open the plan review for the latest plan (plan mode only)",
-  "vibe": "Toggle vibe mode (direct persistent fast/good worker sessions; read-only toolset)",
-  "goal": "Toggle goal mode (persistent autonomous objective for this session)",
-  "guided-goal": "Have the agent interview you in chat, then set up goal mode",
-  "loop": "Toggle loop mode. While enabled, the next prompt you send re-submits after every yield. Bound it with a count/duration, or gate it with `--until '<cmd>'` / `--while '<cmd>'` — the command's exit status decides whether the next iteration runs.",
-  "queue": "Queue a message for after the agent yields",
   "model": "Switch model for this session",
   "switch": "Switch model for this session (same as alt+p); accepts fuzzy ids, provider/id, @role, :level",
   "fast": "Toggle fast service (OpenAI service_tier=priority or ultrafast, Anthropic speed=fast, Google priority)",
@@ -375,76 +352,34 @@ const DESCRIPTIONS: Readonly<Record<string, string>> = {
   "ratchet": "Build (or reuse) an eval for an LLM flow, then hillclimb it unattended",
   "prewalk": "Arm, restart, or cancel a one-shot model handoff",
   "modelpreset": "Save and switch model presets (role models + thinking level)",
-  "effort": "Set reasoning effort (thinking level, intelligence) for this session",
   "advisor": "Toggle the advisor (a second model that reviews each turn and injects notes)",
   "export": "Export session to HTML file",
   "trace": "Open this session's trace in the stats dashboard",
   "dump": "Copy session transcript to clipboard (and write LLM request JSON to tmp)",
   "share": "Share session via an encrypted link (share server or secret gist)",
-  "collab": "Share this session live via a relay",
-  "join": "Join a shared collab session",
-  "leave": "Leave the collab session",
   "browser": "Toggle browser eval-prelude headless vs visible mode",
-  "copy": "Pick text or code from the conversation to copy",
-  "open": "Open the last link from the conversation in your browser (or pick one with /copy)",
   "todo": "View or modify the agent's todo list",
-  "session": "Session management commands",
   "jobs": "Show async background jobs status",
-  "usage": "Show provider usage and limits",
-  "stats": "Launch the local stats dashboard",
-  "changelog": "Show changelog entries",
-  "hotkeys": "Show all keyboard shortcuts",
-  "tools": "Show tools currently visible to the agent",
-  "context": "Show estimated context usage breakdown",
-  "extensions": "Open Extension Control Center dashboard",
-  "agents": "Open the agents hub (per-agent model, prewalk, and advisor)",
-  "git": "Open the git UI (split diff viewer, staging, commit composer)",
-  "hub": "Open the live Agent Hub",
-  "branch": "Rewind to a previous message, keeping the old path as a branch",
-  "fork": "Fork this session, or open it in a multiplexer pane or window",
-  "tree": "Navigate session tree (switch branches)",
-  "login": "Login with OAuth provider",
-  "logout": "Logout from OAuth provider",
-  "mcp": "Manage MCP servers (add, list, remove, test)",
   "ssh": "Manage SSH hosts (add, list, remove)",
-  "new": "Start a new session",
   "fresh": "Reset provider stream state without changing the local transcript",
-  "clear": "Clear the conversation context in place, keeping the session",
-  "delete": "Delete the current session and start a new one",
   "compact": "Manually compact the session context",
   "shake": "Drop heavy content from context (tool results, large blocks)",
   "handoff": "Summarize the session into a handoff document and compact in place",
   "resume": "Resume a different session",
   "pin": "Pin or unpin a session at the top of the resume list",
   "btw": "Ask a side question, or browse this session's BTW history",
-  "tan": "Run a full background agent on tangential work",
-  "omfg": "Forge a TTSR rule from a complaint to stop a recurring behavior",
-  "cleanse": "Detect and fix project diagnostics with weighted parallel subagents",
   "retry": "Retry the last failed agent turn",
-  "debug": "Open debug tools selector",
   "memory": "Inspect and operate memory maintenance",
   "rename": "Rename the current session (omit title to generate)",
-  "move": "Move the current session to a different directory",
   "wt": "Move this session into a new worktree, changes included",
   "add-dir": "Add a workspace directory to this session (multi-root)",
   "remove-dir": "Remove a workspace directory from this session",
-  "dirs": "List this session's workspace directories",
-  "exit": "Exit the application",
-  "restart": "Restart omp with the same launch flags, resuming this session",
-  "marketplace": "Manage marketplace plugin sources and installed plugins",
-  "plugins": "View and manage installed plugins",
   "reload-plugins": "Reload all plugins (skills, commands, hooks, tools, agents, MCP)",
-  "skills": "Search, install, and update skills from the skills.omp.sh registry",
   "force": "Force next turn to use a specific tool",
-  "live": "Start Codex-backed realtime voice mode",
-  "record": "Start or stop recording this screen to a replayable file (omp play)",
-  "pause": "Freeze all agents (main, subagents, advisor) until resumed",
   "forget-approvals": "Forget every file and folder approval Ask and remember has recorded",
-  "quit": "Quit the application",
-  "seance": "Consult a saved session without resuming it",
   "init": "Generate AGENTS.md for current codebase",
 };
 
 export const source: AgentCommandSource = {
-  builtins: BUILTINS, descriptions: DESCRIPTIONS, discover, forms: FORMS, terminalBound: TERMINAL_BOUND, pin: "18.12.3",
+  builtins: BUILTINS, descriptions: DESCRIPTIONS, discover, forms: FORMS, pin: "18.12.3",
 };

@@ -692,6 +692,9 @@ it.skipIf(process.platform === "win32")("offers the commands pi's extensions reg
     { name: "deploy", description: "Deploy", scope: "project", origin: "top-level" },
     // pi's own command wins when typed, and its menu leaves it out; a name only like one stays
     { name: "model", scope: "user", origin: "top-level" },
+    // and so does a builtin Chat's menu leaves out
+    { name: "settings", scope: "user", origin: "top-level" },
+    { name: "tree", scope: "project", origin: "top-level" },
     { name: "model:2", scope: "user", origin: "top-level" },
     { name: "", scope: "user", origin: "top-level" },
     { name: "two words", scope: "user", origin: "top-level" },

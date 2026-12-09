@@ -19,72 +19,47 @@ import { ancestorsToRepoRoot, description, environRecord, MAX_WALK_FOLDERS, pars
 
 const BUNDLED_DESCRIPTION = "Use ONLY when the user is editing or creating opencode's own configuration: opencode.json, opencode.jsonc, files under .opencode/, or files under ~/.config/opencode/. Also use when creating or fixing opencode agents, subagents, skills, plugins, MCP servers, or permission rules. Do not use for the user's own application code, or for any project that is not configuring opencode itself.";
 const DESCRIPTIONS = {
-  agents: "Switch agent", connect: "Connect provider", debug: "View debug info", diff: "Open diff viewer",
-  editor: "Open editor", exit: "Exit the app", help: "Help",
-  init: "guided AGENTS.md setup", mcps: "Toggle MCPs", models: "Switch model",
+  exit: "Exit the app",
+  init: "guided AGENTS.md setup",
   new: "New session", redo: "Redo",
   review: "review changes [commit|branch|pr], defaults to uncommitted",
-  sessions: "Switch session", skills: "Skills", status: "View status", themes: "Switch theme",
-  undo: "Undo previous message", variants: "Switch model variant",
+  undo: "Undo previous message",
 } as const;
-const TERMINAL: CommandForm[] = [{ match: "bare", interaction: "terminal" }];
-// status, debug and help are dialogs kept until Esc, and diff a route or a panel that takes focus (app.tsx at v1.19.3 and v2)
-const PICKERS = ["agents", "connect", "editor", "mcps", "models", "sessions", "skills", "themes", "variants", "status", "debug", "help", "diff"] as const;
 const FORMS: Record<string, CommandForm[]> = {
-  ...Object.fromEntries(PICKERS.map((name) => [name, TERMINAL])),
   undo: [{ match: "bare", interaction: "none" }],
   redo: [{ match: "bare", interaction: "none" }],
 };
 const V1_PIN = "1.19.3";
 const V2_PIN = "2.0.32";
-type Builtin = { name: string; description: string; forms?: CommandForm[]; visibility?: "offered" | "terminal" };
-// Registered in v1 only, or worded differently from v2. routes/session/index.tsx (rename, timeline, fork,
-// compact, timestamps, thinking, copy, export) and component/prompt/index.tsx (move, warp) are the TUI's
-// own dialogs and display toggles; app.tsx registers org and update only under a runtime condition
-// (a console login, an updater) and workspaces and warp only behind OPENCODE_EXPERIMENTAL_WORKSPACES,
-// which a scan cannot see: they are listed, and the terminal says whether this session has them.
+type Builtin = { name: string; description: string; forms?: CommandForm[] };
 const V1_BUILTINS: readonly Builtin[] = [
   { name: "compact", description: "Compact session" },
-  { name: "copy", description: "Copy session transcript", forms: TERMINAL, visibility: "terminal" },
-  { name: "export", description: "Export session transcript", forms: TERMINAL, visibility: "terminal" },
-  { name: "fork", description: "Fork session", forms: TERMINAL, visibility: "terminal" },
   { name: "move", description: "Move to another project dir" },
-  { name: "org", description: "Switch org", forms: TERMINAL, visibility: "terminal" },
-  { name: "rename", description: "Rename session", forms: TERMINAL, visibility: "terminal" },
-  { name: "thinking", description: "Expand or collapse thinking", forms: TERMINAL, visibility: "terminal" },
-  { name: "timeline", description: "Jump to message", forms: TERMINAL, visibility: "terminal" },
-  { name: "timestamps", description: "Show or hide timestamps", forms: TERMINAL, visibility: "terminal" },
   { name: "update", description: "Update OpenCode" },
-  { name: "warp", description: "Change the workspace for the session", forms: TERMINAL, visibility: "terminal" },
-  { name: "workspaces", description: "Manage workspaces", forms: TERMINAL, visibility: "terminal" },
 ];
 const V2_BUILTINS: readonly Builtin[] = [
-  { name: "btw", description: "Ask a side question", forms: [...TERMINAL, { match: "other", interaction: "terminal" }] },
   { name: "cd", description: "Change working directory" },
   { name: "clear", description: "Clear session" },
-  // routes/session/index.tsx: dialogs and clipboard work the TUI alone shows; compact has no form the block gives
   { name: "compact", description: "Compact session" },
-  { name: "copy", description: "Copy last assistant message", forms: TERMINAL, visibility: "terminal" },
-  { name: "export", description: "Export session transcript", forms: TERMINAL, visibility: "terminal" },
-  { name: "fork", description: "Fork session", forms: TERMINAL, visibility: "terminal" },
   { name: "highlights", description: "Show release highlights" },
-  { name: "open", description: "Open session or project", forms: TERMINAL },
   { name: "pair", description: "Pair device" },
-  { name: "plugins", description: "Plugins", forms: TERMINAL, visibility: "terminal" },
   { name: "reload", description: "Reload configuration" },
-  // bare opens the rename dialog; with a title (arguments: true) it renames in place
-  { name: "rename", description: "Rename session", forms: [...TERMINAL, { match: "other", interaction: "unknown" }] },
-  // /update and /restart register only when the TUI has an updater or a restartable service, which a
-  // scan cannot see: they are listed, and the terminal says whether this session has them
+  { name: "rename", description: "Rename session" },
   { name: "restart", description: "Restart service" },
-  // dialogs the TUI alone shows (app.tsx DialogConfig, prompt/index.tsx workspace manager)
-  { name: "settings", description: "Open settings", forms: TERMINAL, visibility: "terminal" },
   { name: "stats", description: "Usage statistics" },
   { name: "terminal", description: "New terminal" },
-  { name: "timeline", description: "Jump to message", forms: TERMINAL, visibility: "terminal" },
   { name: "update", description: "Update OpenCode" },
-  { name: "worktrees", description: "Manage workspaces", forms: TERMINAL, visibility: "terminal" },
 ];
+/**
+ * Terminal-only builtins omitted from Chat, kept so discover() still filters the custom commands and skills they
+ * shadow; like the extras, each version filters only the names its own TUI registers.
+ */
+const OMITTED_BUILTINS: readonly string[] = [
+  "agents", "connect", "debug", "diff", "editor", "help", "mcps", "models", "sessions", "skills", "status", "themes",
+  "variants", "copy", "export", "fork", "timeline",
+];
+const V1_OMITTED: readonly string[] = ["org", "rename", "thinking", "timestamps", "warp", "workspaces"];
+const V2_OMITTED: readonly string[] = ["btw", "open", "plugins", "settings", "worktrees"];
 
 /**
  * The names and aliases OpenCode 2.2.2's TUI runs itself before it asks its server (`argumentSlash` in
@@ -150,7 +125,6 @@ export const source: AgentCommandSource = {
   builtins: Object.keys(DESCRIPTIONS),
   descriptions: DESCRIPTIONS,
   forms: FORMS,
-  terminalBound: ["agents", "connect", "editor", "sessions", "skills", "themes"],
   pin: [V1_PIN, V2_PIN],
   discover(ctx) {
     const v2 = isV2(ctx.version);
@@ -218,11 +192,11 @@ export const source: AgentCommandSource = {
     }
     // Commands win over skills, including builtins; custom builtin overrides keep just one row.
     const pin = v2 ? V2_PIN : V1_PIN;
-    const extras: SlashCommand[] = (v2 ? V2_BUILTINS : V1_BUILTINS).map(({ name, description, forms, visibility }) => ({
-      name, description, source: "builtin", visibility: visibility ?? "offered", forms: forms ?? [{ match: "bare", interaction: "unknown" }],
+    const extras: SlashCommand[] = (v2 ? V2_BUILTINS : V1_BUILTINS).map(({ name, description, forms }) => ({
+      name, description, source: "builtin", visibility: "offered", forms: forms ?? [{ match: "bare", interaction: "unknown" }],
       provenance: { transport: "static", verified: !!ctx.version && majorMinor(ctx.version) === majorMinor(pin) },
     }));
-    const builtinNames = new Set<string>([...source.builtins, ...extras.map((row) => row.name)]);
+    const builtinNames = new Set<string>([...source.builtins, ...extras.map((row) => row.name), ...OMITTED_BUILTINS, ...(v2 ? V2_OMITTED : V1_OMITTED)]);
     return [
       ...extras,
       ...[...commands.values()].filter((command) => !builtinNames.has(command.name)),

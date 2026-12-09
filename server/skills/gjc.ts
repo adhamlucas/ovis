@@ -4,107 +4,56 @@ import type { AgentCommandSource } from "./index.ts";
 import type { SlashCommand } from "../../shared/protocol.ts";
 import { ancestorsToRepoRoot, description, environRecord, walkSkills } from "./walk.ts";
 
-// From GJC's builtin-registry.ts at e9179a14cb19d0f34e0da199f10f89793ddac60a (v0.18.12).
-// TUI-only commands come from handleTui registry entries; /tree is likewise TUI-local.
+// From GJC's builtin-registry.ts at e9179a14cb19d0f34e0da199f10f89793ddac60a (v0.18.12),
+// filtered to Chat-usable builtins (terminal-only TUI overlays/pickers are omitted).
 const DESCRIPTIONS = {
   aside: "Run the Aside CLI from the composer",
   "import-session": "Import a Codex or Claude transcript into native GJC history",
   notify: "Notification status, health, test, recovery, and session on/off",
-  settings: "Open settings and preferences",
-  language: "Change the interactive UI language, or show the current one",
-  theme: "Change theme immediately, or open the theme selector without args",
-  pet: "Gajae pet living beside the composer",
-  goal: "Plan and track an autonomous goal",
   model: "Select model (opens selector UI)",
   effort: "Show or set model reasoning effort",
   fast: "Toggle priority service tier (OpenAI service_tier=priority, Anthropic speed=fast)",
   routing: "Show or set up sub-agent model autorouting",
   export: "Export this session to an HTML file",
-  copy: "Copy the last response for review or sharing",
   dump: "Dump the full transcript for review or sharing",
   session: "Show session info or delete the current session transcript/artifacts",
   jobs: "Show async background jobs status",
-  transcript: "Browse the current session transcript",
   context: "Show active context token usage breakdown",
   progress: "Show a read-only project progress overview from durable goal, todo, workflow, agent, and verification state",
   usage: "Show provider usage and limits",
   credential: "Switch this session's active stored account, or list accounts",
   changelog: "Show release notes and changelog entries",
-  tutorial: "Open frictionless onboarding",
-  help: "Learn commands and beginner workflows",
-  hotkeys: "Show all keyboard shortcuts",
   tools: "Show tools currently visible to the agent",
-  mcp: "Show MCP server status for this session",
-  agents: "Open Agent Control Center dashboard",
-  extensions: "Configure skills, hooks, and MCPs.",
-  monitors: "Open the monitor/cron jobs overlay",
-  tree: "Navigate session tree (switch branches)",
-  fork: "Choose an earlier prompt to continue in a new session",
   provider: "Show provider credential status or set up providers",
-  login: "Login with OAuth provider",
-  logout: "Logout from OAuth provider",
   ssh: "Manage SSH hosts (add, list, remove)",
   clear: "Clear context while preserving this session ID",
-  new: "Start a new session",
   star: "Star the current session for easier discovery",
   unstar: "Remove the star from the current session",
-  drop: "Delete the current session and start a new one",
   compact: "Compact context and continue this session",
   handoff: "Generate a handoff and continue in a new session",
   "contribute-pr": "Dump redacted session context and write a worker prompt for a separate terminal",
   resume: "Resume a previous session",
-  sessions: "Show all persisted sessions (read-only)",
-  btw: "Start an ephemeral multi-turn side chat using the current session context",
-  retry: "Retry or continue the last interrupted turn",
-  background: "Detach UI and continue running in background",
-  debug: "Open debug tools selector",
   memory: "Inspect and operate memory maintenance",
   rename: "Rename the current session, or regenerate the title from the conversation",
   move: "Move session to a different working directory",
-  exit: "Exit the application",
 } as const;
 
-const TERMINAL_BOUND = ["tree"] as const;
-const TERMINAL_FORMS = [
-  "settings", "language", "theme", "pet", "goal", "copy", "tutorial", "help", "hotkeys", "mcp", "agents",
-  "extensions", "monitors", "tree", "fork", "login", "logout", "new", "drop", "resume", "sessions", "btw",
-  "retry", "background", "debug", "exit",
-  // the transcript viewer overlay (slash-commands/builtin-registry.ts:1577-1581)
-  "transcript",
-] as const;
-const FORMS: NonNullable<AgentCommandSource["forms"]> = Object.fromEntries([
-  ...TERMINAL_FORMS.map((name) => [name, [{ match: "bare" as const, interaction: "terminal" as const }]]),
-  ["model", [
-    { match: "bare" as const, interaction: "dialog" as const, dialog: "fallback-gjc-menu" },
-    { match: "other" as const, interaction: "none" as const },
-  ]],
-  ["effort", [
-    { match: "bare" as const, interaction: "dialog" as const, dialog: "fallback-gjc-menu" },
-    { match: "other" as const, interaction: "none" as const },
-  ]],
-  ["handoff", [{ match: "bare" as const, interaction: "none" as const }]],
-  // bare opens a model selector or the provider onboarding selector, `/provider login` the OAuth selector and
-  // `/session delete` a confirmation (builtin-registry.ts:1358-1384, 1979-2043; modes/controllers/selector-controller.ts:3681-3697)
-  ["routing", [
-    { match: "bare" as const, interaction: "terminal" as const },
-    { match: "other" as const, interaction: "none" as const },
-  ]],
-  ["provider", [
-    { match: "bare" as const, interaction: "terminal" as const },
-    { match: { sub: "login" }, interaction: "terminal" as const },
-    { match: "other" as const, interaction: "unknown" as const },
-  ]],
-  ["session", [
-    { match: "bare" as const, interaction: "unknown" as const },
-    { match: { sub: "delete" }, interaction: "terminal" as const },
-    { match: "other" as const, interaction: "unknown" as const },
-  ]],
-]);
+const FORMS: NonNullable<AgentCommandSource["forms"]> = {
+  model: [
+    { match: "bare", interaction: "dialog", dialog: "fallback-gjc-menu" },
+    { match: "other", interaction: "none" },
+  ],
+  effort: [
+    { match: "bare", interaction: "dialog", dialog: "fallback-gjc-menu" },
+    { match: "other", interaction: "none" },
+  ],
+  handoff: [{ match: "bare", interaction: "none" }],
+  routing: [{ match: "other", interaction: "none" }],
+};
 
-// Match the pinned interactive registry: utility rows are quarantined, and
-// import-session is offered only where its retained-descriptor authority exists.
+// Match the pinned interactive registry: import-session is offered only where its retained-descriptor authority exists.
 function activeBuiltin(name: string): boolean {
-  return name !== "agents" && (name !== "import-session" || process.platform === "linux");
+  return name !== "import-session" || process.platform === "linux";
 }
 const ACTIVE_BUILTINS = Object.keys(DESCRIPTIONS).filter(activeBuiltin);
 const ACTIVE_DESCRIPTIONS = Object.fromEntries(
@@ -162,7 +111,6 @@ export const source: AgentCommandSource = {
   builtins: ACTIVE_BUILTINS,
   descriptions: ACTIVE_DESCRIPTIONS,
   forms: ACTIVE_FORMS,
-  terminalBound: TERMINAL_BOUND,
   pin: "0.18.12",
   discover({ home, cwd, env }) {
     const environ = environRecord(env);

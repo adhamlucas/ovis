@@ -90,45 +90,35 @@ describe("Claude discovery", () => {
     expect(paneCommands("claude", worktree, home).filter(({ source }) => source === "skill").map(({ name }) => name)).toEqual(["own"]);
   });
 
-  it("offers the current reference's names, drops removed ones and keeps review as code-review's alias", () => {
+  it("offers Chat-usable reference names, drops removed and terminal-only ones and keeps review as code-review's alias", () => {
     const { home, cwd } = fixture();
     const names = new Set([...source.builtins, ...withBundled(home, cwd).map(({ name }) => name)]);
-    for (const name of ["agents", "heapdump", "setup-bedrock", "setup-vertex", "code-review", "review", "config", "theme", "batch", "loop"]) expect(names.has(name)).toBe(true);
-    for (const name of ["pr-comments", "vim", "ultraplan"]) expect(names.has(name)).toBe(false);
+    for (const name of ["agents", "heapdump", "setup-bedrock", "setup-vertex", "code-review", "review", "resume", "batch", "loop"]) expect(names.has(name)).toBe(true);
+    for (const name of ["pr-comments", "vim", "ultraplan", "config", "theme", "rewind"]) expect(names.has(name)).toBe(false);
     expect(new Set(source.builtins).size).toBe(source.builtins.length);
-    expect(source.forms?.review).toEqual(source.forms?.["code-review"]);
     expect(source.descriptions?.review).toContain("/code-review");
     expect(source.pin).toBe("2.1.301");
     expect(source.skillsOverrideBuiltins).toBe(true);
   });
 
-  it("offers every screen Chat cannot see through as terminal-bound and marks exactly the menu-hidden four", () => {
-    expect([...(source.terminalBound ?? [])].sort()).toEqual([
-      "add-dir", "artifacts", "auto-mode-setup", "autofix-pr", "bug", "cd", "chrome", "config", "copy", "cost", "design-login", "desktop",
-      "diff", "feedback", "help", "hooks", "ide", "import", "install-github-app", "install-slack-app", "keybindings", "login", "logout",
-      "mcp", "memory", "mobile", "passes", "permissions", "plugin", "powerup", "privacy-settings", "radio", "rate-limit-options",
-      "remote-control", "remote-env", "resume", "sandbox", "scroll-speed", "skill-doctor", "skills", "stats", "status", "stickers", "tasks",
-      "teleport", "terminal-setup", "theme", "ultrareview", "upgrade", "usage", "usage-credits", "voice", "web-setup", "workflows",
-    ]);
-    for (const name of source.terminalBound ?? []) expect(source.builtins).toContain(name);
+  it("omits terminal-only screens and marks exactly the menu-hidden four", () => {
+    for (const name of ["config", "usage", "cost", "status", "help", "add-dir", "mcp", "theme", "permissions", "rewind"]) {
+      expect(source.builtins).not.toContain(name);
+    }
+    expect(source.builtins).toContain("resume");
     expect([...(source.agentHidden ?? [])].sort()).toEqual(["agents", "heapdump", "setup-bedrock", "setup-vertex"]);
     for (const name of source.agentHidden ?? []) expect(source.builtins).toContain(name);
   });
 
-  it("describes the forms the block names and leaves the rest unannotated", () => {
+  it("describes dialog and argument forms and leaves the rest unannotated", () => {
     expect(source.forms).toEqual({
       model: [{ match: "bare", interaction: "dialog", dialog: "claude-model" }, { match: "other", interaction: "none" }],
       effort: [{ match: "bare", interaction: "dialog", dialog: "claude-effort" }, { match: "other", interaction: "none" }],
       goal: [{ match: "bare", interaction: "dialog", dialog: "claude-goal" }, { match: { sub: "clear" }, interaction: "none" }, { match: "other", interaction: "none" }],
-      btw: [{ match: "bare", interaction: "terminal" }, { match: "other", interaction: "terminal" }],
-      rewind: [{ match: "bare", interaction: "terminal" }],
-      fast: [{ match: "bare", interaction: "terminal" }, { match: "other", interaction: "none" }],
-      autocompact: [{ match: "bare", interaction: "terminal" }, { match: "other", interaction: "none" }],
-      advisor: [{ match: "bare", interaction: "terminal" }, { match: "other", interaction: "none" }],
-      export: [{ match: "bare", interaction: "terminal" }, { match: "other", interaction: "none" }],
-      plan: [{ match: "bare", interaction: "unknown" }, { match: { sub: "open" }, interaction: "terminal" }, { match: "other", interaction: "unknown" }],
-      review: [{ match: "bare", interaction: "unknown" }],
-      "code-review": [{ match: "bare", interaction: "unknown" }],
+      fast: [{ match: "other", interaction: "none" }],
+      autocompact: [{ match: "other", interaction: "none" }],
+      advisor: [{ match: "other", interaction: "none" }],
+      export: [{ match: "other", interaction: "none" }],
     });
     const { home, cwd } = fixture();
     const known = new Set([...source.builtins, ...withBundled(home, cwd).map(({ name }) => name)]);
@@ -386,11 +376,11 @@ describe("Claude discovery", () => {
     expect(found(home, cwd).map(({ name }) => name)).toEqual(["ok"]);
   });
 
-  it("lists the screens with visibility terminal and the hidden four as agent-hidden", () => {
+  it("omits terminal-only screens and marks the hidden four as agent-hidden", () => {
     const { home, cwd } = fixture();
     const rows = paneCommands("claude", cwd, home);
-    for (const name of ["config", "usage", "cost", "status", "help", "add-dir", "mcp"]) expect(rows.find((row) => row.name === name)?.visibility).toBe("terminal");
-    for (const name of ["fast", "export", "context", "plan"]) expect(rows.find((row) => row.name === name)?.visibility).toBe("offered");
+    for (const name of ["config", "usage", "cost", "status", "help", "add-dir", "mcp"]) expect(rows.find((row) => row.name === name)).toBeUndefined();
+    for (const name of ["fast", "export", "context", "plan", "resume"]) expect(rows.find((row) => row.name === name)?.visibility).toBe("offered");
     expect(rows.find((row) => row.name === "heapdump")?.visibility).toBe("agent-hidden");
     expect(rows.find((row) => row.name === "compact")?.visibility).toBe("offered");
   });

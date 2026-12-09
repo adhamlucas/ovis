@@ -438,7 +438,7 @@ try {
               const active = menu?.querySelector('[aria-selected="true"]');
               if (!menu || !active) return false;
               const box = menu.getBoundingClientRect(), row = active.getBoundingClientRect();
-              return active === [...menu.querySelectorAll('[role="option"]')].at(-1) && active.textContent?.includes("terminal-setup") && row.top >= box.top && row.bottom <= box.bottom;
+              return active === [...menu.querySelectorAll('[role="option"]')].at(-1) && active.textContent?.includes("vim") && row.top >= box.top && row.bottom <= box.bottom;
             });
             await page.evaluate(async () => {
               const box = document.querySelector<HTMLTextAreaElement>(".composer-text")!;
@@ -470,8 +470,8 @@ try {
             await page.evaluate(() => dispatchEvent(new Event("release-frames")));
             await page.keyboard.type("b");
             assert.equal(await composer.inputValue(), "/pr-comments ab");
-            await composer.fill("/rln");
-            await menu.getByRole("option").filter({ hasText: "release-notes" }).waitFor();
+            await composer.fill("/lgo");
+            await menu.getByRole("option").filter({ hasText: "logout" }).waitFor();
             assert.equal(await menu.getByRole("option").count(), 1);
             await composer.fill("");
             console.log(`PASS fuzzy commands and offscreen keyboard selection (${width}px)`);

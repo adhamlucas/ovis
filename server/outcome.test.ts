@@ -17,7 +17,7 @@ import { source as ompSource } from "./skills/omp.ts";
 import { source as piSource } from "./skills/pi.ts";
 
 const at = Date.parse("2026-10-20T00:00:00Z");
-const row = (name: string, interaction: "none" | "dialog" | "terminal" | "unknown" = "none"): SlashCommand => ({
+const row = (name: string, interaction: "none" | "dialog" | "unknown" = "none"): SlashCommand => ({
   name, source: "builtin", description: "", forms: [{ match: "bare", interaction }, { match: "other", interaction }],
 });
 const send = (text = "/context", agent = "claude", commands = [row("context")]): CommandSend => ({
@@ -91,10 +91,33 @@ describe("evidence-only command outcomes", () => {
     expect(outcome(second, { transcript: local("/context"), now: at + 200 }).state).toBe("accepted");
     expect(outcome(second, { transcript: local("/context", at + 110), now: at + 200 }).state).toBe("result-observed");
   });
-  it("returns terminal-required immediately even with no waiting screen", () => {
-    expect(outcome(send("/status", "devin", [row("status", "terminal")])).state).toBe("terminal-required");
-    expect(outcome(send("/btw hi", "claude", [row("btw", "terminal")]), { transcript: local("/btw") }).state).toBe("terminal-required");
+  it("returns terminal-required immediately for runtime terminal-required sends", () => {
+    expect(outcome({ ...send("/status", "devin", [row("status")]), terminalRequired: true }).state).toBe("terminal-required");
+    expect(outcome({ ...send("/btw hi", "claude", [row("btw")]), terminalRequired: true }, { transcript: local("/btw") }).state).toBe("terminal-required");
     expect(outcome(send("/btw hi", "omp", [row("btw")])).state).toBe("terminal-required");
+  });
+  it("marks a row with forms but no bare form terminal-required only when sent without an argument", () => {
+    const pane = { pane_id: "picker", workspace_id: "w", tab_id: "t", terminal_id: "picker-terminal", focused: false, revision: 0, agent: "claude", agent_status: "idle" } as HerdrPane;
+    const fast: SlashCommand = { name: "fast", description: "", source: "builtin", forms: claudeSource.forms?.fast };
+    const bare = commandSendFrom(pane, "claude", [fast], "/fast")!;
+    expect(bare.terminalRequired).toBe(true);
+    expect(commandOutcome("picker", bare, { now: bare.at + 100 }).state).toBe("terminal-required");
+    const valued = commandSendFrom(pane, "claude", [fast], "/fast on")!;
+    expect(valued.terminalRequired).toBeUndefined();
+    expect(commandOutcome("picker", valued, { now: valued.at + 100 }).state).toBe("accepted");
+    // a bare form of any interaction, or no forms at all, leaves it as sent
+    expect(commandSendFrom(pane, "claude", [row("context")], "/context")!.terminalRequired).toBeUndefined();
+    expect(commandSendFrom(pane, "claude", [{ name: "recap", description: "", source: "builtin" }], "/recap")!.terminalRequired).toBeUndefined();
+  });
+  it("withholds only a bare /resume for an agent whose sessions Ovis lists", () => {
+    const pane = { pane_id: "resume", workspace_id: "w", tab_id: "t", terminal_id: "resume-terminal", focused: false, revision: 0, agent: "codex", agent_status: "idle" } as HerdrPane;
+    const resume: SlashCommand = { name: "resume", description: "", source: "builtin" };
+    const bare = commandSendFrom(pane, "codex", [resume], " /resume ")!;
+    expect(bare).toMatchObject({ withheld: true, terminalRequired: true });
+    expect(bare.sessionChange).toBeUndefined();
+    expect(commandSendFrom(pane, "codex", [resume], "/resume fixture-session")).not.toHaveProperty("withheld");
+    expect(commandSendFrom(pane, "copilot", [resume], "/resume")).not.toHaveProperty("withheld");
+    expect(commandSendFrom(pane, "codex", [{ ...resume, source: "skill" }], "/resume")).not.toHaveProperty("withheld");
   });
   it("requires a matching persisted state value after the send", () => {
     const sent = send("/model test-model", "pi", [row("model")]);
@@ -417,7 +440,7 @@ describe("session-scoped command outcomes", () => {
     agent_session: session("earlier"), screen: "",
   });
   const submit = async (paneId: string, pane: HerdrPane, text: string) => {
-    const command = commandSendFrom(pane, "claude", [row("context"), row("clear"), row("new"), row("resume", "terminal")], text);
+    const command = commandSendFrom(pane, "claude", [row("context"), row("clear"), row("new"), row("resume")], text);
     if (!command) throw new Error("fixture command was not recorded");
     bindCommandProcess(paneId, command);
     noteSubmitted(paneId, text, command);
@@ -1255,8 +1278,8 @@ describe("registered result evidence", () => {
     expect(outcome(command, { now: at + 2100, evidence: { kind: "dialog", at: at + 2100 } }))
       .toMatchObject({ state: "result-observed", evidence: [{ kind: "dialog" }] });
   });
-  it("keeps terminal-form commands terminal even when later result or card evidence arrives", () => {
-    const command = { ...send("/status", "hermes", [row("status", "terminal")]), screen: anchor };
+  it("keeps runtime terminal-required commands terminal even when later result or card evidence arrives", () => {
+    const command = { ...send("/status", "hermes", [row("status")]), terminalRequired: true as const, screen: anchor };
     command.outcome = outcome(command);
     expect(outcome(command, { now: at + 2100, screen: `${anchor}\n> /status\n${block}`, readers: [resultReader] }))
       .toMatchObject({ state: "terminal-required", evidence: [] });

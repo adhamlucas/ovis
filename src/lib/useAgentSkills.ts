@@ -12,7 +12,7 @@ const MAX_BUSY_WAIT_MS = 60_000;
 export type AgentSkills = { rows: SlashCommand[]; note: string | null } | null;
 
 function skillRows(commands: readonly SlashCommand[]): SlashCommand[] {
-  return commands.filter((command) => command.source === "skill" && command.visibility !== "terminal");
+  return commands.filter((command) => command.source === "skill");
 }
 
 export function useAgentSkills(open: boolean, agent: string, folder: string | null, fetchAgentCommands: (agent: string, cwd: string | null) => Promise<SlashCommand[]>, t: ReturnType<typeof useT>): [AgentSkills, Dispatch<SetStateAction<AgentSkills>>] {

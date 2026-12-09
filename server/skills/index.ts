@@ -38,7 +38,6 @@ export interface AgentCommandSource {
   readonly descriptions?: Readonly<Record<string, string>>;
   readonly discover: (ctx: AgentCommandContext) => SlashCommand[];
   readonly forms?: Record<string, CommandForm[]>;
-  readonly terminalBound?: readonly string[];
   readonly agentHidden?: readonly string[];
   readonly chatPaletteHidden?: readonly string[];
   readonly pin?: string | readonly string[];

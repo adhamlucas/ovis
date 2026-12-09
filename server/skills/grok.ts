@@ -14,92 +14,17 @@ import type { SlashCommand } from "../../shared/protocol.ts";
  */
 interface GrokCommand {
   readonly description: string;
-  readonly aliases?: readonly string[];
-  readonly terminal?: true;
   /** Mirrors SlashCommand::visible() == false. */
   readonly hidden?: true;
   /** Mirrors LISTED_IN_COMPLETIONS == cfg!(debug_assertions); false in the pinned release CLI. */
   readonly releaseHidden?: true;
 }
 
-// Pager descriptions/aliases come from src/slash/commands at the pinned commit. Shell-only rows
-// come from xai-grok-shell/src/session/slash_commands.rs. Pager descriptions win on shared names.
-// `voice` computes a platform-specific description; only its stable key-chord text is pinned here.
+/** Chat-usable Grok 1.0.62 builtins (plus hidden commands for suppression); pager-only commands are omitted from Chat. */
 const GROK_COMMANDS: Readonly<Record<string, GrokCommand>> = {
-  tutorial: { description: "Quick tips to get the most out of Grok Build", aliases: ["tour", "onboarding"], terminal: true },
-  settings: { description: "Open the settings modal", aliases: ["config", "preferences", "prefs"], terminal: true },
-  dashboard: { description: "Open the Agent Dashboard", aliases: ["agents-dashboard", "sessions"], terminal: true },
-  workflows: { description: "Browse installed workflows", terminal: true },
-  hooks: { description: "View hooks", terminal: true },
-  plugins: { description: "View plugins", aliases: ["plugin"], terminal: true },
-  marketplace: { description: "View marketplace", terminal: true },
-  skills: { description: "View skills", terminal: true },
-  btw: { description: "Ask a side question without interrupting", terminal: true },
-  voice: { description: "Ctrl+Space/F8; Esc/Enter to stop", terminal: true },
-  new: { description: "Start a new session", aliases: ["clear"], terminal: true },
-  effort: { description: "Set reasoning effort for the current model", terminal: true },
-  "context-window": { description: "Set the context window for the current model", terminal: true },
-  model: { description: "Switch the active model", aliases: ["m"], terminal: true },
-  context: { description: "View context usage", terminal: true },
-  compact: { description: "Compact conversation history", terminal: true },
-  fork: { description: "Branch the current session into a peer agent", terminal: true },
-  resume: { description: "Resume a previous session", terminal: true },
-  loop: { description: "Run a prompt on a recurring interval", terminal: true },
-  plan: { description: "Enter plan mode", terminal: true },
-  "view-plan": { description: "View the current plan", aliases: ["show-plan", "plan-view"], terminal: true },
-  remember: { description: "Save a memory note", terminal: true },
-  memory: { description: "Browse, view, and manage your memories", aliases: ["mem"], terminal: true },
-  flush: { description: "Save this session's memory to disk now", terminal: true },
-  dream: { description: "Consolidate memory now (merge observations into topics)", terminal: true },
-  recap: { description: "Summarize the session so far", aliases: ["summarize"], terminal: true },
-  rewind: { description: "Rewind to a previous turn", aliases: ["undo"], terminal: true },
-  jump: { description: "Jump to a turn in the conversation", terminal: true },
-  expand: { description: "Re-print the last collapsed block, fully expanded (minimal mode)", terminal: true },
-  "edit-prompt": { description: "Open an external editor for an empty prompt; use the command palette to preserve a draft", terminal: true },
-  queue: { description: "List the prompts queued behind the running turn", terminal: true },
-  "session-info": { description: "Show session info", aliases: ["status", "info"], terminal: true },
-  share: { description: "Share this session via URL", terminal: true },
-  rename: { description: "Rename the current session", aliases: ["title"], terminal: true },
-  history: { description: "Search prompt history", terminal: true },
-  transcript: { description: "View the conversation transcript in your pager ($PAGER)", aliases: ["log"], terminal: true },
-  export: { description: "Export the current conversation to a file or clipboard", terminal: true },
-  copy: { description: "Copy last response to clipboard or file (/copy [N] [file])", terminal: true },
-  find: { description: "Search the conversation scrollback", terminal: true },
-  usage: { description: "View usage", aliases: ["cost"], terminal: true },
-  tasks: { description: "List background tasks, subagents, and scheduled tasks", terminal: true },
-  mcps: { description: "Show MCP server status", terminal: true },
-  workflow: { description: "Launch a saved workflow, list runs, or manage a run (pause, resume, stop, save)", terminal: true },
-  personas: { description: "Manage personas (create, edit, delete)", terminal: true },
-  "config-agents": { description: "Manage agent definitions", aliases: ["agents"], terminal: true },
-  theme: { description: "Switch the color theme", aliases: ["t"], terminal: true },
-  auto: { description: "Toggle Auto-review (classifier approves safe tools)", terminal: true },
-  "always-approve": { description: "Toggle always-approve mode (skip all permission prompts)", aliases: ["yolo"], terminal: true },
-  "vim-mode": { description: "Toggle vim-style scrollback keybindings (j/k, h/l, g/G, y/Y, …)", terminal: true },
-  multiline: { description: "Toggle multiline input mode (swap Enter and Shift+Enter)", aliases: ["ml"], terminal: true },
-  "compact-mode": { description: "Toggle compact UI (less padding, more content)", terminal: true },
-  timestamps: { description: "Toggle message timestamps on/off", terminal: true },
-  "toggle-mouse-reporting": { description: "Toggle terminal mouse reporting (native click-drag copy/paste)", terminal: true },
-  timeline: { description: "Toggle the timeline sidebar", terminal: true },
-  cd: { description: "Change the working directory for new agents", terminal: true },
-  imagine: { description: "Generate an image from a text description", terminal: true },
-  "imagine-video": { description: "Generate a video from a text description", terminal: true },
-  docs: { description: "Open How-to Guides or online Build docs", aliases: ["howto", "guides"], terminal: true },
-  "release-notes": { description: "View release notes for the current version", aliases: ["changelog"], terminal: true },
-  announcements: { description: "Show or hide announcements", terminal: true },
-  feedback: { description: "Send feedback about the current session", terminal: true },
-  privacy: { description: "Open coding data, retention, and training settings", terminal: true },
-  doctor: { description: "Check this session and show available fixes", aliases: ["terminal-setup", "terminal-check", "terminal-info"], terminal: true },
-  "import-claude": { description: "Open the Claude settings import modal", terminal: true },
-  login: { description: "Log in or re-authenticate with your account", terminal: true },
-  logout: { description: "Log out and return to the login screen", terminal: true },
-  home: { description: "Return to the welcome screen", aliases: ["welcome"], terminal: true },
-  delete: { description: "Delete this session", terminal: true },
-  help: { description: "Browse commands and keyboard shortcuts", terminal: true },
-  quit: { description: "Quit the application", aliases: ["exit"], terminal: true },
+  resume: { description: "Resume a previous session" },
   gboom: { description: "Hidden easter egg", hidden: true },
   debug: { description: "Toggle debug overlays", releaseHidden: true },
-  minimal: { description: "Switch this session to minimal (scrollback-native) mode, back with /fullscreen", terminal: true },
-  fullscreen: { description: "Switch this session to fullscreen mode, back with /minimal", aliases: ["full"], terminal: true },
   "hooks-trust": { description: "Trust this project for hook execution", hidden: true },
   "hooks-list": { description: "Show hooks loaded in this session", hidden: true },
   "hooks-add": { description: "Add a custom hook file or directory", hidden: true },
@@ -110,11 +35,23 @@ const GROK_COMMANDS: Readonly<Record<string, GrokCommand>> = {
   goal: { description: "Set, manage, or check an autonomous goal" },
 };
 
-const GROK_DESCRIPTIONS = Object.fromEntries(Object.entries(GROK_COMMANDS).flatMap(([name, command]) => [
-  [name, command.description],
-  ...(command.aliases ?? []).map((alias) => [alias, command.description]),
-]));
-const PAGER_NAMES = Object.entries(GROK_COMMANDS).flatMap(([name, command]) => command.terminal ? [name, ...(command.aliases ?? [])] : []);
+/** All Grok 1.0.62 builtin and alias names, used by discover() to namespace colliding skills. */
+const ALL_GROK_NAMES: ReadonlySet<string> = new Set([
+  ...Object.keys(GROK_COMMANDS),
+  "tutorial", "tour", "onboarding", "settings", "config", "preferences", "prefs", "dashboard", "agents-dashboard",
+  "sessions", "workflows", "hooks", "plugins", "plugin", "marketplace", "skills", "btw", "voice", "new", "clear",
+  "effort", "context-window", "model", "m", "context", "compact", "fork", "loop", "plan", "view-plan", "show-plan",
+  "plan-view", "remember", "memory", "mem", "flush", "dream", "recap", "summarize", "rewind", "undo", "jump",
+  "expand", "edit-prompt", "queue", "session-info", "status", "info", "share", "rename", "title", "history",
+  "transcript", "log", "export", "copy", "find", "usage", "cost", "tasks", "mcps", "workflow", "personas",
+  "config-agents", "agents", "theme", "t", "auto", "always-approve", "yolo", "vim-mode", "multiline", "ml",
+  "compact-mode", "timestamps", "toggle-mouse-reporting", "timeline", "cd", "imagine", "imagine-video", "docs",
+  "howto", "guides", "release-notes", "changelog", "announcements", "feedback", "privacy", "doctor", "terminal-setup",
+  "terminal-check", "terminal-info", "import-claude", "login", "logout", "home", "welcome", "delete", "help",
+  "quit", "exit", "minimal", "fullscreen", "full",
+]);
+
+const GROK_DESCRIPTIONS = Object.fromEntries(Object.entries(GROK_COMMANDS).map(([name, command]) => [name, command.description]));
 // Catalog the pinned official release build. Per-command flags above copy the pager modules'
 // `visible()` and release-profile gate rather than a separately maintained hidden-name set.
 const RELEASE_BUILD = true;
@@ -192,9 +129,7 @@ export const source: AgentCommandSource = {
   builtins: Object.keys(GROK_DESCRIPTIONS),
   descriptions: GROK_DESCRIPTIONS,
   pin: "1.0.62",
-  terminalBound: PAGER_NAMES,
   agentHidden: GROK_AGENT_HIDDEN,
-  forms: Object.fromEntries(PAGER_NAMES.map((name) => [name, [{ match: "bare" as const, interaction: "terminal" as const }]])),
   discover({ home, cwd, repoRoot, env }) {
     const grokHome = absolute(environValue(env, "GROK_HOME"), home) ?? join(home, ".grok");
     const cursorEnabled = environValue(env, "GROK_CURSOR_SKILLS_ENABLED") !== "false";
@@ -292,7 +227,7 @@ export const source: AgentCommandSource = {
       const scopes = new Map<string, (typeof rows)[number]>();
       for (const candidate of rows) if (!scopes.has(candidate.scope) && !(overridden && candidate.scope === "bundled")) scopes.set(candidate.scope, candidate);
       const native = [...scopes.values()].filter((candidate) => candidate.row.origin !== "plugin").length;
-      const collision = native > 1 || Object.hasOwn(GROK_DESCRIPTIONS, key);
+      const collision = native > 1 || ALL_GROK_NAMES.has(key);
       for (const [scope, candidate] of scopes) {
         const name = `${scope}:${key}`;
         result.push({ ...candidate.row, name: collision || candidate.row.origin === "plugin" ? name : key });

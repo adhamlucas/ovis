@@ -5,8 +5,8 @@ import { hermesHome as resolveHermesHome, platformHermesHome } from "../hermes-h
 import type { AgentCommandContext, AgentCommandSource } from "./index.ts";
 import { canonicalFile as canonical, environRecord, plainObject, readFrontmatter, readSkillText } from "./walk.ts";
 
-// Hermes 0.21.5 CommandDefs at 354724fb085162678964c116ceb4c40fc57c717c; CLI aliases are included.
-// Gateway-only commands are never CLI rows. Runtime-only plugin commands are not listed.
+// Hermes 0.21.5 CommandDefs at 354724fb085162678964c116ceb4c40fc57c717c; Chat-usable builtins and CLI aliases.
+// Gateway-only and terminal-only commands are omitted; CORE_NAMES retains the full core set for discover() collisions.
 const BUILTINS: Readonly<Record<string, string>> = {
   "new": "Start a new session (fresh session ID + history)",
   "reset": "Start a new session (fresh session ID + history)",
@@ -15,9 +15,6 @@ const BUILTINS: Readonly<Record<string, string>> = {
   "history": "Show conversation history",
   "save": "Export the current conversation (bare /save shows usage)",
   "retry": "Retry the last message (resend to agent)",
-  "prompt": "Compose your next prompt in $EDITOR (markdown), then send it",
-  "compose": "Compose your next prompt in $EDITOR (markdown), then send it",
-  "undo": "Back up N user turns and re-prompt (default 1)",
   "title": "Set a title for the current session",
   "handoff": "Hand off this session to a messaging platform (Telegram, Discord, etc.)",
   "branch": "Branch the current session (new thread on Discord/Telegram/Slack/Matrix; --here stays here)",
@@ -33,10 +30,6 @@ const BUILTINS: Readonly<Record<string, string>> = {
   "stop": "Kill all running background processes",
   "bg": "Run a prompt in a separate background session",
   "btw": "Ask a side question about the current conversation without interrupting it",
-  "tasks": "Show active agents and running tasks",
-  "journey": "Open the learning journey timeline",
-  "learning": "Open the learning journey timeline",
-  "memory-graph": "Open the learning journey timeline",
   "queue": "Queue a prompt for the next turn, or list/edit/rm/move/clear queued prompts",
   "q": "Queue a prompt for the next turn, or list/edit/rm/move/clear queued prompts",
   "steer": "Inject a message after the next tool call without interrupting",
@@ -57,14 +50,7 @@ const BUILTINS: Readonly<Record<string, string>> = {
   "ctx": "Show detailed context window view with usage gauge, category breakdown, compression stats, and throughput",
   "whoami": "Show your slash command access (admin / user)",
   "profile": "Show active profile name and home directory",
-  "model": "Switch model (session-scoped; --global to persist)",
   "resume": "Resume a previously-named session",
-  "sessions": "Browse and resume previous sessions",
-  "config": "Show current configuration",
-  "agents": "Show active agents and running tasks",
-  "plugins": "List installed plugins and their status",
-  "skills": "Search, install, inspect, or manage skills",
-  "skin": "Show or change the display skin/theme",
   "codex-runtime": "Toggle codex app-server runtime for OpenAI/Codex models",
   "codex_runtime": "Toggle codex app-server runtime for OpenAI/Codex models",
   "personality": "Set a predefined personality",
@@ -102,47 +88,30 @@ const BUILTINS: Readonly<Record<string, string>> = {
   "curator": "Background skill maintenance (status, run, pin, archive, list-archived)",
   "kanban": "Multi-profile collaboration board (tasks, links, comments)",
   "reload": "Reload .env variables into the running session",
-  "reload-mcp": "Reload MCP servers from config",
-  "reload_mcp": "Reload MCP servers from config",
   "reload-skills": "Re-scan ~/.hermes/skills/ for newly installed or removed skills",
   "reload_skills": "Re-scan ~/.hermes/skills/ for newly installed or removed skills",
   "browser": "Connect browser tools to your live Chromium-family browser via CDP, or switch to Browser Use mode",
   "help": "Show available commands (/help skills lists skill commands, /help <text> filters)",
-  "palette": "Open the fuzzy command palette (also Ctrl+P)",
   "usage": "Show token usage and rate limits; `reset` redeems a banked Codex limit reset",
-  "subscription": "View your Nous plan and change it in the browser",
-  "upgrade": "View your Nous plan and change it in the browser",
-  "login": "Sign in with a Nous account (keeps your connectors)",
-  "topup": "Show your Nous balance and manage billing on the portal",
   "insights": "Show usage insights and analytics",
   "platforms": "Show gateway/messaging platform status",
   "gateway": "Show gateway/messaging platform status",
   "copy": "Copy the last assistant response to clipboard",
   "paste": "Attach clipboard image from your clipboard",
   "image": "Attach a local image file for your next prompt",
-  "update": "Update Hermes Agent to the latest version",
   "version": "Show Hermes Agent version",
   "v": "Show Hermes Agent version",
-  "debug": "Upload debug report (system info + logs) and get shareable links",
   "quit": "Exit the CLI (use --delete to also remove session history)",
   "exit": "Exit the CLI (use --delete to also remove session history)",
 };
-const CORE_NAMES = new Set([...Object.keys(BUILTINS), "start", "topic", "pause", "approve", "deny", "agents", "tasks", "sethome", "set-home", "resume", "sessions", "config", "model", "skin", "skills", "plugins", "commands", "restart", "platform"]);
-// The second line waits for a key at 354724fb: the reload-mcp and update confirmations (cli_info_mixin.py:908-923,
-// cli_commands_mixin.py:2387-2407), undo's confirmation (cli_loops_mixin.py:220-242), prompt and compose open $EDITOR
-// (cli_commands_mixin.py:2088-2131), palette its overlay, tasks (an alias of agents) and the journey views their TUI
-// overlays, and the plan and billing commands their pickers whenever the account may change them (cli_billing_mixin.py).
-// login shows its device code only on the screen, and debug uploads its report publicly as soon as it is typed.
-const TERMINAL_BOUND = ["model", "resume", "sessions", "config", "agents", "plugins", "skills", "skin",
-  "reload-mcp", "reload_mcp", "update", "undo", "prompt", "compose", "palette", "tasks", "journey", "learning", "memory-graph",
-  "subscription", "upgrade", "topup", "login", "debug"] as const;
-// new, reset and clear confirm first unless told now, --yes or -y (approvals.destructive_slash_confirm,
-// cli_loops_mixin.py:93-100, 191-202); curator's destructive subcommands ask on a stdin the CLI does not read
-const CONFIRMED: CommandForm[] = [
-  { match: "bare", interaction: "terminal" },
-  ...["now", "--yes", "-y"].map((sub): CommandForm => ({ match: { sub }, interaction: "none" })),
-  { match: "other", interaction: "terminal" },
-];
+const CORE_NAMES = new Set([
+  ...Object.keys(BUILTINS), "start", "topic", "pause", "approve", "deny", "agents", "tasks", "sethome", "set-home",
+  "resume", "sessions", "config", "model", "skin", "skills", "plugins", "commands", "restart", "platform",
+  "reload-mcp", "reload_mcp", "update", "undo", "prompt", "compose", "palette", "journey", "learning", "memory-graph",
+  "subscription", "upgrade", "topup", "login", "debug",
+]);
+// new, reset and clear act immediately when given now, --yes or -y
+const CONFIRMED: CommandForm[] = ["now", "--yes", "-y"].map((sub): CommandForm => ({ match: { sub }, interaction: "none" }));
 // printed inline by the classic CLI and read by the result readers in server/dialogs/hermes.ts
 const RESULT_FORMS: Record<string, CommandForm[]> = {
   ...Object.fromEntries(
@@ -150,11 +119,6 @@ const RESULT_FORMS: Record<string, CommandForm[]> = {
       .map(([name, reader]) => [name, [{ match: "bare", interaction: "dialog", dialog: `hermes-${reader}` }]]),
   ),
   new: CONFIRMED, reset: CONFIRMED, clear: CONFIRMED,
-  curator: [
-    { match: "bare", interaction: "unknown" },
-    ...["adopt", "prune", "purge", "rollback"].map((sub): CommandForm => ({ match: { sub }, interaction: "terminal" })),
-    { match: "other", interaction: "unknown" },
-  ],
 };
 const SKIP_DIRS = new Set([".git", ".github", ".hub", ".archive", ".curator_backups", ".locks", ".venv", "venv", "node_modules", "site-packages", "__pycache__", ".tox", ".nox"]);
 const SUPPORT_DIRS = new Set(["references", "templates", "assets", "scripts"]);
@@ -316,7 +280,6 @@ export const source: AgentCommandSource = {
   chatPaletteHidden: ["approvals", "reasoning", "yolo"],
   descriptions: BUILTINS,
   forms: RESULT_FORMS,
-  terminalBound: TERMINAL_BOUND,
   pin: "0.21.5",
   discover,
 };

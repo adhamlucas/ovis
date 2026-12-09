@@ -6,13 +6,7 @@ import { SkillIgnore } from "../skill-ignore.ts";
 import { userHome } from "../user-home.ts";
 import type { CommandForm, SlashCommand } from "../../shared/protocol.ts";
 
-export const BARE_TERMINAL: CommandForm[] = [{ match: "bare", interaction: "terminal" }];
 export const BARE_NONE: CommandForm[] = [{ match: "bare", interaction: "none" }];
-export const BARE_UNKNOWN: CommandForm[] = [{ match: "bare", interaction: "unknown" }];
-export const BARE_OTHER_TERMINAL: CommandForm[] = [{ match: "bare", interaction: "terminal" }, { match: "other", interaction: "terminal" }];
-export const BARE_TERMINAL_OTHER_NONE: CommandForm[] = [{ match: "bare", interaction: "terminal" }, { match: "other", interaction: "none" }];
-export const BARE_TERMINAL_OTHER_UNKNOWN: CommandForm[] = [{ match: "bare", interaction: "terminal" }, { match: "other", interaction: "unknown" }];
-export const BARE_OTHER_UNKNOWN: CommandForm[] = [{ match: "bare", interaction: "unknown" }, { match: "other", interaction: "unknown" }];
 
 export const formMap = (names: readonly string[], form: CommandForm[]): Record<string, CommandForm[]> =>
   Object.fromEntries(names.map((name) => [name, form]));

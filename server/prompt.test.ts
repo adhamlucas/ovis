@@ -8486,38 +8486,39 @@ describe("omp's model picker", () => {
 
 describe("piRunsCommand", () => {
   test("takes a builtin as Pi matches it, and an unknown or later /name as a message", () => {
-    const pane = { pane_id: "pi-runs-builtin", agent: "pi", cwd: "/work" } as HerdrPane;
-    expect(piRunsCommand(pane, "/model")).toBe(true);
-    expect(piRunsCommand(pane, "  /thinking high")).toBe(true);
-    expect(piRunsCommand(pane, "/Model")).toBe(false);
-    expect(piRunsCommand(pane, "/not-a-pi-command")).toBe(false);
-    expect(piRunsCommand(pane, "/home/me/file.png what is this")).toBe(false);
-    expect(piRunsCommand(pane, "switch with /model")).toBe(false);
+    expect(piRunsCommand("/model")).toBe(true);
+    expect(piRunsCommand("  /thinking high")).toBe(true);
+    expect(piRunsCommand("/Model")).toBe(false);
+    expect(piRunsCommand("/not-a-pi-command")).toBe(false);
+    expect(piRunsCommand("/home/me/file.png what is this")).toBe(false);
+    expect(piRunsCommand("switch with /model")).toBe(false);
     // builtins Pi's menu hides still run when typed exactly
-    expect(piRunsCommand(pane, "/debug")).toBe(true);
-    expect(piRunsCommand(pane, "/arminsayshi")).toBe(true);
-    expect(piRunsCommand(pane, "/dementedelves")).toBe(true);
-    expect(piRunsCommand(pane, "/debug this")).toBe(false);
+    expect(piRunsCommand("/debug")).toBe(true);
+    expect(piRunsCommand("/arminsayshi")).toBe(true);
+    expect(piRunsCommand("/dementedelves")).toBe(true);
+    expect(piRunsCommand("/debug this")).toBe(false);
+    // builtins Chat's menu leaves out still run when typed, and Pi keeps no record of them
+    expect(piRunsCommand("/reload")).toBe(true);
+    expect(piRunsCommand("/tree")).toBe(true);
+    expect(piRunsCommand("/export out.html")).toBe(true);
   });
 
   test("takes a builtin's argument only where Pi takes one, as Pi's submit handler reads it", () => {
-    const pane = { pane_id: "pi-runs-arguments", agent: "pi", cwd: "/work" } as HerdrPane;
-    expect(piRunsCommand(pane, "/compact focus on the parser")).toBe(true);
-    expect(piRunsCommand(pane, "/model sonnet ")).toBe(true);
+    expect(piRunsCommand("/compact focus on the parser")).toBe(true);
+    expect(piRunsCommand("/model sonnet ")).toBe(true);
     // Pi's editor pastes a tab as four spaces
-    expect(piRunsCommand(pane, "/model\tsonnet")).toBe(true);
-    expect(piRunsCommand(pane, "/new please")).toBe(false);
-    expect(piRunsCommand(pane, "/settings foo")).toBe(false);
-    expect(piRunsCommand(pane, "/model\nwhich one is best?")).toBe(false);
+    expect(piRunsCommand("/model\tsonnet")).toBe(true);
+    expect(piRunsCommand("/new please")).toBe(false);
+    expect(piRunsCommand("/settings foo")).toBe(false);
+    expect(piRunsCommand("/model\nwhich one is best?")).toBe(false);
   });
 
   test("takes a shell command, but not a lone ! or !!", () => {
-    const pane = { pane_id: "pi-runs-shell", agent: "pi", cwd: "/work" } as HerdrPane;
-    expect(piRunsCommand(pane, "!git status")).toBe(true);
-    expect(piRunsCommand(pane, " !! ls")).toBe(true);
-    expect(piRunsCommand(pane, "!")).toBe(false);
-    expect(piRunsCommand(pane, "!!")).toBe(false);
-    expect(piRunsCommand(pane, "wow!")).toBe(false);
+    expect(piRunsCommand("!git status")).toBe(true);
+    expect(piRunsCommand(" !! ls")).toBe(true);
+    expect(piRunsCommand("!")).toBe(false);
+    expect(piRunsCommand("!!")).toBe(false);
+    expect(piRunsCommand("wow!")).toBe(false);
   });
 
   test("keeps a receipt for the pane's prompt templates, which no catalog proves Pi loaded, and its skills", () => {
@@ -8526,9 +8527,9 @@ describe("piRunsCommand", () => {
       { name: "skill:commit", description: "Commit", source: "skill" },
       { name: "review", description: "Review", source: "user" },
     ]);
-    expect(piRunsCommand(pane, "/skill:commit and push")).toBe(false);
-    expect(piRunsCommand(pane, "/review")).toBe(false);
-    expect(piRunsCommand(pane, "/review\nthe parser")).toBe(false);
+    expect(piRunsCommand("/skill:commit and push")).toBe(false);
+    expect(piRunsCommand("/review")).toBe(false);
+    expect(piRunsCommand("/review\nthe parser")).toBe(false);
     expect(piListsTemplate(pane, "/review\nthe parser")).toBe(true);
     expect(piListsTemplate(pane, "/skill:commit and push")).toBe(false);
     expect(piListsTemplate(pane, "/commit")).toBe(false);

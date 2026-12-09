@@ -4,24 +4,15 @@ import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, w
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { paneCommands } from "../commands.ts";
-import { typedTerminalCommand } from "../../src/lib/compose.ts";
 import { source } from "./cmd.ts";
 import { createWalkBudget } from "./walk.ts";
 
-// Copied from Command Code 1.84.0, dist/bundled/command-code-knowledge/reference/custom-slash-commands.md:
-// `/clear` (`/new`): Start a new session with empty context; previous stays on disk, resumable with `/resume`
-// `/resume` (`/sessions`): Resume a past conversation
-// `/exit` (`/quit`): Exit Command Code
-// `/feedback [title]` (alias `/issue`): Report a bug or share feedback; opens a prefilled GitHub issue
-// Copied from product-help.md: `/learn (courses): Open the Command Code learn hub in your browser`
-const PINNED_SLASH_COMMANDS = [
-  "init", "import", "goal", "memory", "resume", "fork", "worktree", "clone", "rename", "name", "rewind",
-  "tree", "clear", "theme", "language", "share", "unshare", "taste", "learn-taste", "skills", "agents",
-  "design", "mcp", "model", "effort", "connect", "compact", "compact-mode", "config", "context", "ide",
-  "terminal-setup", "login", "logout", "learn", "feedback", "trace", "session-file", "copy", "export",
-  "changelog", "hotkeys", "todos", "loop", "rc", "plan", "mode", "mode:default", "mode:accept-edits",
-  "mode:plan", "plans", "plan-review", "review", "pr-comments", "add-dir", "status", "statusline", "usage",
-  "upgrade", "extra", "update", "reload", "mods", "help", "exit",
+// Chat-usable Command Code 1.84.0 builtins (terminal-only TUI overlays/pickers omitted).
+const CHAT_SLASH_COMMANDS = [
+  "init", "import", "goal", "resume", "fork", "worktree", "clone", "rename", "name",
+  "clear", "theme", "language", "model", "effort", "compact", "session-file", "export",
+  "loop", "rc", "plan", "mode", "mode:default", "mode:accept-edits", "mode:plan",
+  "review", "add-dir", "statusline", "mods",
 ];
 
 const roots: string[] = [];
@@ -234,7 +225,7 @@ describe("Command Code command catalog", () => {
     put(join(home, ".commandcode", "commands", "user-command.md"), "User command");
     skill(join(home, ".commandcode", "skills"), "personal");
     const names = paneCommands("cmd", repo, home).map(({ name }) => name);
-    expect(names).toEqual(expect.arrayContaining(["help", "personal", "user-command"]));
+    expect(names).toEqual(expect.arrayContaining(["compact", "personal", "user-command"]));
   });
 
   it.skipIf(process.platform === "win32" || process.getuid?.() === 0)("keeps the catalog when a project command root cannot be read", () => {
@@ -248,7 +239,7 @@ describe("Command Code command catalog", () => {
     chmodSync(locked, 0o000);
     try {
       const names = paneCommands("cmd", repo, home).map(({ name }) => name);
-      expect(names).toEqual(expect.arrayContaining(["help", "personal", "user-command"]));
+      expect(names).toEqual(expect.arrayContaining(["compact", "personal", "user-command"]));
       expect(names).not.toContain("hidden");
     } finally { chmodSync(locked, 0o755); }
   });
@@ -269,7 +260,7 @@ describe("Command Code command catalog", () => {
     // a skill's plain name could be an unlisted command's, so it is offered as /skill:<name>, which always runs the skill
     expect(names).toContain("skill:personal");
     expect(names).not.toContain("personal");
-    expect(names).toContain("help");
+    expect(names).toContain("compact");
   }, 15000);
 
   it("lists no row a cut-short command root found after the folder it skipped", () => {
@@ -365,9 +356,9 @@ describe("Command Code command catalog", () => {
     expect(names).toContain("skill:configured");
   });
 
-  it("matches the pinned canonical builtins", () => {
-    expect(new Set(source.builtins)).toEqual(new Set([...PINNED_SLASH_COMMANDS, "new", "sessions", "quit", "issue", "courses"]));
-    expect(new Set(source.builtins)).toHaveLength(70);
+  it("matches the Chat-usable canonical builtins", () => {
+    expect(new Set(source.builtins)).toEqual(new Set([...CHAT_SLASH_COMMANDS, "new"]));
+    expect(new Set(source.builtins)).toHaveLength(29);
     expect(source.pin).toBe("1.84.0");
   });
 
@@ -435,33 +426,17 @@ describe("Command Code command catalog", () => {
     expect(rows.find(({ name }) => name === "x")?.id).toBe(realpathSync(join(home, ".commandcode", "skills", "x", "SKILL.md")));
   });
 
-  it("pins each distinct command form class and uses per-form terminal behavior", () => {
+  it("pins non-terminal command forms and omits terminal-only builtins", () => {
     expect(source.forms?.["compact"]).toEqual([{ match: "bare", interaction: "none" }]);
     expect(source.forms?.["goal"]?.find(({ match }) => match === "bare")?.interaction).toBe("unknown");
-    expect(source.forms?.["model"]).toEqual([
-      { match: "bare", interaction: "terminal" },
-      { match: "other", interaction: "none" },
-    ]);
-    expect(source.forms?.["config"]).toEqual([
-      { match: "bare", interaction: "terminal" },
-      { match: "other", interaction: "terminal" },
-    ]);
-    expect(source.forms?.["mode"]).toEqual([
-      { match: "bare", interaction: "terminal" },
-      { match: "other", interaction: "none" },
-    ]);
-    expect(source.forms?.["rc"]?.find(({ match }) => match === "bare")?.interaction).toBe("terminal");
-    expect(source.forms?.["plans"]).toContainEqual({ match: "other", interaction: "terminal" });
-    expect(source.forms?.["worktree"]).toContainEqual({ match: { sub: "list" }, interaction: "terminal" });
-    expect(source.forms?.["rc"]).toContainEqual({ match: { sub: "status" }, interaction: "terminal" });
-    expect(source.forms?.["memory"]).toEqual([{ match: "bare", interaction: "terminal" }]);
-    for (const name of ["add-dir", "compact-mode", "context", "language"]) expect(source.forms?.[name]?.[0]).toEqual({ match: "bare", interaction: "terminal" });
-    expect(source.forms?.["language"]?.[1]).toEqual({ match: "other", interaction: "none" });
-    expect(source.forms?.["design"]?.find(({ match }) => match === "bare")?.interaction).toBe("terminal");
-    expect(paneCommands("cmd", null, temp()).find(({ name }) => name === "model")?.visibility).not.toBe("terminal");
-    const model = paneCommands("cmd", null, temp()).find(({ name }) => name === "model")!;
-    expect(typedTerminalCommand([model], "/model")).toBe(model);
-    expect(typedTerminalCommand([model], "/model gpt-5")).toBeNull();
+    expect(source.forms?.["model"]).toEqual([{ match: "other", interaction: "none" }]);
+    expect(source.forms?.["mode"]).toEqual([{ match: "other", interaction: "none" }]);
+    expect(source.forms?.["language"]).toEqual([{ match: "other", interaction: "none" }]);
+    expect(source.forms?.["rc"]).toEqual([{ match: { sub: "off" }, interaction: "none" }, { match: "other", interaction: "unknown" }]);
+    for (const name of ["config", "memory", "plans", "design", "compact-mode", "context", "help", "tree"]) {
+      expect(source.builtins).not.toContain(name);
+    }
+    expect(paneCommands("cmd", null, temp()).find(({ name }) => name === "model")?.visibility).toBe("offered");
   });
 
   it("keeps only well-formed subcommand and other match rules", () => {

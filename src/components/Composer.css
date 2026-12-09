@@ -881,12 +881,6 @@ button.composer-context:not(.is-low):is(:active, [aria-expanded="true"]) {
   max-width: 100%;
 }
 
-.composer-menu-badge {
-  flex: none;
-  color: var(--text-dim);
-  background: var(--bg-elevated);
-}
-
 .composer-menu .menu-item-hint {
   margin-left: auto;
   flex: 0 1 auto;

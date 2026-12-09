@@ -9,7 +9,7 @@
  */
 
 import { withoutTrailingBreaks } from "../../shared/launch-rules.ts";
-import type { AgentStatus, CommandForm, ConversationTurn, SlashCommand } from "../../shared/protocol.ts";
+import type { AgentStatus, ConversationTurn, SlashCommand } from "../../shared/protocol.ts";
 import { skillSyntax } from "../../shared/skill-syntax.ts";
 import { knownStatus, STATUS_WORD } from "./status.ts";
 import { t, type Vars } from "./i18n.ts";
@@ -337,7 +337,7 @@ export function commandListed(command: SlashCommand): boolean {
 }
 
 function paletteCommandListed(command: SlashCommand): boolean {
-  return commandListed(command) && (!command.chatPaletteHidden || terminalCommand(command)
+  return commandListed(command) && (!command.chatPaletteHidden
     || (command.forms ?? []).some((form) => form.match === "bare" && form.interaction === "dialog" && form.dialog !== undefined));
 }
 
@@ -352,45 +352,6 @@ export function namesHiddenCommand(commands: readonly SlashCommand[], query: str
   return word !== "" && (namesPaletteHidden(commands, word, prefix) || commands.some((command) => !commandListed(command)
     && (prefix === undefined || (command.trigger ?? "/") === prefix)
     && command.name.toLowerCase().startsWith(word)));
-}
-
-/**
- * A command the agent runs in the terminal, which the chat can start but cannot finish: the
- * catalog says so (`visibility: "terminal"`, or a bare form whose interaction is the terminal,
- * as pi's and omp's `/tree` browser or Claude's `/config` screen).
- */
-export function terminalCommand(command: SlashCommand): boolean {
-  if (!commandListed(command)) return false;
-  return command.visibility === "terminal" || (command.forms ?? []).some((form) => form.match === "bare" && form.interaction === "terminal");
-}
-
-/**
- * A stray argument to a command that takes none is still that
- * command typed (`/tree w13:p2` opens the tree), so the bare form answers for it too.
- */
-function typedForm(command: SlashCommand, argument: string): CommandForm | undefined {
-  const forms = command.forms ?? [];
-  const bare = forms.find((form) => form.match === "bare");
-  if (argument === "") return bare;
-  const sub = argument.split(/\s+/u)[0]!.toLocaleLowerCase();
-  return forms.find((form) => typeof form.match === "object" && form.match.sub.toLocaleLowerCase() === sub)
-    ?? forms.find((form) => form.match === "other")
-    ?? bare;
-}
-
-/**
- * The form it was typed in decides where the catalog tells forms apart: `/model` may open a dialog
- * while `/model sonnet` needs nothing, and only `/resume list` may need the terminal.
- */
-export function typedTerminalCommand(commands: readonly SlashCommand[], text: string): SlashCommand | null {
-  const match = /^([/$])([^\s/$]\S*)(?:\s+([\s\S]*))?$/u.exec(text.trim());
-  if (match === null) return null;
-  const [, trigger, word, argument = ""] = match;
-  const name = word!.toLocaleLowerCase();
-  const command = commands.find((row) => commandListed(row) && (row.trigger ?? "/") === trigger && row.name.toLocaleLowerCase() === name);
-  if (command === undefined) return null;
-  if (command.visibility === "terminal") return command;
-  return typedForm(command, argument.trim())?.interaction === "terminal" ? command : null;
 }
 
 /** The pane's `@` skills (OpenCode v2 attachments), listed in the `@` menu beside the files; none for other panes. */
@@ -530,11 +491,10 @@ export function briefDescription(description: string): string {
   return /[.\u3002]$/.test(brief) && brief[brief.length - 2] !== "." ? brief.slice(0, -1) : brief;
 }
 
-export const COMMAND_GROUPS = ["builtin", "user", "project", "skill-user", "skill-project", "skill", "skill-bundled", "skill-plugin", "plugin", "terminal"] as const;
+export const COMMAND_GROUPS = ["builtin", "user", "project", "skill-user", "skill-project", "skill", "skill-bundled", "skill-plugin", "plugin"] as const;
 export type CommandGroup = (typeof COMMAND_GROUPS)[number];
 
 export function commandGroup(command: SlashCommand): CommandGroup {
-  if (terminalCommand(command)) return "terminal";
   if (command.source === "skill" && command.origin !== undefined) return `skill-${command.origin}`;
   return command.source;
 }

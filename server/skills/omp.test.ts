@@ -169,7 +169,7 @@ describe("omp command discovery", () => {
     expect(rows.some((row) => row.name === "renamed")).toBeTrue();
     expect(rows.some((row) => row.name === "github")).toBeTrue();
     expect(rows.some((row) => row.source !== "builtin" && ["help", "sessions", "model", "resume", "settings", "agents", "mcp", "plugins", "skills", "effort", "tree", "force:"].includes(row.name))).toBeFalse();
-    expect(rows.filter((row) => row.source === "builtin").length).toBe(88);
+    expect(rows.filter((row) => row.source === "builtin").length).toBe(source.builtins.length);
     expect(rows.some((row) => row.name === "providers")).toBeFalse();
   });
 
@@ -201,42 +201,25 @@ describe("omp command discovery", () => {
 
 // Canonical registry: can1357/oh-my-pi 53a0377d packages/coding-agent/src/slash-commands/builtin-*.ts
 describe("omp builtin registry", () => {
-  const formerExclusions = ["resume", "settings", "agents", "mcp", "plugins", "skills", "effort", "tree"];
+  const omittedTerminal = ["settings", "agents", "mcp", "plugins", "skills", "effort", "tree", "login", "logout",
+    "new", "clear", "delete", "plan", "goal", "git", "hub", "exit", "quit", "changelog", "context", "tools",
+    "hotkeys", "usage", "stats", "session", "dirs", "move", "seance"];
 
-  it("offers every former reserved-name exclusion as a terminal-bound builtin", () => {
+  it("omits terminal-only builtins while keeping /model and /resume", () => {
     expect(source.builtins).toContain("model");
-    for (const name of formerExclusions) {
-      expect(source.builtins).toContain(name);
-      expect(source.terminalBound).toContain(name);
-    }
+    expect(source.builtins).toContain("resume");
+    for (const name of omittedTerminal) expect(source.builtins).not.toContain(name);
+    for (const name of ["compact", "btw", "handoff", "todo", "export", "switch"]) expect(source.builtins).toContain(name);
   });
 
-  it("lists the former exclusions with visibility terminal", () => {
-    const f = fixture();
-    const rows = f.commands();
-    for (const name of formerExclusions) expect(rows.find((row) => row.name === name)?.visibility).toBe("terminal");
-  });
-
-  it("marks handleTui-only commands and 18.5+ informational reports terminal", () => {
-    for (const name of ["login", "logout", "new", "clear", "delete", "plan", "goal", "git", "hub", "exit", "quit",
-      "changelog", "context", "tools", "hotkeys", "usage", "stats", "session", "dirs"]) {
-      expect(source.terminalBound).toContain(name);
-      expect(source.forms?.[name]?.every((form) => form.interaction === "terminal")).toBeTrue();
-    }
-    for (const name of ["compact", "btw", "handoff", "todo", "export", "switch"]) expect(source.terminalBound).not.toContain(name);
-  });
-
-  it("gives model, switch, handoff and btw their own forms", () => {
+  it("gives model, switch, handoff, btw and modelpreset their non-terminal forms", () => {
     expect(source.forms?.model).toEqual([{ match: "bare", interaction: "dialog", dialog: "omp-model" }, { match: "other", interaction: "none" }]);
     expect(source.forms?.switch).toEqual(source.forms?.model);
     expect(source.forms?.handoff).toEqual([
       { match: "bare", interaction: "dialog", dialog: "omp-handoff" }, { match: "other", interaction: "dialog", dialog: "omp-handoff" },
     ]);
-    expect(source.forms?.btw).toEqual([{ match: "bare", interaction: "terminal" }, { match: "other", interaction: "none" }]);
-    expect(source.forms?.modelpreset).toEqual([{ match: "bare", interaction: "terminal" }, { match: "other", interaction: "none" }]);
-    expect(source.forms?.move).toEqual([{ match: "bare", interaction: "terminal" }, { match: "other", interaction: "terminal" }]);
-    expect(source.forms?.todo).toContainEqual({ match: { sub: "edit" }, interaction: "terminal" });
-    expect(source.forms?.advisor).toContainEqual({ match: { sub: "configure" }, interaction: "terminal" });
+    expect(source.forms?.btw).toEqual([{ match: "other", interaction: "none" }]);
+    expect(source.forms?.modelpreset).toEqual([{ match: "other", interaction: "none" }]);
     expect(source.pin).toBe("18.12.3");
   });
 
@@ -353,25 +336,39 @@ const PINNED_DESCRIPTIONS: Readonly<Record<string, string>> = {
 };
 const PINNED_TUI_ONLY = ["settings","setup","plan","plan-review","vibe","goal","guided-goal","loop","queue","collab","join","leave","copy","open","hotkeys","extensions","agents","git","hub","branch","fork","tree","login","logout","new","clear","delete","resume","btw","tan","omfg","cleanse","debug","exit","restart","skills","live","record","pause","quit","seance"];
 
+const OMITTED_OMP_TERMINAL = new Set([
+  "settings", "setup", "plan", "plan-review", "vibe", "goal", "guided-goal", "loop", "queue", "collab", "join",
+  "leave", "copy", "open", "hotkeys", "extensions", "agents", "git", "hub", "branch", "fork", "tree", "login",
+  "logout", "new", "clear", "delete", "tan", "omfg", "cleanse", "debug", "exit", "restart", "skills",
+  "live", "record", "pause", "quit", "seance",
+  "changelog", "context", "tools", "usage", "stats", "session", "dirs",
+  "mcp", "plugins", "effort", "move", "marketplace",
+]);
+
 describe("omp pinned registry", () => {
-  it("lists exactly the registry's names plus the embedded init", () => {
-    expect(Object.keys(PINNED_DESCRIPTIONS).length).toBe(87);
-    expect([...source.builtins].sort()).toEqual([...Object.keys(PINNED_DESCRIPTIONS), "init"].sort());
-    expect(source.builtins.length).toBe(88);
+  it("lists Chat-usable registry names plus the embedded init", () => {
+    const expected = [...Object.keys(PINNED_DESCRIPTIONS).filter((name) => !OMITTED_OMP_TERMINAL.has(name)), "init"];
+    expect([...source.builtins].sort()).toEqual(expected.sort());
   });
 
-  it("lists seance as a terminal row, like every handleTui-only command except btw", () => {
+  it("omits seance and every handleTui-only command except /resume and /btw", () => {
     const f = fixture();
     const rows = f.commands();
-    expect(rows.find((row) => row.name === "seance")?.visibility).toBe("terminal");
-    for (const name of PINNED_TUI_ONLY.filter((item) => item !== "btw")) expect(source.terminalBound).toContain(name);
-    expect(source.terminalBound).not.toContain("btw");
+    expect(rows.find((row) => row.name === "seance")).toBeUndefined();
+    for (const name of PINNED_TUI_ONLY.filter((item) => item !== "btw" && item !== "resume")) {
+      expect(source.builtins).not.toContain(name);
+    }
+    expect(source.builtins).toContain("btw");
+    expect(source.builtins).toContain("resume");
   });
 
-  it("describes every builtin row as the pinned registry does", () => {
+  it("describes every Chat-usable builtin row as the pinned registry does", () => {
     const f = fixture();
     const rows = f.commands().filter((row) => row.source === "builtin");
-    const drift = Object.entries(PINNED_DESCRIPTIONS).filter(([name, text]) => rows.find((row) => row.name === name)?.description !== text).map(([name]) => name);
+    const drift = Object.entries(PINNED_DESCRIPTIONS)
+      .filter(([name]) => !OMITTED_OMP_TERMINAL.has(name))
+      .filter(([name, text]) => rows.find((row) => row.name === name)?.description !== text)
+      .map(([name]) => name);
     expect(drift).toEqual([]);
   });
 });
@@ -426,13 +423,12 @@ describe("omp provider settings and namespaced skills", () => {
     expect(rows.find((row) => row.name === "skill:deploy")?.description).toBe("Authored deploy.");
   });
 
-  it("describes /resume as omp's session resume, a terminal session selector, not a goal flow", () => {
+  it("describes /resume as omp's session resume, not a goal flow", () => {
     // builtin-lifecycle.ts: "Resume a different session", inlineHint [session id|@claude|@codex]; goal resume is /goal resume
     const f = fixture();
     const row = f.commands().find((command) => command.name === "resume");
     expect(row?.description).toBe("Resume a different session");
-    expect(row?.visibility).toBe("terminal");
-    expect(source.forms?.resume?.every((form) => form.interaction === "terminal")).toBeTrue();
+    expect(row?.visibility).toBe("offered");
   });
 
   it("gives skill, command and prompt rows the canonical path as id", () => {

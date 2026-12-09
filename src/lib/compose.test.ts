@@ -3,7 +3,7 @@ import { describe, expect, it } from "bun:test";
 import { skillSyntax } from "../../shared/skill-syntax.ts";
 import { AGENT_INPUT_DRAFT_MESSAGE, CLAUDE_FOLDED_DRAFT_MESSAGE, GROK_SEND_UNCONFIRMED_MESSAGE } from "../../shared/submit-outcome.ts";
 import { agentDisplayLabel, claudeMainAtRest, composerDelivery, composerMessage, composerSendShown, composerPayload, composerModelDraw, composerStatusCompact, composerStatusHint, composerStatusWord, COMPOSER_STATUS_COMPACT_BELOW, contextLeftPercent, editBetween, followPlace, formatTokens, imageMention, insertMentionAt, insertNote, placedMention, removeMention, followMention, mentionWhole, MAX_COMPOSER_CHARS, QUEUE_READY_STATUS, rankSlashCommands, submitNote, submitNotTyped, submitRefusal, sameMessage, pendingActionUncertain, draftSendNote, endsWithTurn, stoppedTurn } from "./compose.ts";
-import { briefDescription, COMMAND_GROUPS, commandGroup, commandsForTrigger, namesHiddenCommand, sendsBarePick, slashCommandReplacement, terminalCommand, typedTerminalCommand } from "./compose.ts";
+import { briefDescription, COMMAND_GROUPS, commandGroup, commandsForTrigger, namesHiddenCommand, sendsBarePick, slashCommandReplacement } from "./compose.ts";
 import type { ConversationTurn, SlashCommand } from "../../shared/protocol.ts";
 import { activeTrigger, applyCompletion, type ActiveTrigger } from "./mentions.ts";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -634,61 +634,27 @@ describe("context left", () => {
   });
 });
 
-describe("terminal commands", () => {
-  const config: SlashCommand = { name: "config", description: "Open configuration", source: "builtin", visibility: "terminal" };
-  const tree: SlashCommand = { name: "tree", description: "Browse the session tree", source: "builtin", forms: [{ match: "bare", interaction: "terminal" }] };
+describe("command groups and visibility", () => {
   const model: SlashCommand = { name: "model", description: "Choose a model", source: "builtin", forms: [{ match: "bare", interaction: "dialog", dialog: "model" }, { match: "other", interaction: "none" }] };
-  const resume: SlashCommand = { name: "resume", description: "Resume a session", source: "builtin", forms: [{ match: "bare", interaction: "dialog" }, { match: { sub: "list" }, interaction: "terminal" }] };
-  const heapdump: SlashCommand = { name: "heapdump", description: "Write a heap dump", source: "builtin", visibility: "agent-hidden", forms: [{ match: "bare", interaction: "terminal" }] };
+  const resume: SlashCommand = { name: "resume", description: "Resume a session", source: "builtin" };
+  const heapdump: SlashCommand = { name: "heapdump", description: "Write a heap dump", source: "builtin", visibility: "agent-hidden" };
   const plain: SlashCommand = { name: "compact", description: "Compact the context", source: "builtin" };
   const skill: SlashCommand = { name: "deploy", description: "Deploy", source: "skill", origin: "project" };
-  const commands = [config, tree, model, resume, heapdump, plain, skill];
+  const commands = [model, resume, heapdump, plain, skill];
   const slash: ActiveTrigger = { kind: "slash", query: "", start: 0, end: 1 };
 
-  it("groups a row with terminal visibility, or a bare terminal form, apart from its source", () => {
-    expect(terminalCommand(config)).toBe(true);
-    expect(terminalCommand(tree)).toBe(true);
-    expect([model, resume, plain, skill].map(terminalCommand)).toEqual([false, false, false, false]);
-    expect(commandGroup(config)).toBe("terminal");
-    expect(commandGroup(tree)).toBe("terminal");
+  it("groups commands by source and skill origin without a terminal group", () => {
+    expect(commandGroup(model)).toBe("builtin");
     expect(commandGroup(resume)).toBe("builtin");
     expect(commandGroup(skill)).toBe("skill-project");
-    expect(COMMAND_GROUPS[COMMAND_GROUPS.length - 1]).toBe("terminal");
+    expect((COMMAND_GROUPS as readonly string[]).includes("terminal")).toBe(false);
   });
 
-  it("never lists an agent-hidden row, and lists terminal rows at a bare slash", () => {
+  it("never lists an agent-hidden row at a bare slash", () => {
     const listed = commandsForTrigger(commands, "claude", slash).map((command) => command.name);
-    expect(listed).toEqual(["config", "tree", "model", "resume", "compact", "deploy"]);
-    expect(terminalCommand(heapdump)).toBe(false);
+    expect(listed).toEqual(["model", "resume", "compact", "deploy"]);
     expect(commandsForTrigger([plain, skill], "claude", slash)).toEqual([plain, skill]);
   });
-
-  it("finds the terminal command a message types, in the form it was typed", () => {
-    expect(typedTerminalCommand(commands, "/config")).toBe(config);
-    expect(typedTerminalCommand(commands, "  /CONFIG  ")).toBe(config);
-    expect(typedTerminalCommand(commands, "/tree")).toBe(tree);
-    expect(typedTerminalCommand(commands, "/tree w13:p2")).toBe(tree);
-    expect(typedTerminalCommand(commands, "/model")).toBeNull();
-    expect(typedTerminalCommand(commands, "/model sonnet")).toBeNull();
-    expect(typedTerminalCommand(commands, "/resume")).toBeNull();
-    expect(typedTerminalCommand(commands, "/resume list")).toBe(resume);
-    expect(typedTerminalCommand(commands, "/resume LIST\nplease")).toBe(resume);
-  });
-
-  it("sends a hand-typed agent-hidden command, prose and look-alikes like any text", () => {
-    expect(typedTerminalCommand(commands, "/heapdump")).toBeNull();
-    expect(typedTerminalCommand(commands, "/compact")).toBeNull();
-    expect(typedTerminalCommand(commands, "/configure")).toBeNull();
-    expect(typedTerminalCommand(commands, "use /config to change it")).toBeNull();
-    expect(typedTerminalCommand(commands, "config")).toBeNull();
-    expect(typedTerminalCommand(commands, "//config")).toBeNull();
-    expect(typedTerminalCommand(commands, "")).toBeNull();
-    // a row typed with another trigger is another row: Codex's $skill is never /skill
-    expect(typedTerminalCommand([{ ...config, trigger: "$" }], "/config")).toBeNull();
-    expect(typedTerminalCommand([{ ...config, trigger: "$" }], "$config")).toEqual({ ...config, trigger: "$" });
-    expect(typedTerminalCommand([plain, skill], "/compact")).toBeNull();
-  });
-
 });
 
 describe("the menu over a catalog the server built", () => {
@@ -702,16 +668,13 @@ describe("the menu over a catalog the server built", () => {
   }
   const slash: ActiveTrigger = { kind: "slash", query: "", start: 0, end: 1 };
 
-  it("keeps terminal handoffs and drawable controls but hides unsupported ordinary live controls", () => {
+  it("omits terminal-only builtins and hides unsupported ordinary live controls", () => {
     const rows = codexRows();
     const listed = commandsForTrigger(rows, "codex", slash);
     const names = new Set(listed.map((row) => row.name));
-    const terminal = new Set(listed.filter((row) => commandGroup(row) === "terminal").map((row) => row.name));
-    for (const name of ["config", "resume", "permissions", "setup-default-sandbox", "mcp", "status", "review"]) expect(terminal.has(name)).toBeTrue();
-    for (const name of ["model", "compact", "init"]) expect(names.has(name) && !terminal.has(name)).toBeTrue();
+    for (const name of ["config", "permissions", "setup-default-sandbox", "mcp", "status"]) expect(names.has(name)).toBeFalse();
+    for (const name of ["model", "compact", "init", "resume", "review"]) expect(names.has(name)).toBeTrue();
     expect(names.has("plan")).toBeFalse();
-    expect(typedTerminalCommand(rows, "/plan")).toBeNull();
-    expect(typedTerminalCommand(rows, "/permissions")?.name).toBe("permissions");
     for (const name of ["apps", "debug-config", "debug-m-drop", "debug-m-update"]) {
       expect(rows.some((row) => row.name === name && row.visibility === "agent-hidden")).toBeTrue();
       expect(names.has(name)).toBeFalse();
@@ -730,31 +693,19 @@ describe("the menu over a catalog the server built", () => {
     expect(commandsForTrigger([...rows, skill], "codex", { kind: "slash", query: "plan", start: 4, end: 9 }).some((row) => row.name === "plan-review")).toBeTrue();
   });
 
-  it("lists Claude's terminal screens apart and leaves out what Claude's own menu hides", () => {
+  it("omits Claude's terminal-only screens and leaves out what Claude's own menu hides", () => {
     const home = mkdtempSync(join(tmpdir(), "compose-catalog-"));
     let rows: SlashCommand[];
     try { rows = JSON.parse(JSON.stringify(paneCommands("claude", null, home))) as SlashCommand[]; }
     finally { rmSync(home, { recursive: true, force: true }); }
     const listed = commandsForTrigger(rows, "claude", slash);
     const names = new Set(listed.map((row) => row.name));
-    const terminal = new Set(listed.filter((row) => commandGroup(row) === "terminal").map((row) => row.name));
-    for (const name of ["config", "resume", "permissions"]) expect(terminal.has(name)).toBeTrue();
-    expect(names.has("compact") && !terminal.has("compact")).toBeTrue();
+    for (const name of ["config", "permissions"]) expect(names.has(name)).toBeFalse();
+    for (const name of ["compact", "model", "resume"]) expect(names.has(name)).toBeTrue();
     for (const name of ["agents", "heapdump", "setup-bedrock"]) {
       expect(rows.some((row) => row.name === name && row.visibility === "agent-hidden")).toBeTrue();
       expect(names.has(name)).toBeFalse();
     }
-    expect(typedTerminalCommand(rows, "/config")?.name).toBe("config");
-    expect(typedTerminalCommand(rows, "/heapdump")).toBeNull();
-  });
-
-  it("offers the terminal for what the catalog says needs it, and sends the rest as typed", () => {
-    const rows = codexRows();
-    expect(typedTerminalCommand(rows, "/config")?.name).toBe("config");
-    expect(typedTerminalCommand(rows, "/review")?.name).toBe("review");
-    expect(typedTerminalCommand(rows, "/review the auth change")).toBeNull();
-    expect(typedTerminalCommand(rows, "/apps")).toBeNull();
-    expect(typedTerminalCommand(rows, "/compact")).toBeNull();
   });
 });
 

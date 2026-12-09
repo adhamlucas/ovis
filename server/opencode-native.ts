@@ -454,7 +454,7 @@ export async function openCodeSkillsToType(pane: HerdrPane, sent: Sent, text: st
 
 export function skillsNotAttached<T extends CommandSend>(sent: T, missed: readonly string[]): T {
   if (missed.length === 0) return sent;
-  return { ...sent, form: { match: "bare", interaction: "terminal" }, unattached: [...missed], note: `OpenCode did not attach ${missed.map((id) => `@${id}`).join(", ")}; it was sent as plain text` };
+  return { ...sent, terminalRequired: true, unattached: [...missed], note: `OpenCode did not attach ${missed.map((id) => `@${id}`).join(", ")}; it was sent as plain text` };
 }
 
 export interface OpenCodeWatch {
@@ -463,7 +463,7 @@ export interface OpenCodeWatch {
 }
 
 export function startOpenCodeWatch(pane: HerdrPane, sent: CommandSend | undefined, stateDir?: string): OpenCodeWatch | null {
-  if (!sent || sent.agent !== "opencode" || sent.form?.interaction === "terminal") return null;
+  if (!sent || sent.agent !== "opencode" || sent.terminalRequired) return null;
   if (resolveAgent(pane).agent !== "opencode") return null;
   const sessionID = opencodeSessionId(pane);
   if (!sessionID) return null;
@@ -493,7 +493,7 @@ export function startOpenCodeWatch(pane: HerdrPane, sent: CommandSend | undefine
   return {
     commit(final, prompt, attached) {
       if (!watches.includes(watch) || watch.sendId !== undefined) return;
-      if (final.form?.interaction === "terminal") { remove(); return; }
+      if (final.terminalRequired) { remove(); return; }
       watch.sendId = final.id;
       // only the command alone, as typed: with anything around it the TUI sends it as a prompt (or a server command)
       if (final.text === "/compact") watch.compact = {};

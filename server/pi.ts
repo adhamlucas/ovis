@@ -12,7 +12,7 @@ import { runsAgent } from "./gjc-runtime.ts";
 import { processEnviron } from "./omo.ts";
 import { piAgentDir } from "./pi-models.ts";
 import { authorizedTranscript, unwrittenSession } from "./transcript-store.ts";
-import { source as piCatalog } from "./skills/pi.ts";
+import { PI_BUILTIN_REGISTRY } from "./skills/pi.ts";
 import { userHome } from "./user-home.ts";
 export { transcriptInStore as piTranscriptInStore, unwrittenSession } from "./transcript-store.ts";
 
@@ -184,7 +184,7 @@ export async function piForegroundBridge(
 }
 
 const COMMANDS_MAX = 1_000;
-const PI_BUILTIN_NAMES: ReadonlySet<string> = new Set(piCatalog.builtins);
+const PI_BUILTIN_NAMES: ReadonlySet<string> = new Set(PI_BUILTIN_REGISTRY.keys());
 
 /**
  * The commands pi's extensions and packages registered, which no file scan can know (#1448), as the

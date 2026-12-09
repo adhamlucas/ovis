@@ -1,57 +1,41 @@
 import { join, resolve } from "node:path";
 import type { AgentCommandContext, AgentCommandSource } from "./index.ts";
 import {
-  ancestorsToRepoRoot, BARE_NONE, BARE_OTHER_TERMINAL, BARE_OTHER_UNKNOWN, BARE_TERMINAL, BARE_TERMINAL_OTHER_NONE,
-  BARE_TERMINAL_OTHER_UNKNOWN, BARE_UNKNOWN, createWalkBudget, customCommandSteps, expandHome, formMap, plainObject,
+  ancestorsToRepoRoot, BARE_NONE, createWalkBudget, customCommandSteps, expandHome, formMap, plainObject,
   readSkillText, stringList, walkSkillSteps,
 } from "./walk.ts";
 import type { WalkBudget } from "./walk.ts";
-import type { SlashCommand } from "../../shared/protocol.ts";
+import type { CommandForm, SlashCommand } from "../../shared/protocol.ts";
+
+/** Full Command Code 1.84.0 builtin + alias set, used by discover() to prefix shadowed skills with `skill:`. */
+const ALL_BUILTIN_NAMES: readonly string[] = [
+  "init", "import", "goal", "memory", "resume", "fork", "worktree", "clone", "rename", "name", "rewind", "tree",
+  "clear", "theme", "language", "share", "unshare", "taste", "learn-taste", "skills", "agents", "design", "mcp",
+  "model", "effort", "connect", "compact", "compact-mode", "config", "context", "ide", "terminal-setup", "login",
+  "logout", "learn", "feedback", "trace", "session-file", "copy", "export", "changelog", "hotkeys", "todos", "loop",
+  "rc", "plan", "mode", "mode:default", "mode:accept-edits", "mode:plan", "plans", "plan-review", "review",
+  "pr-comments", "add-dir", "status", "statusline", "usage", "upgrade", "extra", "update", "reload", "mods", "help",
+  "exit", "new", "sessions", "quit", "issue", "courses",
+];
 
 const descriptions: Readonly<Record<string, string>> = {
   init: "Initialize AGENTS.md for this project",
   import: "Import your setup (skills, agents, commands, MCP, memory) from another coding agent",
   goal: "Set an objective for the agent to work towards",
-  memory: "Manage Command Code memory",
   resume: "Resume a past conversation",
   fork: "Fork the conversation into a new session",
   worktree: "Create, list, or switch isolated git worktrees",
   clone: "Clone the current branch into a new session and switch to it",
   rename: "Rename the current session",
   name: "Alias of /rename; bare /name shows the current name",
-  rewind: "Restore to a previous checkpoint (Press Esc twice)",
-  tree: "Browse the session tree and jump to any point in it",
   clear: "Start a new session with empty context; previous stays on disk, resumable with /resume",
   theme: "Switch themes; `auto` matches your terminal background",
   language: "Switch the interface language (English / 简体中文)",
-  share: "Share as a GitHub gist — link sharing is being rebuilt, use /export",
-  unshare: "Stop sharing conversation",
-  taste: "Manage Taste learning and usage",
-  "learn-taste": "Learn taste from sessions with other coding agents (Claude Code, Cursor, etc)",
-  skills: "Browse and open agent skills",
-  agents: "Manage agent configurations",
-  design: "Design partner: audit, build, compose, and ship UI - type /design to browse modes",
-  mcp: "Manage MCP server connections",
   model: "Switch between Command Code models",
   effort: "Set reasoning effort for the current model",
-  connect: "Connect to AI providers. Command Code, BYOK providers and API keys",
   compact: "Compact the conversation history",
-  "compact-mode": "Select a compact mode to compact sessions",
-  config: "Search and change settings, including which model runs each built-in task",
-  context: "Show context window usage and breakdown",
-  ide: "Connect IDE to share your open file and selected lines",
-  "terminal-setup": "Setup VSCode keybindings",
-  login: "Log in to Command Code",
-  logout: "Log out of Command Code",
-  learn: "Open the Command Code learn hub in your browser",
-  feedback: "Report a bug or share feedback — opens a prefilled GitHub issue",
-  trace: "Copy the current trace id; required for support debugging",
   "session-file": "Show the current session id and path to the on-disk session file",
-  copy: "Copy the last response to the clipboard",
   export: "Export session — /export [html|jsonl|md] or a file path",
-  changelog: "See what's new in Command Code",
-  hotkeys: "Show all keyboard shortcuts",
-  todos: "Manage the session todo list — c completes an item, x removes it, a completes all (needs the `todos` mod: `cmd mods enable todos`)",
   loop: "Re-run a task on fixed intervals, or let the agent pace itself",
   rc: "Remote-control this session from Telegram or Discord",
   plan: "Enter plan mode; /plan <task> plans that task",
@@ -59,46 +43,22 @@ const descriptions: Readonly<Record<string, string>> = {
   "mode:default": "Switch to default mode (prompt before edits/commands)",
   "mode:accept-edits": "Switch to accept edits mode (accept edits automatically)",
   "mode:plan": "Switch to plan mode (read-only, no side effects)",
-  plans: "Browse, review, and annotate saved plans",
-  "plan-review": "Review this session's latest plan",
   review: "Review a pull request (optional PR number)",
-  "pr-comments": "Fetch all PR comments for current branch",
   "add-dir": "Manage additional directory scope",
-  status: "Show comprehensive environment status",
   statusline: "Configure Command Code's statusline UI",
-  usage: "Display credits, plan, and usage metrics",
-  upgrade: "Open billing page to upgrade your plan",
-  extra: "Buy extra usage at API cost, zero markup",
-  update: "Update Command Code to the latest version",
-  reload: "Restart Command Code and resume this session (applies a staged update)",
   mods: "List loaded mods and panes",
-  help: "Display help information",
-  exit: "Exit Command Code",
 };
 
-const aliases = ["new", "sessions", "quit", "issue", "courses"] as const;
+const aliases = ["new"] as const;
+const OTHER_NONE: CommandForm[] = [{ match: "other", interaction: "none" }];
 const forms: NonNullable<AgentCommandSource["forms"]> = {
   ...formMap(["mode:default", "mode:accept-edits", "mode:plan", "clear", "compact", "init", "new"], BARE_NONE),
-  ...formMap([
-    "plan-review", "pr-comments", "agents", "compact-mode", "context", "connect", "copy", "exit", "extra",
-    "help", "hotkeys", "ide", "learn", "learn-taste", "login", "logout", "mcp", "memory", "quit", "reload",
-    "rewind", "sessions", "skills", "status", "taste", "terminal-setup", "trace", "tree", "unshare",
-    "update", "upgrade", "usage",
-  ], BARE_TERMINAL),
-  // bare opens the add-dir modal, the compact mode or language selector, or the full-screen context view (dist/cli.mjs dispatchCommand)
-  ...formMap(["add-dir", "effort", "language", "mode", "model", "theme"], BARE_TERMINAL_OTHER_NONE),
-  ...formMap(["config", "feedback", "plans", "share", "todos"], BARE_OTHER_TERMINAL),
-  ...formMap(["design", "resume"], BARE_TERMINAL_OTHER_UNKNOWN),
-  ...formMap(["fork", "import", "loop", "review"], BARE_OTHER_UNKNOWN),
-  ...formMap(["clone"], BARE_UNKNOWN),
+  ...formMap(["add-dir", "effort", "language", "mode", "model", "theme"], OTHER_NONE),
   ...formMap(["name", "rename"], [{ match: "bare", interaction: "unknown" }, { match: "other", interaction: "none" }]),
-  changelog: [{ match: "bare", interaction: "terminal" }, { match: { sub: "all" }, interaction: "terminal" }],
   goal: [{ match: "bare", interaction: "unknown" }, { match: { sub: "status" }, interaction: "unknown" }, { match: { sub: "clear" }, interaction: "none" }, { match: "other", interaction: "none" }],
-  mods: [{ match: "bare", interaction: "terminal" }, { match: { sub: "reload" }, interaction: "unknown" }, { match: { sub: "open" }, interaction: "unknown" }, { match: { sub: "close" }, interaction: "unknown" }],
   plan: [{ match: "bare", interaction: "none" }, { match: "other", interaction: "none" }],
-  rc: [{ match: "bare", interaction: "terminal" }, { match: { sub: "status" }, interaction: "terminal" }, { match: { sub: "off" }, interaction: "none" }, { match: "other", interaction: "unknown" }],
-  statusline: [{ match: "bare", interaction: "terminal" }, { match: { sub: "off" }, interaction: "none" }, { match: { sub: "on" }, interaction: "none" }, { match: { sub: "reset" }, interaction: "none" }],
-  worktree: [{ match: "bare", interaction: "unknown" }, { match: { sub: "list" }, interaction: "terminal" }, { match: { sub: "remove" }, interaction: "unknown" }, { match: "other", interaction: "unknown" }],
+  rc: [{ match: { sub: "off" }, interaction: "none" }, { match: "other", interaction: "unknown" }],
+  statusline: [{ match: { sub: "off" }, interaction: "none" }, { match: { sub: "on" }, interaction: "none" }, { match: { sub: "reset" }, interaction: "none" }],
 };
 
 const builtins = Object.keys(descriptions);
@@ -210,7 +170,7 @@ function discover(ctx: AgentCommandContext): SlashCommand[] {
     unresolved ||= candidate.cut;
     return rows;
   });
-  const shadowed = new Set([...source.builtins, ...discovered.filter((row) => row.source !== "skill").map(({ name }) => name)].map((name) => name.toLocaleLowerCase()));
+  const shadowed = new Set([...ALL_BUILTIN_NAMES, ...discovered.filter((row) => row.source !== "skill").map(({ name }) => name)].map((name) => name.toLocaleLowerCase()));
   const bundled = bundledSkills.filter((name) => !disabled.has(name)).map((name): SlashCommand => ({
     name,
     description: bundledDescriptions[name] ?? name,
@@ -218,7 +178,7 @@ function discover(ctx: AgentCommandContext): SlashCommand[] {
     origin: "bundled",
     id: `command-code@1.84.0:skill:${name}`,
   }));
-  const seen = new Set(source.builtins.map((name) => name.toLocaleLowerCase()));
+  const seen = new Set(ALL_BUILTIN_NAMES.map((name) => name.toLocaleLowerCase()));
   return [...discovered, ...bundled].map((row) => row.source === "skill" && (unresolved || shadowed.has(row.name.toLocaleLowerCase())) ? { ...row, name: `skill:${row.name}` } : row).filter((row) => {
     const key = row.name.toLocaleLowerCase();
     if (seen.has(key)) return false;
@@ -233,18 +193,10 @@ export const source: AgentCommandSource = {
   descriptions: {
     ...descriptions,
     new: descriptions.clear!,
-    sessions: descriptions.resume!,
-    quit: descriptions.exit!,
-    issue: descriptions.feedback!,
-    courses: descriptions.learn!,
   },
   forms: {
     ...formsByName,
     new: formsByName.clear!,
-    sessions: formsByName.resume!,
-    quit: formsByName.exit!,
-    issue: formsByName.feedback!,
-    courses: formsByName.learn!,
   },
   pin: "1.84.0",
   skillsOverrideBuiltins: false,

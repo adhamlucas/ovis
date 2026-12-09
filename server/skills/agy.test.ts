@@ -80,19 +80,18 @@ it("offers only bundled skills loaded by the CLI", () => {
   expect(commands.filter(({ source }) => source === "skill").map(({ name }) => name)).toEqual([]);
 });
 
-it("retains the recorded palette and aliases", () => {
+it("retains Chat-usable builtins and omits terminal-only screens", () => {
   const commands = paneCommands("agy", null, temp());
   expect(commands.map(({ name }) => name).sort()).toEqual([
-    "add-dir", "agents", "agy-customizations", "antigravity-guide", "artifact", "boost", "branch", "browser",
-    "btw", "changelog", "clear", "codesearch", "compact", "config", "context", "conversation", "copy",
-    "credits", "cs", "diff", "effort", "exit", "fast", "feedback", "fork", "goal", "grill-me",
-    "help", "hooks", "keybindings", "learn", "logout", "mcp", "model", "new", "open", "permissions",
-    "plan", "planning", "plugin", "quit", "quota", "record", "remote-control", "rename", "resume",
-    "rewind", "schedule", "search", "skills", "statusline", "switch", "tasks", "teamwork",
-    "teamwork-preview", "title", "undo", "usage", "voice",
+    "add-dir", "agy-customizations", "antigravity-guide", "boost", "branch", "browser",
+    "btw", "clear", "compact", "copy", "exit", "fast", "fork", "goal", "grill-me",
+    "learn", "new", "open", "plan", "planning", "quit", "remote-control", "rename", "resume",
+    "schedule", "statusline", "teamwork", "teamwork-preview", "title",
   ].sort());
-  expect(commands.filter(({ name }) => ["usage", "credits", "changelog"].includes(name)).every(({ source }) => source === "builtin")).toBeTrue();
   expect(commands.every(({ source }) => source === "builtin")).toBeTrue();
+  for (const name of ["model", "config", "permissions", "agents", "hooks", "mcp", "plugin", "skills", "voice", "effort", "keybindings", "usage", "credits", "changelog", "artifact", "diff", "help", "tasks", "rewind", "undo", "feedback", "logout"]) {
+    expect(source.builtins).not.toContain(name);
+  }
 });
 
 it("lists only the bundled skills loaded by Antigravity CLI", () => {
@@ -109,62 +108,11 @@ it("lists only the bundled skills loaded by Antigravity CLI", () => {
   expect(commands.filter(({ source, origin }) => source === "skill" && origin === "bundled").map(({ name }) => name)).toEqual([]);
 });
 
-it("offers every former exclusion as a terminal command", () => {
-  const former = ["model", "resume", "config", "permissions", "agents", "hooks", "mcp", "plugin", "skills", "voice", "effort", "keybindings"];
-  expect(source.builtins).toEqual(expect.arrayContaining([...former, "usage", "credits", "changelog"]));
-  expect(source.terminalBound).toEqual(expect.arrayContaining([...former, "usage", "credits", "changelog"]));
-  expect(source.forms?.usage).toEqual([{ match: "bare", interaction: "terminal" }]);
-});
-
-it("keeps the panels, pickers and forms that hold the screen in the terminal", () => {
-  const held = ["artifact", "codesearch", "cs", "search", "context", "diff", "help", "tasks", "rewind", "undo", "feedback", "logout"];
-  expect(source.terminalBound).toEqual(expect.arrayContaining(held));
-  for (const name of held) expect(source.forms?.[name]).toEqual([{ match: "bare", interaction: "terminal" }]);
-  // /open <file> opens the PC's editor; bare it only prints its usage
-  expect(source.forms?.open).toEqual([{ match: "bare", interaction: "unknown" }, { match: "other", interaction: "terminal" }]);
-  for (const name of ["compact", "clear", "new", "fork", "title"]) expect(source.terminalBound).not.toContain(name);
-});
-
-it("isolated scan lists config as a terminal command", () => {
-  const home = temp();
-  const commands = paneCommands("agy", null, home);
-  for (const name of ["model", "resume", "config", "permissions", "agents", "hooks", "mcp", "plugin", "skills", "voice", "effort", "keybindings"]) {
-    expect(commands.find(({ name: commandName }) => commandName === name)).toMatchObject({
-      visibility: "terminal",
-      forms: [{ match: "bare", interaction: "terminal" }],
-    });
-  }
-  expect(commands.find(({ name }) => name === "config")).toMatchObject({ name: "config", visibility: "terminal" });
-  expect(commands.find(({ name }) => name === "usage")).toMatchObject({
-    visibility: "terminal",
-    forms: [{ match: "bare", interaction: "terminal" }],
-  });
-});
-
-it("includes the current CLI commands and aliases", () => {
+it("includes Chat-usable CLI commands including resume", () => {
   const commands = paneCommands("agy", null, temp());
   expect(commands.map(({ name }) => name)).toEqual(expect.arrayContaining([
-    "credits", "fast", "planning", "compact", "switch", "conversation", "teamwork", "record",
+    "fast", "planning", "compact", "resume", "teamwork",
   ]));
-});
-
-it("gives aliases the canonical command visibility and forms", () => {
-  const commands = paneCommands("agy", null, temp());
-  for (const [alias, canonical] of [
-    ["switch", "resume"],
-    ["conversation", "resume"],
-    ["record", "voice"],
-    ["quota", "usage"],
-  ]) {
-    const aliasRow = commands.find(({ name }) => name === alias);
-    const canonicalRow = commands.find(({ name }) => name === canonical);
-    expect(aliasRow?.visibility).toBe(canonicalRow?.visibility);
-    expect(aliasRow?.forms).toEqual(canonicalRow?.forms);
-  }
-});
-
-it("describes record as microphone dictation into the prompt", () => {
-  expect(source.descriptions?.record).toBe("Dictate a prompt using your microphone");
 });
 
 it("lists a skill reached through a symlinked alias root once, identified by its real file", () => {

@@ -2,26 +2,21 @@ import { existsSync, lstatSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import type { AgentCommandSource } from "./index.ts";
-import { BARE_TERMINAL, BARE_TERMINAL_OTHER_NONE, environValue, formMap, parseJsonc, plainObject, readSkillText, walkSkills } from "./walk.ts";
-import type { SlashCommand } from "../../shared/protocol.ts";
+import { environValue, parseJsonc, plainObject, readSkillText, walkSkills } from "./walk.ts";
+import type { CommandForm, SlashCommand } from "../../shared/protocol.ts";
 
 /** Catalog inputs: Senpi 46d15a1c93551df9a879125d4d4235010434a639 and OmO senpi b6230fcd621f35f6f504883067d889d6f13b4d8e. */
 const OMO_DESCRIPTIONS: Record<string, string> = {
-  settings: "Theme, message delivery, transport, and other preferences",
   model: "Switch this session's model; Ctrl+S in the picker, or /model <id> --default, also makes it the startup default",
-  thinking: "Switch thinking level; Ctrl+S in the picker saves the startup default",
-  "scoped-models": "Enable/disable models for Ctrl+P cycling", "favorite-models": "Manage favorite models for Ctrl+P cycling",
   export: "Export session to HTML or JSONL file", import: "Import and resume a session from a JSONL file",
-  share: "Upload as private GitHub gist with shareable HTML link", copy: "Copy last assistant message to clipboard",
+  copy: "Copy last assistant message to clipboard",
   rename: "Rename the current session (`/name` is an alias)", name: "Rename the current session (`/name` is an alias)",
   session: "Show session info (file, ID, messages, tokens, cost)",
-  changelog: "Display version history", hotkeys: "Show all keyboard shortcuts", fork: "Create a new session from a previous user message",
-  clone: "Duplicate the current active branch into a new session", trust: "Save project trust decision for future sessions (restart required)",
-  login: "Manage provider credentials", logout: "Manage provider credentials", new: "Start a new session",
+  changelog: "Display version history", hotkeys: "Show all keyboard shortcuts",
+  clone: "Duplicate the current active branch into a new session",
+  new: "Start a new session",
   compact: "Manually compact context, optional custom instructions", resume: "Pick from previous sessions",
-  sessions: "Alias of /resume (browse and resume past sessions)",
   reload: "Reload keybindings, extensions, skills, prompts, themes, and context files", quit: "Quit omo", exit: "Quit omo",
-  tasks: "List session tasks (--all for every session).", dag: "List dag runs, or show one run's wave tree.",
   doctor: "Run deterministic memory health checks and repair skill frontmatter.",
   facts: "Show facts-extraction queue/backoff state, or manually retry parked batches.",
   memory: "View committed memory: HEAD, system bodies, external names, and uncommitted changes; unlock re-checks and removes a stranded git lock.",
@@ -63,23 +58,14 @@ const OMO_DESCRIPTIONS: Record<string, string> = {
   "nested-agents": "Toggle the nested AGENTS.md context widget and dump cache state.",
   tui: "Show TUI stats",
   btw: "Ask a side question in parallel without touching the main session",
-  tree: "Jump to any point in the session and continue from there",
 };
 
 const pluginCommands = [
-  "tasks", "dag", "doctor", "facts", "memory", "people", "search", "task-kill", "computer", "dream",
+  "doctor", "facts", "memory", "people", "search", "task-kill", "computer", "dream",
   "init", "memfs", "memory-repository", "recompile", "reflect", "remember", "sleeptime", "palace",
   "help", "keybindings", "history", "files", "diff", "lookat", "account", "claude-account", "cursor-account",
   "gpt-account", "efforts", "answer", "goal", "loop", "mcp", "fallback", "reasoning", "rules",
   "reload-rules", "fast", "todo", "ttsr", "websearch", "ir", "nested-agents", "tui", "btw",
-] as const;
-
-const pluginTerminalCommands = ["tasks", "dag", "btw"] as const;
-
-// The second line holds the Senpi selectors that wait for a key: share and trust (modes/interactive/interactive-mode.js 8090, 6916).
-const terminalCommands = [
-  "settings", "tree", "thinking", "scoped-models", "favorite-models", "login", "logout", "fork", "resume", "sessions",
-  "share", "trust",
 ] as const;
 
 function omoSkills(root: string, mode: "pi" | "agents", origin: NonNullable<SlashCommand["origin"]>, disabled: ReadonlySet<string> = new Set()): SlashCommand[] {
@@ -156,20 +142,18 @@ function disabledSkills(home: string, cwd: string | null | undefined, env: reado
   return disabled;
 }
 
+const OTHER_NONE: CommandForm[] = [{ match: "other", interaction: "none" }];
+
 export const source: AgentCommandSource = {
-  builtins: ["settings", "model", "thinking", "scoped-models", "favorite-models", "export", "import", "share", "copy", "rename", "name", "session", "changelog", "hotkeys", "fork", "clone", "trust", "login", "logout", "new", "compact", "resume", "sessions", "reload", "quit", "exit"],
+  builtins: ["model", "export", "import", "copy", "rename", "name", "session", "changelog", "hotkeys", "clone", "new", "compact", "resume", "reload", "quit", "exit"],
   descriptions: OMO_DESCRIPTIONS,
   chatPaletteHidden: ["efforts", "reasoning"],
   pin: "2026.10.19",
   forms: {
     model: [{ match: "bare", interaction: "dialog", dialog: "omo-model" }],
-    ...formMap([...pluginTerminalCommands, ...terminalCommands], BARE_TERMINAL),
-    // bare /import prints its usage; /import <path> asks "Replace current session with …?" (interactive-mode.js 8034-8040)
-    import: [{ match: "bare", interaction: "unknown" }, { match: "other", interaction: "terminal" }],
-    // bare opens an inline "Rename session" text input; given a name it is stored in the session (interactive-mode.js 8173-8194)
-    rename: BARE_TERMINAL_OTHER_NONE, name: BARE_TERMINAL_OTHER_NONE,
+    // given a name it is stored in the session (interactive-mode.js 8173-8194)
+    rename: OTHER_NONE, name: OTHER_NONE,
   },
-  terminalBound: terminalCommands,
   discover({ home, cwd, env, roots }) {
     const disabled = disabledSkills(home, cwd, env);
     return [
@@ -179,7 +163,7 @@ export const source: AgentCommandSource = {
         source: "builtin" as const,
         id: name,
         forms: source.forms?.[name],
-        visibility: pluginTerminalCommands.includes(name as typeof pluginTerminalCommands[number]) ? "terminal" as const : "offered" as const,
+        visibility: "offered" as const,
         provenance: { transport: "static" as const, verified: false },
       })),
       ...omoSkills(join(roots.agentDir ?? join(home, ".omo", "agent"), "skills"), "pi", "user"),

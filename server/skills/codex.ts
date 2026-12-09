@@ -93,73 +93,40 @@ function scanSkills(root: string, budget: { folders: number }): FoundSkill[] {
   return found;
 }
 
-const TERMINAL: CommandForm[] = [{ match: "bare", interaction: "terminal" }];
 const NONE: CommandForm[] = [{ match: "bare", interaction: "none" }];
+const OTHER_NONE: CommandForm[] = [{ match: "other", interaction: "none" }];
 
 export const source: AgentCommandSource = {
   chatPaletteHidden: ["plan"],
-  // codex-rs/tui/src/slash_command.rs at rust-v0.163.0, in its presentation order. Not listed: `app` (macOS and
-  // Windows builds only) and `rollout` and `test-approval` (debug builds). `fast` is a model service-tier command
-  // there, not a built-in. What the popup hides is listed again in `agentHidden`.
-  builtins: ["model", "daybreak", "ide", "permissions", "keymap", "vim", "setup-default-sandbox", "experimental", "approve",
-    "memories", "skills", "import", "hooks", "review", "rename", "new", "archive", "delete", "resume", "fork", "worktree",
-    "init", "compact", "config", "recap", "plan", "voice", "goal", "agents", "side", "btw", "copy", "export", "raw", "tui",
-    "diff", "mention", "status", "daemon", "warnings", "cd", "pwd", "usage", "title", "statusline", "theme", "pets", "mcp",
-    "apps", "plugins", "logout", "quit", "exit", "feedback", "ps", "stop", "clear", "subagents", "debug-config", "debug-m-drop", "debug-m-update"],
+  // codex-rs/tui/src/slash_command.rs at rust-v0.163.0, filtered to Chat-usable builtins; terminal-only
+  // screens are omitted from the Chat menu. What the popup hides is listed again in `agentHidden`.
+  builtins: ["model", "daybreak", "ide", "review", "rename", "resume", "init", "compact", "recap", "plan", "goal",
+    "export", "raw", "quit", "exit", "stop", "clear", "apps", "debug-config", "debug-m-drop", "debug-m-update"],
   descriptions: {
-    model: "Choose what model and reasoning effort to use", daybreak: "Turn Daybreak on or off", config: "Configure Codex preferences", apps: "Manage apps", "debug-config": "Show config layers and requirement sources for debugging",
+    model: "Choose what model and reasoning effort to use", daybreak: "Turn Daybreak on or off", apps: "Manage apps", "debug-config": "Show config layers and requirement sources for debugging",
     "debug-m-drop": "DO NOT USE", "debug-m-update": "DO NOT USE",
-    "setup-default-sandbox": "Set up elevated agent sandbox", btw: "Start a side conversation in an ephemeral fork", quit: "Exit Codex",
+    quit: "Exit Codex",
     ide: "Include current selection, open files, and other context from your IDE",
-    keymap: "Remap TUI shortcuts", vim: "Toggle Vim mode for the composer",
-    experimental: "Toggle experimental features", approve: "Approve one retry of a recent auto-review denial",
-    memories: "Configure memory use and generation", import: "Import setup, this project, and recent chats from Claude Code",
     review: "Review my current changes and find issues", rename: "Rename the current thread",
-    new: "Start a new chat during a conversation", archive: "Archive this session",
-    delete: "Permanently delete this session", fork: "Fork the current chat",
-    worktree: "Start or continue a conversation in a new worktree", init: "Create an AGENTS.md file with instructions for Codex",
+    init: "Create an AGENTS.md file with instructions for Codex",
     compact: "Summarize conversation to prevent hitting the context limit", recap: "Summarize the current conversation now",
     plan: "Switch to Plan mode", goal: "Set or view the goal for a long-running task",
-    side: "Start a side conversation in an ephemeral fork", copy: "Copy the last response or part of it",
     export: "Export the conversation as markdown", raw: "Toggle raw scrollback mode for copy-friendly terminal selection",
-    tui: "Choose the TUI mode for the next launch", diff: "Show git diff (including untracked files)",
-    mention: "Mention a file", status: "Show current session configuration and token usage",
-    daemon: "Manage the local background server", warnings: "View retained warnings and diagnostic details",
-    cd: "Change the current working directory", pwd: "Show the current working directory",
-    usage: "View account usage or use a usage limit reset", title: "Configure which items appear in the terminal title",
-    statusline: "Configure which items appear in the status line", pets: "Choose or hide the terminal pet",
-    logout: "Log out of Codex", exit: "Exit Codex", feedback: "Send logs to maintainers",
-    ps: "List background terminals", stop: "Stop all background terminals",
-    clear: "Clear the terminal and start a new chat", subagents: "Switch between this session's subagents",
-    resume: "Resume a saved chat", permissions: "Choose what Codex is allowed to do", agents: "Open the agent command center",
-    hooks: "View and manage lifecycle hooks", mcp: "List MCP tools; use /mcp verbose or /mcp login <name>",
-    plugins: "Browse plugins", skills: "Use skills to improve how Codex performs specific tasks", voice: "Start or stop voice; use /voice settings to choose a voice",
-    theme: "Choose a syntax highlighting theme",
+    exit: "Exit Codex",
+    stop: "Stop all background terminals",
+    clear: "Clear the terminal and start a new chat",
+    resume: "Resume a saved chat",
   },
-  // codex-rs/tui/src/slash_command.rs at rust-v0.163.0: only these show something Chat can persist or open
+  // codex-rs/tui/src/slash_command.rs at rust-v0.163.0: only forms Chat persists or opens as a dialog
   forms: {
     model: [{ match: "bare", interaction: "dialog", dialog: "codex-model" }],
-    status: TERMINAL, diff: TERMINAL, pwd: TERMINAL, ps: TERMINAL, mcp: TERMINAL,
     init: NONE, compact: NONE,
-    // bare /review opens the "Select a review preset" popup (chatwidget/slash_dispatch.rs:361-367, review_popups.rs:15-65);
     // /review <text> submits a custom review as a turn (slash_dispatch.rs:1092-1093)
-    review: [...TERMINAL, { match: "other", interaction: "none" }],
-    // bare opens a text prompt or an export picker; given a name or a path they act and return
-    // (chatwidget/interaction.rs:450-493, transcript_export.rs:8-45, slash_dispatch.rs:807-815, 894-905)
-    rename: [...TERMINAL, { match: "other", interaction: "none" }],
-    export: [...TERMINAL, { match: "other", interaction: "none" }],
-    // `/goal edit` opens a text prompt (slash_dispatch.rs:968-1073)
-    goal: [{ match: "bare", interaction: "unknown" }, { match: { sub: "edit" }, interaction: "terminal" }, { match: "other", interaction: "unknown" }],
+    review: OTHER_NONE,
+    // given a name or a path they act and return (slash_dispatch.rs:807-815, 894-905)
+    rename: OTHER_NONE,
+    export: OTHER_NONE,
   },
-  // the nine names this scanner used to leave out, and the other screens only the TUI can draw. The second
-  // group holds a picker, view, confirmation or prompt whatever follows the name: /new and /fork ask where to
-  // run inside a git repository (worktree_picker.rs:16-85), /cd asks to trust a folder it has not seen
-  // (app/working_directory.rs:263-290), /side and /btw move the TUI into an ephemeral thread (app/side.rs),
-  // /mention leaves "@" and the file search in the composer, /vim leaves the composer in Normal mode
-  // (bottom_pane/textarea.rs:316-326), and /logout signs out and exits
-  terminalBound: ["resume", "permissions", "agents", "hooks", "mcp", "plugins", "skills", "voice", "theme", "config", "setup-default-sandbox",
-    "keymap", "experimental", "approve", "memories", "import", "new", "archive", "delete", "fork", "worktree", "side", "btw", "copy", "tui",
-    "mention", "daemon", "warnings", "cd", "usage", "title", "statusline", "pets", "feedback", "subagents", "vim", "logout"],
   // the popup builds without `apps` and every `debug*` command (bottom_pane/command_popup.rs:91-93); typed by hand they still dispatch
   agentHidden: ["apps", "debug-config", "debug-m-drop", "debug-m-update"],
   pin: "0.163.0",

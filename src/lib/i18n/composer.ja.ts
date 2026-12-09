@@ -136,7 +136,6 @@ export const COMPOSER_JA: Record<string, string> = {
   "Transcription failed": "文字起こしに失敗しました",
   "Use the suggestion": "提案を使う",
   "Send “{reply}”": "「{reply}」を送信",
-  "Terminal commands": "ターミナルコマンド",
   "Skills and files": "スキルとファイル",
   "Plugins": "プラグイン",
   "Your skills": "自分のスキル",

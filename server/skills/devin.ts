@@ -3,8 +3,7 @@ import { basename, dirname, join, relative, sep } from "node:path";
 import type { CommandForm, SlashCommand } from "../../shared/protocol.ts";
 import type { AgentCommandSource } from "./index.ts";
 import {
-  BARE_TERMINAL, BARE_TERMINAL_OTHER_NONE, BARE_TERMINAL_OTHER_UNKNOWN, createWalkBudget,
-  customCommands, environValue, formMap, plainObject, readJsoncObject, walkSkills,
+  createWalkBudget, customCommands, environValue, plainObject, readJsoncObject, walkSkills,
 } from "./walk.ts";
 
 /**
@@ -15,57 +14,39 @@ import {
  * exposed only when declared on disk, without connecting to a server.
  */
 const descriptions = {
-  usage: "Show session usage of credits / ACUs", context: "Show context window usage",
-  mode: "Show or switch mode", bug: "Report a bug to the Devin CLI developers",
-  handoff: "Hand off between local and Devin cloud", "accept-edits": "Switch to accept edits mode",
-  autonomous: "Switch to autonomous mode", billing: "Choose whether a provider plan pays for its models",
-  btw: "Ask a quick side question without disrupting the conversation", bypass: "Switch to bypass mode",
+  mode: "Show or switch mode",
+  "accept-edits": "Switch to accept edits mode",
+  autonomous: "Switch to autonomous mode",
+  bypass: "Switch to bypass mode",
   clear: "Clear conversation history", cloud: "Switch this session to run in Devin cloud",
   continue: "Resume the most recent session or a given session", copy: "Copy the last response to clipboard",
   dangerous: "Switch to bypass mode", exit: "Exit the application", feedback: "Rate the last response",
-  fork: "Fork the current session", fusion: "Choose a Fusion model", help: "Show available commands",
-  "list-sessions": "List recent sessions", login: "Re-authenticate with Devin in this session",
-  "login-status": "Show login and authentication status", logout: "Clear stored credentials and exit",
-  normal: "Switch to normal mode", org: "Select your Devin organization", quit: "Exit the application",
-  "rename-session": "Rename the current session", revert: "Revert back to a previous step",
-  "rm-session": "Delete a session", "session-stats": "Show session statistics",
-  shortcuts: "Show keyboard shortcuts", smart: "Switch to smart mode", steps: "List conversation steps",
+  fork: "Fork the current session",
+  "list-sessions": "List recent sessions",
+  normal: "Switch to normal mode", quit: "Exit the application",
+  "rename-session": "Rename the current session",
+  "rm-session": "Delete a session",
+  smart: "Switch to smart mode",
   title: "Rename the current session", update: "Check for and install updates",
   upgrade: "Upgrade your subscription plan", yolo: "Switch to bypass mode",
-  status: "Check authentication status", workspace: "List workspace directories",
+  workspace: "List workspace directories",
   "add-dir": "Add an additional workspace directory", "undo-add-dir": "Remove a workspace directory",
   "remove-dir": "Remove a workspace directory", ask: "Switch to Ask mode",
   plan: "Switch to Plan mode or plan with a prompt", code: "Switch to Code mode or run a prompt",
   compact: "Force conversation compaction", fast: "Switch to the fastest available model",
   loop: "Run a prompt then auto-review the diff in a loop",
-  goal: "Set a goal the agent keeps working on until it is done", recap: "Recap the session",
+  goal: "Set a goal the agent keeps working on until it is done",
   share: "Share this conversation with your team on Devin",
   pickup: "Pick up a Devin session", ssh: "Connect to a workspace over SSH",
-  "bypass-permissions": "Switch to bypass permissions mode", models: "Choose a model",
-  debug: "Show debugging information", workspaces: "List workspaces", rename: "Rename the session",
-  mcp: "Manage Model Context Protocol servers", resume: "Resume a session",
-  config: "Open configuration", hooks: "Manage hooks", theme: "Choose a theme",
-  model: "Choose a model",
+  "bypass-permissions": "Switch to bypass permissions mode",
+  debug: "Show debugging information", rename: "Rename the session",
+  resume: "Resume a session",
   "declarative-repo-setup": "Set up repository instructions for Devin",
   "upload-secrets": "Upload repository secrets to Devin",
 } as const;
 
-const terminalBound = [
-  "status", "context", "session-stats", "help", "usage", "workspaces", "recap", "steps",
-  "model", "models", "fusion", "org", "billing", "login", "login-status", "resume",
-  "config", "hooks", "mcp", "theme",
-  // checked on 3000.11.92 (2026-10-22): the shortcut picker, /btw's side chat with its own input, the handoff pickers,
-  // and logout, which signs out and leaves
-  "shortcuts", "btw", "handoff", "logout",
-] as const;
 const forms: Record<string, CommandForm[]> = {
-  ...formMap(terminalBound, BARE_TERMINAL),
-  // bare opens the "Select mode:" picker, the "Revert to step:" picker or the bug form; given a value they act
-  mode: BARE_TERMINAL_OTHER_NONE,
-  revert: BARE_TERMINAL_OTHER_UNKNOWN,
-  bug: BARE_TERMINAL_OTHER_UNKNOWN,
-  // bare lists the directories; a directory Devin has not trusted yet asks "Do you trust the authors…?"
-  "add-dir": [{ match: "bare", interaction: "unknown" }, { match: "other", interaction: "terminal" }],
+  mode: [{ match: "other", interaction: "none" }],
 };
 
 function importSettings(value: unknown): Map<string, boolean> {
@@ -99,7 +80,6 @@ export const source: AgentCommandSource = {
   chatPaletteHidden: ["accept-edits", "ask", "autonomous", "bypass", "bypass-permissions", "code", "dangerous", "fast", "normal", "plan", "smart", "yolo"],
   descriptions,
   pin: "3000.11.92",
-  terminalBound,
   forms,
   discover({ home, cwd, repoRoot, env }) {
     const budget = createWalkBudget();

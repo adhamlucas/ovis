@@ -21,9 +21,10 @@ const PINNED_GJC_TUI_ONLY = [
   "retry", "background", "debug", "exit", "transcript",
 ];
 const PINNED_GJC_ACTIVE_BUILTINS = PINNED_GJC_BUILTINS.filter(
-  (name) => name !== "agents" && (process.platform === "linux" || name !== "import-session"),
+  (name) => (name === "resume" || !PINNED_GJC_TUI_ONLY.includes(name))
+    && (process.platform === "linux" || name !== "import-session"),
 );
-const PINNED_GJC_ACTIVE_TUI_ONLY = PINNED_GJC_TUI_ONLY.filter((name) => PINNED_GJC_ACTIVE_BUILTINS.includes(name));
+const PINNED_GJC_OMITTED_TUI_ONLY = PINNED_GJC_TUI_ONLY.filter((name) => name !== "resume");
 const PINNED_GJC_DESCRIPTIONS = {
   aside: "Run the Aside CLI from the composer",
   "import-session": "Import a Codex or Claude transcript into native GJC history",
@@ -174,25 +175,15 @@ describe("gjc discovery", () => {
     expect(commands.some((command) => command.name === "review")).toBe(true);
   });
 
-  it("marks tree as terminal-bound and annotates builtin forms", () => {
-    expect(source.builtins).toContain("tree");
-    expect(source.terminalBound).toEqual(["tree"]);
-    expect(source.forms?.tree).toEqual([{ match: "bare", interaction: "terminal" }]);
+  it("omits terminal-only builtins and annotates Chat dialog/non-terminal forms", () => {
+    expect(source.builtins).not.toContain("tree");
+    expect(source.builtins).toContain("resume");
     expect(source.forms?.model?.[0]).toEqual({ match: "bare", interaction: "dialog", dialog: "fallback-gjc-menu" });
     expect(source.forms?.model?.[1]).toEqual({ match: "other", interaction: "none" });
     expect(source.forms?.effort?.[0]).toEqual({ match: "bare", interaction: "dialog", dialog: "fallback-gjc-menu" });
     expect(source.forms?.effort?.[1]).toEqual({ match: "other", interaction: "none" });
     expect(source.forms?.handoff).toEqual([{ match: "bare", interaction: "none" }]);
-    expect(source.forms?.btw).toEqual([{ match: "bare", interaction: "terminal" }]);
-    expect(source.forms?.goal).toEqual([{ match: "bare", interaction: "terminal" }]);
-    expect(source.forms?.language).toEqual([{ match: "bare", interaction: "terminal" }]);
-  });
-
-  it("emits tree catalog metadata", () => {
-    expect(fixture().commands().find((command) => command.name === "tree")).toMatchObject({
-      visibility: "terminal",
-      provenance: { transport: "static" },
-    });
+    expect(source.forms?.routing).toEqual([{ match: "other", interaction: "none" }]);
   });
 
   it("emits model and effort rows with their fallback selector forms", () => {
@@ -208,14 +199,12 @@ describe("gjc discovery", () => {
     }
   });
 
-  it("marks every pinned handleTui-only command terminal", () => {
+  it("omits pinned handleTui-only commands except /resume", () => {
     const commands = fixture().commands();
-    expect(commands.some((command) => command.name === "agents")).toBe(false);
-    for (const name of PINNED_GJC_ACTIVE_TUI_ONLY) {
-      expect(commands.find((command) => command.name === name)?.forms).toEqual([
-        { match: "bare", interaction: "terminal" },
-      ]);
+    for (const name of PINNED_GJC_OMITTED_TUI_ONLY) {
+      expect(commands.some((command) => command.name === name)).toBe(false);
     }
+    expect(commands.some((command) => command.name === "resume")).toBe(true);
   });
 
   it("reads project commands only from cwd and user commands from active profile", () => {
@@ -330,19 +319,14 @@ describe("gjc discovery", () => {
   });
 
   const SELECTOR_FORMS: Record<string, CommandForm[]> = {
-    routing: [{ match: "bare", interaction: "terminal" }, { match: "other", interaction: "none" }],
-    provider: [{ match: "bare", interaction: "terminal" }, { match: { sub: "login" }, interaction: "terminal" }, { match: "other", interaction: "unknown" }],
-    session: [{ match: "bare", interaction: "unknown" }, { match: { sub: "delete" }, interaction: "terminal" }, { match: "other", interaction: "unknown" }],
+    routing: [{ match: "other", interaction: "none" }],
   };
 
-  it("emits all registry commands with their required interaction forms", () => {
+  it("emits all Chat-usable registry commands with their interaction forms", () => {
     const commands = fixture().commands().filter((command) => command.source === "builtin");
     expect(commands.map((command) => command.name).sort()).toEqual([...PINNED_GJC_ACTIVE_BUILTINS].sort());
     const forms = new Map(commands.map((command) => [command.name, command.forms]));
-    for (const name of PINNED_GJC_ACTIVE_TUI_ONLY) {
-      expect(forms.get(name)).toEqual([{ match: "bare", interaction: "terminal" }]);
-    }
-    for (const name of PINNED_GJC_ACTIVE_BUILTINS.filter((name) => !PINNED_GJC_ACTIVE_TUI_ONLY.includes(name))) {
+    for (const name of PINNED_GJC_ACTIVE_BUILTINS) {
       const expected: CommandForm[] = name === "model" || name === "effort"
         ? [
             { match: "bare", interaction: "dialog", dialog: "fallback-gjc-menu" },

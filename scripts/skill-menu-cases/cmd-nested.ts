@@ -36,12 +36,11 @@ export const expect = async ({ page, box, menu, scenario, width, scheme, menuFit
     await rowsBrief("nested command");
     await capture();
   });
-  await scenario(`mode handoff stays listed and a hidden mode can still be typed at ${width}px ${scheme}`, `mode-${width}-${scheme}.png`, async (capture) => {
+  await scenario(`mode stays listed and a hidden mode can still be typed at ${width}px ${scheme}`, `mode-${width}-${scheme}.png`, async (capture) => {
     await box.fill("/mode");
     const picker = menu.locator(".menu-item").filter({ has: page.getByText("/mode", { exact: true }) });
     await picker.waitFor();
-    assert.deepEqual(await picker.locator(".composer-menu-badge").allTextContents(), ["Terminal"]);
-    await menuFits("mode handoff");
+    await menuFits("mode");
     await capture();
     await box.fill("/mode:plan");
     await menu.waitFor({ state: "detached" });

@@ -29,6 +29,8 @@ export interface CommandSend {
   outcome?: CommandOutcome;
   readonly note?: string;
   readonly unattached?: readonly string[];
+  /** Runtime non-catalog case that needs the terminal (e.g. an OpenCode `@skill` not attached, or omp `/btw`). */
+  readonly terminalRequired?: true;
   countedCut?: boolean;
   dialogId?: string;
   dialogObserved?: true;
@@ -71,8 +73,7 @@ export function commandInvocations(agent: string, text: string, commands: readon
     const forms = row?.forms ?? [];
     const sub = argument.split(/\s+/u)[0]?.toLocaleLowerCase();
     const bare = forms.find((form) => form.match === "bare");
-    const form = row?.visibility === "terminal" || (agent === "omp" && name === "btw") ? { match: "bare" as const, interaction: "terminal" as const }
-      : argument === "" ? bare
+    const form = argument === "" ? bare
       : forms.find((form) => typeof form.match === "object" && form.match.sub.toLocaleLowerCase() === sub)
         ?? forms.find((form) => form.match === "other") ?? bare;
     matches.push({ name, argument, form: form ?? null });
@@ -567,7 +568,8 @@ export function commandOutcome(paneId: string, sent: CommandSend, observation: O
   const now = observation.now;
   const until = Math.min(sent.closedAt ?? Infinity, observation.nextAt ?? Infinity, sent.at + WINDOW_MS);
   const previous = sent.outcome;
-  let state: CommandOutcome["state"] = sent.form?.interaction === "terminal" ? "terminal-required" : "accepted";
+  const terminalOnly = sent.terminalRequired === true || (sent.agent === "omp" && sent.invocations[0]?.name.toLocaleLowerCase() === "btw");
+  let state: CommandOutcome["state"] = terminalOnly ? "terminal-required" : "accepted";
   let evidence = previous?.evidence ?? [];
   let catalogChanged = previous?.catalog_changed;
   let resultText = previous?.result_text;

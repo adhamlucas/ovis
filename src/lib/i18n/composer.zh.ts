@@ -136,7 +136,6 @@ export const COMPOSER_ZH: Record<string, string> = {
   "Transcription failed": "转录失败",
   "Use the suggestion": "使用建议",
   "Send “{reply}”": "发送“{reply}”",
-  "Terminal commands": "终端命令",
   "Skills and files": "技能和文件",
   "Plugins": "插件",
   "Your skills": "我的 Skill",

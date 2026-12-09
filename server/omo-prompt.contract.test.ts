@@ -175,26 +175,28 @@ describe("slash commands follow the pane's process", () => {
   const names = async (paneId: string) => (await rows(paneId)).map((command) => command.name);
 
   it("offers pi's commands to a pi process", async () => {
-    expect(await names(await waiting("pi"))).toContain("scoped-models");
+    const listed = await names(await waiting("pi"));
+    expect(listed).toContain("thinking");
+    expect(listed).not.toContain("scoped-models");
   }, 30_000);
 
   it.each(["pi", "claude", null])("offers omo commands with the reported label %j", async (agent) => {
     const listed = await rows(await waiting("omo", agent));
     const commands = listed.map((command) => command.name);
-    expect(commands).toContain("favorite-models");
+    expect(commands).toContain("efforts");
     expect(commands).toContain("compact");
-    // /tree opens a browser only the terminal draws: listed as a terminal command
-    expect(listed.find((command) => command.name === "tree")?.visibility).toBe("terminal");
+    // terminal-only screens (/tree, /config) are omitted from Chat
+    expect(commands).not.toContain("tree");
     expect(commands).not.toContain("config");
   }, 30_000);
 
   it("keeps Claude commands for a Claude process", async () => {
     const listed = await rows(await waiting("claude", "claude"));
     const commands = listed.map((command) => command.name);
-    // Claude's own list: /model (a picker the chat answers) is offered, /config (a screen only the
-    // terminal draws) is listed as a terminal command
+    // Claude's own list: /model (a picker the chat answers) is offered; terminal-only /config is omitted
     expect(commands).toContain("model");
-    expect(listed.find((command) => command.name === "config")?.visibility).toBe("terminal");
-    expect(commands).not.toContain("favorite-models");
+    expect(listed.find((command) => command.name === "model")?.visibility).toBe("offered");
+    expect(commands).not.toContain("config");
+    expect(commands).not.toContain("efforts");
   }, 30_000);
 });

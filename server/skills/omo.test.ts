@@ -98,10 +98,18 @@ function fixture() {
   return { root, home, cwd, pluginDir };
 }
 
+const OMITTED_OMO_TERMINAL = new Set([
+  "settings", "tree", "thinking", "scoped-models", "favorite-models", "login", "logout", "fork", "sessions",
+  "share", "trust", "tasks", "dag",
+]);
+
 describe("OmO command catalog", () => {
-  test("matches pinned builtin names and descriptions exactly", () => {
+  test("matches Chat-usable pinned builtin names and descriptions exactly", () => {
     const ctx = fixture();
-    const expected = PINNED_OMO_BUILTINS.split("\n").map((line) => line.split("\t") as [string, string]).sort(([a], [b]) => a.localeCompare(b));
+    const expected = PINNED_OMO_BUILTINS.split("\n")
+      .map((line) => line.split("\t") as [string, string])
+      .filter(([name]) => !OMITTED_OMO_TERMINAL.has(name))
+      .sort(([a], [b]) => a.localeCompare(b));
     const actual = paneCommands("omo", null, ctx.home, { pluginDir: ctx.pluginDir })
       .filter((row) => row.source === "builtin")
       .map((row) => [row.name, row.description] as [string, string]);
@@ -113,7 +121,7 @@ describe("OmO command catalog", () => {
     const ctx = fixture();
     const matching = paneCommands("omo", null, ctx.home, { pluginDir: ctx.pluginDir }, "2026.10.42");
     const mismatched = paneCommands("omo", null, ctx.home, { pluginDir: ctx.pluginDir }, "2026.11.0");
-    const pinnedNames = new Set([...source.builtins, ...(source.terminalBound ?? [])]);
+    const pinnedNames = new Set(source.builtins);
     const pinnedRows = matching.filter((row) => row.source === "builtin" && pinnedNames.has(row.name));
     const extensionRows = matching.filter((row) => row.source === "builtin" && !pinnedNames.has(row.name));
     expect(pinnedRows.length).toBeGreaterThan(0);
@@ -122,7 +130,7 @@ describe("OmO command catalog", () => {
     expect(extensionRows.every((row) => row.provenance?.verified === false)).toBe(true);
     expect(mismatched.filter((row) => row.source === "builtin").every((row) => row.provenance?.verified === false)).toBe(true);
     const withoutPlugin = paneCommands("omo", null, ctx.home, {}, "2026.10.19");
-    expect(withoutPlugin.find((row) => row.name === "tasks")?.provenance).toEqual({ transport: "static", verified: false });
+    expect(withoutPlugin.find((row) => row.name === "doctor")?.provenance).toEqual({ transport: "static", verified: false });
   });
 
   test("hides plugin bundled skills disabled in project config", () => {
@@ -389,32 +397,25 @@ describe("OmO command catalog", () => {
       origin: "bundled",
       id: realpathSync(join(ctx.pluginDir, "skills", "bundled-x", "SKILL.md")),
     });
-    expect(rows.some((row) => row.name === "tasks" && row.source === "builtin")).toBe(true);
+    expect(rows.some((row) => row.name === "doctor" && row.source === "builtin")).toBe(true);
+    expect(rows.some((row) => row.name === "tasks")).toBe(false);
   });
 
-  test("declares terminal and dialog forms for OmO commands", () => {
-    expect(source.forms?.tasks).toEqual([{ match: "bare", interaction: "terminal" }]);
-    expect(source.forms?.dag).toEqual([{ match: "bare", interaction: "terminal" }]);
-    expect(source.forms?.btw).toEqual([{ match: "bare", interaction: "terminal" }]);
+  test("declares dialog and non-terminal forms for OmO commands and omits terminal-only screens", () => {
     expect(source.forms?.model).toEqual([{ match: "bare", interaction: "dialog", dialog: "omo-model" }]);
-    expect(source.terminalBound).toContain("sessions");
-    // Senpi's share and trust selectors and the /import <path> confirmation wait for a key; bare /import only prints its usage
-    for (const name of ["share", "trust"]) expect(source.terminalBound).toContain(name);
-    expect(source.terminalBound).not.toContain("import");
-    expect(source.forms?.import).toEqual([{ match: "bare", interaction: "unknown" }, { match: "other", interaction: "terminal" }]);
-    // a bare /rename or /name opens a text input; with a name it is stored
-    for (const name of ["rename", "name"]) expect(source.forms?.[name]).toEqual([{ match: "bare", interaction: "terminal" }, { match: "other", interaction: "none" }]);
-    for (const name of ["new", "clone", "compact", "export"]) expect(source.terminalBound).not.toContain(name);
+    for (const name of ["rename", "name"]) expect(source.forms?.[name]).toEqual([{ match: "other", interaction: "none" }]);
+    for (const name of OMITTED_OMO_TERMINAL) expect(source.builtins).not.toContain(name);
+    expect(source.builtins).toContain("resume");
   });
 
-  test("compiles scanner metadata into terminal visibility and static provenance", () => {
+  test("compiles scanner metadata into offered visibility and static provenance", () => {
     const ctx = fixture();
     const rows = paneCommands("omo", ctx.cwd, ctx.home, { pluginDir: ctx.pluginDir });
-    expect(rows.find((row) => row.name === "tasks")).toMatchObject({
-      visibility: "terminal",
+    expect(rows.find((row) => row.name === "doctor")).toMatchObject({
+      visibility: "offered",
       provenance: { transport: "static", verified: false },
-      forms: [{ match: "bare", interaction: "terminal" }],
     });
+    expect(rows.find((row) => row.name === "tasks")).toBeUndefined();
   });
 });
 

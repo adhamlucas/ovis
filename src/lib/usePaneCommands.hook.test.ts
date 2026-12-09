@@ -5,7 +5,7 @@ import type { SlashCommand } from "../../shared/protocol.ts";
 import { invalidatePaneCommands } from "./paneCommandCache.ts";
 import { usePaneCommands } from "./usePaneCommands.ts";
 
-const config: SlashCommand = { name: "config", description: "Open config", source: "builtin", visibility: "terminal" };
+const config: SlashCommand = { name: "config", description: "Open config", source: "builtin" };
 
 describe("usePaneCommands after a failed read", () => {
   let page: Page;

@@ -12,12 +12,9 @@ import type { CommandForm } from "../../shared/protocol.ts";
 // the SlashCommand enum in presentation order, as built_in_slash_commands() lists it.
 // Left out on purpose: `app` (is_visible: macOS and Windows builds only) and `rollout` and `test-approval`
 // (debug builds only). `fast` is no built-in there: Codex offers it as a model service-tier command.
-const PINNED_SLASH_TABLE = [
-  "model", "daybreak", "ide", "permissions", "keymap", "vim", "setup-default-sandbox", "experimental", "approve", "memories",
-  "skills", "import", "hooks", "review", "rename", "new", "archive", "delete", "resume", "fork", "worktree", "init", "compact",
-  "config", "recap", "plan", "voice", "goal", "agents", "side", "btw", "copy", "export", "raw", "tui", "diff", "mention",
-  "status", "daemon", "warnings", "cd", "pwd", "usage", "title", "statusline", "theme", "pets", "mcp", "apps", "plugins",
-  "logout", "quit", "exit", "feedback", "ps", "stop", "clear", "subagents", "debug-config", "debug-m-drop", "debug-m-update",
+const CHAT_SLASH_TABLE = [
+  "model", "daybreak", "ide", "review", "rename", "resume", "init", "compact", "recap", "plan", "goal",
+  "export", "raw", "quit", "exit", "stop", "clear", "apps", "debug-config", "debug-m-drop", "debug-m-update",
 ];
 
 // bottom_pane/command_popup.rs:91-93 builds the popup without every `debug*` command and without `apps`:
@@ -148,45 +145,36 @@ describe("Codex skill discovery", () => {
     expect(source.pin).toMatch(/^\d+\.\d+\.\d+$/);
     for (const name of Object.keys(source.forms ?? {})) expect(source.builtins).toContain(name);
     expect(source.builtins).toContain("model");
-    expect(source.builtins).toContain("subagents");
+    expect(source.builtins).toContain("resume");
   });
 
-  it("lists exactly the builtins of the pinned slash table", () => {
-    expect([...source.builtins].sort()).toEqual([...PINNED_SLASH_TABLE].sort());
+  it("lists exactly the Chat-usable builtins of the pinned slash table", () => {
+    expect([...source.builtins].sort()).toEqual([...CHAT_SLASH_TABLE].sort());
     expect(new Set(source.builtins).size).toBe(source.builtins.length);
     expect(source.builtins).not.toContain("fast");
     for (const name of Object.keys(source.descriptions ?? {})) expect(source.builtins).toContain(name);
     for (const name of source.builtins) expect(source.descriptions?.[name]).toBeTruthy();
   });
 
-  it("offers the nine former exclusions and the other TUI-only screens as terminal-bound builtins", () => {
-    const former = ["resume", "permissions", "agents", "hooks", "mcp", "plugins", "skills", "voice", "theme"];
-    const screens = ["config", "setup-default-sandbox"];
-    const held = ["keymap", "experimental", "approve", "memories", "import", "new", "archive", "delete", "fork", "worktree", "side", "btw",
-      "copy", "tui", "mention", "daemon", "warnings", "cd", "usage", "title", "statusline", "pets", "feedback", "subagents", "vim", "logout"];
-    expect([...(source.terminalBound ?? [])].sort()).toEqual([...former, ...screens, ...held].sort());
-    for (const name of source.terminalBound ?? []) expect(source.builtins).toContain(name);
-    expect(source.builtins).not.toContain("help");
+  it("omits terminal-only TUI screens from builtins", () => {
+    for (const name of ["permissions", "agents", "hooks", "mcp", "plugins", "skills", "voice", "theme", "config", "setup-default-sandbox", "status", "diff", "pwd", "ps", "help"]) {
+      expect(source.builtins).not.toContain(name);
+    }
+    expect(source.builtins).toContain("resume");
   });
 
-  it("types the forms codex-rs/tui/src/slash_command.rs at rust-v0.163.0 gives each command", () => {
-    expect(source.forms).toMatchObject({
+  it("types the dialog and non-terminal forms for Codex commands", () => {
+    expect(source.forms).toEqual({
       model: [{ match: "bare", interaction: "dialog", dialog: "codex-model" }],
-      status: [{ match: "bare", interaction: "terminal" }], diff: [{ match: "bare", interaction: "terminal" }],
-      pwd: [{ match: "bare", interaction: "terminal" }], ps: [{ match: "bare", interaction: "terminal" }],
-      mcp: [{ match: "bare", interaction: "terminal" }],
       init: [{ match: "bare", interaction: "none" }], compact: [{ match: "bare", interaction: "none" }],
-      rename: [{ match: "bare", interaction: "terminal" }, { match: "other", interaction: "none" }],
-      export: [{ match: "bare", interaction: "terminal" }, { match: "other", interaction: "none" }],
-      goal: [{ match: "bare", interaction: "unknown" }, { match: { sub: "edit" }, interaction: "terminal" }, { match: "other", interaction: "unknown" }],
+      review: [{ match: "other", interaction: "none" }],
+      rename: [{ match: "other", interaction: "none" }],
+      export: [{ match: "other", interaction: "none" }],
     });
   });
 
-  it("keeps a bare /review in the terminal, where the pinned TUI opens its review preset popup, and sends /review <text>", () => {
-    // codex-rs 83086188 tui/src/chatwidget/slash_dispatch.rs:361-367 sends a bare /review to
-    // open_review_popup, the "Select a review preset" picker of chatwidget/review_popups.rs:15-65;
-    // slash_dispatch.rs:1092-1093 submits /review <text> as ReviewTarget::Custom, a turn of its own
-    const review: CommandForm[] = [{ match: "bare", interaction: "terminal" }, { match: "other", interaction: "none" }];
+  it("sends /review <text> as a non-terminal form", () => {
+    const review: CommandForm[] = [{ match: "other", interaction: "none" }];
     expect(source.forms?.review).toEqual(review);
     const { home } = fixture();
     expect(paneCommands("codex", null, home).find((command) => command.name === "review")?.forms).toEqual(review);
@@ -196,22 +184,13 @@ describe("Codex skill discovery", () => {
     expect([...(source.agentHidden ?? [])].sort()).toEqual([...POPUP_HIDDEN].sort());
     for (const name of POPUP_HIDDEN) {
       expect(source.builtins).toContain(name);
-      expect(source.terminalBound ?? []).not.toContain(name);
     }
     const { home } = fixture();
     const rows = paneCommands("codex", null, home).filter((command) => command.source === "builtin");
     for (const row of rows) {
-      expect(row.visibility).toBe(POPUP_HIDDEN.includes(row.name) ? "agent-hidden" : source.terminalBound?.includes(row.name) ? "terminal" : "offered");
+      expect(row.visibility).toBe(POPUP_HIDDEN.includes(row.name) ? "agent-hidden" : "offered");
     }
     expect(rows.find((command) => command.name === "apps")?.visibility).toBe("agent-hidden");
-  });
-
-  it("lists every former exclusion with visibility terminal in the pane catalog", () => {
-    const { home } = fixture();
-    const rows = paneCommands("codex", null, home).filter((command) => command.source === "builtin");
-    for (const name of ["resume", "permissions", "agents", "hooks", "mcp", "plugins", "skills", "voice", "theme"]) {
-      expect(rows.find((command) => command.name === name)?.visibility).toBe("terminal");
-    }
     expect(rows.find((command) => command.name === "model")?.visibility).toBe("offered");
   });
 });

@@ -52,14 +52,13 @@ describe("Hermes commands", () => {
     expect(row?.description).not.toBe(body);
   });
 
-  it("keeps CLI CommandDefs and palette aliases, including terminal-bound screens", () => {
+  it("keeps Chat-usable CLI CommandDefs and palette aliases, omitting terminal-only screens", () => {
     const f = fixture();
     const rows = f.commands();
     const names = new Set(rows.map((command) => command.name));
     expect(rows.every((command) => command.source === "builtin")).toBeTrue();
-    for (const name of ["new", "status", "clear", "reset", "prompt", "compose", "voice", "login", "tasks", "reload_skills"]) expect(names.has(name)).toBeTrue();
-    for (const name of ["start", "topic", "pause", "approve", "deny", "sethome", "set-home", "commands", "restart", "platform"]) expect(names.has(name)).toBeFalse();
-    for (const name of ["model", "resume", "sessions", "config", "agents", "plugins", "skills", "skin"]) expect(names.has(name)).toBeTrue();
+    for (const name of ["new", "status", "clear", "reset", "voice", "resume", "reload_skills"]) expect(names.has(name)).toBeTrue();
+    for (const name of ["start", "topic", "pause", "approve", "deny", "sethome", "set-home", "commands", "restart", "platform", "model", "sessions", "config", "agents", "plugins", "skills", "skin", "prompt", "compose", "login", "tasks"]) expect(names.has(name)).toBeFalse();
     for (const [name, dialog] of [["help", "hermes-help"], ["status", "hermes-status"], ["version", "hermes-version"], ["v", "hermes-version"],
       ["profile", "hermes-profile"], ["reload-skills", "hermes-reload-skills"], ["reload_skills", "hermes-reload-skills"]]) {
       expect(source.forms?.[name!]).toEqual([{ match: "bare", interaction: "dialog", dialog }]);
@@ -242,32 +241,20 @@ describe("Hermes commands", () => {
     ]);
   });
 
-  it("declares formerly terminal-bound builtins and the screens that wait for a key in the scanner source", () => {
-    expect(source.terminalBound).toEqual(["model", "resume", "sessions", "config", "agents", "plugins", "skills", "skin",
+  it("omits terminal-only builtins while keeping /resume", () => {
+    const omitted = ["model", "sessions", "config", "agents", "plugins", "skills", "skin",
       "reload-mcp", "reload_mcp", "update", "undo", "prompt", "compose", "palette", "tasks", "journey", "learning", "memory-graph",
-      "subscription", "upgrade", "topup", "login", "debug"]);
+      "subscription", "upgrade", "topup", "login", "debug"];
+    for (const name of omitted) expect(source.builtins).not.toContain(name);
+    expect(source.builtins).toContain("resume");
   });
 
-  it("keeps new, reset and clear in the terminal unless they are told to skip the confirmation", () => {
+  it("keeps non-terminal subcommand forms for new, reset and clear", () => {
     const rows = fixture().commands();
     for (const name of ["new", "reset", "clear"]) {
       expect(rows.find((command) => command.name === name)?.forms).toEqual([
-        { match: "bare", interaction: "terminal" },
         { match: { sub: "now" }, interaction: "none" }, { match: { sub: "--yes" }, interaction: "none" }, { match: { sub: "-y" }, interaction: "none" },
-        { match: "other", interaction: "terminal" },
       ]);
-    }
-    expect(source.forms?.curator).toContainEqual({ match: { sub: "purge" }, interaction: "terminal" });
-    expect(source.forms?.curator?.[0]).toEqual({ match: "bare", interaction: "unknown" });
-  });
-
-  it("emits former screen commands as terminal-visible catalog rows", () => {
-    const f = fixture();
-    for (const name of source.terminalBound ?? []) {
-      expect(f.commands().find((command) => command.name === name)).toMatchObject({
-        visibility: "terminal",
-        provenance: { transport: "static", verified: false },
-      });
     }
   });
 

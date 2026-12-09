@@ -34,6 +34,7 @@ import {
   briefDescription,
   COMMAND_GROUPS,
   commandGroup,
+  commandListed,
   commandsForTrigger,
   composerModelDraw,
   composerSendShown,
@@ -59,8 +60,6 @@ import {
   sendsBarePick,
   slashCommandReplacement,
   submitNote,
-  terminalCommand,
-  typedTerminalCommand,
 } from "../lib/compose.ts";
 import { composerFull, formatChars, pasteOverflow } from "../lib/composerLength.ts";
 import { countPasteLines, createPastedTextFile, shouldAttachLongPaste } from "../lib/composerLongPaste.ts";
@@ -486,7 +485,6 @@ export function Composer({
   /** the pane's `@` skills (OpenCode v2), listed with the files; a pane without them keeps the file menu alone */
   const atSkills = useMemo(() => atSkillCommands(commands), [commands]);
   const trigger = useMemo(() => activeTrigger(text, caret, { skills: syntax.skillTriggers.includes("$"), namespaced: syntax.namespaced, atSkills: atSkills.length > 0 }), [atSkills, syntax, caret, text]);
-  const terminalTyped = useMemo(() => typedTerminalCommand(commands, text), [commands, text]);
   const uploading = attachments.some((attachment) => attachment.state === "uploading");
   const roomless = attachments.find((attachment) => attachment.state === "no-room");
   const previewAttachments = useMemo(
@@ -1036,7 +1034,7 @@ export function Composer({
       setMenuDismissed(true);
       if (typeof choice !== "string") {
         if (currentTrigger.kind === "slash") tally(() => usageCounters.paneUse("composer_slash", machineId));
-        if (terminalCommand(choice) && choice.name === "resume") onOpenHistory?.();
+        if (choice.source === "builtin" && choice.name === "resume") onOpenHistory?.();
         const name = choice.name;
         setSlashUsage((current) => {
           const next = { ...current, [name]: (current[name] ?? 0) + 1 };
@@ -1178,7 +1176,7 @@ export function Composer({
   const send = useCallback((clearDraft?: string, sendAnyway = false, now = false, hold = false): boolean => {
     if (composingRef.current) return false;
     if (viewOnly || !connected || uploading || roomless || sending || (text.trim().length === 0 && carried.length === 0)) return false;
-    if (terminalTyped?.name === "resume" && onOpenHistory) { setMenuDismissed(true); onOpenHistory(); return true; }
+    if (/^\/resume$/iu.test(text.trim()) && onOpenHistory && commands.some((row) => commandListed(row) && (row.trigger ?? "/") === "/" && row.source === "builtin" && row.name === "resume")) { setMenuDismissed(true); onOpenHistory(); return true; }
     // `/btw <question>` asks beside the conversation and never enters it; OMP answers its own /btw in its terminal
     const side = agent !== null && kind !== "omp" ? sideQuestionOf(text) : null;
     if (side !== null) {
@@ -1280,7 +1278,7 @@ export function Composer({
     return underSendLock(draftKey, () => {
       try { return claim(); } finally { release(); }
     });
-  }, [agent, askSideQuestion, attachments, boxed, closeSideQuestion, carried, commentsKey, connected, dictation.forget, draftKey, drafted, forgetErased, kind, machineId, movePlaces, onClaim, onOpenHistory, onSend, paneId, releasePreview, replaceText, roomless, sending, syncPlaces, t, terminalTyped, text, uploading, viewOnly]);
+  }, [agent, askSideQuestion, attachments, boxed, closeSideQuestion, carried, commands, commentsKey, connected, dictation.forget, draftKey, drafted, forgetErased, kind, machineId, movePlaces, onClaim, onOpenHistory, onSend, paneId, releasePreview, replaceText, roomless, sending, syncPlaces, t, text, uploading, viewOnly]);
   /** a side question's answer put in the box, quoted, after what is there: the person sends it, or not */
   const addToMessage = useCallback((quoted: string) => {
     const current = textRef.current.trimEnd();
@@ -1770,7 +1768,6 @@ export function Composer({
                     case "skill-project": return t("Project skills");
                     case "skill-bundled": return t("Built-in skills");
                     case "skill-plugin": return t("Plugin skills");
-                    case "terminal": return t("Terminal commands");
                     case "builtin": case "plugin": case "project": case "skill": case "user":
                     default: return t(SOURCE_LABEL[group]);
                   }
@@ -1796,14 +1793,12 @@ export function Composer({
                       role="option"
                       aria-selected={index === selectedIndex}
                       data-origin={command.origin}
-                      data-terminal={terminalCommand(command) ? "" : undefined}
                       title={command.description.trim() !== "" ? command.description : undefined}
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => selectCompletion(command, trigger)}
                     >
                       {Owner !== null && <Owner aria-hidden="true" />}
                       <span className="menu-item-main">{prefix}{command.name}</span>
-                      {terminalCommand(command) && <span className="badge composer-menu-badge">{t("Terminal")}</span>}
                       {owner !== null && <span className="visually-hidden">{owner}</span>}
                       <span className="menu-item-hint">{withSource && owner === null ? `${t(SOURCE_LABEL[command.source])}${description ? " · " : ""}` : ""}{description}</span>
                     </button>
