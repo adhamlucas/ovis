@@ -290,7 +290,7 @@ process.stdout.write(Array.from({ length: 400 }, (_, n) => "history " + n + "\\r
   console.log(`PASS ${baseline ? "baseline captures wheel without scrolling" : "blocked OmO scrolls; other mouse applications keep wheel input"}`);
 } finally {
   await browser?.close();
-  server?.stop();
+  await server?.stop();
   for (const workspace of workspaces) await workspaceClose(workspace);
   rmSync(state, { recursive: true, force: true });
 }

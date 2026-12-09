@@ -161,7 +161,7 @@ setInterval(() => {}, 1000);
   } finally {
     if (workspace) await workspaceClose(workspace).catch(() => {});
     if (targetWorkspace) await workspaceClose(targetWorkspace).catch(() => {});
-    server?.stop();
+    await server?.stop();
     rmSync(root, { recursive: true, force: true });
   }
 }

@@ -66,7 +66,7 @@ async function newPc(account: string) {
     relay: relayService, accountService: { url: ACCOUNT_SERVICE, fetch: (request) => fake.fetch(request) }, usage: new UsageService(undefined, []),
     tailnetPcs: { readStatus: async () => null }, sshCandidates: { sshDir: join(dir, "no-ssh"), readStatus: async () => null } });
   let stopped = false;
-  const stop = async (): Promise<void> => { if (stopped) return; stopped = true; await relayService.shutdown(); pc.stop(); rmSync(dir, { recursive: true, force: true }); };
+  const stop = async (): Promise<void> => { if (stopped) return; stopped = true; await relayService.shutdown(); await pc.stop(); rmSync(dir, { recursive: true, force: true }); };
   cleanup.push(stop);
   const origin = `http://127.0.0.1:${pc.port}`;
   const own = (path: string, body?: unknown) => fetch(`${origin}${path}`, {

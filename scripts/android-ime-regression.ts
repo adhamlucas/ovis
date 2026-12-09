@@ -149,7 +149,7 @@ try {
   await device.close().catch(() => {});
   await adbRun("reverse", "--remove", `tcp:${server.port}`).catch(() => {});
   try {
-    server.stop();
+    await server.stop();
   } finally {
     try {
       if (workspace) await workspaceClose(workspace).catch((error) => { if (error?.code !== "workspace_not_found") throw error; });

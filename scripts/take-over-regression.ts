@@ -76,7 +76,7 @@ export async function checkTakeOver(browser: Browser, origin: string): Promise<v
       console.log("PASS the displaced bridge takes it back only after another click");
     });
   } finally {
-    other.stop();
+    await other.stop();
     await workspaceClose(created.workspace.workspace_id).catch((error) => { if (error?.code !== "workspace_not_found") throw error; });
     rmSync(root, { recursive: true, force: true });
   }

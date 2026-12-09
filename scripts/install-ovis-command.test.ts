@@ -209,9 +209,11 @@ class Pc {
     const timer = setTimeout(() => child.kill("SIGKILL"), RUN_ENDS_WITHIN_MS);
     let out = "";
     let again: ReturnType<typeof setInterval> | undefined;
+    /** what the repeating key press typed, awaited once the run is over */
+    const typing: Promise<void>[] = [];
     // as script(1) exits, a write to its pipe throws EPIPE: nobody is left to read the keys
-    const type = (text: string) => {
-      try { child.stdin.write(text); child.stdin.flush(); } catch (error) {
+    const type = async (text: string): Promise<void> => {
+      try { await Promise.all([child.stdin.write(text), child.stdin.flush()]); } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== "EPIPE") throw error;
       }
     };
@@ -221,15 +223,16 @@ class Pc {
         out += decoder.decode(chunk, { stream: true });
         if (again !== undefined || typed === undefined || !out.includes(typed.after)) continue;
         // Ctrl-C is a signal, and the add step's own handlers come a moment after its first words: pressed until it lands
-        type(typed.text);
-        again = setInterval(() => { if (!typed.once) type(typed.text); }, 100);
+        await type(typed.text);
+        again = setInterval(() => { if (!typed.once) typing.push(type(typed.text)); }, 100);
       }
       await child.exited;
     } finally {
       clearInterval(again);
       clearTimeout(timer);
     }
-    child.stdin.end();
+    await Promise.all(typing);
+    await child.stdin.end();
     return { out, exitCode: Number(/exit=(\d+)/.exec(out)?.[1] ?? -1) };
   }
 }

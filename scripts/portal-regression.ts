@@ -392,7 +392,7 @@ await withLiveBrowser({ tempPrefix: "herdr-portal-browser-", server: false }, as
     });
   } finally {
     releaseRelay?.();
-    for (const server of servers) server.stop();
+    for (const server of servers) await server.stop();
     await Promise.all(portals.map((portal) => portal.shutdown().catch(() => undefined)));
   }
 });

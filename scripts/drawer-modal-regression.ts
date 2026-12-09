@@ -30,8 +30,8 @@ const server = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request) 
   const file = Bun.file(join(app, path));
   return await file.exists() ? new Response(file) : new Response("not found", { status: 404 });
 } });
-const browser = await chromium.launch({ executablePath: chromePath(), headless: true, args: ["--no-sandbox"] }).catch((error: unknown) => {
-  server.stop(true);
+const browser = await chromium.launch({ executablePath: chromePath(), headless: true, args: ["--no-sandbox"] }).catch(async (error: unknown) => {
+  await server.stop(true);
   rmSync(root, { recursive: true, force: true });
   throw error;
 });
@@ -700,6 +700,6 @@ try {
   }
 } finally {
   await browser.close();
-  server.stop(true);
+  await server.stop(true);
   rmSync(root, { recursive: true, force: true });
 }

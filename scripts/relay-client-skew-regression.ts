@@ -152,9 +152,9 @@ async function smoke(shellDir: string, label: string): Promise<string[]> {
         }
       });
     } finally {
-      site.stop(true);
+      await site.stop(true);
       await service.shutdown();
-      app.stop();
+      await app.stop();
       await relay.stop();
     }
     if (evidence) writeFileSync(join(evidence, "client-skew-report.txt"), `${report.join("\n")}\n`);

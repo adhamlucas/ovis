@@ -99,5 +99,5 @@ try {
     } finally { await context.close(); }
   }
 } finally {
-  await browser.close(); server.stop(); await workspaceClose(workspace.workspace.workspace_id); rmSync(stateDir, { recursive: true, force: true });
+  await browser.close(); await server.stop(); await workspaceClose(workspace.workspace.workspace_id); rmSync(stateDir, { recursive: true, force: true });
 }

@@ -259,7 +259,7 @@ try {
   }
   assert.deepEqual(errors, []);
 } finally {
-  await launched?.close(); server.stop();
+  await launched?.close(); await server.stop();
   for (const id of owned) await workspaceClose(id);
   rmSync(root, { recursive: true, force: true });
 }

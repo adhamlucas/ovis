@@ -1399,5 +1399,5 @@ try {
   }
   console.log("repository diff: browser OK (list, bounded rows, unified/split, fold, copy, open file, Back/Close/focus, unavailable kinds, staged/commits/errors, branch against a base, remote, demo)");
 } finally {
-  await browser?.close(); server?.stop(true); demoServer?.stop(true); rmSync(root, { recursive: true, force: true });
+  await browser?.close(); await server?.stop(true); await demoServer?.stop(true); rmSync(root, { recursive: true, force: true });
 }

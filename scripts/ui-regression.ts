@@ -45,7 +45,7 @@ const root = realpathSync(mkdtempSync(join(tmpdir(), "ovis-ui-")));
 const workspaces: string[] = [];
 const worktreeWorkspaces: string[] = [];
 let repo: string | null = null;
-const releases: Array<() => void> = [];
+const releases: Array<() => void | Promise<void>> = [];
 const errors: string[] = [];
 const csp: CspWatch[] = [];
 let server: ReturnType<typeof createServer> | undefined;
@@ -2604,9 +2604,9 @@ try {
   throw error;
 } finally {
   for (const evidence of evidenceSessions) await evidence.finish();
-  for (const release of releases) release();
+  await Promise.all(releases.map(async (release) => { await release(); }));
   await browser?.close();
-  server?.stop();
+  await server?.stop();
   // a worktree checkout the run made goes with it: herdr removes the checkout, then its workspace.
   // The roster says what was made, so a create whose answer never arrived is removed too.
   if (repo) {

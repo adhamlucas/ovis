@@ -99,7 +99,7 @@ try {
   await api(prefix + "/workspace/close", "POST", { workspace_id: created.workspace_id });
   console.log("PASS automatic local bundle discovery, real password auth, first install without build tools, bundled herdr, dedicated key and key-only reconnect");
 } finally {
-  server?.stop();
+  await server?.stop();
   await docker(["rm", "-f", name]).catch(() => {});
   if (oldSocket === undefined) delete process.env["HERDR_SOCKET"]; else process.env["HERDR_SOCKET"] = oldSocket;
   if (oldManifest === undefined) delete process.env["OVIS_BUNDLE_MANIFEST"]; else process.env["OVIS_BUNDLE_MANIFEST"] = oldManifest;

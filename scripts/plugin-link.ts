@@ -624,7 +624,7 @@ export async function approveWaiting(pairings: readonly WaitingDevice[], options
         const stop = () => reject(signal.reason);
         if (signal.aborted) { stop(); return; }
         signal.addEventListener("abort", stop, { once: true });
-        desk.arrived().then(() => { signal.removeEventListener("abort", stop); resolve(); });
+        desk.arrived().then(() => { signal.removeEventListener("abort", stop); resolve(); }, reject);
       });
     }
   }

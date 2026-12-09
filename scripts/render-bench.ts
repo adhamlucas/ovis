@@ -65,7 +65,7 @@ await withDemoBrowser({ tempPrefix: "ovis-render-bench-", ...injection }, async 
       }
     }
   } finally {
-    baseline.stop(true);
+    await baseline.stop(true);
   }
 });
 

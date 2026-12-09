@@ -642,7 +642,7 @@ try {
       await browser.close();
     }
   } finally {
-    server.stop(true);
+    await server.stop(true);
   }
 } finally {
   rmSync(app, { recursive: true, force: true });

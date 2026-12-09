@@ -882,7 +882,7 @@ describe("starts at the same moment", () => {
     const holder = Bun.spawn([process.execPath, "-e", script], { stdin: "pipe", stdout: "pipe", stderr: "inherit" });
     await readUntil(holder.stdout.getReader(), "HOLDING", "the lock holder");
     return {
-      release: async () => { holder.stdin.write("\n"); holder.stdin.end(); await holder.exited; },
+      release: async () => { await holder.stdin.write("\n"); await holder.stdin.end(); await holder.exited; },
       kill: () => holder.kill("SIGKILL"),
     };
   };
@@ -1592,7 +1592,7 @@ describe("add and login", () => {
         const result = await run(name, env);
         expect([name, result.out, result.exitCode], result.err).toEqual([name, "This PC is already in an Ovis account (acct_1).\n", 0]);
       }
-    } finally { server.stop(true); }
+    } finally { await server.stop(true); }
   });
 
   it("run the release the app updated to as link, the one name a release from before them knows", async () => {
@@ -1607,7 +1607,7 @@ describe("add and login", () => {
         const result = await run(name, env);
         expect([result.out, result.exitCode], result.err).toEqual(["active release link\n", 0]);
       }
-    } finally { server.stop(true); }
+    } finally { await server.stop(true); }
   });
 
   it("hand a command this checkout does not know to the release the app updated to, as it is", async () => {
@@ -1620,7 +1620,7 @@ describe("add and login", () => {
       writeFileSync(join(release, "..", "current.json"), JSON.stringify({ source_revision: revision, directory: release }));
       const result = await run("a-later-command", env);
       expect([result.out, result.exitCode], result.err).toEqual(["active release a-later-command\n", 3]);
-    } finally { server.stop(true); }
+    } finally { await server.stop(true); }
   });
 
   it("take the code back when the output went away: a write that fails stops the run as its signal would", async () => {
@@ -2161,7 +2161,7 @@ describe("pair --approve", () => {
     return {
       child,
       get screen() { return screen; },
-      type: (text: string): void => { child.stdin.write(text); child.stdin.flush(); },
+      type: async (text: string): Promise<void> => { await Promise.all([child.stdin.write(text), child.stdin.flush()]); },
       shows: async (text: string): Promise<void> => {
         const deadline = Date.now() + 20_000;
         while (!screen.includes(text)) {
@@ -2170,7 +2170,7 @@ describe("pair --approve", () => {
         }
       },
       close: async (): Promise<void> => {
-        try { child.stdin.end(); } catch {}
+        try { await child.stdin.end(); } catch {}
         child.kill();
         await reading.catch(() => undefined);
       },
@@ -2190,18 +2190,18 @@ describe("pair --approve", () => {
     } });
     const terminal = atTerminal(server.port!);
     try {
-      terminal.type("222");
+      await terminal.type("222");
       await terminal.shows("222");
       asked();
       await terminal.shows("press Enter to decline: ");
       // fixed wait: a line counts only a second and a half after its question showed, by the command's own clock
       await Bun.sleep(1_700);
-      terminal.type("\n");
+      await terminal.type("\n");
       // kept, the digits would head the line this Enter sends and approve the request; discarded, the line is empty
       await terminal.shows("Declined.");
       expect(decisions).toEqual([{ id: "p1", decision: "decline" }]);
       expect(terminal.screen).not.toContain("That line answered nothing");
-      terminal.child.stdin.end();
+      await terminal.child.stdin.end();
       expect(await terminal.child.exited).toBe(0);
     } finally {
       await terminal.close();
@@ -2232,10 +2232,10 @@ describe("pair --approve", () => {
       await terminal.shows(": ");
       // fixed wait: a line counts only a second and a half after its question showed, by the command's own clock
       await Bun.sleep(1_700);
-      terminal.type("123456\n");
+      await terminal.type("123456\n");
       await terminal.shows("Approved");
       expect(typed).toEqual([{ body: { id: "j1", digits: "123456" }, machine: "1" }]);
-      terminal.child.stdin.end();
+      await terminal.child.stdin.end();
       expect(await terminal.child.exited).toBe(0);
     } finally {
       await terminal.close();
@@ -2303,15 +2303,15 @@ describe("pair --approve", () => {
       expect(terminal.screen).not.toMatch(/482|913/);
       // fixed wait: a line counts only a second and a half after its question showed, by the command's own clock
       await Bun.sleep(1_700);
-      terminal.type("482913\n");
+      await terminal.type("482913\n");
       await terminal.shows("Pixel is let in; it opens this PC in a moment.");
       await terminal.shows("Galaxy shows (one wrong entry ends this request), or press Enter to skip: ");
       // fixed wait: as above, for the next question
       await Bun.sleep(1_700);
-      terminal.type("\n");
+      await terminal.type("\n");
       await terminal.shows("Galaxy is left waiting until its time runs out.");
       expect(typed).toEqual([{ id: "f1", digits: "482913" }]);
-      terminal.child.stdin.end();
+      await terminal.child.stdin.end();
       expect(await terminal.child.exited).toBe(0);
     } finally {
       await terminal.close();
@@ -2326,7 +2326,7 @@ describe("pair --approve", () => {
       await terminal.shows("Pixel shows (one wrong entry ends this request), or press Enter to skip: ");
       // fixed wait: a line counts only a second and a half after its question showed, by the command's own clock
       await Bun.sleep(1_700);
-      terminal.type("000000\n");
+      await terminal.type("000000\n");
       await terminal.shows("That is not the number Pixel shows, so it was not let in. To try again, have Pixel ask again, then run ovis approve again.");
       expect(terminal.screen).not.toContain("Pixel is let in");
       expect(typed).toEqual([{ id: "f1", digits: "000000" }]);

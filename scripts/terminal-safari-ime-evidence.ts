@@ -131,7 +131,7 @@ process.stdin.on('data', bytes => {
       writeFileSync(join(output, `safari-ime-${label}.json`), JSON.stringify({ label, dist: resolve(dist!), cases: actual, wsInput: sent }, null, 2) + "\n");
       console.log(`PASS ${label}: recorded ${actual.filter(test => test.pass).length}/${cases.length} matches; ${output}`);
     } finally {
-      await context.close(); api.stop(); for (const socket of sockets) socket.destroy();
+      await context.close(); await api.stop(); for (const socket of sockets) socket.destroy();
       if (web) await new Promise<void>((resolve, reject) => web!.httpServer.close(error => error ? reject(error) : resolve()));
       if (workspace) await workspaceClose(workspace);
       console.log(`CLEANUP ${label}: owned workspace and servers closed; raw results: ${results}`);

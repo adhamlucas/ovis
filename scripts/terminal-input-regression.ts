@@ -846,7 +846,7 @@ async function checkCanonicalSubmit(browser: Browser): Promise<void> {
       } finally { await context.close(); }
     }
   } finally {
-    servers.attached.stop(); servers.mirror.stop();
+    await servers.attached.stop(); await servers.mirror.stop();
     for (const id of owned) await workspaceClose(id).catch(() => {});
     rmSync(root, { recursive: true, force: true });
   }
@@ -936,7 +936,7 @@ if (import.meta.main) {
     }
     await checkTerminalInput(browser, `http://127.0.0.1:${server.port}`, panes[0]!, panes[1]!);
   } finally {
-    await browser.close(); server.stop();
+    await browser.close(); await server.stop();
     for (const id of owned) await workspaceClose(id);
     rmSync(root, { recursive: true, force: true });
   }

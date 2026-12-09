@@ -225,11 +225,11 @@ try {
         /** a socket to the relay for this PC opened from now on: a check of it that began after this call */
         const sockets: { readonly id: string; readonly opened: () => void }[] = [];
         const nextSocket = (id: string): Promise<void> => new Promise((opened) => { sockets.push({ id, opened }); });
-        await context.routeWebSocket(/^wss:\/\/relay\.test\//, (ws) => {
+        await context.routeWebSocket(/^wss:\/\/relay\.test\//, async (ws) => {
           const id = new URL(ws.url()).searchParams.get("server_id");
           for (const [index, waiting] of [...sockets.entries()].reverse()) if (waiting.id === id) { sockets.splice(index, 1); waiting.opened(); }
           if (relayReachable) { relayBrowserSocket(ws, () => relayUrl(ws.url())); return; }
-          ws.close({ code: 1011, reason: "out of reach" });
+          await ws.close({ code: 1011, reason: "out of reach" });
         });
         await context.addInitScript(({ app, language, theme }) => {
           // about:blank, which each load of the front page passes through (toFront), has no storage to read

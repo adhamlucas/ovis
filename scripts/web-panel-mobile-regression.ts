@@ -252,7 +252,7 @@ try {
     });
   });
 } finally {
-  appServer?.stop(true);
-  reportServer?.stop(true);
+  await appServer?.stop(true);
+  await reportServer?.stop(true);
   rmSync(root, { recursive: true, force: true });
 }

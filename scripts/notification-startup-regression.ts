@@ -138,6 +138,6 @@ export async function checkNotificationStartup(browser: Browser, upstream: strin
   } finally {
     releaseJS();
     await context.close();
-    proxy.stop(true);
+    await proxy.stop(true);
   }
 }

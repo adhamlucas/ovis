@@ -770,7 +770,7 @@ try {
       console.log("CLEANUP browser closed");
     }
   } finally {
-    server.stop(true);
+    await server.stop(true);
     console.log("CLEANUP loopback demo server stopped");
   }
 } finally {

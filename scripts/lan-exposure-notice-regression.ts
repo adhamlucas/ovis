@@ -66,7 +66,7 @@ async function read(browser: Browser, root: string, hostname: string): Promise<F
       return notice(page);
     });
   } finally {
-    server.stop();
+    await server.stop();
   }
 }
 

@@ -2111,8 +2111,8 @@ try {
   console.log("PASS App mobile chat report link opens in-app; Close skips frame history and Back returns to the conversation");
 } finally {
   await browser?.close();
-  reportServer.stop(true);
-  server?.stop();
+  await reportServer.stop(true);
+  await server?.stop();
   // each one closes even when another's close fails: a stand-in ends only when its pane closes
   const closed = await Promise.allSettled([otherWorkspace, sideWorkspace, workspace].flatMap((id) => id ? [workspaceClose(id)] : []));
   rmSync(root, { recursive: true, force: true });

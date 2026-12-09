@@ -293,8 +293,8 @@ describe("parallel browser script deadline", () => {
       try {
         // Spawn can return before /proc/<pid>/exe changes. Only cat can echo the byte after exec.
         const ready = child.stdout.getReader().read();
-        child.stdin.write(Uint8Array.of(1));
-        child.stdin.flush();
+        await child.stdin.write(Uint8Array.of(1));
+        await child.stdin.flush();
         expect((await ready).value).toEqual(Uint8Array.of(1));
         const name = processName(child.pid);
         expect(name).toBe("cat");

@@ -399,6 +399,6 @@ try {
   console.log(`PASS sidebar machine layout regression${geometryOnly ? " (geometry-only)" : ""}`);
 } finally {
   await browser?.close();
-  server?.stop(true);
+  await server?.stop(true);
   rmSync(app, { recursive: true, force: true });
 }

@@ -201,7 +201,7 @@ try {
   await api(path, "PATCH", { enabled: true });
   await until(async () => api<{ machines: Machine[] }>("/api/machines"), (r) => r.machines.some((m) => m.id === machineId && m.state === "connected"), "key-only reconnect");
   assert.ok((await api<{ snapshot: SessionSnapshot }>(path + "/session")).snapshot.panes.some((p) => p.pane_id === paneId), "remote work survives disconnect");
-  server.stop(); server = createServer({ port: 0, hostname: "127.0.0.1", token: "", stateDir: state });
+  await server.stop(); server = createServer({ port: 0, hostname: "127.0.0.1", token: "", stateDir: state });
   await until(async () => api<{ machines: Machine[] }>("/api/machines"), (r) => r.machines.some((m) => m.id === machineId && m.state === "connected"), "server restart reconnect");
   console.log("PASS isolated local failure, disconnect/reconnect and server restart recovery");
 
@@ -246,7 +246,8 @@ try {
   console.log("PASS remove registration and private key cleanup");
 } finally {
   for (const socket of sockets) socket.close();
-  server?.stop();
+  // A failed stop still lets the rest of the cleanup run, and is thrown once it has.
+  const stopped = await server?.stop().then(() => undefined, (error: unknown) => ({ error }));
   // Stop only daemons created under this test's HOME; never use the user's socket.
   for (const name of ["ssh-qa", "ssh-cancel", "ssh-second"]) {
     const socket = join(remoteHome, ".config/herdr/sessions", name, "herdr.sock");
@@ -258,4 +259,5 @@ try {
   if (passwordMode) { Bun.spawnSync(["sudo", "-n", "pkill", "-u", username]); Bun.spawnSync(["sudo", "-n", "userdel", username]); }
   if (initialSocket === undefined) delete process.env["HERDR_SOCKET"]; else process.env["HERDR_SOCKET"] = initialSocket;
   if (passwordMode) Bun.spawnSync(["sudo", "-n", "rm", "-rf", root]); else rmSync(root, { recursive: true, force: true });
+  if (stopped) throw stopped.error;
 }

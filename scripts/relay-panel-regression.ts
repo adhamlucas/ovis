@@ -72,7 +72,7 @@ export function startRelayFixture(options: { serveOnly?: boolean } = {}): RelayF
     },
     async stop() {
       await service.shutdown();
-      server.stop();
+      await server.stop();
       await relay.stop();
       rmSync(stateDir, { recursive: true, force: true });
     },

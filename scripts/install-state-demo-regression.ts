@@ -170,7 +170,7 @@ try {
       await context.close();
     }
   } finally {
-    server.stop(true);
+    await server.stop(true);
   }
 } catch (error) {
   failed = true;

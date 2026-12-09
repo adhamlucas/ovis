@@ -605,7 +605,7 @@ try {
         writeFileSync(join(evidence, "tool-paths-captures.json"), JSON.stringify(captures, null, 2));
       }
     } finally { await browser.close(); }
-  } finally { demoServer.stop(); bareServer.stop(); }
+  } finally { await demoServer.stop(); await bareServer.stop(); }
   for (const [scenario, checks] of Object.entries(results)) console.log(`RESULT ${scenario} ${JSON.stringify(checks)}`);
   console.log(`PASS tool-file labels read from the pane's folder${evidence !== null ? `: ${shots} screenshots in ${evidence}` : ""}`);
 } finally {

@@ -501,6 +501,6 @@ try {
 } finally {
   releases.forEach((release) => release());
   await browser?.close();
-  server?.stop(true);
+  await server?.stop(true);
   rmSync(root, { recursive: true, force: true });
 }

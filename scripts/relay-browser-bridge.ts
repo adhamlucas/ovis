@@ -40,7 +40,8 @@ export function relayBrowserSocket(ws: WebSocketRoute, address: () => string, fr
       if (closed) return;
       ended();
       const code = [1005, 1006, 1015].includes(event.code) ? 1011 : event.code;
-      ws.close({ code, reason: event.reason || "relay connection lost" });
+      // Playwright's WebSocketRoute.close catches its own failure, and an event handler has nobody to wait for it
+      void ws.close({ code, reason: event.reason || "relay connection lost" });
     };
   };
   if (release) void release.then(start); else start();

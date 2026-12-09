@@ -80,7 +80,7 @@ export async function withBunFixtureBrowser<T>(
   } finally {
     try { await browser?.close(); }
     finally {
-      server?.stop(true);
+      await server?.stop(true);
       rmSync(root, { recursive: true, force: true });
     }
   }
@@ -145,7 +145,7 @@ export async function withViteFixtureBrowser<T>(
   } finally {
     try { await browser?.close(); }
     finally {
-      server?.stop(true);
+      await server?.stop(true);
       rmSync(root, { recursive: true, force: true });
     }
   }

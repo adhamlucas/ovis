@@ -78,6 +78,6 @@ try {
     } finally { await context.close(); }
   }
 } finally {
-  await browser.close(); await app.stop(); await service.shutdown(); relay.stop();
+  await browser.close(); await app.stop(); await service.shutdown(); await relay.stop();
   rmSync(dir, { recursive: true, force: true });
 }

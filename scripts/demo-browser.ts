@@ -75,7 +75,7 @@ export async function withDemoBrowser<T>(
         });
       }, ignoreDefaultArgs);
     } finally {
-      server.stop(true);
+      await server.stop(true);
     }
   } finally {
     rmSync(app, { recursive: true, force: true });

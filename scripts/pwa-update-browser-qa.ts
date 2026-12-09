@@ -263,7 +263,7 @@ try {
   throw error;
 } finally {
   await browser?.close();
-  server?.stop();
+  await server?.stop();
   try { if (workspace) await workspaceClose(workspace); }
   finally { rmSync(root, { recursive: true, force: true }); }
   console.log("CLEANUP PWA browser, server, owned workspace and temporary app removed");

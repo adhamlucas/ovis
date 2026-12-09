@@ -691,9 +691,9 @@ export async function relayMediaQa(tree: RelayServerTree): Promise<void> {
       await bounded(Promise.all([disconnected, browser.close()]), "browser close");
       assert.equal(browser.isConnected(), false);
       const ports = [shell.port, remote?.port, relay.port, ...pcs.map((p) => p.app.port)];
-      shell.stop(true);
-      remote?.stop(true);
-      for (const p of pcs) { await bounded(p.service.shutdown(), `${p.name} relay service shutdown`); p.app.stop(); }
+      await shell.stop(true);
+      await remote?.stop(true);
+      for (const p of pcs) { await bounded(p.service.shutdown(), `${p.name} relay service shutdown`); await p.app.stop(); }
       await bounded(relay.stop(), "relay stop");
       for (const workspace of workspaces) await bounded(workspaceClose(workspace), `workspace ${workspace} close`);
       for (const port of ports) if (port !== undefined) {

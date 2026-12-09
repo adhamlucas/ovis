@@ -425,8 +425,8 @@ async function main(): Promise<void> {
   } finally {
     for (const context of contexts) await context.close().catch(() => undefined);
     await browser?.close();
-    site.stop(true);
-    for (const pc of pcs) { await pc.service.shutdown(); pc.app.stop(); }
+    await site.stop(true);
+    for (const pc of pcs) { await pc.service.shutdown(); await pc.app.stop(); }
     await relay?.stop();
     for (const id of workspaces) await workspaceClose(id).catch(() => undefined);
     rmSync(root, { recursive: true, force: true });

@@ -264,8 +264,8 @@ return (u.pathname==='/api/usage'||u.pathname==='/api/cliproxy'||u.pathname.star
   console.log("PASS: global Add keyboard/focus, OAuth completion/cancel, configured hub with meters off, confirmed removal, connect/edit with zero off-state usage requests, enabled account count");
 } finally {
   await browser?.close();
-  web?.stop(true);
-  api?.stop();
-  fake.server.stop(true);
+  await web?.stop(true);
+  await api?.stop();
+  await fake.server.stop(true);
   rmSync(dir, { recursive: true, force: true });
 }

@@ -208,7 +208,7 @@ async function checkLayout(): Promise<void> {
       });
     });
   } finally {
-    server?.stop();
+    await server?.stop();
     rmSync(fixture, { recursive: true, force: true });
   }
 }

@@ -44,7 +44,7 @@ try {
   await runCommand(install, [process.execPath, "install", "--frozen-lockfile"], undefined, 180_000);
   await runCommand(install, [process.execPath, "run", "build"], undefined, 120_000);
   const reserve = Bun.serve({ port: 0, fetch: () => new Response() });
-  const port = reserve.port!; reserve.stop(true);
+  const port = reserve.port!; await reserve.stop(true);
   const origin = `http://127.0.0.1:${port}`;
   supervisor = Bun.spawn([process.execPath, "server/managed.ts"], {
     cwd: install, stdout: log, stderr: log,

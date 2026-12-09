@@ -391,5 +391,5 @@ if (import.meta.main) {
   const server = createServer({ port: 0, hostname: "127.0.0.1", token: "", stateDir: state, usage: new UsageService(undefined, []) });
   const browser = await chromium.launch({ executablePath: chromePath(), headless: true, args: ["--no-sandbox"] });
   try { await checkNewTabTypeAhead(browser, `http://127.0.0.1:${server.port}`); }
-  finally { await browser.close(); server.stop(); rmSync(state, { recursive: true, force: true }); }
+  finally { await browser.close(); await server.stop(); rmSync(state, { recursive: true, force: true }); }
 }

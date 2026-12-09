@@ -135,7 +135,7 @@ if (import.meta.main) {
     await checkKeyBarKeepsKeyboardDown(browser, `http://127.0.0.1:${server.port}`);
   } finally {
     await browser.close();
-    server.stop();
+    await server.stop();
     rmSync(state, { recursive: true, force: true });
   }
 }

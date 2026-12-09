@@ -164,7 +164,7 @@ for await (const code of console) {
       assert.equal(await rows.first().getByRole("button", { name: /^Move .* up$/ }).isVisible(), false);
       assert.equal(await rows.last().getByRole("button", { name: /^Move .* down$/ }).isVisible(), false);
       await capture("5-removed-reordered");
-      api.stop(); api = start();
+      await api.stop(); api = start();
       await open();
       assert.deepEqual(await rows.locator(".usage-accounts-account").allTextContents(), order);
       assert.equal(await work.count(), 0);
@@ -182,12 +182,12 @@ for await (const code of console) {
       console.log(`PASS account-specific re-login, failed-login outcome, add, confirmed removal, restore, credential preservation, reorder, reload and server restart (${at})`);
     } finally {
       await context.close();
-      api.stop(); api = undefined;
+      await api.stop(); api = undefined;
     }
   }
 } finally {
   await browser?.close();
-  web?.stop(true);
-  api?.stop();
+  await web?.stop(true);
+  await api?.stop();
   rmSync(root, { recursive: true, force: true });
 }

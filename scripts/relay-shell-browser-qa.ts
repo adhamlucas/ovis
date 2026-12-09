@@ -457,7 +457,7 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
       const owner = screen.writable.getWriter();
       const pc = createServer({ port: 0, hostname: "127.0.0.1", stateDir: dir, token: "", tailscaleOwner: null, sidecar: false, relay: pcRelay, herdrConfigPath: pcHerdrConfig,
         platform: "linux", desktopOwner: { input: screen.readable, write() {} }, accountService: { url: ACCOUNT_SERVICE, fetch: (request) => fake.fetch(request) } });
-      const stop = async (): Promise<void> => { await pcRelay.shutdown(); pc.stop(); owner.releaseLock(); rmSync(dir, { recursive: true, force: true }); };
+      const stop = async (): Promise<void> => { await pcRelay.shutdown(); await pc.stop(); owner.releaseLock(); rmSync(dir, { recursive: true, force: true }); };
       pcs9.push({ stop });
       const at = `http://127.0.0.1:${pc.port}`;
       const local = (path: string, options: { body?: unknown; headers?: Record<string, string> } = {}) => fetch(`${at}${path}`, {
@@ -1652,7 +1652,7 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
         await bounded(ready.promise, `the PC reporting ${version} synced with the relay`);
         const offer = decodeOffer((JSON.parse(await (await post("/offer")).text()) as { url: string }).url);
         if (!offer) throw new Error("the skew PC gave no offer");
-        return { offer: { ...offer, name: `PC ${version}` }, devices: pc.context.services.devices, stop: async () => { await pcRelay.shutdown(); pc.stop(); rmSync(dir, { recursive: true, force: true }); } };
+        return { offer: { ...offer, name: `PC ${version}` }, devices: pc.context.services.devices, stop: async () => { await pcRelay.shutdown(); await pc.stop(); rmSync(dir, { recursive: true, force: true }); } };
       };
       const { below, newer } = relayShellQaVersions(shellVersion, MIN_SERVER_VERSION);
       const fakeUpdates = () => {
@@ -1860,11 +1860,11 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
     console.log(report.join("\n"));
   } finally {
     if (browser) await closeMarked(browser);
-    site.stop(true);
+    await site.stop(true);
     await service.shutdown();
     await service2.shutdown();
-    app.stop();
-    app2.stop();
+    await app.stop();
+    await app2.stop();
     for (const fake of fakes) fake.stop();
     await relay?.stop();
     rmSync(stateDir, { recursive: true, force: true });

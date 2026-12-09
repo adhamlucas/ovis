@@ -99,7 +99,7 @@ try {
           }
           await route.fulfill({ status: answer.status, headers: { ...Object.fromEntries(answer.headers), ...cors }, body: Buffer.from(await answer.arrayBuffer()) });
         });
-        await context.routeWebSocket(/.*/, (ws) => { ws.close(); });
+        await context.routeWebSocket(/.*/, async (ws) => { await ws.close(); });
         await context.addInitScript(({ theme, language }) => { localStorage.setItem("ovis:settings", JSON.stringify({ theme, language })); }, { theme, language });
         const page = await context.newPage();
         page.setDefaultTimeout(20_000);

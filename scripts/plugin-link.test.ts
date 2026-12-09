@@ -3625,7 +3625,7 @@ describe("ovis link, on the PC itself", () => {
       const [stdout, stderr, exit] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
       expect(exit, stderr).toBe(0);
       expect(stdout).toContain("active release link --code");
-    } finally { server.stop(true); }
+    } finally { await server.stop(true); }
   });
 
   it("add refuses an output that is not a terminal, --print too, only under the fleet preview, set in its environment or in the plugin's settings file", async () => {
@@ -3670,7 +3670,7 @@ describe("ovis link, on the PC itself", () => {
       expect(await run("other", ["add", "--print"], "OVIS_PREVIEW=fleet\n")).toEqual([refusal, 1]);
       expect(await run(undefined, ["add"], "OVIS_PREVIEW=fleet\nOVIS_CLI_NAME=/opt/wrapper/bin/ovis-wrapper\n")).toEqual([refusal.replace("Run ovis add", "Run /opt/wrapper/bin/ovis-wrapper add"), 1]);
       expect(await run("fleet", ["add"], "OVIS_PREVIEW=\n")).toEqual([before, 1]);
-    } finally { server.stop(true); }
+    } finally { await server.stop(true); }
   });
 
   it("add and login are names of link", () => {
@@ -3716,7 +3716,7 @@ describe("ovis link, on the PC itself", () => {
         const [stderr, exit] = await Promise.all([new Response(child.stderr).text(), child.exited]);
         expect(cancels, stderr).toEqual([{ code: "123456" }]);
         expect(exit).toBe(0);
-      } finally { server.stop(true); }
+      } finally { await server.stop(true); }
     });
   }
 
@@ -3754,7 +3754,7 @@ describe("ovis link, on the PC itself", () => {
       }
       expect(stdout).toContain("release took its code back");
       expect(await child.exited).toBe(0);
-    } finally { server.stop(true); }
+    } finally { await server.stop(true); }
   });
 });
 

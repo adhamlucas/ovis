@@ -74,15 +74,13 @@ export function themeBootstrapBuild(entry: string = ENTRY): Plugin {
       this.emitFile({ type: "asset", fileName, source });
     },
     configureServer(server) {
-      server.middlewares.use(async (request, response, next) => {
+      server.middlewares.use((request, response, next) => {
         if (request.url?.split("?")[0] !== `${base}${DEV_PATH}`) return next();
-        try {
+        bundleThemeBootstrap(entry).then((source) => {
           response.setHeader("content-type", "text/javascript; charset=utf-8");
           response.setHeader("cache-control", "no-store");
-          response.end(await bundleThemeBootstrap(entry));
-        } catch (error) {
-          next(error);
-        }
+          response.end(source);
+        }).catch(next);
       });
     },
     transformIndexHtml: {

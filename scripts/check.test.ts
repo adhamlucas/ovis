@@ -595,7 +595,7 @@ describe("slots", () => {
         }
       });
       await Promise.all(ready);
-      for (const child of children) child.stdin.write("GO");
+      await Promise.all(children.map(async (child) => { await child.stdin.write("GO"); }));
       const outcomes = await Promise.all(readers.map(async (reader, index) => {
         while (!/RESULT .*\n/.test(output[index] ?? "")) {
           const { value, done } = await within(reader.read(), 5_000, `cross-base contender ${index} gave no result in round ${round}`);
@@ -605,7 +605,7 @@ describe("slots", () => {
         const result = /RESULT (.*)/.exec(output[index] ?? "")?.[1];
         return result?.startsWith("held ") ? "held" : result;
       }));
-      for (const child of children) { child.stdin.write("RELEASE"); child.stdin.end(); }
+      await Promise.all(children.map(async (child) => { await child.stdin.write("RELEASE"); await child.stdin.end(); }));
       await Promise.all(children.map(async (child) => {
         const stderr = await new Response(child.stderr).text();
         expect(await within(child.exited, 5_000, `cross-base contender timed out in round ${round}`), stderr).toBe(0);

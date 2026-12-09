@@ -210,7 +210,7 @@ try {
   console.error(error);
   throw error;
 } finally {
-  server?.stop();
+  await server?.stop();
   if (workspace) await workspaceClose(workspace);
   // the closed pane's PowerShell holds its folder (EBUSY) until it has exited
   await waitUntil(async () => {

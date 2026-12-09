@@ -106,7 +106,7 @@ export async function checkConnectDialogScroll(browser: Browser): Promise<void> 
     console.log("PASS Add a connection on a short window: header and tabs stay, the body scrolls to each tab's end, Tailscale's six PCs with no QR code above them");
   } finally {
     await context.close();
-    server.stop();
+    await server.stop();
     rmSync(stateDir, { recursive: true, force: true });
   }
 }

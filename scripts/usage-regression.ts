@@ -698,7 +698,7 @@ if (import.meta.main) {
     await checkUsageSignInAgain(browser, `http://127.0.0.1:${server.port}`);
   } finally {
     await browser?.close();
-    server?.stop();
+    await server?.stop();
     rmSync(root, { recursive: true, force: true });
   }
 }

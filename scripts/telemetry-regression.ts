@@ -207,7 +207,7 @@ export async function checkTelemetrySettings(browser: Browser): Promise<void> {
     });
   } finally {
     telemetry?.stop();
-    server?.stop();
+    await server?.stop();
     rmSync(root, { recursive: true, force: true });
   }
 }

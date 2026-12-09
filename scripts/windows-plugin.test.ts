@@ -198,7 +198,7 @@ it.skipIf(process.platform !== "win32")("starts after its launcher exits, stops 
   await new Promise<void>((resolve, reject) => { peer.once("error", reject); peer.listen(socketAddress(socket), resolve); });
   const reservation = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response() });
   const port = reservation.port!;
-  reservation.stop(true);
+  await reservation.stop(true);
   const config = join(scratch, "config");
   const state = join(scratch, "plugin-state");
   mkdirSync(config);

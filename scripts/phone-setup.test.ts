@@ -29,7 +29,7 @@ beforeEach(() => {
   mkdirSync(join(scratch, "config"));
   writeFileSync(join(scratch, "config", ".env"), `PORT=${server.port}\nOVIS_TOKEN=test-token\n`);
 });
-afterEach(() => { server.stop(true); rmSync(scratch, { recursive: true, force: true }); });
+afterEach(async () => { await server.stop(true); rmSync(scratch, { recursive: true, force: true }); });
 async function run() {
   const child = Bun.spawn([process.execPath, "scripts/plugin.ts", "phone-setup"], { cwd: ROOT, windowsHide: true, stdin: "ignore", stdout: "pipe", stderr: "pipe", env: {
     ...process.env, HOST: "127.0.0.1", HERDR_PLUGIN_ROOT: ROOT,

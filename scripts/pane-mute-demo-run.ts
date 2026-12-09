@@ -590,7 +590,7 @@ export async function runPaneMute(): Promise<void> { try {
       }
       for (const check of checks) console.log(`PASS ${check}`);
     } finally { await browser.close(); }
-  } finally { server.stop(true); }
+  } finally { await server.stop(true); }
 } finally {
   rmSync(app, { recursive: true, force: true });
   rmSync(stateRoot, { recursive: true, force: true });

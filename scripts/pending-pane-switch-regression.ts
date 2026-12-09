@@ -444,7 +444,7 @@ try {
   await context.close();
   console.log("PASS split panes share one connection; a proven held copy comes back held for an explicit Send now, and every unproven copy stays uncertain without automatic or explicit replay");
 } finally {
-  await browser?.close(); server?.stop();
+  await browser?.close(); await server?.stop();
   for (const workspace of workspaces) await workspaceClose(workspace).catch(() => {});
   rmSync(root, { recursive: true, force: true });
 }

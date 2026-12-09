@@ -143,7 +143,7 @@ export async function runUiContextChecks(group: UiContextGroup): Promise<void> {
     try { await browser.close(); } catch (error) { cleanupErrors.push(error); }
   }
   if (server) {
-    try { server.stop(); } catch (error) { cleanupErrors.push(error); }
+    try { await server.stop(); } catch (error) { cleanupErrors.push(error); }
   }
   for (const workspace of workspaces) {
     try { await workspaceClose(workspace); } catch (error) { if (!isWorkspaceMissing(error)) cleanupErrors.push(error); }

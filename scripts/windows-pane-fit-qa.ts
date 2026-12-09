@@ -226,6 +226,6 @@ try {
   try {
     external?.kill();
     for (const ws of sockets) ws.close();
-    server?.stop();
+    await server?.stop();
   } finally { await workspaceClose(created.workspace.workspace_id); }
 }

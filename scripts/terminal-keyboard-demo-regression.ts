@@ -958,7 +958,7 @@ if (serveIos) {
       console.log(`SERVING http://127.0.0.1:${server.port}${PREFIX}?pane=${encodeURIComponent(panes.shell)}&view=terminal`);
       await new Promise<void>((resolve) => { process.once("SIGINT", () => resolve()); process.once("SIGTERM", () => resolve()); });
       console.log("stopping");
-    } finally { server.stop(true); }
+    } finally { await server.stop(true); }
   } finally { rmSync(app, { recursive: true, force: true }); }
 } else {
   await withDemoBrowser({ tempPrefix: "herdr-terminal-keyboard-demo-", afterTransport: `\n    ${RECORDER}` }, async ({ browser, baseUrl }) => {
