@@ -42,8 +42,8 @@ beforeEach(async () => {
   fake = await startFakePushService();
 });
 
-afterEach(() => {
-  fake.stop();
+afterEach(async () => {
+  await fake.stop();
   rmSync(stateDir, { recursive: true, force: true });
 });
 
@@ -891,7 +891,7 @@ it("cancels the remaining delay group after an earlier device already received i
     await push.onStatus("w1:p1", "working");
     await push.settled();
     expect(slower.received).toHaveLength(0);
-  } finally { slower.stop(); }
+  } finally { await slower.stop(); }
 });
 
 it("settles only after a delivery already under way, when a later group is called off", async () => {
@@ -915,7 +915,7 @@ it("settles only after a delivery already under way, when a later group is calle
     release();
     expect(await settling).toBe(1);
     expect(slower.received).toHaveLength(0);
-  } finally { slower.stop(); }
+  } finally { await slower.stop(); }
 });
 
 
@@ -1011,7 +1011,7 @@ it("tells every other subscriber of a durable enrollment at once, and never the 
     devices.match(phone.token, Date.now() + 120_000);
     devices.update(phone.device.id, { label: "Pixel" });
     expect(deliveries).toHaveLength(2);
-  } finally { other.stop(); }
+  } finally { await other.stop(); }
 });
 
 it("never pushes a browser's own pairing to it, before or after it paired, while others sharing its sign-in hear it", async () => {
@@ -1051,7 +1051,7 @@ it("never pushes a browser's own pairing to it, before or after it paired, while
     devices.pair(devices.startPairing().code, "Elsewhere", "drive", Date.now(), ["d".repeat(32)]);
     await Promise.all(deliveries);
     expect(fake.received.map((push) => push.payload.body)).toEqual(["New device paired: Elsewhere"]);
-  } finally { sibling.stop(); keyless.stop(); }
+  } finally { await sibling.stop(); await keyless.stop(); }
 });
 
 it("keeps a subscription made through the open LAN only while the LAN stays open", async () => {
@@ -1155,7 +1155,7 @@ describe("push delivery health (#1039)", () => {
       expect(push.status(other.subscription, "device-b")?.last_success_at).not.toBeNull();
       // the revoked device's record is not recreated by a restart either
       expect(createPushService({ loopbackHttp: true, stateDir }).status(fake.subscription, "device-a")).toBeNull();
-    } finally { other.stop(); }
+    } finally { await other.stop(); }
   });
 
   it("revocation removes a retired mark whose history was evicted", async () => {
@@ -1306,7 +1306,7 @@ describe("push delivery health (#1039)", () => {
       expect(JSON.parse(readFileSync(join(stateDir, "push-subscriptions.json"), "utf8"))).toMatchObject([{ endpoint, device_id: "device-b" }]);
       expect(push.status(replacement, "device-b")).toEqual({ registered: true, last_success_at: null, last_failure_at: null, last_failure: null });
       expect(push.status(first, null)).toBeNull();
-    } finally { release(); slow.stop(true); }
+    } finally { release(); await slow.stop(true); }
   });
 
   it("keeps at most as many records as retired endpoints, the oldest written forgotten first", async () => {
@@ -1339,7 +1339,7 @@ describe("push delivery health (#1039)", () => {
     }
     const closed = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => new Response(null) });
     const unreachable = `http://127.0.0.1:${closed.port}/push/none`;
-    closed.stop(true);
+    await closed.stop(true);
     push.subscribe({ ...fake.subscription, endpoint: unreachable }, undefined, null);
     clock += 1000;
     expect(await push.sendTest(unreachable)).toEqual({ ok: false, status: null, gone: false });
@@ -1421,7 +1421,7 @@ it("never follows a redirect: an https endpoint cannot send the alert on to a lo
     const delivery = await push.sendTest(endpoint);
     expect(delivery?.ok).toBe(false);
     expect(fake.received).toHaveLength(0);
-  } finally { redirector.stop(true); }
+  } finally { await redirector.stop(true); }
 });
 
 describe("a window of the app in use (#751)", () => {

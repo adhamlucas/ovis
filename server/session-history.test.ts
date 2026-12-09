@@ -1724,7 +1724,7 @@ describe("GET /api/sessions/history", () => {
         const body = JSON.stringify({ workspace_id: "w1", pane_id: "p1", agent: "claude", session_id: ID(1), store_key: listed.sessions[0]!.resume!.source!.store_key });
         const response = await fetch(`http://127.0.0.1:${server.port}/api/sessions/resume`, { method: "POST", body });
         expect([response.status, ((await response.json()) as { error?: { code: string } }).error?.code, closed]).toEqual([409, "launch_store_unknown", ["t-new"]]);
-      } finally { server.stop(true); }
+      } finally { await server.stop(true); }
       // one budget, asked once, covering busy-shell retries (10 s), one agentStart (60 s) and the store
       // check (15 s), within the most Bun takes (255 s)
       expect(asked).toEqual([RESUME_BUDGET_S]);
@@ -1767,7 +1767,7 @@ describe("GET /api/sessions/history", () => {
         expect(made).toEqual(["t-new"]);
         const again = await answer(await resume(valid, { ...base, tabs: { ...tabs, start: async () => ({ agent_started: false as const, error: { code: "agent_start_failed", message: "not in this test" } }) } }));
         expect([again[0], again[1].action]).toEqual([200, "created"]);
-      } finally { release.resolve(); server.stop(true); }
+      } finally { release.resolve(); await server.stop(true); }
     });
 
     it("closes a macOS resume whose Claude only looks exported to the listed store, and keeps one that writes there", async () => {

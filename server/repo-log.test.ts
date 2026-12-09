@@ -226,7 +226,7 @@ describe("the /api/workspace/git routes over HTTP", () => {
     server = createServer({ port: 0, stateDir, token: "test-repo-log", tailscaleOwner: null, machines: false });
     base = `http://127.0.0.1:${server.port}`;
   });
-  afterAll(() => { server.stop(); rmSync(stateDir, { recursive: true, force: true }); });
+  afterAll(async () => { await server.stop(); rmSync(stateDir, { recursive: true, force: true }); });
   const directory = () => `directory=${encodeURIComponent(root)}`;
 
   it("answers the three reads, never cached, and refuses in the error envelope", async () => {

@@ -14,8 +14,8 @@ import { FRESH_MS, UsageService, USAGE_PROVIDERS, type UsageContext, type UsageP
 
 const roots: string[] = [];
 const servers: ReturnType<typeof createServer>[] = [];
-afterEach(() => {
-  for (const server of servers.splice(0)) server.stop();
+afterEach(async () => {
+  for (const server of servers.splice(0)) await server.stop();
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
 
@@ -73,7 +73,7 @@ it("removes only the selected account across a server restart without changing C
     method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ account: "claude:expired" }),
   });
   expect(removed.status).toBe(204);
-  first.server.stop();
+  await first.server.stop();
   servers.splice(servers.indexOf(first.server), 1);
   const second = start();
   const report = await (await fetch(`${second.origin}/api/usage`)).json();
@@ -149,7 +149,7 @@ it("keeps the selected account order after restarting the server", async () => {
     method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ settings: { usageOrder: order } }),
   });
   expect(saved.status).toBe(200);
-  first.server.stop();
+  await first.server.stop();
   servers.splice(servers.indexOf(first.server), 1);
   const second = start();
   expect((await (await fetch(`${second.origin}/api/preferences`)).json()).settings.usageOrder).toEqual(order);

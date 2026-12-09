@@ -1221,7 +1221,7 @@ it("wires HTTP /api/pane/input and /api/pane/keys through core.serialize and ret
     serializeSpy.mockRestore();
     sendText.mockRestore();
     sendKeys.mockRestore();
-    app.stop();
+    await app.stop();
   }
 });
 

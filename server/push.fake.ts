@@ -23,7 +23,7 @@ export interface FakePushService {
   /** HTTP status for the next pushes (201 by default; 410 = the device unsubscribed). */
   answerWith(status: number): void;
   waitFor(predicate: (push: ReceivedPush) => boolean, label: string, ms: number): Promise<ReceivedPush>;
-  stop(): void;
+  stop(): Promise<void>;
 }
 
 /** WebCrypto takes ArrayBuffer-backed views only. */
@@ -137,7 +137,7 @@ export async function startFakePushService(): Promise<FakePushService> {
       });
     },
     stop() {
-      server.stop(true);
+      return server.stop(true);
     },
   };
 }

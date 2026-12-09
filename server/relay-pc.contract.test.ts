@@ -62,7 +62,7 @@ async function twoPcs(options: { direct?: { reachable: (dial: number, host: stri
   const service = new RelayService({ stateDir: bState, relay: `wss://127.0.0.1:${relay.port}`, connect: local, pairCodeRelay: `wss://127.0.0.1:${relay.port}`,
     ...(options.direct ? { direct: { addresses: () => ["127.0.0.1"], advertise: (port: number) => { listener.port = port; return options.direct!.named?.(port) ?? [`ws://${LAN}:7319`]; }, peerAllowed: () => true, preferredPort: 0 } } : {}) });
   const b = createServer({ port: 0, hostname: "127.0.0.1", stateDir: bState, token: "", tailscaleOwner: null, sidecar: false, registerBridge: false, relay: service, accountOpensAll: opensAll, ...(options.platform ? { platform: options.platform } : {}), ...(options.updates ? { updates: options.updates } : {}) });
-  cleanup.push(async () => { await service.shutdown(); b.stop(); });
+  cleanup.push(async () => { await service.shutdown(); await b.stop(); });
   const bBase = `http://127.0.0.1:${b.port}`;
   const started = await fetch(`${bBase}/api/relay/start`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1" } });
   expect(started.status).toBe(200);
@@ -100,8 +100,8 @@ async function twoPcs(options: { direct?: { reachable: (dial: number, host: stri
   const startA = () => {
     const a = createServer({ port: 0, hostname: "127.0.0.1", stateDir: aState, token: "", tailscaleOwner: null, sidecar: false, registerBridge: false, relayPcSocket: local, relayPcDirectSocket: onLan,
       accountOpensAll: opensAll, pcUpdateTimings: { pollMs: 20, startMs: 5_000, checkMs: 1_000 } });
-    let stopped = false;
-    const stop = () => { if (!stopped) { stopped = true; a.stop(); } };
+    let stopping: Promise<void> | undefined;
+    const stop = () => stopping ??= a.stop();
     cleanup.push(stop);
     return { app: a, base: `http://127.0.0.1:${a.port}`, stop };
   };
@@ -210,7 +210,7 @@ it.each(pcAddCases)("relay-link PC add follows the live account binding: %s", as
   terminal.close();
 
   // a restart signs in with the saved key: the pairing code is spent, and none is sent again
-  a.stop();
+  await a.stop();
   a = startA();
   await machineWhen(a.base, (pc) => pc.id === machine.id && pc.state === "connected");
 
@@ -288,7 +288,7 @@ it("leaves no relay PC behind when its registration cannot be saved", async () =
   expect(existsSync(keys) ? readdirSync(keys) : []).toEqual([]);
   expect(existsSync(join(aState, "relay-pcs.json"))).toBe(false);
 
-  a.stop();
+  await a.stop();
   rmSync(registrations, { recursive: true });
   a = startA();
   const { machines } = await (await fetch(`${a.base}/api/machines`, { headers: { origin: a.base } })).json() as { machines: Machine[] };
@@ -335,7 +335,7 @@ it("moves a relay PC's connection to its same-network address without dropping i
   expect((await fetch(`${a.base}/api/machines/${machine.id}/session`, { headers: { origin: a.base } })).status).toBe(200);
   expect(JSON.parse(await terminalAnswers(a.base, machine.id)).type).toBeString();
 
-  a.stop();
+  await a.stop();
   a = startA();
   const back = await machineWhen(a.base, (pc) => pc.id === machine.id && pc.state === "connected");
   expect(back.route).toBe("direct");
@@ -356,7 +356,7 @@ it("keeps a relay PC on the relay while its same-network address does not answer
   let a = startA();
   const { machine } = await (await addRelayPc(a.base, link, "Lab")).json() as { machine: Machine };
   await machineWhen(a.base, (pc) => pc.id === machine.id && pc.state === "connected");
-  a.stop();
+  await a.stop();
   const dialsBefore = lan.dials;
   a = startA();
   const back = await machineWhen(a.base, (pc) => pc.id === machine.id && pc.state === "connected");

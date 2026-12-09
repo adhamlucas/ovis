@@ -94,7 +94,7 @@ it("answers a paired device, a token sign-in and a watching device about their o
     expect(malformed.body).toMatchObject({ error: { code: "invalid_subscription" } });
     expect((await fetch(`${base}/api/push/status`, { headers: { ...guard, ...a } })).status).toBe(400);
     expect((await fetch(`${base}/api/push/status?endpoint=${encodeURIComponent(phone.subscription.endpoint)}`, { headers: { ...guard, ...a } })).status).toBe(400);
-  } finally { phone.stop(); desk.stop(); watcher.stop(); server.stop(); rmSync(root, { recursive: true, force: true }); }
+  } finally { await phone.stop(); await desk.stop(); await watcher.stop(); await server.stop(); rmSync(root, { recursive: true, force: true }); }
 });
 
 it("tells a stranger, the open LAN and a revoked device nothing", async () => {
@@ -123,7 +123,7 @@ it("tells a stranger, the open LAN and a revoked device nothing", async () => {
     expect(JSON.parse(readFileSync(join(root, "push-delivery.json"), "utf8"))).toEqual([]);
     // the token sign-in holding the very same subscription JSON learns nothing of the revoked device's history
     expect(await status(base, admin, fake.subscription)).toEqual({ status: 404, body: NOT_FOUND });
-  } finally { fake.stop(); server.stop(); rmSync(root, { recursive: true, force: true }); }
+  } finally { await fake.stop(); await server.stop(); rmSync(root, { recursive: true, force: true }); }
 
   // the open LAN (no token, nobody paired): a subscription it makes has no owner, so no record is read
   const openRoot = mkdtempSync(join(tmpdir(), "herdr-push-health-open-"));
@@ -141,7 +141,7 @@ it("tells a stranger, the open LAN and a revoked device nothing", async () => {
     expect(await status(openBase, forwarded, { ...lan.subscription, endpoint: "https://push.example.test/unknown" })).toEqual(unavailable);
     // this PC itself (owner null) does not own what the LAN registered either
     expect(await status(openBase, {}, lan.subscription)).toEqual({ status: 404, body: NOT_FOUND });
-  } finally { lan.stop(); open.stop(); rmSync(openRoot, { recursive: true, force: true }); }
+  } finally { await lan.stop(); await open.stop(); rmSync(openRoot, { recursive: true, force: true }); }
 });
 
 it("never lets a watching device clear another owner's retired endpoint and register it with its own keys", async () => {
@@ -163,5 +163,5 @@ it("never lets a watching device clear another owner's retired endpoint and regi
     const takeover = await fetch(`${base}/api/push/subscribe`, { method: "POST", headers: watching, body: JSON.stringify({ subscription: withOtherKeys(victim.subscription) }) });
     expect(takeover.status).toBe(410);
     expect(await takeover.json()).toMatchObject({ error: { code: "subscription_gone" } });
-  } finally { victim.stop(); server.stop(); rmSync(root, { recursive: true, force: true }); }
+  } finally { await victim.stop(); await server.stop(); rmSync(root, { recursive: true, force: true }); }
 });

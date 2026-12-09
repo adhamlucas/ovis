@@ -24,7 +24,7 @@ function fixture() {
     expect(found).not.toBeNull();
     return { policy: page.headers.get("content-security-policy")!, origin: found![1]!, address: found![2]! };
   };
-  return { root, server, base, bytes, render, close: () => { server.stop(); rmSync(root, { recursive: true, force: true }); } };
+  return { root, server, base, bytes, render, close: async () => { await server.stop(); rmSync(root, { recursive: true, force: true }); } };
 }
 
 it("a rendered page plays its large video by the address it was given, and nothing else without the token", async () => {
@@ -43,7 +43,7 @@ it("a rendered page plays its large video by the address it was given, and nothi
     expect((await fetch(`${base}/api/fs/file?path=${encodeURIComponent(join(root, "clip.mp4"))}`, { headers: fromPage })).status).toBe(401);
     // and the address reads, never writes: another site's POST stops at the origin check before it
     expect((await fetch(`${base}${address}`, { method: "POST", headers: fromPage })).status).toBe(403);
-  } finally { close(); }
+  } finally { await close(); }
 });
 
 it("an address the page passes on plays for no other client, and ends when that browser signs out", async () => {
@@ -55,7 +55,7 @@ it("an address the page passes on plays for no other client, and ends when that 
     const signedOut = await fetch(`${base}/api/auth`, { method: "DELETE", headers: { authorization: "Bearer test-page-media", origin: base } });
     expect(signedOut.status).toBe(204);
     expect((await fetch(`${base}${address}`, { headers: fromPage })).status).toBe(404);
-  } finally { close(); }
+  } finally { await close(); }
 });
 
 it("revoking a paired device ends the page media its renders were given", async () => {
@@ -72,7 +72,7 @@ it("revoking a paired device ends the page media its renders were given", async 
     const phone = devices.find((device) => device.label === "phone")!;
     expect((await fetch(`${base}/api/devices/${phone.id}`, { method: "DELETE", headers: admin })).status).toBe(204);
     expect((await fetch(`${base}${address}`, { headers: fromPage })).status).toBe(404);
-  } finally { close(); }
+  } finally { await close(); }
 });
 
 it("revoking every device ends the page media each device's renders were given, and not the token's", async () => {
@@ -95,7 +95,7 @@ it("revoking every device ends the page media each device's renders were given, 
     expect((await fetch(`${base}${phone.address}`, { headers: fromPage })).status).toBe(404);
     expect((await fetch(`${base}${tablet.address}`, { headers: fromPage })).status).toBe(404);
     expect((await fetch(`${base}${owner.address}`, { headers: fromPage })).status).toBe(200);
-  } finally { close(); }
+  } finally { await close(); }
 });
 
 it("signing out ends page media rendered by a browser holding both the token and a device cookie", async () => {
@@ -110,7 +110,7 @@ it("signing out ends page media rendered by a browser holding both the token and
     expect((await fetch(`${base}${address}`, { headers: fromPage })).status).toBe(200);
     expect((await fetch(`${base}/api/auth`, { method: "DELETE", headers: { ...both, origin: base } })).status).toBe(204);
     expect((await fetch(`${base}${address}`, { headers: fromPage })).status).toBe(404);
-  } finally { close(); }
+  } finally { await close(); }
 });
 
 it("behind a proxy that rewrites Host, the policy and the address name the host the browser used", async () => {
@@ -122,5 +122,5 @@ it("behind a proxy that rewrites Host, the policy and the address name the host 
     expect(policy).toContain("media-src data: blob: https://pc.example.ts.net/api/fs/page-media/");
     expect(policy).not.toContain(base);
     expect((await fetch(`${base}${address}`, { headers: { ...fromPage, "x-forwarded-for": "100.64.0.5" } })).status).toBe(200);
-  } finally { close(); }
+  } finally { await close(); }
 });

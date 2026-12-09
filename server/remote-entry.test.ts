@@ -61,7 +61,7 @@ describe("remote entry startup lock", () => {
     mkdirSync(join(home, ".config/herdr-web-ui/bridges"), { recursive: true });
   });
   afterEach(async () => {
-    for (const other of others.splice(0)) { other.stdin.end(); await other.exited; }
+    for (const other of others.splice(0)) { await other.stdin.end(); await other.exited; }
     rmSync(home, { recursive: true, force: true });
   });
   function other() {

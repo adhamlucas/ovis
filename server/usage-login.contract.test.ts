@@ -106,7 +106,7 @@ if (process.env.TEST_LOGIN_HOLD) { await new Promise((resolve) => process.stdin.
   await probeReady.promise;
 });
 afterAll(async () => {
-  server?.stop();
+  await server?.stop();
   for (const pane of openedPanes) await paneClose(pane).catch(() => undefined);
   await workspaceClose(workspaceId);
   rmSync(root, { recursive: true, force: true });
@@ -143,14 +143,20 @@ for (const provider of ["claude", "codex"] as const) {
       }
     };
     const watcher = watch(root, (_event, filename) => { if (filename === receipt) signal.resolve(); });
-    const timer = setTimeout(async () => {
-      const screen = opened
-        ? await herdr.paneRead({ paneId: opened.pane_id, source: "visible", format: "text" }).then((read) => read.text.trimEnd(), (error: unknown) => `unreadable: ${String(error)}`)
-        : "no pane was opened";
-      const error = new Error(`login did not finish: receipt ${existsSync(join(root, receipt)) ? "written" : "missing"}, pane ${opened && exits.has(opened.pane_id) ? "exited" : "not exited"}; the pane shows:\n${screen}`);
+    const deadline = AbortSignal.timeout(10_000);
+    const fail = (error: unknown) => {
       signal.reject(error); ended.reject(error); connected.reject(error);
       if (provider === "claude") missedExit.reject(error);
-    }, 10_000);
+    };
+    const onDeadline = () => {
+      const screen = opened
+        ? herdr.paneRead({ paneId: opened.pane_id, source: "visible", format: "text" }).then((read) => read.text.trimEnd(), (error: unknown) => `unreadable: ${String(error)}`)
+        : Promise.resolve("no pane was opened");
+      screen.then((text) => {
+        fail(new Error(`login did not finish: receipt ${existsSync(join(root, receipt)) ? "written" : "missing"}, pane ${opened && exits.has(opened.pane_id) ? "exited" : "not exited"}; the pane shows:\n${text}`));
+      }).catch(fail);
+    };
+    deadline.addEventListener("abort", onDeadline, { once: true });
     try {
       await connected.promise;
       await fetch(`http://127.0.0.1:${server.port}/api/usage`);
@@ -169,7 +175,7 @@ for (const provider of ["claude", "codex"] as const) {
       });
       const usage: { providers: { account: string }[] } = await (await fetch(`http://127.0.0.1:${server.port}/api/usage`)).json();
       expect(usage.providers.map((entry) => entry.account)).toContain(provider === "claude" ? "work@example.test" : "codex@example.test");
-    } finally { clearTimeout(timer); watcher.close(); socket.close(); }
+    } finally { deadline.removeEventListener("abort", onDeadline); watcher.close(); socket.close(); }
   });
 }
 
@@ -250,7 +256,7 @@ it("binds prompt, code and cancel to the paired device even after another driver
     expect((await post("/cancel", ownerBrowser, { login })).status).toBe(204);
   } finally {
     await service.stopAll();
-    app.stop();
+    await app.stop();
   }
 });
 
@@ -275,7 +281,7 @@ it("lets no other browser signed in with the server's token reach a sign-in, eve
     expect((await fetch(`${base}/api/usage/login/cancel`, { method: "POST", headers: headers(starter), body: JSON.stringify({ login }) })).status).toBe(204);
   } finally {
     await service.stopAll();
-    app.stop();
+    await app.stop();
   }
 });
 
@@ -450,16 +456,20 @@ async function finishLogin(paneId: string): Promise<void> {
     const frame: unknown = JSON.parse(event.data);
     if (isJsonObject(frame) && frame["type"] === "pane-exited" && frame["pane_id"] === paneId) ended.resolve();
   };
-  const timer = setTimeout(async () => {
-    const screen = await herdr.paneRead({ paneId, source: "visible", format: "text" }).then((read) => read.text.trimEnd(), (error: unknown) => `unreadable: ${String(error)}`);
-    const error = new Error(`sign-in in ${paneId} did not end; the pane shows:\n${screen}`);
-    ended.reject(error); connected.reject(error);
-  }, 10_000);
+  const deadline = AbortSignal.timeout(10_000);
+  const fail = (error: unknown) => { ended.reject(error); connected.reject(error); };
+  const onDeadline = () => {
+    herdr.paneRead({ paneId, source: "visible", format: "text" })
+      .then((read) => read.text.trimEnd(), (error: unknown) => `unreadable: ${String(error)}`)
+      .then((screen) => fail(new Error(`sign-in in ${paneId} did not end; the pane shows:\n${screen}`)))
+      .catch(fail);
+  };
+  deadline.addEventListener("abort", onDeadline, { once: true });
   try {
     await connected.promise;
     await herdr.paneSendKeys(paneId, ["Enter"]);
     await ended.promise;
-  } finally { clearTimeout(timer); socket.close(); }
+  } finally { deadline.removeEventListener("abort", onDeadline); socket.close(); }
 }
 
 it("starts one sign-in again when two arrive at once for an account, also once its tab moved, and another once it ended", async () => {
@@ -534,8 +544,8 @@ it("keeps a home taken across a server restart while its sign-in still runs in i
     openedPanes.push(pane);
     await launched(0);
     expect(await statusAndCode(await startOn(beside, { provider: "claude", account: key }))).toEqual([409, "login_in_progress"]);
-    beside.stop();
-    before.stop();
+    await beside.stop();
+    await before.stop();
     after = serveOn(stateDir);
     const again = await startOn(after, { provider: "claude", account: key });
     expect(await statusAndCode(again)).toEqual([409, "login_in_progress"]);
@@ -545,7 +555,7 @@ it("keeps a home taken across a server restart while its sign-in still runs in i
     expect(later.status).toBe(200);
     openedPanes.push((await later.json() as UsageLoginStarted).pane_id);
     await launched(1);
-  } finally { before.stop(); beside.stop(); after?.stop(); create.mockRestore(); }
+  } finally { await before.stop(); await beside.stop(); await after?.stop(); create.mockRestore(); }
 });
 
 it("starts one sign-in when two servers on one state dir are asked for one home at once", async () => {
@@ -574,7 +584,7 @@ it("starts one sign-in when two servers on one state dir are asked for one home 
     gate.resolve();
     const late = await answer?.catch(() => undefined);
     if (late?.ok && !late.bodyUsed) openedPanes.push((await late.json() as UsageLoginStarted).pane_id);
-    first.stop(); second.stop(); create.mockRestore();
+    await first.stop(); await second.stop(); create.mockRestore();
   }
 });
 
@@ -674,7 +684,7 @@ it("frees a home after a restart when its sign-in ended while no server ran, eve
     const first = await startOn(before, { provider: "claude", account: key });
     expect(first.status).toBe(200);
     await launched(0);
-    before.stop();
+    await before.stop();
     await paneClose((await first.json() as UsageLoginStarted).pane_id);
     // a herdr started again hands the same pane IDs out again: here the saved one names another live tab
     const other = (await plainTab({ cwd: root, label: "usage-login-other", workspaceId })).root_pane.pane_id;
@@ -688,7 +698,7 @@ it("frees a home after a restart when its sign-in ended while no server ran, eve
     expect(again.status).toBe(200);
     openedPanes.push((await again.json() as UsageLoginStarted).pane_id);
     await launched(1);
-  } finally { before.stop(); after?.stop(); create.mockRestore(); }
+  } finally { await before.stop(); await after?.stop(); create.mockRestore(); }
 });
 
 for (const alias of [false, true]) {

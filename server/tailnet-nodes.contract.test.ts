@@ -33,9 +33,9 @@ const over: Over = (address, extra = {}) => ({ "x-forwarded-for": address, "tail
 const tagged: Over = (address, extra = {}) => ({ "x-forwarded-for": address, ...extra });
 
 const dirs: string[] = [];
-const servers: { stop: () => void }[] = [];
-afterEach(() => {
-  for (const server of servers.splice(0)) server.stop();
+const servers: ReturnType<typeof createServer>[] = [];
+afterEach(async () => {
+  for (const server of servers.splice(0)) await server.stop();
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 const stateDir = (name: string) => { const dir = mkdtempSync(join(tmpdir(), `ovis-tailnet-${name}-`)); dirs.push(dir); return dir; };
@@ -96,7 +96,7 @@ describe("owner decision #13: a device removed on the PC stays out over Tailscal
     expect(await first.auth(over("100.64.0.9"))).toMatchObject({ authenticated: false, reason: "tailnet_blocked" });
     expect((await first.post("/api/devices/tailnet-nodes/answer", { id: "nPhone1CNTRL", decision: "decline" })).status).toBe(200);
     expect(await first.auth(over("100.64.0.9"))).toMatchObject({ authenticated: false, reason: "tailnet_blocked" });
-    first.server.stop();
+    await first.server.stop();
 
     const again = start(dir);
     expect(await again.auth(over("100.64.0.9"))).toMatchObject({ authenticated: false, reason: "tailnet_blocked" });
@@ -163,7 +163,7 @@ describe("owner decision #13: a device removed on the PC stays out over Tailscal
     const view = (await (await pc.nodes()).json()) as TailnetNodesAnswer;
     expect([view.pending, view.nodes.find((node) => node.id === id)?.blocked]).toEqual([null, false]);
     expect(await pc.auth(via(address, earlier.credential))).toMatchObject({ authenticated: true, via: "device" });
-    pc.server.stop();
+    await pc.server.stop();
     expect(await start(dir).auth(via(address, again.credential))).toMatchObject({ authenticated: true, via: "device" });
   });
 

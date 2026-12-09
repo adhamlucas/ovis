@@ -21,8 +21,8 @@ interface Fake {
   serves(): string[][];
 }
 
-const cleanups: (() => void)[] = [];
-afterEach(() => { for (const cleanup of cleanups.splice(0)) cleanup(); });
+const cleanups: (() => void | Promise<void>)[] = [];
+afterEach(async () => { for (const cleanup of cleanups.splice(0)) await cleanup(); });
 
 /**
  * A `tailscale` that answers `status --json` with `state`, `serve status --json` with the serve config written so far
@@ -66,7 +66,7 @@ function server(fake: Fake, owner: string | null = "owner@example.com") {
   const app = createServer({ port: 0, hostname: "127.0.0.1", stateDir, token: TOKEN, tailscaleOwner: owner, machines: false, sidecar: false, tailscaleBinary: fake.bin,
     // the access check's own status reads stay off this PC's tailscale too
     tailnet: new TailnetIdentitySource(async () => null) });
-  cleanups.push(() => { app.stop(); rmSync(stateDir, { recursive: true, force: true }); });
+  cleanups.push(async () => { await app.stop(); rmSync(stateDir, { recursive: true, force: true }); });
   return app;
 }
 
@@ -133,7 +133,7 @@ describe.skipIf(process.platform === "win32")("POST /api/access/tailscale/serve"
     const none = await post(app, "/api/access/tailscale/serve", OWN);
     expect([none.status, none.body.error?.code]).toEqual([409, "tailscale_no_port"]);
     expect(taken.serves()).toEqual([]);
-    cleanups.splice(0).forEach((cleanup) => cleanup());
+    for (const cleanup of cleanups.splice(0)) await cleanup();
     withPorts(undefined);
     const off = fakeTailscale({ state: "NeedsLogin" });
     const again = server(off);

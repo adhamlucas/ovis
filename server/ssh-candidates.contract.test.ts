@@ -47,5 +47,5 @@ it("answers the owner's window with the list, and refuses an open LAN window and
   const watching = await handleMachineRequest(new Request("http://127.0.0.1/api/machines/ssh-candidates"), manager, undefined, undefined, true);
   expect(watching.status).toBe(403);
   expect(read).toBe(0);
-  manager.stop();
+  await manager.stop();
 });

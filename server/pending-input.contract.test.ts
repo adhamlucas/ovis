@@ -24,7 +24,7 @@ import { DEVICE_COOKIE } from "./auth.ts";
 type PendingUpdate = Extract<ServerMessage, { type: "pending-messages" }>;
 
 const root = mkdtempSync(join(tmpdir(), "ovis-pending-"));
-const active: Array<{ stop: () => void; sockets: Socket[]; workspace: string }> = [];
+const active: Array<{ stop: () => void | Promise<void>; sockets: Socket[]; workspace: string }> = [];
 let next = 0;
 const paste = (text: string) => `\u001b[200~${text}\u001b[201~`;
 const sendText = herdrClient.paneSendText;
@@ -39,7 +39,7 @@ const holding = async (rpc: "text" | "keys"): Promise<void> => {
 };
 const herdrWrites: string[] = [];
 const agentPrompt = herdrClient.agentPrompt;
-mock.module("./herdr/client.ts", () => ({
+await mock.module("./herdr/client.ts", () => ({
   ...herdrClient,
   agentPrompt: async (...args: Parameters<typeof agentPrompt>) => { herdrWrites.push(`prompt ${args[0]}`); return agentPrompt(...args); },
   paneSendText: async (...args: Parameters<typeof sendText>) => { herdrWrites.push(`text ${args[0]}`); if (args[1].startsWith("\u001b[200~")) await holding("text"); return sendText(...args); },
@@ -52,7 +52,7 @@ mock.module("./herdr/client.ts", () => ({
 const fakePiTranscripts = new Map<string, string>();
 const unavailablePiTranscripts = new Set<string>();
 const realPiTranscriptPath = piModule.piTranscriptPath;
-mock.module("./pi.ts", () => ({
+await mock.module("./pi.ts", () => ({
   ...piModule,
   piTranscriptPath: async (paneId: string, ...args: any[]) => {
     if (unavailablePiTranscripts.has(paneId)) return null;
@@ -63,7 +63,7 @@ mock.module("./pi.ts", () => ({
 }));
 const fakeCodexTranscripts = new Map<string, string>();
 const realCodexHome = codexModule.paneCodexHomePlaced, realCodexRollout = codexModule.codexOpenRollout, realCodexTranscript = codexModule.codexTranscriptPath;
-mock.module("./codex.ts", () => ({
+await mock.module("./codex.ts", () => ({
   ...codexModule,
   paneCodexHomePlaced: async (...args: Parameters<typeof realCodexHome>) => fakeCodexTranscripts.has(args[0])
     ? { home: root, placed: true } : realCodexHome(...args),
@@ -78,7 +78,7 @@ const realLaunch = agentLaunchModule.agentLaunch;
 let standInLaunch = false;
 let standInPid: number | null = null;
 let launchHold: { reached: () => void; release: Promise<void> } | null = null;
-mock.module("./agent-launch.ts", () => ({
+await mock.module("./agent-launch.ts", () => ({
   ...agentLaunchModule,
   agentLaunch: async (...args: Parameters<typeof realLaunch>) => {
     if (!standInLaunch) return realLaunch(...args);
@@ -157,7 +157,7 @@ beforeAll(() => {
   writeFileSync(join(root, "launcher", "claude"), `const{spawn}=require("node:child_process");const[agent,recorder,log,screen,screenFile,replacementLog]=process.argv.slice(2);const run=(args,then)=>spawn(agent,[recorder,...args],{stdio:"inherit"}).on("exit",then);const second=()=>run([replacementLog,"SESSION2",screenFile],()=>process.exit(0));let replaced=false;const first=run([log,screen,screenFile],()=>{if(!replaced)second();});process.on("SIGUSR1",()=>{if(replaced)return;replaced=true;second().once("spawn",()=>first.kill("SIGKILL"));});`);
 });
 afterEach(async () => {
-  for (const item of active.splice(0)) { for (const socket of item.sockets) socket.close(); item.stop(); await herdrRpc("workspace.close", { workspace_id: item.workspace }).catch(() => undefined); }
+  for (const item of active.splice(0)) { for (const socket of item.sockets) socket.close(); await item.stop(); await herdrRpc("workspace.close", { workspace_id: item.workspace }).catch(() => undefined); }
   fakePiTranscripts.clear();
   fakeCodexTranscripts.clear();
   unavailablePiTranscripts.clear();
@@ -303,7 +303,7 @@ describe("resumable follow-up receipts (#2421)", () => {
       expect(herdrWrites).toEqual(writes);
     } finally {
       for (const socket of sockets) socket.close();
-      central.stop(); remote.mockRestore();
+      await central.stop(); remote.mockRestore();
     }
   }, 25_000);
 
@@ -398,7 +398,7 @@ describe("resumable follow-up receipts (#2421)", () => {
       expect(herdrWrites).toEqual(deliveredWrites);
     } finally {
       for (const socket of sockets) socket.close();
-      central.stop(); remote.mockRestore(); closing.mockRestore();
+      await central.stop(); remote.mockRestore(); closing.mockRestore();
     }
   }, 25_000);
 

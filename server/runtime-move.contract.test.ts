@@ -63,6 +63,6 @@ it("shows what a move to herdr-core would take along, and offers none where the 
     current = facts({ app_installed: true });
     expect((await read()).body).toEqual({ available: false, reason: "herdr_app", status: { state: "idle" } });
   } finally {
-    server.stop();
+    await server.stop();
   }
 });

@@ -55,14 +55,14 @@ interface Pc {
   descriptors?: Descriptor[];
 }
 
-const cleanups: (() => void)[] = [];
+const cleanups: (() => void | Promise<void>)[] = [];
 /**
  * A port nothing listens on now, for a stand-in server's own address, which no stand-in ever binds: outside the ports the
  * system hands out for port 0. One taken with port 0 and let go is handed to the next `port: 0` server (this file's relay,
  * or another test file's beside it in `bun run check`), and the restore then finds its address taken.
  */
 const freePort = quietPort;
-afterEach(() => { for (const cleanup of cleanups.splice(0).reverse()) cleanup(); });
+afterEach(async () => { for (const cleanup of cleanups.splice(0).reverse()) await cleanup(); });
 
 function fixture(pc: Pc) {
   const dir = mkdtempSync(join(tmpdir(), "ovis-pc-install-"));
@@ -571,7 +571,7 @@ describe("installing Ovis on a PC over SSH", () => {
     writeFileSync(join(dir, "machines.json"), JSON.stringify([{ id, name: "Lab", target: saved, enabled: true }]));
     const reconnect = spyOn(MachineManager.prototype as unknown as { reconnect(runtime: unknown): Promise<void> }, "reconnect").mockImplementation(async () => {});
     const manager = new MachineManager(dir, {} as PushService, {} as CompletionTracker, async () => { throw new Error("isolated local offline"); });
-    cleanups.push(() => { manager.stop(); reconnect.mockRestore(); rmSync(dir, { recursive: true, force: true }); });
+    cleanups.push(async () => { await manager.stop(); reconnect.mockRestore(); rmSync(dir, { recursive: true, force: true }); });
     const runtime = (manager as unknown as { machines: Map<string, { machine: Machine; installFix?: unknown }> }).machines.get(id)!;
     Object.assign(runtime.machine, { state: "error", action_required: "setup", remote_ovis: { version: "0.4.9", latest_version: null, updatable: false, reason: "not started by its updater", address: "lab.invalid:7317", url: null } });
     runtime.installFix = { mode: "replace", pid: 4242, token, socket, target: saved };
@@ -908,7 +908,7 @@ describe.skipIf(!existsSync("/proc/self/environ") || !Bun.which("setsid"))("star
     mkdirSync(home); mkdirSync(work); mkdirSync(join(dir, "x=y"));
     let bun = join(dir, "x=y", "bun");
     try { linkSync(process.execPath, bun); } catch { bun = process.execPath; }
-    const env: Record<string, string> = { PATH: process.env.PATH!, HOME: home, OVIS_TOKEN: "tok'en with space", MARK: mark, PORT: String(await freePort()) };
+    const env: Record<string, string> = { PATH: process.env.PATH!, HOME: home, OVIS_TOKEN: "tok'en with space", MARK: mark, PORT: String(freePort()) };
     for (let i = 0; i < 60; i++) env[`OVIS_PAD_${i}`] = "x".repeat(4000);
     const server = Bun.spawn([bun, "-e", 'require("node:fs").writeFileSync(process.env.MARK, [process.pid, process.env.OVIS_TOKEN, process.cwd()].join("|")); console.log("up"); setInterval(() => {}, 1000);', "--flag=value"], { cwd: work, env, stdout: "pipe", stderr: "ignore" });
     cleanups.push(() => server.kill());
@@ -972,7 +972,7 @@ describe.skipIf(!existsSync("/proc/self/environ") || !Bun.which("setsid"))("star
     cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
     const home = join(dir, "home"), state = join(dir, "state"), mark = join(dir, "mark");
     mkdirSync(home);
-    const port = await freePort();
+    const port = freePort();
     const copy = async () => {
       const server = Bun.spawn([process.execPath, "-e", 'require("node:fs").appendFileSync(process.env.MARK, "x"); console.log("up"); setInterval(() => {}, 1000);'], { cwd: dir, env: { PATH: process.env.PATH!, HOME: home, MARK: mark, PORT: String(port) }, stdout: "pipe", stderr: "ignore" });
       cleanups.push(() => server.kill());
@@ -1025,7 +1025,7 @@ describe.skipIf(!existsSync("/proc/self/environ") || !Bun.which("setsid"))("star
     const dir = mkdtempSync(join(tmpdir(), "ovis-server-"));
     cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
     // an address this PC does not have (TEST-NET-1)
-    const server = Bun.spawn([process.execPath, "-e", 'console.log("up"); setInterval(() => {}, 1000);'], { cwd: dir, env: { PATH: process.env.PATH!, HOME: dir, HOST: "192.0.2.1", PORT: String(await freePort()) }, stdout: "pipe", stderr: "ignore" });
+    const server = Bun.spawn([process.execPath, "-e", 'console.log("up"); setInterval(() => {}, 1000);'], { cwd: dir, env: { PATH: process.env.PATH!, HOME: dir, HOST: "192.0.2.1", PORT: String(freePort()) }, stdout: "pipe", stderr: "ignore" });
     cleanups.push(() => server.kill());
     await server.stdout.getReader().read();
     const saved = await shell(captureServer(server.pid, await shell(processIdentity(server.pid), {})), { HOME: dir, TMPDIR: dir });
@@ -1075,7 +1075,7 @@ describe.skipIf(!existsSync("/proc/self/environ") || !Bun.which("setsid"))("star
   it("probes its own PORT, not its registration's port, for a server bound to another address than loopback", async () => {
     const dir = mkdtempSync(join(tmpdir(), "ovis-server-"));
     cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
-    const port = await freePort();
+    const port = freePort();
     const relay = listenOn(() => {});
     await new Promise<void>((resolve) => relay.listen(0, "127.0.0.1", () => resolve()));
     cleanups.push(() => { relay.close(); });

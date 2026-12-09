@@ -172,7 +172,7 @@ async function mirroredSecret(refuse: boolean, screens?: { visible: string; dete
         sends: sends(), answeredAtResult, results: seen.filter((frame) => frame.type === "secret-result"), methods: proxy.log.map((entry) => entry.method),
       }, null, 2));
     }
-    socket?.close(); server.stop();
+    socket?.close(); await server.stop();
     process.env["HERDR_SOCKET"] = herdr;
     if (workspace) await workspaceClose(workspace, herdr);
     proxy.stop();
@@ -310,7 +310,7 @@ it("secret frames validate prompts and authority, never queue, and type one no-e
       await until(() => heldSeen.some((frame) => frame.type === "secret-result"));
       expect(heldSeen.find((frame) => frame.type === "secret-result")).toMatchObject({ ok: false, code: "input_not_ready" });
       expect(existsSync(resultFile)).toBe(false);
-    } finally { heldSocket.close(); heldServer.stop(); }
+    } finally { heldSocket.close(); await heldServer.stop(); }
     // A dead sidecar must not acknowledge bytes that it could not accept.
     const rejectedWrite = spyOn(PtySession.prototype, "write").mockReturnValue(false);
     try {
@@ -330,7 +330,7 @@ it("secret frames validate prompts and authority, never queue, and type one no-e
     expect(JSON.stringify(seen)).not.toContain("fixture-value");
     expect((await paneRead({ paneId: pane, source: "visible", format: "text" })).text).not.toContain("fixture-value");
   } finally {
-    socket?.close(); server.stop();
+    socket?.close(); await server.stop();
     if (workspace) await workspaceClose(workspace);
     rmSync(root, { recursive: true, force: true });
   }

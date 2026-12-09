@@ -46,7 +46,7 @@ describe("pane canvas: focus, explicit swap and dragged split ratio", () => {
     anotherTab = (await tabCreate({ workspaceId })).root_pane.pane_id;
   });
   afterAll(async () => {
-    server?.stop();
+    await server?.stop();
     if (workspaceId) await workspaceClose(workspaceId).catch(() => undefined);
     rmSync(state, { recursive: true, force: true });
   });
@@ -181,7 +181,7 @@ describe("pane canvas: a pane moved beside another, of its tab (#1819) or anothe
     elsewhere = other.root_pane.pane_id;
   });
   afterAll(async () => {
-    server?.stop();
+    await server?.stop();
     for (const id of owned) await workspaceClose(id).catch(() => undefined);
     rmSync(state, { recursive: true, force: true });
   });

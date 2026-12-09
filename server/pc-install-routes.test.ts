@@ -19,8 +19,8 @@ const SAVED = "00000000-0000-4000-8000-0000000000aa";
 type Runtime = { machine: Machine; installFix?: { mode: "replace" | "restart"; pid: number; target: SshTarget } };
 type Internals = { machines: Map<string, Runtime>; reconnect(runtime: Runtime): Promise<void> };
 
-const cleanups: (() => void)[] = [];
-afterEach(() => { for (const cleanup of cleanups.splice(0).reverse()) cleanup(); });
+const cleanups: (() => void | Promise<void>)[] = [];
+afterEach(async () => { for (const cleanup of cleanups.splice(0).reverse()) await cleanup(); });
 
 function fixture() {
   const dir = mkdtempSync(join(tmpdir(), "ovis-install-routes-"));
@@ -42,7 +42,7 @@ function fixture() {
   const resolve = spyOn(sshAddresses, "resolve").mockImplementation(async (target) => literalAddress(target));
   forgetSshAddresses();
   cleanups.push(() => { resolve.mockRestore(); forgetSshAddresses(); });
-  cleanups.push(() => { manager.stop(); Object.assign(SshConnection.prototype, real); reconnect.mockRestore(); rmSync(dir, { recursive: true, force: true }); });
+  cleanups.push(async () => { await manager.stop(); Object.assign(SshConnection.prototype, real); reconnect.mockRestore(); rmSync(dir, { recursive: true, force: true }); });
   const call = (path: string, method = "POST", body?: unknown, readOnly = false, owner = !readOnly, headers: Record<string, string> = { "x-herdr-update": "1" }) => handleMachineRequest(new Request(`http://localhost:7317/api/machines/${path}`,
     { method, headers: { origin: "http://localhost:7317", "x-herdr-machine": "1", "content-type": "application/json", ...headers }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }), manager, undefined, undefined, readOnly, undefined, undefined, undefined, undefined, owner);
   const ended = async (id: string) => { await (manager as unknown as { installer: { finished(id: string): Promise<void> } }).installer.finished(id); return manager.installJob(id)!; };

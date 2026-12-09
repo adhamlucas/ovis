@@ -1128,7 +1128,7 @@ describe("WebSocket submit", () => {
       screen.read.mockRestore();
       clock.mockRestore();
       socket.close();
-      hurried.stop();
+      await hurried.stop();
     }
   }, 30_000);
 
@@ -1447,7 +1447,7 @@ describe("WebSocket submit", () => {
       scroll.mockRestore();
       read.mockRestore();
       socket.close();
-      hurried.stop();
+      await hurried.stop();
     }
   }, 30_000);
 
@@ -1824,7 +1824,7 @@ describe("WebSocket submit", () => {
     } finally {
       clock.mockRestore();
       socket.close();
-      hurried.stop();
+      await hurried.stop();
     }
   }, 30_000);
 
@@ -1983,7 +1983,7 @@ describe("typing without terminal attach, at the edges", () => {
     } finally {
       answer(false);
       socket.close();
-      unsure.stop();
+      await unsure.stop();
     }
   }, 30_000);
 
@@ -2003,7 +2003,7 @@ describe("typing without terminal attach, at the edges", () => {
       expect(typed(shell, from)).toBe("one\rtwo\r");
     } finally {
       socket.close();
-      bare.stop();
+      await bare.stop();
     }
   }, 30_000);
 
@@ -2032,7 +2032,7 @@ describe("typing without terminal attach, at the edges", () => {
       }
     } finally {
       socket.close();
-      bare.stop();
+      await bare.stop();
     }
   }, 30_000);
 
@@ -2067,7 +2067,7 @@ describe("typing without terminal attach, at the edges", () => {
       send.mockRestore();
       sender.close();
       keeper.close();
-      bare.stop();
+      await bare.stop();
     }
   }, 30_000);
 
@@ -2105,7 +2105,7 @@ describe("typing without terminal attach, at the edges", () => {
       read.mockRestore();
       sender.close();
       keeper.close();
-      bare.stop();
+      await bare.stop();
     }
   }, 30_000);
 
@@ -2131,7 +2131,7 @@ describe("typing without terminal attach, at the edges", () => {
         send.mockRestore();
         keys.mockRestore();
         sender.close();
-        bare.stop();
+        await bare.stop();
       }
     }, 30_000);
   }
@@ -2223,7 +2223,7 @@ describe("typing without terminal attach, at the edges", () => {
         keys.mockRestore();
         sender.close();
         keeper.close();
-        bare.stop();
+        await bare.stop();
       }
     }, 30_000);
   }
@@ -2259,7 +2259,7 @@ describe("typing without terminal attach, at the edges", () => {
       keys.mockRestore();
       sender.close();
       keeper.close();
-      bare.stop();
+      await bare.stop();
     }
   }, 30_000);
 
@@ -2292,7 +2292,7 @@ describe("typing without terminal attach, at the edges", () => {
       prompt.mockRestore();
       sender.close();
       keeper.close();
-      bare.stop();
+      await bare.stop();
     }
   }, 30_000);
 
@@ -2329,7 +2329,7 @@ describe("typing without terminal attach, at the edges", () => {
       screen.read.mockRestore();
       sender.close();
       keeper.close();
-      bare.stop();
+      await bare.stop();
     }
   }, 30_000);
 
@@ -2363,7 +2363,7 @@ describe("typing without terminal attach, at the edges", () => {
       send.mockRestore();
       sender.close();
       keeper.close();
-      bare.stop();
+      await bare.stop();
     }
   }, 30_000);
 
@@ -2403,7 +2403,7 @@ describe("typing without terminal attach, at the edges", () => {
       read.mockRestore();
       sender.close();
       keeper.close();
-      bare.stop();
+      await bare.stop();
     }
   }, 30_000);
 });
@@ -2424,7 +2424,7 @@ describe("herdr unreachable when a terminal is asked for", () => {
     } finally {
       process.env["HERDR_SOCKET"] = reachable;
       socket.close();
-      asking.stop();
+      await asking.stop();
     }
   }, 30_000);
 });

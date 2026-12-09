@@ -83,7 +83,7 @@ it("records abnormal browser closes without their reason, coalesces repeats and 
     expect(lines.join("\n")).not.toContain("private-token");
     expect(lines.join("\n")).not.toContain(root);
   } finally {
-    app?.stop();
+    await app?.stop();
     for (const browser of browsers) browser.close();
     for (const socket of sockets) socket.destroy();
     await new Promise<void>((resolve) => daemon.close(() => resolve()));

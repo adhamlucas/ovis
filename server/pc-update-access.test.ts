@@ -32,15 +32,15 @@ describe("who may update every PC", () => {
   });
 });
 
-const cleanups: (() => void)[] = [];
-afterEach(() => { for (const cleanup of cleanups.splice(0).reverse()) cleanup(); });
+const cleanups: (() => void | Promise<void>)[] = [];
+afterEach(async () => { for (const cleanup of cleanups.splice(0).reverse()) await cleanup(); });
 
 describe("the update routes", () => {
   const manager = () => {
     const dir = mkdtempSync(join(tmpdir(), "ovis-update-access-"));
     const reconnect = spyOn(MachineManager.prototype as unknown as { reconnect(): Promise<void> }, "reconnect").mockImplementation(async () => {});
     const made = new MachineManager(dir, {} as PushService, {} as CompletionTracker, async () => { throw new Error("isolated local offline"); });
-    cleanups.push(() => { made.stop(); reconnect.mockRestore(); rmSync(dir, { recursive: true, force: true }); });
+    cleanups.push(async () => { await made.stop(); reconnect.mockRestore(); rmSync(dir, { recursive: true, force: true }); });
     return made;
   };
   const ask = (pcs: MachineManager, path: string, owner: boolean, headers: Record<string, string> = { "x-herdr-update": "1" }, method = "POST") =>
@@ -61,7 +61,7 @@ describe("the update routes", () => {
     const state = mkdtempSync(join(tmpdir(), "ovis-update-open-"));
     // on loopback only: a visitor of an open install is told by the forwarded address it comes from (access.ts)
     const open = createServer({ port: 0, hostname: "127.0.0.1", stateDir: state, token: "", tailscaleOwner: null, sidecar: false, registerBridge: false });
-    cleanups.push(() => { open.stop(); rmSync(state, { recursive: true, force: true }); });
+    cleanups.push(async () => { await open.stop(); rmSync(state, { recursive: true, force: true }); });
     const post = (headers: Record<string, string>) => fetch(`http://127.0.0.1:${open.port}/api/machines/update-all`, { method: "POST", headers: { "x-herdr-machine": "1", "x-herdr-update": "1", ...headers } });
     expect((await post({ "x-forwarded-for": "192.168.0.20" })).status).toBe(403);
     expect((await post({})).status).toBe(202);

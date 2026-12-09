@@ -64,7 +64,7 @@ it("carries a plugin's pane tokens and agent line to the browsers' roster, live,
     await waitFor("the token cleared", (event) => pane(event) !== undefined && pane(event)?.tokens?.["quota"] === undefined && pane(event)?.display_agent === "needs a login · 8m ago" && events.indexOf(event) > events.indexOf(last!));
   } finally {
     abort.abort();
-    server.stop();
+    await server.stop();
     await workspaceClose(workspace.workspace.workspace_id).catch(() => undefined);
     rmSync(stateDir, { recursive: true, force: true });
   }
@@ -93,7 +93,7 @@ describe("a browser's own snapshots", () => {
     await herdrRpc("pane.report_metadata", { pane_id: paneId, source: "plugin:quota", tokens: { quota: "off · private", eta: "soon" } });
   }, 60_000);
   afterAll(async () => {
-    server?.stop();
+    await server?.stop();
     await workspaceClose(workspaceId).catch(() => undefined);
     rmSync(stateDir, { recursive: true, force: true });
   });
@@ -125,8 +125,8 @@ describe("a browser's own snapshots", () => {
       socket.onmessage = (event) => { const message = JSON.parse(String(event.data)); if (message.type === "snapshot") frame.resolve(message.snapshot); };
       try { expect(tokensIn(await frame.promise)).toEqual({ quota: "off · private", eta: "soon" }); } finally { clearTimeout(deadline); socket.close(); }
     } finally {
-      managed.stop();
-      plain.stop();
+      await managed.stop();
+      await plain.stop();
       rmSync(bridgeState, { recursive: true, force: true });
       rmSync(plainState, { recursive: true, force: true });
     }

@@ -94,7 +94,7 @@ describe("WebSocket read-only live watch", () => {
     try {
       await Promise.all([...sockets].map((socket) => socket.close()));
     } finally {
-      bridge?.stop();
+      await bridge?.stop();
       if (workspaceId) await herdrRpc("workspace.close", { workspace_id: workspaceId }).catch(() => undefined);
       rmSync(stateDir, { recursive: true, force: true });
     }

@@ -70,7 +70,7 @@ async function accountPcs(options: { clock?: () => number; accountOpensAll?: boo
   // A previously paired drive member approves through its own authenticated session at B.
   const b = createServer({ port: 0, hostname: "127.0.0.1", stateDir: bState, token: "", tailscaleOwner: null, sidecar: false, registerBridge: false, relay: relayService, accountOpensAll, platform: "linux", pushLoopbackHttp: true,
     accountService: { url: "https://account.test", fetch: service.fetch } });
-  cleanup.push(async () => { await relayService.shutdown(); b.stop(); });
+  cleanup.push(async () => { await relayService.shutdown(); await b.stop(); });
   const bBase = `http://127.0.0.1:${b.port}`;
   expect((await fetch(`${bBase}/api/relay/start`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1" } })).status).toBe(200);
   await bounded(synced.promise);
@@ -203,7 +203,7 @@ it("adds a PC of the account with one member tap, announces its watch row, and p
   const listed = await (await fetch(`${aBase}/api/machines`, { headers: { origin: aBase } })).json() as { machines: Machine[] };
   expect(listed.machines.some((m) => m.id === machine!.id && m.kind === "relay")).toBe(true);
   expect((await start(aBase, pc)).body.error?.code).toBe("account_pc_added");
-  a.stop();
+  await a.stop();
   const again = createServer({ port: 0, hostname: "127.0.0.1", stateDir: aState, token: "", tailscaleOwner: null, sidecar: false, registerBridge: false, accountOpensAll });
   cleanup.push(() => again.stop());
   const restarted = await (await fetch(`http://127.0.0.1:${again.port}/api/machines`, { headers: { origin: `http://127.0.0.1:${again.port}` } })).json() as { machines: Machine[] };

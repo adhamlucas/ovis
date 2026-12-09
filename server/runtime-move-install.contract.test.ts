@@ -53,7 +53,7 @@ it("offers to install herdr-core where only it is missing, installs it once aske
     expect(await refusal(await install())).toEqual([409, "unavailable"]);
     expect(installs).toBe(2);
   } finally {
-    server.stop();
+    await server.stop();
   }
 });
 
@@ -73,7 +73,7 @@ it("offers no install where the Herdr app may arrange the core, the runtime cann
       const install = await fetch(`http://127.0.0.1:${server.port}/api/runtime/move/install`, { method: "POST", headers: { ...auth, "x-herdr-update": "1" } });
       expect(install.status).toBe(409);
     } finally {
-      server.stop();
+      await server.stop();
     }
   }
 });

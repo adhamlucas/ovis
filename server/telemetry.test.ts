@@ -1695,7 +1695,7 @@ describe("another server on the same state directory", () => {
       })(),
       new Promise<never>((_resolve, reject) => setTimeout(() => reject(new Error("the writer did not answer")), 10_000).unref?.()),
     ]);
-    return { child, next, resume: () => { child.stdin.write("\n"); child.stdin.flush(); } };
+    return { child, next, resume: async () => { await child.stdin.write("\n"); await child.stdin.flush(); } };
   }
 
   for (const call of ["tally", "active"] as const) {
@@ -1706,7 +1706,7 @@ describe("another server on the same state directory", () => {
       try {
         expect(await writer.next()).toBe("PAUSED");
         expect(telemetry.change({ enabled: false }).enabled).toBe(false);
-        writer.resume();
+        await writer.resume();
         const after: string[] = [];
         for (let line = await writer.next(); line !== "DONE"; line = await writer.next()) after.push(line);
         expect(await writer.child.exited).toBe(0);
@@ -1729,7 +1729,7 @@ describe("another server on the same state directory", () => {
       const errors = spyOn(console, "error").mockImplementation(() => {});
       try { expect(() => telemetry.change({ enabled: true })).toThrow("try again"); } finally { errors.mockRestore(); }
       expect(telemetry.status().enabled).toBe(false);
-      writer.resume();
+      await writer.resume();
       expect(await writer.next()).toBe("DONE");
       expect(await writer.child.exited).toBe(0);
       expect(telemetry.status().enabled).toBe(false);
@@ -1881,7 +1881,7 @@ describe("/api/telemetry", () => {
       expect(response.status).toBe(503);
       expect(await response.json()).toMatchObject({ error: { code: "file_busy" } });
       expect(other.telemetry.status()).toMatchObject({ enabled: false, notice_seen: false });
-    } finally { write.mockRestore(); server.stop(true); }
+    } finally { write.mockRestore(); await server.stop(true); }
   });
 
   const post = (body: unknown, headers: Record<string, string> = { "x-herdr-update": "1" }) =>

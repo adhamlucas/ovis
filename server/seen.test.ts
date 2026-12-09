@@ -137,7 +137,7 @@ describe("read finishes shared by the browsers of a server", () => {
       expect(saved()).toEqual([run("B", "p1"), run("B", "p2")]);
       expect(store.list()).toEqual(saved());
     } finally {
-      manager.stop();
+      await manager.stop();
     }
   });
 

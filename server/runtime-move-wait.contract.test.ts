@@ -46,7 +46,7 @@ beforeAll(() => {
   server = createServer({ port: 0, hostname: "127.0.0.1", token: SECRET, stateDir: join(root, "state"), runtimeService });
 });
 afterAll(async () => {
-  server.stop();
+  await server.stop();
   for (const workspace of workspaces) await workspaceClose(workspace).catch(() => undefined);
   rmSync(root, { recursive: true, force: true });
 });

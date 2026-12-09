@@ -21,7 +21,7 @@ const facts_: HerdrRuntimeFacts = { serving: "herdr", source: "detected", tui: {
 const runtimeService: RuntimeService = { facts: () => facts_, request: () => ({ ok: false, status: 409, code: "runtime_locked", message: "test" }) };
 const portal = new PortalService({ stateDir });
 const app = createServer({ port: 0, hostname: "127.0.0.1", stateDir, portal, token: SECRET, bridgeToken: BRIDGE, tailscaleOwner: null, machines: false, sidecar: false, runtimeService });
-afterAll(() => { app.stop(); rmSync(stateDir, { recursive: true, force: true }); });
+afterAll(async () => { await app.stop(); rmSync(stateDir, { recursive: true, force: true }); });
 
 const base = `http://127.0.0.1:${app.port}`;
 const bridge = { authorization: `Bearer ${BRIDGE}` };

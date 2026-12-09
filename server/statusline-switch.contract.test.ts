@@ -46,7 +46,7 @@ it("turns Claude's status-line reading on and off from a boolean only, and a wat
     expect(readFileSync(settings, "utf8")).toBe(original);
     expect(existsSync(join(home, ".claude", "herdr-statusline"))).toBe(false);
   } finally {
-    server.stop();
+    await server.stop();
     rmSync(root, { recursive: true, force: true });
   }
 });

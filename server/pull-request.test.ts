@@ -196,7 +196,7 @@ describe("the /api/workspace/pr routes", () => {
     server = createServer({ port: 0, stateDir, token: "test-pull-request", tailscaleOwner: null, machines: false });
     base = `http://127.0.0.1:${server.port}`;
   });
-  afterAll(() => { server.stop(); rmSync(stateDir, { recursive: true, force: true }); });
+  afterAll(async () => { await server.stop(); rmSync(stateDir, { recursive: true, force: true }); });
 
   it("reaches another PC's pull request through its route", () => {
     for (const path of ["workspace/pr", "workspace/pr/log", "workspace/pr/merge"]) expect([path, MACHINE_PROXY_PATH.test(path)]).toEqual([path, true]);

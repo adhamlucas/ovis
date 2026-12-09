@@ -49,7 +49,7 @@ it("attributes reserved setup job lookups to the dispatch branch rather than a m
     }
     expect(readFileSync(join(root, "http-requests.jsonl"), "utf8")).not.toContain("private-");
   } finally {
-    app.stop();
+    await app.stop();
     rmSync(root, { recursive: true, force: true });
     console.log(`CLEANUP pid=${process.pid} ports=${app.port} removed=${root} sockets=closed readers=closed`);
   }
@@ -76,7 +76,7 @@ it("answers a pane's summary through the dispatch: 401 without a session, 200 fo
     expect((await watched.json() as { summaries: unknown }).summaries).toEqual({ "w1:p1": { role: "assistant", text: "Done.", at: "2026-11-12T10:00:00Z", asked_at: null } });
     expect(read).toHaveBeenCalledTimes(1);
   } finally {
-    app.stop(); read.mockRestore();
+    await app.stop(); read.mockRestore();
     rmSync(root, { recursive: true, force: true });
   }
 });
@@ -208,7 +208,7 @@ it("records exactly one completion for HTTP responses, early refusals, streams a
     for (const secret of [root, "fictional-secret", "fictional-watch-label", "fictional-owner", "fictional-remote", watch.token]) expect(raw).not.toContain(secret);
   } finally {
     abort.abort();
-    app.stop(); upstream.stop(true); endpoint.mockRestore();
+    await app.stop(); await upstream.stop(true); endpoint.mockRestore();
     rmSync(root, { recursive: true, force: true });
     expect(existsSync(root)).toBe(false);
     console.log(`CLEANUP pid=${process.pid} ports=${app.port},${upstreamPort} removed=${root} sockets=closed readers=closed`);
@@ -235,7 +235,7 @@ for (const writable of [true, false]) it(`correlates portal startup failure with
       expect(records(root)[0]).toMatchObject({ request_id: id, status: 500, route: "startup" });
     }
   } finally {
-    app.stop(); resume.mockRestore(); log.mockRestore();
+    await app.stop(); resume.mockRestore(); log.mockRestore();
     rmSync(root, { recursive: true, force: true });
     console.log(`CLEANUP pid=${process.pid} ports=${app.port} removed=${root} sockets=closed readers=closed`);
   }

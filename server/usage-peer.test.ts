@@ -1834,9 +1834,9 @@ describe("HTTP routes /api/usage and /api/usage/peer authorization and isolation
   const servers: ReturnType<typeof createServer>[] = [];
   const closes: (() => void)[] = [];
 
-  afterEach(() => {
+  afterEach(async () => {
     while (closes.length > 0) closes.pop()!();
-    while (servers.length > 0) servers.pop()!.stop();
+    while (servers.length > 0) await servers.pop()!.stop();
     while (dirs.length > 0) rmSync(dirs.pop()!, { recursive: true, force: true });
   });
 

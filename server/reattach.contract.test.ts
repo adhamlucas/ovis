@@ -75,8 +75,8 @@ async function startSession(): Promise<void> {
 afterAll(async () => {
   for (const ws of sockets) ws.close();
   if (handoffs) {
-    server.stop();
-    quick.stop();
+    await server.stop();
+    await quick.stop();
     if (previousSocket === undefined) delete process.env["HERDR_SOCKET"];
     else process.env["HERDR_SOCKET"] = previousSocket;
   }
@@ -152,7 +152,7 @@ describe.skipIf(!handoffs)("a pane herdr hands off to a new server", () => {
     const paneId = await pane("stall");
     const client = await attached(quick.port, paneId);
     const terminal = await terminalOf(paneId);
-    await until(async () => (await attaches(terminal!)) === 1, "the attach runs");
+    await until(() => attaches(terminal!) === 1, "the attach runs");
     // a stopped herdr still accepts connections on its socket, and answers none of them
     process.kill(serverPid, "SIGSTOP");
     try {
@@ -172,7 +172,7 @@ describe.skipIf(!handoffs)("a pane herdr hands off to a new server", () => {
     const client = await attached(server.port, paneId);
     const before = await terminalOf(paneId);
     expect(before).toBeDefined();
-    await until(async () => (await attaches(before!)) === 1, "the first attach runs");
+    await until(() => attaches(before!) === 1, "the first attach runs");
 
     const handoff = await cli("server", "live-handoff", "--import-exe", herdr);
     expect(handoff.code, handoff.output).toBe(0);
@@ -185,8 +185,8 @@ describe.skipIf(!handoffs)("a pane herdr hands off to a new server", () => {
     await until(() => client.state.tail.includes("reattached-42"), "the shell answers through the new attach");
     expect(client.state.exits).toBe(0);
     expect(client.state.errors).not.toContain("input_not_ready");
-    await until(async () => (await attaches(before!)) === 0, "no attach left on the old terminal", 5_000);
-    expect(await attaches(after!)).toBe(1);
+    await until(() => attaches(before!) === 0, "no attach left on the old terminal", 5_000);
+    expect(attaches(after!)).toBe(1);
   }, 30_000);
 
   it("still ends at once when the pane itself exits", async () => {

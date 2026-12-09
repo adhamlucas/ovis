@@ -34,8 +34,8 @@ describe("GET /api/fonts", () => {
     if (process.platform !== "win32") symlinkSync(join(root, "secret.ttf"), join(fonts, "Linked.ttf"));
     server = createServer({ port: 0, hostname: "127.0.0.1", stateDir: state, token: TOKEN, machines: false, sidecar: false, tailscaleOwner: null });
   });
-  afterAll(() => {
-    server.stop();
+  afterAll(async () => {
+    await server.stop();
     rmSync(root, { recursive: true, force: true });
   });
 
@@ -82,7 +82,7 @@ describe("GET /api/fonts", () => {
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({ fonts: [] });
     } finally {
-      bare.stop();
+      await bare.stop();
       rmSync(state, { recursive: true, force: true });
     }
   });

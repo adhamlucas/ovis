@@ -112,7 +112,7 @@ describe("pane layout routes: validation", () => {
         expect(response.status).toBe(403);
         expect(await response.json()).toMatchObject({ error: { code: "invalid_origin" } });
       }
-    } finally { instance.stop(); rmSync(state, { recursive: true, force: true }); }
+    } finally { await instance.stop(); rmSync(state, { recursive: true, force: true }); }
     expect((await layout()).panes.map((pane) => pane.pane_id)).toEqual([root]);
   });
 });

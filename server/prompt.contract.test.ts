@@ -10,7 +10,7 @@ import { handlePromptRequest } from "./prompt.ts";
 import { startFakePushService } from "./push.fake.ts";
 
 const root = mkdtempSync(join(tmpdir(), "ovis-prompt-"));
-let server: { port: number; stop: () => void };
+let server: ReturnType<typeof createServer>;
 const workspaces: string[] = [];
 
 const MENU = `
@@ -179,7 +179,7 @@ beforeAll(async () => {
 }, 30_000);
 
 afterAll(async () => {
-  server?.stop();
+  await server?.stop();
   for (const id of workspaces) await herdrRpc("workspace.close", { workspace_id: id }).catch(() => undefined);
   rmSync(root, { recursive: true, force: true });
 });
@@ -266,8 +266,8 @@ describe("answer buttons on a question's alert (#2916)", () => {
       expect(response.status).toBe(200);
       expect(await confirmed(asked)).toEqual(["No"]);
     } finally {
-      alerting.stop();
-      device.stop();
+      await alerting.stop();
+      await device.stop();
     }
   }, 30_000);
 });

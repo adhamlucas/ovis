@@ -102,8 +102,8 @@ for (const line of readFileSync(process.argv.at(-1), "utf8").trim().split("\n"))
 const FAKE_KEYS = ["FAKE_DIR", "FAKE_BUN", "FAKE_PASSPHRASE", "FAKE_PROMPT", "FAKE_HOSTKEY_LINE", "FAKE_INTRUDER", "FAKE_CONFIG_FORWARD", "FAKE_TUNNEL_ENDS_AT", "FAKE_FLOOD", "FAKE_AUTH_GATE", "FAKE_JUMP", "FAKE_LOG_VERBOSE", "FAKE_HOLD_STDERR"];
 
 describe.skipIf(process.platform === "win32")("SSH without connection sharing", () => {
-  const cleanups: (() => void)[] = [];
-  afterEach(() => { while (cleanups.length) cleanups.pop()!(); });
+  const cleanups: (() => void | Promise<void>)[] = [];
+  afterEach(async () => { while (cleanups.length) await cleanups.pop()!(); });
 
   function fixture(env: Record<string, string> = {}, { onPath = true } = {}) {
     const root = mkdtempSync(join(tmpdir(), "herdr-ssh-direct-"));

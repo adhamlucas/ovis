@@ -68,7 +68,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  server?.stop();
+  await server?.stop();
   for (const workspaceId of workspaces) await workspaceClose(workspaceId);
   delete process.env["PI_CODING_AGENT_SESSION_DIR"];
   rmSync(root, { recursive: true, force: true });

@@ -76,7 +76,7 @@ async function pcB(login: string, options: { codeServerId?: string; mode?: PcAdd
     : new RelayService({ stateDir: bState, relay: `wss://127.0.0.1:${relay.port}`, connect: local, pairCodeRelay: GLOBAL_RELAY });
   const b = createServer({ port: 0, hostname: "127.0.0.1", stateDir: bState, token: "", tailscaleOwner: "me@example.com", sidecar: false, registerBridge: false, relay: service,
     accountOpensAll: options.mode !== undefined && options.mode !== "off", platform: "linux" });
-  cleanup.push(async () => { await service.shutdown(); b.stop(); });
+  cleanup.push(async () => { await service.shutdown(); await b.stop(); });
   const bBase = `http://127.0.0.1:${b.port}`;
   expect((await fetch(`${bBase}/api/relay/start`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1" } })).status).toBe(200);
   await bounded(synced.promise);
@@ -192,7 +192,7 @@ it("tells a watching device nothing and asks no PC", async () => {
   const response = await handleMachineRequest(new Request("http://127.0.0.1/api/machines/tailnet"), manager, undefined, undefined, true);
   expect(response.status).toBe(403);
   expect(asked).toBe(0);
-  manager.stop();
+  await manager.stop();
 });
 
 it("lets no open LAN window borrow this PC's Tailscale login, and adds no PC that has since left it", async () => {

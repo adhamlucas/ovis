@@ -70,7 +70,7 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await fetch(`http://127.0.0.1:${server.port}/api/runtime/move`, { method: "DELETE", headers }).catch(() => undefined);
-  server.stop();
+  await server.stop();
   for (const workspace of workspaces) await workspaceClose(workspace).catch(() => undefined);
   rmSync(root, { recursive: true, force: true });
 });

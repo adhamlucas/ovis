@@ -65,11 +65,11 @@ describe("WebSocket liveness ping", () => {
     }, websocket: { open(ws) { ws.data.relay.bind(ws); }, message(ws, raw) { ws.data.relay.message(raw); }, close(ws) { ws.data.relay.close(); } } });
   });
 
-  afterAll(() => {
+  afterAll(async () => {
     for (const socket of sockets) socket.close();
     for (const relay of relays) relay.close();
-    proxy?.stop(true);
-    bridge?.stop();
+    await proxy?.stop(true);
+    await bridge?.stop();
     rmSync(stateDir, { recursive: true, force: true });
   });
 

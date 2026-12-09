@@ -127,7 +127,7 @@ describe.skipIf(!bin)("move of herdr's session to a real herdr-core", () => {
       const status = await statusUntil((now) => now.state !== "waiting" && now.state !== "moving");
       return { status, asked, pane };
     } finally {
-      server.stop();
+      await server.stop();
       await workspaceClose(created.workspace.workspace_id).catch(() => undefined);
     }
   }

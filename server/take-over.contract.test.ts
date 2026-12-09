@@ -46,7 +46,7 @@ async function fixture(steps: Step[], attachHoldMs?: number) {
   const frames: ServerMessage[] = [];
   ws.addEventListener("message", (e) => frames.push(JSON.parse(String(e.data))));
   cleanups.push(async () => {
-    ws.close(); server.stop();
+    ws.close(); await server.stop();
     // A failing pre-fix test can orphan an attach: clean up every PID this fixture recorded.
     const pids = events().filter((e) => e.type === "start" || e.type === "child").map((e) => e.pid);
     for (const pid of pids) if (alive(pid)) { try { process.kill(pid, "SIGTERM"); } catch {} }

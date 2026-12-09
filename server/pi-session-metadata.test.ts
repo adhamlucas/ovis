@@ -1291,7 +1291,7 @@ describe("Pi stat-keyed streaming reader", () => {
     } finally {
       f.reader.close();
       release.resolve();
-      server.stop(true);
+      await server.stop(true);
       await outcome;
       await f.reader.idle();
     }

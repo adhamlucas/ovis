@@ -83,7 +83,7 @@ beforeAll(async () => {
 }, 15000);
 
 afterAll(async () => {
-  server?.stop();
+  await server?.stop();
   if (originalHome === undefined) delete process.env["HOME"];
   else process.env["HOME"] = originalHome;
   if (originalPiAgentDir === undefined) delete process.env["PI_CODING_AGENT_DIR"];

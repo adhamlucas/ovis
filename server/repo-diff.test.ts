@@ -884,7 +884,7 @@ describe("GET /api/workspace/diff/*", () => {
     server = createServer({ port: 0, stateDir, token: "test-repo-diff", tailscaleOwner: null, machines: false });
     base = `http://127.0.0.1:${server.port}`;
   });
-  afterAll(() => { server.stop(); rmSync(stateDir, { recursive: true, force: true }); });
+  afterAll(async () => { await server.stop(); rmSync(stateDir, { recursive: true, force: true }); });
 
   const files = (search: string, headers: Record<string, string> = owner, method = "GET") => fetch(`${base}/api/workspace/diff/files?${search}`, { method, headers });
   const directory = () => `directory=${encodeURIComponent(root)}`;
