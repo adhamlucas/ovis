@@ -295,6 +295,9 @@ jobs:
       - name: Rust PTY host formatting
         if: needs.changes.outputs.draft != 'true'
         run: cargo fmt --check --manifest-path crates/pty-sidecar/Cargo.toml
+      - name: Rust PTY host lints
+        if: needs.changes.outputs.draft != 'true'
+        run: cargo clippy --locked --all-targets --manifest-path crates/pty-sidecar/Cargo.toml -- -D warnings
       - name: Build the Rust PTY host
         if: needs.changes.outputs.draft != 'true'
         run: |

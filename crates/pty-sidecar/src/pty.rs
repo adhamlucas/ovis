@@ -382,6 +382,7 @@ pub fn kill_group_on_crash(group: libc::pid_t) -> io::Result<()> {
 mod tests {
     use super::*;
 
+    #[expect(clippy::zombie_processes, reason = "reap() waits for it")]
     fn status_of(script: &str) -> libc::c_int {
         let child = Command::new("sh").args(["-c", script]).spawn().unwrap();
         reap(child.id() as libc::pid_t, false).unwrap()
@@ -405,6 +406,7 @@ mod tests {
     }
 
     #[test]
+    #[expect(clippy::zombie_processes, reason = "reap() waits for it")]
     fn tells_a_running_child_from_an_exited_one_without_reaping_it() {
         let mut child = Command::new("sh")
             .args(["-c", "read -r _; exit 0"])
