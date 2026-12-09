@@ -251,6 +251,7 @@ function cardBlock(block: MarkdownBlock): string {
     }
     case "list": return block.items.map((item, index) => item.checked !== undefined ? undrawn()
       : `${block.ordered ? `${item.number ?? (block.start ?? 1) + index}. ` : "- "}${cardInline(item.content, true)}\n${(item.blocks ?? []).map(cardBlock).join("\n")}`).join("\n");
+    case "blockquote": case "hr": case "math": case "table": case "visualization":
     default: return undrawn();
   }
 }

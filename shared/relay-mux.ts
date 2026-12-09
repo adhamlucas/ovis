@@ -398,6 +398,12 @@ function frameLimit(type: FrameType): number {
     case FrameType.HTTP_OPEN: case FrameType.HTTP_HEADERS: case FrameType.HTTP_DATA:
     case FrameType.HTTP_END: case FrameType.WS_OPEN: case FrameType.WS_ACCEPT:
     case FrameType.WS_DATA: return MAX_FRAME_BYTES;
+    case FrameType.AUTH: case FrameType.AUTH_OK: case FrameType.SESSION_ERROR: case FrameType.GOAWAY:
+    case FrameType.PING: case FrameType.PONG: case FrameType.RECEIVED: case FrameType.PAIR:
+    case FrameType.PAIR_REQUEST: case FrameType.PAIR_CHALLENGE: case FrameType.PAIR_REVEAL:
+    case FrameType.PAIR_CONFIRM: case FrameType.HTTP_ACCEPT: case FrameType.HTTP_STOP_REQUEST:
+    case FrameType.WS_CLOSE: case FrameType.CREDIT: case FrameType.RESET: case FrameType.KEY_CHALLENGE:
+    case FrameType.KEY_PROVE: case FrameType.KEY_PENDING:
     default: return 1024;
   }
 }
@@ -492,6 +498,8 @@ function metadata(type: FrameType, flags: number, stream_id: number, input: unkn
     }
     case FrameType.RESET:
       return { ...common, type, payload: { code: choice(v.code, STREAM_ERRORS), message: text(v.message, 256) } };
+    case FrameType.PING: case FrameType.PONG: case FrameType.RECEIVED: case FrameType.HTTP_ACCEPT:
+    case FrameType.HTTP_DATA: case FrameType.HTTP_STOP_REQUEST: case FrameType.WS_DATA: case FrameType.CREDIT:
     default: throw new MuxProtocolError("protocol_error", "Not a metadata frame");
   }
 }
@@ -508,10 +516,15 @@ function wsFragment(flags: number, data: Uint8Array, total: unknown): Payloads[0
   return { data };
 }
 
-/** jsonc-parser declares these as ambient const enums, which verbatimModuleSyntax cannot read: the values used here, checked against them. */
-const SyntaxKind = {
-  OpenBraceToken: 1, CloseBraceToken: 2, ColonToken: 6, StringLiteral: 10, LineBreakTrivia: 14, Trivia: 15, Unknown: 16, EOF: 17,
-} as const satisfies { readonly [K in keyof typeof SyntaxKinds]?: (typeof SyntaxKinds)[K] };
+/**
+ * jsonc-parser declares these as ambient const enums, which verbatimModuleSyntax cannot read: every value, checked
+ * against them and typed as their members, so a switch over a scanned token can name each one.
+ */
+const SyntaxKind: { readonly [K in keyof typeof SyntaxKinds]: (typeof SyntaxKinds)[K] } = {
+  OpenBraceToken: 1, CloseBraceToken: 2, OpenBracketToken: 3, CloseBracketToken: 4, CommaToken: 5, ColonToken: 6,
+  NullKeyword: 7, TrueKeyword: 8, FalseKeyword: 9, StringLiteral: 10, NumericLiteral: 11, LineCommentTrivia: 12,
+  BlockCommentTrivia: 13, LineBreakTrivia: 14, Trivia: 15, Unknown: 16, EOF: 17,
+};
 const ScanError = { None: 0 } as const satisfies { readonly [K in keyof typeof ScanErrors]?: (typeof ScanErrors)[K] };
 
 /** Iterative scan catches escaped duplicate keys, including unknown nested metadata. */
@@ -539,6 +552,10 @@ function parseMetadata(bytes: Uint8Array): unknown {
         keys.add(stringValue);
         break;
       }
+      case SyntaxKind.OpenBracketToken: case SyntaxKind.CloseBracketToken: case SyntaxKind.CommaToken:
+      case SyntaxKind.NullKeyword: case SyntaxKind.TrueKeyword: case SyntaxKind.FalseKeyword:
+      case SyntaxKind.NumericLiteral: case SyntaxKind.LineCommentTrivia: case SyntaxKind.BlockCommentTrivia:
+      case SyntaxKind.Unknown:
       default: break;
     }
     previous = token;
@@ -574,6 +591,12 @@ export function decodeFrame(bytes: Uint8Array, filterRequestHeaders = false): Mu
       requireProtocol(!start || payload.byteLength >= 4, "Missing START length");
       return { type, flags, stream_id, payload: wsFragment(flags, start ? payload.subarray(4) : payload, start ? view.getUint32(8) : undefined) };
     }
+    case FrameType.HELLO: case FrameType.WELCOME: case FrameType.AUTH: case FrameType.AUTH_OK:
+    case FrameType.SESSION_ERROR: case FrameType.GOAWAY: case FrameType.PAIR: case FrameType.PAIR_REQUEST:
+    case FrameType.PAIR_CHALLENGE: case FrameType.PAIR_REVEAL: case FrameType.PAIR_CONFIRM: case FrameType.HTTP_OPEN:
+    case FrameType.HTTP_HEADERS: case FrameType.HTTP_END: case FrameType.WS_OPEN: case FrameType.WS_ACCEPT:
+    case FrameType.WS_CLOSE: case FrameType.RESET: case FrameType.KEY_CHALLENGE: case FrameType.KEY_PROVE:
+    case FrameType.KEY_PENDING:
     default: return metadata(type, flags, stream_id, parseMetadata(payload), filterRequestHeaders);
   }
 }
@@ -620,6 +643,12 @@ export function encodeFrame(frame: MuxFrame): Uint8Array {
       size = payload.byteLength + (startLength === undefined ? 0 : 4);
       break;
     }
+    case FrameType.HELLO: case FrameType.WELCOME: case FrameType.AUTH: case FrameType.AUTH_OK:
+    case FrameType.SESSION_ERROR: case FrameType.GOAWAY: case FrameType.PAIR: case FrameType.PAIR_REQUEST:
+    case FrameType.PAIR_CHALLENGE: case FrameType.PAIR_REVEAL: case FrameType.PAIR_CONFIRM: case FrameType.HTTP_OPEN:
+    case FrameType.HTTP_HEADERS: case FrameType.HTTP_END: case FrameType.WS_OPEN: case FrameType.WS_ACCEPT:
+    case FrameType.WS_CLOSE: case FrameType.RESET: case FrameType.KEY_CHALLENGE: case FrameType.KEY_PROVE:
+    case FrameType.KEY_PENDING:
     default:
       payload = object(metadata(type, flags, stream_id, frame.payload).payload);
       size = jsonBytes(payload);

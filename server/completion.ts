@@ -259,6 +259,7 @@ export class CompletionTracker {
         if (this.reportedOnly() && this.worked.has(paneId) && (agent === null || this.worked.get(paneId) !== agent)) this.worked.delete(paneId);
         if (this.worked.delete(paneId)) this.finished.set(paneId, agent);
         return this.finished.has(paneId) ? "done" : status;
+      case "unknown":
       default:
         if (this.reportedOnly()) {
           this.worked.delete(paneId);

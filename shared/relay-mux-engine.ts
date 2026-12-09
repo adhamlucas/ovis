@@ -1079,6 +1079,9 @@ export class MuxEngine {
         if (this.lastOpenId === 0x7fffffff && !this.goaway) this.goAway("id_exhausted", 5000);
         return;
       }
+      case FrameType.HTTP_ACCEPT: case FrameType.HTTP_HEADERS: case FrameType.HTTP_DATA: case FrameType.HTTP_END:
+      case FrameType.HTTP_STOP_REQUEST: case FrameType.WS_ACCEPT: case FrameType.WS_DATA: case FrameType.WS_CLOSE:
+      case FrameType.CREDIT: case FrameType.RESET:
       default: break;
     }
     check(frame.stream_id <= this.lastOpenId, "Frame for future stream");
@@ -1119,6 +1122,8 @@ export class MuxEngine {
           check(this.options.role === "client" && !stream.accepted && frame.payload.status >= 200, "Invalid WS rejection");
           this.httpFrame(this.rejectWs(stream), frame, size);
           return;
+        case FrameType.HTTP_ACCEPT: case FrameType.HTTP_DATA: case FrameType.HTTP_END:
+        case FrameType.HTTP_STOP_REQUEST:
         default: this.reset(stream, "stream_protocol_error");
       }
     }
@@ -1172,6 +1177,12 @@ export class MuxEngine {
       case FrameType.HTTP_STOP_REQUEST:
         check(!server && stream.request.body === "stream" && !stream.stopped, "Unexpected STOP");
         stream.stopUpload(); return;
+      case FrameType.HELLO: case FrameType.WELCOME: case FrameType.AUTH: case FrameType.AUTH_OK:
+      case FrameType.SESSION_ERROR: case FrameType.GOAWAY: case FrameType.PING: case FrameType.PONG:
+      case FrameType.RECEIVED: case FrameType.PAIR: case FrameType.PAIR_REQUEST: case FrameType.PAIR_CHALLENGE:
+      case FrameType.PAIR_REVEAL: case FrameType.PAIR_CONFIRM: case FrameType.HTTP_OPEN: case FrameType.WS_OPEN:
+      case FrameType.WS_ACCEPT: case FrameType.WS_DATA: case FrameType.WS_CLOSE: case FrameType.CREDIT:
+      case FrameType.RESET: case FrameType.KEY_CHALLENGE: case FrameType.KEY_PROVE: case FrameType.KEY_PENDING:
       default: this.reset(stream, "stream_protocol_error");
     }
   }

@@ -149,6 +149,7 @@ export function reportedStatus(state: string | null | undefined): AgentStatus {
     case "idle":
     case "done":
       return state;
+    case undefined: case null:
     default:
       return "unknown";
   }

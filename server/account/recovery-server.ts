@@ -50,6 +50,7 @@ export function openPcAccountSocket(options: { readonly stateDir: string; readon
         const result = action.act === "account_add_inspect" ? accountAdd.inspect() : await accountAdd.take(action.account, action.server_id);
         return "refused" in result ? { error: result.refused, code: result.code } : result;
       }
+      case "admit": case "lift": case "list": case "release": case "remove": case "undo":
       default: return { error: "This PC no longer supports recovery commands" };
     }
   } });

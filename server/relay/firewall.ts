@@ -39,6 +39,8 @@ export async function readFirewall(port: number, probe: FirewallProbe, lan: read
     case "linux": return linuxFirewall(port, probe, lan);
     case "darwin": return macFirewall(port, probe);
     case "win32": return windowsFirewall(port, probe);
+    case "aix": case "android": case "cygwin": case "freebsd": case "haiku": case "netbsd": case "openbsd":
+    case "sunos":
     default: return null;
   }
 }

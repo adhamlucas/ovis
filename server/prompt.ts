@@ -2617,6 +2617,19 @@ async function answerPrompt(request: Pick<Request, "signal">, body: PromptAnswer
               return agyCustomEditorMatches(screen, parsed, ticks, draft);
             case "fallback-gjc-menu":
               return gjcCustomEditorMatches(screen, parsed, draft);
+            case "agy-approval": case "agy-trust": case "claude-approval": case "claude-confirm":
+            case "claude-effort": case "claude-goal": case "claude-held": case "claude-model": case "claude-plan":
+            case "claude-question": case "claude-submit": case "cmd-question": case "codex-approval":
+            case "codex-async-question": case "codex-menu": case "codex-model": case "codex-question":
+            case "codex-queued-question": case "copilot-question": case "devin-trust": case "dsh-question":
+            case "fallback-keys": case "fallback-menu": case "hermes-approval": case "hermes-help":
+            case "hermes-input": case "hermes-profile": case "hermes-question": case "hermes-reload-skills":
+            case "hermes-status": case "hermes-version": case "kiro-approval": case "letta-effort":
+            case "letta-model": case "omo-model": case "omo-pending": case "omo-question": case "omo-review":
+            case "omo-typing": case "omp-approval": case "omp-form": case "omp-handoff": case "omp-model":
+            case "omp-question": case "omp-submit": case "opencode-permission": case "opencode-question":
+            case "opencode-v1-question": case "pi-ask-submit": case "pi-ask-user": case "pi-confirm": case "pi-input":
+            case "pi-model": case "pi-question": case "pi-questionnaire-submit": case "pi-thinking":
             default:
               return false;
           }
