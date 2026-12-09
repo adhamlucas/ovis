@@ -25,7 +25,7 @@
  * could. Counted in scripts/turn-waits.json, which may only shrink (`bun scripts/fixed-sleeps.ts --turns`);
  * not counted: a turn inside a loop that polls a condition, and one raced against the event.
  */
-import { HOME, lineOf, read, stripComments, under } from "./source-scan.ts";
+import { HOME, folders, lineOf, read, stripComments, under } from "./source-scan.ts";
 
 const { web, host, shared, scripts, site, telemetry, tui, integrations, pushRelay, relay, native, hc } = HOME;
 
@@ -129,8 +129,13 @@ export const markedWaitCounts = (): Record<string, number> => countsOf(markedWai
 /** A promise that one turn of the event loop resolves: `new Promise((r) => setImmediate(r))`, `setTimeout(r, 0)`, `new Promise(setImmediate)`. */
 const TURN = /\bnew Promise(?:<[^>]*>)?\(\s*(?:(?:async\s*)?(?:function\s*)?\(?\s*(\w+)\s*\)?\s*(?::\s*\w+\s*)?(?:=>)?\s*\{?\s*(?:window\.|globalThis\.)?(?:setImmediate\(\s*(?:\1|\(\s*\)\s*=>\s*\{?\s*\1\s*\(\s*\)\s*;?\s*\}?)\s*\)|setTimeout\(\s*(?:\1|\(\s*\)\s*=>\s*\{?\s*\1\s*\(\s*\)\s*;?\s*\}?)\s*(?:,\s*0\s*)?\))|setImmediate\s*\))/g;
 
+/** A file the turn-wait rule reads: a test anywhere, or a regression or QA script in any folder of the scripts role. */
+export const isTurnWaitFile = (file: string, scriptFolders: readonly string[] = folders(scripts)): boolean =>
+  file !== `${scripts}/conventions.test.ts` && (/\.test\.[cm]?[jt]sx?$/.test(file)
+    || (scriptFolders.some((folder) => file.startsWith(`${folder}/`)) && /\/[^/]*-(?:regression|qa)\.ts$/.test(file)));
+
 export const turnWaitFiles = (): string[] => under([host, web, shared, scripts, site, telemetry, tui, integrations, pushRelay, relay, native, hc], "**/*.{ts,tsx,mjs,js}")
-  .filter((file) => file !== `${scripts}/conventions.test.ts` && (/\.test\.[cm]?[jt]sx?$/.test(file) || (file.startsWith(`${scripts}/`) && /\/[^/]*-(?:regression|qa)\.ts$/.test(file))));
+  .filter((file) => isTurnWaitFile(file));
 
 /** Where the bracket opened at `open` closes. */
 function closing(code: string, open: number): number {

@@ -5,10 +5,10 @@ import { tmpdir } from "node:os";
 import { join, posix, relative } from "node:path";
 import ts from "typescript-api";
 import { demoLaunchCounts, demoLaunches, directContextCounts, directContexts } from "./direct-contexts.ts";
-import { fixedSleepCounts, fixedSleeps, markedWaitCounts, markedWaits, turnWaitCounts, turnWaitFiles, turnWaits } from "./fixed-sleeps.ts";
+import { fixedSleepCounts, fixedSleeps, isTurnWaitFile, markedWaitCounts, markedWaits, turnWaitCounts, turnWaitFiles, turnWaits } from "./fixed-sleeps.ts";
 import { INSTEAD, pendingTable, say, scanImports, serverCode, unplaced, wrongWay } from "./layer-scan.ts";
 import { pcRowOffenders, pcSurfaces } from "./pc-row-convention.ts";
-import { FOLDERS, HOME, fail, files, folderOf, folders, importClosure, isTestCode, lineOf, named, read, relativeImports, repo, resolveSource, roleOf, stripComments, under } from "./source-scan.ts";
+import { FOLDERS, HOME, fail, files, folderOf, folders, importClosure, isTestCode, lineOf, named, read, repo, resolveSource, roleOf, stripComments, under } from "./source-scan.ts";
 
 // The top-level folders, by role, each named by its home (ratchets/roots.json gives a role one folder or a list, its
 // home first). Every path in this file is written from them (the last describe holds it to that), so a move of a
@@ -237,10 +237,15 @@ function ratchetBase(env: Record<string, string | undefined> = process.env, cwd:
   return null;
 }
 
-/** Whether the code file at `from` in the checkout at `cwd` loads `to`: a stub left at a moved file's old path. */
+/**
+ * Whether the code file at `from` in the checkout at `cwd` loads `to` when it runs: a stub left at a moved file's old path.
+ * Read by Bun's scanner, as the cycle rule reads imports: it lists only what loads, so a type import of any shape is left out.
+ */
 const loads = (cwd: string, from: string, to: string): boolean =>
   /\.[cm]?[jt]sx?$/.test(from) && existsSync(join(cwd, from))
-  && relativeImports(from, readFileSync(join(cwd, from), "utf8")).some(({ target }) => resolveSource(target, new Set([to])) === to);
+  && new Bun.Transpiler({ loader: /x$/.test(from) ? "tsx" : "ts" }).scanImports(readFileSync(join(cwd, from), "utf8"))
+    .some(({ path, kind }) => path.startsWith(".") && kind !== "require-resolve"
+      && resolveSource(posix.normalize(posix.join(posix.dirname(from), path.replace(/\?.*$/, ""))), new Set([to])) === to);
 
 /**
  * Each file moved since `base`, by its path now, to its path at `base`. A move is a rename, or one that leaves at the old
@@ -276,7 +281,7 @@ describe("the ratchets' base", () => {
       };
       const body = (name: string) => Array.from({ length: 12 }, (_, at) => `export const ${name}${at} = ${at};`).join("\n") + "\nawait Bun.sleep(2000);\n";
       git("init", "-q", "-b", "work");
-      for (const name of ["entry", "moved", "kept"]) write(`old/${name}.ts`, body(name));
+      for (const name of ["entry", "moved", "kept", "typed", "named"]) write(`old/${name}.ts`, body(name));
       git("add", "-A");
       git("commit", "-q", "-m", "base");
       const base = git("rev-parse", "HEAD").stdout.trim();
@@ -288,10 +293,15 @@ describe("the ratchets' base", () => {
       // a copy whose old path does not load it is no move: the file it came from goes on as it was
       write("new/kept.ts", body("kept"));
       write("old/kept.ts", `${body("kept")}export const more = 1;\n`);
+      // nor is one whose old path only names it in a type, which loads nothing when it runs
+      write("new/typed.ts", body("typed"));
+      write("old/typed.ts", `import type { typed0 as Copied } from "../new/typed.ts";\n${body("typed")}export type Kept = typeof Copied;\n`);
+      write("new/named.ts", body("named"));
+      write("old/named.ts", `import type Named from "../new/named.ts";\n${body("named")}export type Kept = Named;\n`);
       git("add", "-A");
       git("commit", "-q", "-m", "move");
       expect(gitIn(root, "diff", "--name-status", "-M", base).stdout.split("\n").filter(Boolean).sort())
-        .toEqual(["A\tnew/entry.ts", "A\tnew/kept.ts", "M\told/entry.ts", "M\told/kept.ts", "R100\told/moved.ts\tnew/moved.ts"]);
+        .toEqual(["A\tnew/entry.ts", "A\tnew/kept.ts", "A\tnew/named.ts", "A\tnew/typed.ts", "M\told/entry.ts", "M\told/kept.ts", "M\told/named.ts", "M\told/typed.ts", "R100\told/moved.ts\tnew/moved.ts"]);
       expect(renamesSince(base, root)).toEqual(new Map([["new/moved.ts", "old/moved.ts"], ["new/entry.ts", "old/entry.ts"]]));
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -461,6 +471,12 @@ describe("turn waits", () => {
     const found = (code: string, file = "example.test.ts") => turnWaits(file, code).length;
     expect(found("await new Promise(setImmediate);")).toBe(1);
     expect(found("await h.status.codexLooks();")).toBe(0);
+  });
+
+  it("reads a regression script in every folder of the scripts role", () => {
+    // made-up folders: a role spread over two folders, as during a move
+    expect(["tools/ui-regression.ts", "cli/check-qa.ts", "tools/helper.ts", "other/ui-regression.ts", "other/a.test.ts"].map((file) => isTurnWaitFile(file, ["tools", "cli"])))
+      .toEqual([true, true, false, false, true]);
   });
 
   it("counts in tests and browser scripts only", () => {
