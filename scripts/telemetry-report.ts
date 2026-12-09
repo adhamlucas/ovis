@@ -1,6 +1,6 @@
 /**
  * The telemetry counts (telemetry/README.md, "Reading the counts", says how to run it) as one markdown report, plus
- * daily active installs per country for the last 28 days, and the last 7 finished days' button counts
+ * daily active installs per country and per terminal runtime (herdr, herdr-core) for the last 28 days, and the last 7 finished days' button counts
  * (the counts table): for each counter and width, the share of installs that used it and the median
  * range of the middle install among those that did, never a mean, beside the share that were shown the control at all.
  *
@@ -20,6 +20,8 @@ export const SWITCHES_BY_AGENT = "Chat/terminal switches by kind of agent and wi
 export const SWITCH_DAYS_BY_VERSION = "Install-days with a chat/terminal switch, per version, the last 7 finished days";
 export const COUNTER_SHARES = "Button counts per width: share of installs that used each (of: the installs it is a share of), and the middle install's day, each install counted by the lower middle of the days it used it";
 
+export const RUNTIME_SHARE = "Daily active installs per terminal runtime and each one's share of the day, the last 28 days (not told: a sender older than the runtime field)";
+
 export const COUNTS_PER_INSTALL = "Each install's ranges per counter and width (read for the middle install, never printed)";
 
 export const QUERIES: ReadonlyArray<{ title: string; sql: string; hidden?: boolean }> = [
@@ -33,6 +35,7 @@ export const QUERIES: ReadonlyArray<{ title: string; sql: string; hidden?: boole
   { title: "Prompt answers and pane alerts per day", sql: "SELECT day, COUNT(*) AS installs, SUM(json_extract(usage, '$.prompt_answers')) AS prompt_answers, SUM(json_extract(usage, '$.alerts_delivered')) AS alerts_delivered, SUM(json_extract(usage, '$.alerts_opened')) AS alerts_opened FROM active WHERE usage IS NOT NULL GROUP BY day ORDER BY day;" },
   { title: "Installs per country (last country seen)", sql: "SELECT country, COUNT(*) FROM (SELECT (SELECT country FROM events WHERE install_id = e.install_id AND country IS NOT NULL ORDER BY rowid DESC LIMIT 1) AS country FROM events e GROUP BY install_id) GROUP BY country ORDER BY 2 DESC;" },
   { title: "Daily active installs per country, the last 28 days", sql: "SELECT day, country, COUNT(*) FROM active WHERE day >= date('now', '-27 days') GROUP BY day, country ORDER BY day, country;" },
+  { title: RUNTIME_SHARE, sql: "SELECT day, COALESCE(runtime, 'not told') AS runtime, COUNT(*) AS installs, ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM active AS of_day WHERE of_day.day = active.day), 1) AS percent FROM active WHERE day >= date('now', '-27 days') GROUP BY day, COALESCE(runtime, 'not told') ORDER BY day, runtime;" },
   { title: COUNTS_INSTALLS, sql: "SELECT w.width, COUNT(DISTINCT c.install_id) AS installs FROM (SELECT 'narrow' AS width UNION ALL SELECT 'wide') AS w JOIN counts c ON (CASE w.width WHEN 'narrow' THEN c.narrow ELSE c.wide END) IS NOT NULL WHERE c.day >= date('now', '-7 days') AND c.day < date('now') GROUP BY w.width ORDER BY w.width;" },
   { title: COUNTS_BUCKETS, sql: "SELECT w.width, item.key AS counter, COUNT(DISTINCT c.install_id) AS installs, (SELECT COUNT(DISTINCT c2.install_id) FROM counts c2 WHERE c2.day >= date('now', '-7 days') AND c2.day < date('now') AND (CASE w.width WHEN 'narrow' THEN c2.narrow ELSE c2.wide END) IS NOT NULL) AS of, SUM(item.value = 1) AS days_1_2, SUM(item.value = 2) AS days_3_9, SUM(item.value = 3) AS days_10_29, SUM(item.value = 4) AS days_30_up FROM (SELECT 'narrow' AS width UNION ALL SELECT 'wide') AS w JOIN counts c ON (CASE w.width WHEN 'narrow' THEN c.narrow ELSE c.wide END) IS NOT NULL CROSS JOIN json_each(CASE w.width WHEN 'narrow' THEN c.narrow ELSE c.wide END, '$.counts') AS item WHERE c.day >= date('now', '-7 days') AND c.day < date('now') GROUP BY w.width, item.key ORDER BY w.width, installs DESC, item.key;" },
   { title: COUNTS_SHOWN, sql: "SELECT w.width, item.value AS control, COUNT(DISTINCT c.install_id) AS installs FROM (SELECT 'narrow' AS width UNION ALL SELECT 'wide') AS w JOIN counts c ON (CASE w.width WHEN 'narrow' THEN c.narrow ELSE c.wide END) IS NOT NULL CROSS JOIN json_each(CASE w.width WHEN 'narrow' THEN c.narrow ELSE c.wide END, '$.shown') AS item WHERE c.day >= date('now', '-7 days') AND c.day < date('now') GROUP BY w.width, item.value ORDER BY w.width, installs DESC, item.value;" },
