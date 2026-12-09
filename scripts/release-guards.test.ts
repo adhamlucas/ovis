@@ -117,6 +117,23 @@ describe("workerProblems", () => {
     expect(workerProblems(workerFingerprint(["worker", "schema with attachLimit"]), current)[0]).toContain("bun scripts/release-guards.ts --worker-deployed");
     expect(workerProblems(current, undefined)).toHaveLength(1);
   });
+
+  it("keeps the fingerprint when the sources move, and changes it for any other edit", () => {
+    const worker = (from: string, body = "export default { fetch };") => `import { schema } from "${from}telemetry.ts";\nimport type { T } from '${from}telemetry.ts';\nconst late = await import("${from}telemetry.ts");\n${body}\n`;
+    const before = workerFingerprint([worker("../shared/"), "export const schema = 1;"]);
+    expect(workerFingerprint([worker("../../packages/protocol/"), "export const schema = 1;"])).toBe(before);
+    expect(workerFingerprint([worker("./"), "export const schema = 1;"])).toBe(before);
+    // a changed line of the Worker or of the pinned schema file
+    expect(workerFingerprint([worker("../shared/", "export default { fetch, scheduled };"), "export const schema = 1;"])).not.toBe(before);
+    expect(workerFingerprint([worker("../shared/"), "export const schema = 2;"])).not.toBe(before);
+    // an import of a different file, wherever it sits
+    expect(workerFingerprint([worker("../shared/").replace('"../shared/telemetry.ts"', '"../shared/telemetry-v2.ts"'), "export const schema = 1;"])).not.toBe(before);
+    // import-looking text inside a string is what the Worker answers, not an import
+    const answers = (path: string) => `export default { fetch: () => new Response(\`import("${path}schema.ts")\`) };\n`;
+    expect(workerFingerprint([answers("./old/"), "s"])).not.toBe(workerFingerprint([answers("./new/"), "s"]));
+    // a package import is code, not a place: it is kept as written
+    expect(workerFingerprint([worker("../shared/").replace('"../shared/telemetry.ts"', '"telemetry.ts"'), "export const schema = 1;"])).not.toBe(before);
+  });
 });
 
 describe("check", () => {

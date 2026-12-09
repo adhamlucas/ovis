@@ -9,6 +9,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import ts from "typescript-api";
 import { releaseNotes } from "./release-notes.ts";
 import { SUMMARIES_FILE } from "../server/release-notes.ts";
 import { discard, readCappedJson, REMOTE_LIMITS, RemoteResponseInvalid, RemoteResponseTooLarge } from "../server/remote-json.ts";
@@ -119,9 +120,30 @@ export async function publishedProblems(version: number, get: Get = fetch): Prom
 
 export const WORKER_SOURCES = ["telemetry/worker.ts", "shared/telemetry.ts"];
 export const DEPLOYED_FILE = "telemetry/deployed.json";
+/**
+ * A relative import's folders say where a file sits, not what the Worker runs, so it counts as `./<file name>`:
+ * moving the sources keeps the fingerprint, while any other edit, an import of a different file included, changes it.
+ * Only real module specifiers are read, from the syntax tree; import-looking text inside a string counts as written.
+ */
+function relativeImportsAsNames(source: string): string {
+  const file = ts.createSourceFile("source.ts", source, ts.ScriptTarget.Latest, false, ts.ScriptKind.TS);
+  const edits: { start: number; end: number; text: string }[] = [];
+  const visit = (node: ts.Node): void => {
+    let specifier: ts.Node | undefined;
+    if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier) specifier = node.moduleSpecifier;
+    else if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) specifier = node.arguments[0];
+    else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) specifier = node.argument.literal;
+    if (specifier !== undefined && ts.isStringLiteralLike(specifier) && /^\.\.?\//.test(specifier.text)) {
+      edits.push({ start: specifier.getStart(file) + 1, end: specifier.getEnd() - 1, text: `./${specifier.text.slice(specifier.text.lastIndexOf("/") + 1)}` });
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return edits.sort((a, b) => b.start - a.start).reduce((text, edit) => text.slice(0, edit.start) + edit.text + text.slice(edit.end), source);
+}
 export const workerFingerprint = (sources: string[]): string => {
   const hash = createHash("sha256");
-  for (const source of sources) hash.update(source.replace(/\r\n/g, "\n")).update("\0");
+  for (const source of sources) hash.update(relativeImportsAsNames(source.replace(/\r\n/g, "\n"))).update("\0");
   return hash.digest("hex");
 };
 
