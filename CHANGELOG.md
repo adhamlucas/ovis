@@ -323,9 +323,9 @@ between releases do not reach them. Remote-PC runtime bundles are versioned sepa
   check.
   ([#5336](https://github.com/ovis-sh/ovis/pull/5336))
 - Korean, Japanese and Chinese now name an agent's state with one word everywhere: a working agent
-  reads 작업 중 (作業中, 工作中) on its badge, its group heading, the count and in the chat, and a resting
-  one reads 준비됨 (準備完了, 就绪) on its badge, its group heading and the folded "+N" line of the Agents
-  list, where the sidebar said 실행, 대기 and 쉬는 중 before.
+  reads that language's word for "working" on its badge, its group heading, the count and in the
+  chat, and a resting one reads its word for "ready" on its badge, its group heading and the folded
+  "+N" line of the Agents list, where the Korean sidebar used three different words before.
   ([#5278](https://github.com/ovis-sh/ovis/pull/5278))
 - A terminal keeps up with a flood of output on herdr-core: a 4 MB `cat` of Korean and emoji text is
   on screen in about a third of the time on a desktop and a little over half on a slow phone, as the
@@ -426,8 +426,8 @@ between releases do not reach them. Remote-PC runtime bundles are versioned sepa
   previous Done notification.
   ([#5459](https://github.com/ovis-sh/ovis/pull/5459))
 - A notification now says what happened in the language the app is shown in, on the phone app and in a
-  browser, where it always read English ("waiting for your input", "work finished"): 응답 필요 and 작업 완료
-  in Korean, with Japanese and Chinese the same way. A device picks it up the next time the app opens.
+  browser, where it always read English ("waiting for your input", "work finished"): Korean, Japanese
+  and Chinese now say "needs a reply" and "work done" in their own words. A device picks it up the next time the app opens.
   ([#5355](https://github.com/ovis-sh/ovis/pull/5355))
 - Push notification translation now looks up only the table's own keys, so free-text alert bodies
   matching `Object.prototype` property names such as `constructor` or `__proto__` are kept as-is.
