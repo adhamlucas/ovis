@@ -19,6 +19,8 @@ The MIT license text below applies, with these copyright notices:
 - `@noble/ciphers` 2.4.0: `Copyright (c) 2022 Paul Miller (https://paulmillr.com)` and
   `Copyright (c) 2016 Thomas Pornin <pornin@bolet.org>`
 - `@noble/curves` 2.4.0 and `@noble/hashes` 2.4.0: `Copyright (c) 2022 Paul Miller (https://paulmillr.com)`
+- `@noble/post-quantum` 0.7.1 (installed for a planned ML-KEM-768 hybrid key exchange; no shipped code imports it
+  yet): `Copyright (c) 2024 Paul Miller (https://paulmillr.com)`
 - `base64-js` 1.5.1: `Copyright (c) 2014 Jameson Little`
 - `jsonc-parser` 3.3.1: `Copyright (c) Microsoft`
 
