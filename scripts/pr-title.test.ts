@@ -17,7 +17,8 @@ const source = readFileSync(join(root, ".github/workflows/pr-title.yml"), "utf8"
 const workflow = Bun.YAML.parse(source) as Workflow;
 const ci = Bun.YAML.parse(readFileSync(join(root, ".github/workflows/ci.yml"), "utf8")) as Workflow;
 const steps = workflow.jobs.title!.steps;
-const step = steps.find((candidate) => candidate.name === "Check the pull request title")!;
+const step = steps.find((candidate) => candidate.name === "Check the pull request title and description")!;
+const ACCEPTED = "The title matches type(scope): summary, and the title and description are in English.\n";
 
 function check(eventName: string, payload?: unknown, raw?: string) {
   const dir = mkdtempSync(join(tmpdir(), "pr-title-"));
@@ -38,6 +39,7 @@ function check(eventName: string, payload?: unknown, raw?: string) {
 }
 
 const titled = (action: string, title: unknown) => check("pull_request", { action, pull_request: { title } });
+const described = (body: unknown) => check("pull_request", { action: "edited", pull_request: { title: "fix(chat): keep the finished turn finished after Send", body } });
 
 describe.skipIf(process.platform === "win32")("PR title check", () => {
   it("runs alone in a job that checks out nothing, fork pull requests hosted, reading the title as data", () => {
@@ -69,11 +71,48 @@ describe.skipIf(process.platform === "win32")("PR title check", () => {
     for (const title of [
       "fix(chat): keep the finished turn finished after Send",
       "docs(contributors): Clarify PC and native session",
-      "feat(i18n): 한국어 설명을 더 자연스럽게 다듬기",
+      "feat(i18n): make the Korean descriptions read more naturally",
       "ci(pr): check current titles against the documented grammar",
       "chore(deps, ci/actions): bump GitHub Actions",
+      "fix(chat): keep a café's naïve → arrow ✓ 🚀",
     ]) {
-      expect({ title, ...titled("opened", title) }).toEqual({ title, status: 0, output: "The title matches type(scope): summary.\n" });
+      expect({ title, ...titled("opened", title) }).toEqual({ title, status: 0, output: ACCEPTED });
+    }
+  });
+
+  it("rejects a title in Hangul, CJK ideographs or kana without printing it", () => {
+    for (const title of [
+      "feat(i18n): 한국어 설명을 더 자연스럽게 다듬기",
+      "fix(chat): keep the draft ㅇㅇ",
+      "fix(chat): 修复发送后的状态",
+      "fix(chat): 送信を保つ",
+      "fix(chat): キャンセル",
+      "fix(설정): keep the draft",
+    ]) {
+      const result = titled("opened", title);
+      expect({ title, ...result }).toEqual({ title, status: 1, output: "::error title=Pull request title::The title must be in English: it has Hangul, CJK ideographs or kana.\n" });
+    }
+  });
+
+  it("accepts an English description, an empty one and none", () => {
+    for (const body of [null, undefined, "", "Keeps the draft.\r\n\r\n- Café → naïve ✓ 🚀\n\n```\n$ bun test\n```"]) {
+      expect({ body, ...described(body) }).toEqual({ body, status: 0, output: ACCEPTED });
+    }
+  });
+
+  it("rejects a description in Hangul, CJK ideographs or kana, naming the line and not printing it", () => {
+    for (const [body, line] of [
+      ["Owner: \"규칙에서 빼라\"", 1],
+      ["Keeps the draft.\n\nwanted 안녕하세요", 3],
+      ["Keeps the draft.\r\n`修复`", 2],
+      ["Keeps the draft.\n\n\n<!-- 送信 -->", 4],
+      ["A\nB\nC\nD\nキャンセル\n한국어", 5],
+    ] as const) {
+      const result = described(body);
+      expect({ body, ...result }).toEqual({ body, status: 1, output: `::error title=Pull request description::The description must be in English: line ${line} has Hangul, CJK ideographs or kana.\n` });
+    }
+    for (const body of [42, {}, ["규칙"]]) {
+      expect(described(body)).toEqual({ status: 1, output: "::error title=Pull request description::The event payload's description is not text.\n" });
     }
   });
 
@@ -127,6 +166,9 @@ describe.skipIf(process.platform === "win32")("PR title check", () => {
   it("checks the title of the current payload after an edit", () => {
     expect(titled("opened", "fix(chat): keep the finished turn finished after Send").status).toBe(0);
     expect(titled("edited", "fix(chat): keep finished turns finished after Send").status).toBe(0);
+    expect(described("Keeps the draft.").status).toBe(0);
+    expect(described("초안을 지킨다.").status).toBe(1);
+    expect(described("Keeps the draft.").status).toBe(0);
     expect(titled("opened", "fix(chat): keep the finished turn finished after Send").status).toBe(0);
     expect(titled("edited", "keep the finished turn finished after Send").status).toBe(1);
   });

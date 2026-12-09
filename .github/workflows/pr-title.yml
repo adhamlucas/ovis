@@ -1,8 +1,9 @@
 name: PR title
 # This is a workflow of its own because an edited title must be checked
 # again, and an `edited` trigger in ci.yml would cancel and restart every CI job (on the
-# self-hosted PC) whenever a title or description changes. The title is read from the event
-# payload as data and never printed, so it cannot run or write workflow commands. A merge queue run has no title of its
+# self-hosted PC) whenever a title or description changes. The title and description are read
+# from the event payload as data and never printed, so they cannot run or write workflow
+# commands. Both must be in English: a squash merge makes them the commit's subject and body. A merge queue run has no title of its
 # own (it was checked on the pull request) and passes, so the required check reports there too; it has no pull request
 # number either, so its group is its own ref, and one queue run never cancels another's check.
 on:
@@ -20,7 +21,7 @@ jobs:
     runs-on: ${{ github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-24.04' || fromJSON(github.ref == 'refs/heads/main' && vars.CI_MAIN_SELF_HOSTED_LABELS || vars.CI_LIGHT_LABELS || vars.CI_SELF_HOSTED_LABELS || '["self-hosted","self-hosted-ovis"]') }}
     timeout-minutes: 5
     steps:
-      - name: Check the pull request title
+      - name: Check the pull request title and description
         shell: node {0}
         run: |
           const fs = require("fs");
@@ -28,16 +29,19 @@ jobs:
             console.log("Not a pull request: no title to check.");
             process.exit(0);
           }
-          const fail = (reason) => {
-            console.log(`::error title=Pull request title::The title must read type(scope): summary, for example fix(chat): keep the finished turn finished after Send. ${reason}`);
+          const error = (heading, message) => {
+            console.log(`::error title=${heading}::${message}`);
             process.exit(1);
           };
-          let title;
+          const fail = (reason) => error("Pull request title", `The title must read type(scope): summary, for example fix(chat): keep the finished turn finished after Send. ${reason}`);
+          const notEnglish = /[\p{Script=Hangul}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+          let pull;
           try {
-            title = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, "utf8")).pull_request?.title;
+            pull = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, "utf8")).pull_request;
           } catch {
             fail("The event payload could not be read.");
           }
+          const title = pull?.title;
           if (typeof title !== "string") fail("The event payload has no pull request title.");
           if (/[\u0000-\u001f\u007f\u2028\u2029]/u.test(title)) fail("It must be one line without control characters.");
           if (title !== title.trim()) fail("It must not start or end with whitespace.");
@@ -46,4 +50,9 @@ jobs:
           const [, , scope, summary] = match;
           if (scope.trim() === "" || scope !== scope.trim()) fail("The scope must be nonempty, without surrounding whitespace.");
           if (summary.trim() === "" || summary !== summary.trim()) fail("The summary must be nonempty and follow exactly one space.");
-          console.log("The title matches type(scope): summary.");
+          if (notEnglish.test(title)) error("Pull request title", "The title must be in English: it has Hangul, CJK ideographs or kana.");
+          const body = pull.body ?? "";
+          if (typeof body !== "string") error("Pull request description", "The event payload's description is not text.");
+          const line = body.split("\n").findIndex((text) => notEnglish.test(text));
+          if (line >= 0) error("Pull request description", `The description must be in English: line ${line + 1} has Hangul, CJK ideographs or kana.`);
+          console.log("The title matches type(scope): summary, and the title and description are in English.");
