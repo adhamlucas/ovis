@@ -81,6 +81,16 @@ export function under(roles: readonly string[], pattern: string, table: Roles = 
   return found;
 }
 
+/**
+ * The one path among a role's folders that holds `path` (a file or a folder), wherever the role's folders sit: a file
+ * named by the place it lives in, as shared/protocol.ts becomes packages/protocol/protocol.ts. None, or two, throws.
+ */
+export function within(role: string, path: string, table: Roles = ROLES, root: string = repo): string {
+  const found = folders(role, table).map((folder) => `${folder}/${path}`).filter((candidate) => existsSync(join(root, candidate)));
+  if (found.length !== 1) throw new Error(`${path} is in ${found.length === 0 ? "no folder" : `more than one folder (${found.join(", ")})`} of the role ${role}: keep it in exactly one.`);
+  return found[0]!;
+}
+
 /** Test code, which the structure rules leave out: tests, fakes, fixtures, test helpers and the folders that hold them. */
 export const isTestCode = (file: string): boolean => /\.test\.tsx?$|[./-](?:fake|fixture|test-helpers|test-support)\.tsx?$|\/(?:fixtures|testing)\//.test(file);
 

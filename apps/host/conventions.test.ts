@@ -46,7 +46,7 @@ describe("web push", () => {
   // web-push's sendNotification goes through node:https, which Bun does not carry the way it
   // needs; push.ts builds each request with generateRequestDetails and sends it with fetch.
   it("never calls sendNotification", () => {
-    fail(matches([...new Set(["{server,src,shared,scripts,telemetry}/**/*.{ts,tsx,mjs,js}", "apps/host/agents/**/*.{ts,tsx,mjs,js}", "apps/host/services/**/*.{ts,tsx,mjs,js}", "apps/host/account/**/*.{ts,tsx,mjs,js}", "apps/host/panes/**/*.{ts,tsx,mjs,js}", "apps/host/platform/**/*.{ts,tsx,mjs,js}", "apps/host/dialogs/**/*.{ts,tsx,mjs,js}", "apps/host/core/**/*.{ts,tsx,mjs,js}", "apps/host/*.{ts,tsx,mjs,js}", "apps/host/routes/**/*.{ts,tsx,mjs,js}", "apps/host/relay/**/*.{ts,tsx,mjs,js}", "apps/host/herdr-core/**/*.{ts,tsx,mjs,js}", "apps/host/skills/**/*.{ts,tsx,mjs,js}", "apps/cli/*.{ts,tsx,mjs,js}", "apps/host/approvals/**/*.{ts,tsx,mjs,js}", "apps/host/terminal/**/*.{ts,tsx,mjs,js}", "apps/host/herdr-host/**/*.{ts,tsx,mjs,js}", "apps/host/pane-models/**/*.{ts,tsx,mjs,js}", "apps/host/herdr/**/*.{ts,tsx,mjs,js}", "apps/host/pty/**/*.{ts,tsx,mjs,js}", "apps/host/skill-invocations/**/*.{ts,tsx,mjs,js}", "apps/host/fixtures/**/*.{ts,tsx,mjs,js}", "apps/host/runtime/**/*.{ts,tsx,mjs,js}"].flatMap((pattern) => files(pattern)))].sort().filter((file) => !file.endsWith(".test.ts")), /\bsendNotification\b/).map((match) => match.at),
+    fail(matches([...new Set(under([HOME.host, HOME.hc, HOME.web, HOME.shared, HOME.scripts, HOME.telemetry], "**/*.{ts,tsx,mjs,js}"))].filter((file) => !file.endsWith(".test.ts")), /\bsendNotification\b/).map((match) => match.at),
       "Web push requests are built with webpush.generateRequestDetails and sent with fetch (apps/host/services/notify/push.ts); never call sendNotification.");
   });
 });
@@ -373,7 +373,9 @@ describe("apps/host/core/", () => {
     .filter(({ target }) => target.startsWith("apps/host/core/") && target !== "apps/host/core/index.ts").map(({ line, specifier }) => `${file}:${line}: ${specifier}`);
 
   it("is imported from outside only through apps/host/core/index.ts", () => {
-    const outside = [...new Set(["{server,src,shared,scripts,site,telemetry,integrations,tui}/**/*.{ts,tsx,mjs,js}", "apps/host/agents/**/*.{ts,tsx,mjs,js}", "apps/host/services/**/*.{ts,tsx,mjs,js}", "apps/host/account/**/*.{ts,tsx,mjs,js}", "apps/host/panes/**/*.{ts,tsx,mjs,js}", "apps/host/platform/**/*.{ts,tsx,mjs,js}", "apps/host/dialogs/**/*.{ts,tsx,mjs,js}", "apps/host/core/**/*.{ts,tsx,mjs,js}", "apps/host/*.{ts,tsx,mjs,js}", "apps/host/routes/**/*.{ts,tsx,mjs,js}", "apps/host/relay/**/*.{ts,tsx,mjs,js}", "apps/host/herdr-core/**/*.{ts,tsx,mjs,js}", "apps/host/skills/**/*.{ts,tsx,mjs,js}", "apps/cli/*.{ts,tsx,mjs,js}", "apps/host/approvals/**/*.{ts,tsx,mjs,js}", "apps/host/terminal/**/*.{ts,tsx,mjs,js}", "apps/host/herdr-host/**/*.{ts,tsx,mjs,js}", "apps/host/pane-models/**/*.{ts,tsx,mjs,js}", "apps/host/herdr/**/*.{ts,tsx,mjs,js}", "apps/host/integrations/**/*.{ts,tsx,mjs,js}", "apps/host/pty/**/*.{ts,tsx,mjs,js}", "apps/host/skill-invocations/**/*.{ts,tsx,mjs,js}", "apps/host/fixtures/**/*.{ts,tsx,mjs,js}", "apps/host/runtime/**/*.{ts,tsx,mjs,js}"].flatMap((pattern) => files(pattern)))].sort().filter((file) => !file.startsWith("apps/host/core/") && !isTestCode(file));
+    // every folder the server is imported from, by role, so a move of tui, telemetry or the integrations keeps them scanned
+    const outside = [...new Set(under([HOME.host, HOME.hc, HOME.web, HOME.shared, HOME.scripts, HOME.site, HOME.telemetry, HOME.integrations, HOME.tui], "**/*.{ts,tsx,mjs,js}"))]
+      .filter((file) => !file.startsWith(`${HOME.host}/core/`) && !isTestCode(file));
     fail(outside.flatMap((file) => {
       const code = read(file);
       return code.includes("/core/") ? pastTheDoor(file, code) : [];

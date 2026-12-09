@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { files, isTestCode, resolveSource, roleOf, rolesOf, under } from "./source-scan.ts";
+import { files, isTestCode, resolveSource, roleOf, rolesOf, under, within } from "./source-scan.ts";
 
 describe("isTestCode", () => {
   it("tells tests, fakes, fixtures and test helpers from the code they test", () => {
@@ -46,6 +46,29 @@ describe("roles", () => {
   it("tells the role a path is in by its deepest folder, a folder after the first included", () => {
     expect(["apps/host/herdr-core/a.ts", "apps/host", "apps/web/site/x.ts", "apps/web/lib/x.ts", "apps/webby/x.ts", "serverless/x.ts"].map((path) => roleOf(path, roles)))
       .toEqual(["apps/host", "apps/host", "apps/web/site", "apps/web", undefined, undefined]);
+  });
+
+  it("finds a file in whichever folder of its role holds it, before a move and after", () => {
+    const root = mkdtempSync(join(tmpdir(), "ovis-within-"));
+    const place = (...paths: string[]) => {
+      for (const path of paths) {
+        mkdirSync(join(root, dirname(path)), { recursive: true });
+        writeFileSync(join(root, path), "");
+      }
+    };
+    const table = rolesOf({ shared: ["shared", "packages/protocol", "packages/crypto"] });
+    try {
+      place("shared/protocol.ts", "shared/vendor/paseo-e2ee/e2ee.ts");
+      expect([within("shared", "protocol.ts", table, root), within("shared", "vendor/paseo-e2ee", table, root)]).toEqual(["shared/protocol.ts", "shared/vendor/paseo-e2ee"]);
+      rmSync(join(root, "shared"), { recursive: true });
+      place("packages/protocol/protocol.ts", "packages/crypto/vendor/paseo-e2ee/e2ee.ts");
+      expect([within("shared", "protocol.ts", table, root), within("shared", "vendor/paseo-e2ee", table, root)]).toEqual(["packages/protocol/protocol.ts", "packages/crypto/vendor/paseo-e2ee"]);
+      expect(() => within("shared", "gone.ts", table, root)).toThrow("gone.ts is in no folder of the role shared");
+      place("shared/protocol.ts");
+      expect(() => within("shared", "protocol.ts", table, root)).toThrow("more than one folder (shared/protocol.ts, packages/protocol/protocol.ts)");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   it("lists the files of every folder of a role, passes over a folder that is not there, and refuses a scope with no file", () => {

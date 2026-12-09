@@ -8,7 +8,7 @@ import { demoLaunchCounts, demoLaunches, directContextCounts, directContexts } f
 import { fixedSleepCounts, fixedSleeps, isTurnWaitFile, markedWaitCounts, markedWaits, turnWaitCounts, turnWaitFiles, turnWaits } from "./fixed-sleeps.ts";
 import { INSTEAD, pendingTable, say, scanImports, serverCode, unplaced, wrongWay } from "./layer-scan.ts";
 import { pcRowOffenders, pcSurfaces } from "./pc-row-convention.ts";
-import { FOLDERS, HOME, fail, files, folderOf, folders, importClosure, isTestCode, lineOf, named, read, repo, resolveSource, roleOf, stripComments, under } from "./source-scan.ts";
+import { FOLDERS, HOME, fail, files, folderOf, folders, importClosure, isTestCode, lineOf, named, read, repo, resolveSource, roleOf, stripComments, under, within } from "./source-scan.ts";
 
 // The top-level folders, by role, each named by its home (ratchets/roots.json gives a role one folder or a list, its
 // home first). Every path in this file is written from them (the last describe holds it to that), so a move of a
@@ -72,7 +72,7 @@ it("rejects a component wording a picked machine state while allowing an unrelat
   const parent = join(dir, `${web}/components`);
   try {
     mkdirSync(parent, { recursive: true });
-    const machines = relative(parent, join(repo, `${shared}/machines.ts`)).replaceAll("\\", "/");
+    const machines = relative(parent, join(repo, within(shared, "machines.ts"))).replaceAll("\\", "/");
     writeFileSync(join(dir, file), `import type { Machine } from "./${machines}";
 export const text = (pc: Pick<Machine, "state">) => pc.state === "connected" ? "Online" : "Offline";
 export const other = (job: {state: string}) => job.state;`);
@@ -97,7 +97,7 @@ it.each(stateWordFixtures)("rejects a %s wording fixture even in a behaviour rea
     mkdirSync(parent, { recursive: true });
     const from = (name: string) => relative(parent, join(repo, name)).replaceAll("\\", "/");
     const preamble = [
-      `import type { Machine, MachineState as State } from "${from(`${shared}/machines.ts`)}";`,
+      `import type { Machine, MachineState as State } from "${from(within(shared, "machines.ts"))}";`,
       `import { machineOnline, pcSession } from "${from(`${web}/lib/relay/pcSession.ts`)}";`,
       "declare const m: Machine, t: (s: string) => string;",
       "const get = <T, K extends keyof T>(obj: T, k: K) => obj[k];",
@@ -197,18 +197,20 @@ describe("what the browser loads", () => {
     expect(leadsTo(`${web}/lib/api.ts`, posix.relative(`${web}/lib`, `${hc}/snapshot.ts`))).toBe(hc);
   });
 
-  /** Each value import of shared/protocol.ts that `entries` load, directly or through other modules; type-only imports load nothing. */
-  const protocolValueLoads = (entries: string | readonly string[], source: (path: string) => string | undefined): string[] =>
-    importClosure(entries, source, (path) => path !== `${shared}/protocol.ts`, () => true).offenders;
+  // protocol.ts, in whichever folder of the shared role holds it (shared/, then packages/protocol/)
+  const PROTOCOL = within(shared, "protocol.ts");
+  /** Each value import of `protocol` that `entries` load, directly or through other modules; type-only imports load nothing. */
+  const protocolValueLoads = (entries: string | readonly string[], source: (path: string) => string | undefined, protocol: string = PROTOCOL): string[] =>
+    importClosure(entries, source, (path) => path !== protocol, () => true).offenders;
 
-  it(`imports only types from ${shared}/protocol.ts`, () => {
+  it(`imports only types from ${PROTOCOL}`, () => {
     const browserEntries = under([web, site], "**/*.{mjs,js,ts,tsx}").filter((file) => !/\.test\./.test(file));
     const repoSource = (path: string) => (existsSync(join(repo, path)) ? read(path) : undefined);
     fail(protocolValueLoads(browserEntries, repoSource),
-      `Browser code imports only types from ${shared}/protocol.ts, which reads process.env at module load: write \`import type { … } from "…/${shared}/protocol.ts"\`, and put runtime constants the browser also needs in another ${shared}/ module (such as ${shared}/web-policy.ts).`);
+      `Browser code imports only types from ${PROTOCOL}, which reads process.env at module load: write \`import type { … } from "…/${PROTOCOL}"\`, and put runtime constants the browser also needs in another ${shared}/ module (such as ${shared}/web-policy.ts).`);
   });
 
-  it(`tells a type-only import of ${shared}/protocol.ts from a transitive value load`, () => {
+  it("tells a type-only import of protocol.ts from a transitive value load", () => {
     const toShared = posix.relative(web, shared);
     const graph: Record<string, string> = {
       [`${web}/types.ts`]: `import type { SessionSnapshot } from "${toShared}/protocol.ts";`,
@@ -216,8 +218,8 @@ describe("what the browser loads", () => {
       [`${shared}/default-port.ts`]: "export { DEFAULT_PORT as port } from \"./protocol.ts\";",
     };
     const source = (path: string) => graph[path];
-    expect(protocolValueLoads(`${web}/types.ts`, source)).toEqual([]);
-    expect(protocolValueLoads(`${web}/browser.ts`, source)).toEqual([
+    expect(protocolValueLoads(`${web}/types.ts`, source, `${shared}/protocol.ts`)).toEqual([]);
+    expect(protocolValueLoads(`${web}/browser.ts`, source, `${shared}/protocol.ts`)).toEqual([
       `${shared}/default-port.ts:1: ./protocol.ts (${shared}/protocol.ts)`,
     ]);
   });
@@ -898,14 +900,16 @@ describe("the server typecheck", () => {
     expect(config.compilerOptions, "Server code runs on Bun: tsconfig.server.json names ES2022 and Bun's types alone, so a server file that uses document or window fails. Without a lib of its own it takes tsconfig.json's DOM.")
       .toEqual({ lib: ["ES2022"], types: ["bun"] });
     expect(config.references, "The vendor sources load the DOM library themselves: tsconfig.server.json reads their built declarations through the project reference, never the sources.")
-      .toEqual([{ path: `./${shared}/vendor/paseo-e2ee` }]);
+      .toEqual([{ path: `./${within(shared, "vendor/paseo-e2ee")}` }]);
     expect(read(`${scripts}/typecheck.ts`), "bun run typecheck runs the server program.").toContain('["-p", "tsconfig.server.json"]');
   });
 
   it("reaches no file that loads the DOM library itself", () => {
     const left = LEFT_OUT.map((pattern) => new Bun.Glob(pattern));
     const entries = under([host], "**/*.ts").filter((file) => !left.some((glob) => glob.match(file)));
-    const { reached } = importClosure(entries, (path) => existsSync(join(repo, path)) ? read(path) : undefined, (path) => !path.startsWith(`${shared}/vendor/`));
+    // the vendor sources are read through their project reference's declarations, never walked into
+    const vendor = `${within(shared, "vendor/paseo-e2ee")}/`;
+    const { reached } = importClosure(entries, (path) => existsSync(join(repo, path)) ? read(path) : undefined, (path) => !path.startsWith(vendor));
     fail(reached.filter((file) => /^\/\/\/\s*<reference\s+lib=["']dom/im.test(read(file))),
       "These files load the DOM library into the whole server typecheck, where a server file could then use document or window: drop the `/// <reference lib=\"dom\" />`, or keep the file out of server code's imports.");
   }, 30_000);
@@ -1025,13 +1029,13 @@ describe("demo transport", () => {
   });
 
   it("handles every WS frame a client sends", () => {
-    const protocol = read(`${shared}/protocol.ts`);
+    const protocol = read(within(shared, "protocol.ts"));
     const union = protocol.slice(protocol.indexOf("export type ClientMessage ="), protocol.indexOf("export type ServerFeature"));
     const frames = [...union.matchAll(/\|\s*\{\s*type:\s*"([\w-]+)"/g)].map((match) => match[1]!);
     expect(frames.length).toBeGreaterThan(10);
     const cases = new Set([...demo.matchAll(/\bcase\s+"([\w-]+)"\s*:/g)].map((match) => match[1]!));
     fail(frames.filter((frame) => !cases.has(frame) && !(frame in DEMO_IGNORES)),
-      `Handle these ClientMessage frames (${shared}/protocol.ts) in the demo socket's switch in ${site}/demo/transport.ts, answering the way the server would. A frame that needs no answer goes into DEMO_IGNORES in ${scripts}/conventions.test.ts with its reason.`);
+      `Handle these ClientMessage frames (${within(shared, "protocol.ts")}) in the demo socket's switch in ${site}/demo/transport.ts, answering the way the server would. A frame that needs no answer goes into DEMO_IGNORES in ${scripts}/conventions.test.ts with its reason.`);
     fail(Object.keys(DEMO_IGNORES).filter((frame) => cases.has(frame) || !frames.includes(frame)),
       `Remove these entries from DEMO_IGNORES in ${scripts}/conventions.test.ts: the demo handles them now, or the protocol no longer has them.`);
   });
@@ -1048,7 +1052,7 @@ describe("names from before Ovis", () => {
     [`${scripts}/install-herdr-core.test.ts`]: "tests that install.sh replaces an earlier install's runtime under its old name",
     [`${scripts}/install-ovis-command.test.ts`]: "tests that the ovis command reads an earlier install's state dir under its old name",
     [`${crates}/pty-sidecar/src/pty.rs`]: "keeps the old token name out of the attach environment (prebuilt crate binary is unchanged)",
-    [`${shared}/telemetry.ts`]: "pinned to the deployed telemetry Worker, so not even a comment changes",
+    [within(shared, "telemetry.ts")]: "pinned to the deployed telemetry Worker, so not even a comment changes",
   };
   // released notes keep the names they shipped with; telemetry/ is the deployed Worker's source
   const HISTORY = [":!CHANGELOG.md", ":!release-summaries.json", ...[changelog, telemetry].flatMap((role) => folders(role).map((folder) => `:!${folder}`))];
