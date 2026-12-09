@@ -344,7 +344,10 @@ jobs:
     # CI_VM_FIRST is "true" and one is free, scripts/ci-runner-route.sh) or GitHub-hosted. Fork pull requests stay
     # GitHub-hosted whatever either says (scripts/light-runner-workflow.test.ts)
     runs-on: ${{ inputs.hosted_only && 'ubuntu-24.04' || github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-24.04' || fromJSON(vars.CI_HC_LIVE_LABELS || needs.changes.outputs.hc || '"ubuntu-24.04"') }}
-    timeout-minutes: 10
+    # a hang guard sized to the measured runtime, not a pass gate: the hc step took 7.2-7.5 min on GitHub-hosted with
+    # the 13 files before the hc contracts joined (143 s per hc on a VM), and those add 29 s per hc. The step prints
+    # each file's time, so a slowdown shows there before it eats the margin
+    timeout-minutes: 13
     env:
       HERDR_TEST_MODE: unit
       # "<version> <sha256 of its linux-x86_64 archive>", one per line: a new hc is added by adding its line
@@ -361,6 +364,8 @@ jobs:
         if: needs.changes.outputs.draft != 'true'
         with:
           pty-host: 'true'
+          # the move's own contract reads herdr's session too (herdr_files below)
+          herdr: 'true'
           cache: ${{ inputs.hosted_only && 'none' || 'restore' }}
       - name: Skip heavy tests on draft PRs
         if: needs.changes.outputs.draft == 'true'
@@ -399,8 +404,11 @@ jobs:
         if: needs.changes.outputs.draft != 'true'
         run: |
           set -euo pipefail
-          # one file per line: a new live test file is added by adding its line
+          # one file per line: a new live test file is added by adding its line. Every test file that reads
+          # OVIS_TEST_HC_BIN is named in this job, or it skips in CI without a word (the hc-live-files guard test)
           files=(
+            ./scripts/plugin-tui.contract.test.ts
+            ./tui/entry.contract.test.ts
             ./server/herdr-core/live.test.ts
             ./server/herdr-core/socket-transport.live.test.ts
             ./server/herdr-core/core.fake.live.test.ts
@@ -416,12 +424,28 @@ jobs:
             ./tui/coexist.live.test.ts
             ./tui/view/mouse.live.test.ts
           )
+          # these read herdr's session as well: the test herdr's own isolated session (the test-herdr preload), never the browser scripts'
+          herdr_files=(
+            ./server/runtime-move-service.contract.test.ts
+          )
+          # a failed file is named at the end, and every file still runs and tells its time
+          failed=()
           while read -r version sha256; do
             [ -n "$version" ] || continue
             export OVIS_TEST_HC_BIN="$RUNNER_TEMP/hc/$version/herdr-core"
             "$OVIS_TEST_HC_BIN" --version | grep -Fx "hc $version"
-            bun test "${files[@]}"
+            for file in "${files[@]}"; do
+              started=$SECONDS
+              bun test "$file" || failed+=("hc $version $file")
+              echo "hc $version $file: $((SECONDS - started)) s"
+            done
+            for file in "${herdr_files[@]}"; do
+              started=$SECONDS
+              HERDR_TEST_MODE=integration HERDR_TEST_SESSION=ovis-hc-live bun test "$file" || failed+=("hc $version $file")
+              echo "hc $version $file: $((SECONDS - started)) s"
+            done
           done <<< "$HC_RELEASES"
+          if [ "${#failed[@]}" -gt 0 ]; then printf 'failed: %s\n' "${failed[@]}"; exit 1; fi
   fast:
     name: Fast checks
     needs: changes
