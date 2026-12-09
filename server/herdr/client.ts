@@ -351,7 +351,7 @@ export async function herdrRpc(
             onData(chunk);
           },
           drain() {
-            writeRequest();
+            void writeRequest();
           },
           error(_sock, err) {
             finish(() => reject(new HerdrError("socket_error", err?.message ?? "herdr socket error")));
@@ -371,7 +371,7 @@ export async function herdrRpc(
             }
             return;
           }
-          writeRequest();
+          void writeRequest();
         }, connectFailed);
     });
     diagnostics.recovered(key, fields());

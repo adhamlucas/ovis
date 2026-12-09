@@ -2828,7 +2828,8 @@ describe("the hosted shell's front page", () => {
       open: async () => { throw new MuxProtocolError("auth_revoked", ""); },
     }));
     expect(last().state).toMatchObject({ kind: "failed", failure: "revoked" });
-    await last().onAskAgain?.();
+    last().onAskAgain?.();
+    await until(() => paths.length > 0, "the front page");
     expect(paths).toEqual(["/"]);
     // no resume ticket, and the tab's one launch is spent: the front page it goes to opens no PC
     expect(shellRoute().resume).toBeUndefined();

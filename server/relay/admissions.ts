@@ -100,7 +100,7 @@ export class SignedInSessions {
   private async measureAll(timeoutMs: number): Promise<void> {
     let stop = (): void => {};
     const late = new Promise<void>((resolve) => { const timer = setTimeout(resolve, timeoutMs); stop = () => { clearTimeout(timer); resolve(); }; });
-    await Promise.race([Promise.all([...this.entries].map((entry) => entry.line?.mux.measure())), late]);
+    await Promise.race([Promise.all([...this.entries].map(async (entry) => entry.line?.mux.measure())), late]);
     stop();
   }
 }

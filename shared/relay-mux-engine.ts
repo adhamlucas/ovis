@@ -823,7 +823,7 @@ export class MuxEngine {
   private kick(): void {
     if (this.scheduled || this.sending || this.state === "closed") return;
     this.scheduled = true;
-    Promise.resolve().then(() => { this.scheduled = false; return this.pump(); });
+    void Promise.resolve().then(() => { this.scheduled = false; return this.pump(); });
   }
   private fits(entry: Entry): boolean {
     if (entry.traffic === "control") return this.controlFlight + entry.wire <= MUX_FLIGHT.control;

@@ -166,7 +166,7 @@ export async function gjcPanes(panes: HerdrPane[], deps: GjcDiscovery = {}): Pro
     const info = await processInfo(pane.pane_id);
     const starts = (await Promise.all((info?.process_info?.foreground_processes ?? [])
       .filter((process) => typeof process.pid === "number" && Array.isArray(process.argv) && isGjcProcess(process.argv.map(String)))
-      .map((process) => startedAt(process.pid as number))))
+      .map(async (process) => startedAt(process.pid as number))))
       .filter((start): start is number => start !== null);
     let started = starts.length > 0 ? Math.min(...starts) : null;
     if (started === null) {

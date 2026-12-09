@@ -1300,7 +1300,7 @@ export const ChatView = memo(function ChatView({ paneId, presentationKey, finish
     // a stroke under way keeps its place (a key's or the scrollbar's input window does not: nothing would
     // follow again after it); a tap's release follows the end if the reader still follows it
     if (node !== null && stickToBottom.current && !selecting.current && strokeHold.current === null) {
-      if (state.source === "conversation") timeline.current?.scrollToEnd({ animated: false, layoutScroll: true });
+      if (state.source === "conversation") void timeline.current?.scrollToEnd({ animated: false, layoutScroll: true });
       else layoutScroll(node, () => { node.scrollTop = node.scrollHeight; });
     }
   }, [state, liveStreamActive, prompt, agentStatus, connected, ended, fallbackWaitVisible]);
@@ -1353,7 +1353,7 @@ export const ChatView = memo(function ChatView({ paneId, presentationKey, finish
   useLayoutEffect(() => {
     const node = scroller.current;
     if (node !== null && stickToBottom.current && !selecting.current && strokeHold.current === null) {
-      if (timeline.current) timeline.current.scrollToEnd({ animated: false, layoutScroll: true });
+      if (timeline.current) void timeline.current.scrollToEnd({ animated: false, layoutScroll: true });
       else layoutScroll(node, () => node.scrollTo({ top: node.scrollHeight, behavior: "instant" }));
     }
   }, [faces]);
@@ -1554,7 +1554,7 @@ export const ChatView = memo(function ChatView({ paneId, presentationKey, finish
         layoutScroll(node, () => { node.scrollTop = node.scrollHeight; });
         followed(node.scrollTop);
       }
-      else if (scrollingUp && distanceFromBottom > LAYOUT_ALLOWANCE_PX) timeline.current?.scrollToEnd({ animated: false, layoutScroll: true });
+      else if (scrollingUp && distanceFromBottom > LAYOUT_ALLOWANCE_PX) void timeline.current?.scrollToEnd({ animated: false, layoutScroll: true });
     }
     if (!stickToBottom.current || readingUp || pagingAway.current) {
       const following = !pagingAway.current && distanceFromBottom <= allowance;
@@ -1608,7 +1608,7 @@ export const ChatView = memo(function ChatView({ paneId, presentationKey, finish
     pagingAway.current = false; stickToBottom.current = true;
     manualLayout.current = false;
     rememberPlace(node);
-    if (timeline.current) timeline.current.scrollToEnd({ animated: false, layoutScroll: source === "layout" });
+    if (timeline.current) void timeline.current.scrollToEnd({ animated: false, layoutScroll: source === "layout" });
     else node.scrollTo({ top: node.scrollHeight, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     measureEnd();
   };

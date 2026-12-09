@@ -127,9 +127,9 @@ export function MachineDialog({ machine, preset, updateRemote = false, onClose, 
         if (!cancelled) { setJob(next.action_required === "choose_herdr" && sentFor !== identityRef.current ? { ...next, action_required: null, found_herdr_sessions: undefined } : next); setError(null); }
       }
       catch (e) { if (!cancelled) setError(e instanceof Error ? e.message : String(e)); }
-      if (!cancelled) timer = window.setTimeout(poll, 750);
+      if (!cancelled) timer = window.setTimeout(() => void poll(), 750);
     };
-    timer = window.setTimeout(poll, 750);
+    timer = window.setTimeout(() => void poll(), 750);
     return () => { cancelled = true; window.clearTimeout(timer); };
   }, [job?.id, finished]);
   const clearSecret = () => { if (secretField.current) secretField.current.value = ""; };
@@ -259,9 +259,9 @@ export function MachineDialog({ machine, preset, updateRemote = false, onClose, 
         setInstall(next);
         if (["failed", "cancelled"].includes(next.phase)) return;
       } catch (e) { if (!cancelled) setError(e instanceof Error ? e.message : String(e)); }
-      if (!cancelled) timer = window.setTimeout(poll, 750);
+      if (!cancelled) timer = window.setTimeout(() => void poll(), 750);
     };
-    timer = window.setTimeout(poll, 750);
+    timer = window.setTimeout(() => void poll(), 750);
     return () => { cancelled = true; window.clearTimeout(timer); };
   }, [install?.id, installing]);
   const inheritedStarted = useRef(false);

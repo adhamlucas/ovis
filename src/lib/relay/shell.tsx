@@ -508,6 +508,8 @@ export async function mountRelayShell(mount: RelayShellMount): Promise<void> {
   let launchOfflineSaved: readonly RelayDevice[] = [];
   let ownOffline: { readonly id: string; readonly finding: PcFinding } | null = null;
   const sweep = createPcSweep(store, { active: frontUp, redraw: () => { if (shown?.kind === "list") syncRelayHints(shown.devices); if (shown) show(shown); } }, { ...(mount.checkPc ? { probe: mount.checkPc } : {}), ...(directSocket ? { directSocket: (url: string) => directSocket(url, false) } : {}), extraTargets: accountProbeTargets, extraOwner: () => account.signedInAs?.account ?? null, deferOnVisible: () => account.state?.kind === "signed-in" });
+  // one function for every render: RelayShell checks the PCs again whenever it changes
+  const checkPcs = (): void => { void sweep.check(); };
   const toFront = (): void => {
     entries++;
     if (shown?.kind === "ready") {
@@ -546,10 +548,10 @@ export async function mountRelayShell(mount: RelayShellMount): Promise<void> {
     }
     shell ??= (mount.createRoot ?? createRoot)(mount.container);
     shell.render(createElement(StrictMode, null, createElement(SettingsProvider, null, createElement(RelayShell, {
-      state: displayed, scoped, iosTab, wiped, addEntry: !scoped && entryHash === "#add", pcStatus, onCheckPcs: sweep.check, onFindPc: () => void findPc(), onPair: confirmed, onRetry: retry, onCancel: cancel, onBack: toFront, onForget: forget, onForgetSaved: forgetSaved,
+      state: displayed, scoped, iosTab, wiped, addEntry: !scoped && entryHash === "#add", pcStatus, onCheckPcs: checkPcs, onFindPc: () => void findPc(), onPair: confirmed, onRetry: retry, onCancel: cancel, onBack: toFront, onForget: forget, onForgetSaved: forgetSaved,
       onCheckPc: (id: string, reopen = keptOpenFailure(id) !== undefined) => void (reopen ? findPc(id) : sweep.checkOne(id, "front", { devices: state.kind === "list" ? state.devices : [] })), onUpdate: updates.update, onMatch: match, onCodeStart: codeStart, onCodeSubmit: codeSubmit, onCodeMatch: codeMatch, onOpenPc: openPc,
       sheetJoin, launchJoin: entry.serverId !== null && launchJoinFor(entry.serverId), onWaitAgain: () => void waitAgain(),
-      signedIn: account.state?.kind === "signed-in", onAskAgain: askAgain,
+      signedIn: account.state?.kind === "signed-in", onAskAgain: () => void askAgain(),
       ...(account.enabled ? { onSignIn: signInFirst ? signInToPair : unpaired !== null ? signInForPc : account.signIn,
         onSignInAgain: (provider: AccountProvider) => account.signInAgain(provider, entry.serverId ?? undefined),
         accountProviders: offered ?? account.providers, onRefreshAccount: () => account.refreshNow() } : {}),

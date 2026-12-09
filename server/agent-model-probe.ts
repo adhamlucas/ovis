@@ -85,9 +85,9 @@ async function probeCodex(executable: string, signal: AbortSignal): Promise<Agen
   const reader = child.stdout.getReader();
   const decoder = new TextDecoder();
   let buffered = "", bytes = 0, nextId = 0;
-  const send = (message: Json) => {
+  const send = async (message: Json) => {
     if (signal.aborted) return;
-    child.stdin.write(`${JSON.stringify(message)}\n`);
+    await child.stdin.write(`${JSON.stringify(message)}\n`);
     return child.stdin.flush();
   };
   const rpc: Rpc = {

@@ -603,7 +603,7 @@ export class MachineManager {
         }
       }
       const delay = Math.min(300_000, intervalMs * 2 ** Math.min(failures, 10));
-      if (!this.stopped) { this.discoveryTimer = setTimeout(poll, delay); this.discoveryTimer.unref(); }
+      if (!this.stopped) { this.discoveryTimer = setTimeout(() => void poll(), delay); this.discoveryTimer.unref(); }
     };
     void poll();
   }
@@ -684,7 +684,7 @@ export class MachineManager {
         if (!this.stopped && previousError !== message) console.error("herdr-core's machines could not be read:", message);
         previousError = message; failures++;
       }
-      if (!this.stopped) { this.hcTimer = setTimeout(poll, Math.min(60_000, intervalMs * 2 ** Math.min(failures, 4))); this.hcTimer.unref(); }
+      if (!this.stopped) { this.hcTimer = setTimeout(() => void poll(), Math.min(60_000, intervalMs * 2 ** Math.min(failures, 4))); this.hcTimer.unref(); }
     };
     void poll();
   }

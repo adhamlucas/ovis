@@ -902,9 +902,9 @@ export function createStatusHub<Owner, Lease>({ options, devices, preferences, c
     }
     const titled = agent === "letta" && read === "unknown" && capabilities().agents === "reported" && !letta.tracks(paneId) ? lettaTitled.get(paneId) : undefined;
     const raw = resting(paneId, agent, launchedAgents.settle(paneId, titled ?? read));
-    gjc.poll();
+    void gjc.poll();
     if (letta.runs(paneId) && (agent !== "letta" || (replay === undefined && read !== "unknown"))) letta.ended(paneId);
-    letta.poll();
+    void letta.poll();
     if (replay && (omo.runs(paneId) || ownStatus.tracks(paneId) || !completions.replayed(paneId, raw, replay))) {
       if (claudeAgents.loopTold(paneId) !== resumed) tellQueue(paneId);
       return;

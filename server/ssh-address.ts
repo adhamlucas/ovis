@@ -40,7 +40,7 @@ const bareAlias = (target: SshTarget) => { const host = target.destination.slice
 const pending = new Map<string, Promise<void>>();
 let generation = 0;
 export async function warmSshAddresses(targets: SshTarget[]): Promise<void> {
-  await Promise.all(targets.map((target) => {
+  await Promise.all(targets.map(async (target) => {
     const key = keyOf(target);
     if (fresh(kept.get(key))) return;
     const running = pending.get(key);

@@ -251,10 +251,10 @@ function UnconfirmedPcNotice({ pc, session, service, now, retry, onSignInAgain, 
         )}
         {young ? (
           <>
-            <button type="button" className="btn" disabled={busy} onClick={add}>{t("Add|account pc")}</button>
-            <button type="button" className="btn" disabled={busy} onClick={remove}>{t("No|account pc")}</button>
+            <button type="button" className="btn" disabled={busy} onClick={() => void add()}>{t("Add|account pc")}</button>
+            <button type="button" className="btn" disabled={busy} onClick={() => void remove()}>{t("No|account pc")}</button>
           </>
-        ) : <button type="button" className="btn" disabled={busy} onClick={remove}>{ranOut ? t("No|account pc") : t("Remove from my account")}</button>}
+        ) : <button type="button" className="btn" disabled={busy} onClick={() => void remove()}>{ranOut ? t("No|account pc") : t("Remove from my account")}</button>}
         <button type="button" className="icon-button update-notice-dismiss" disabled={busy} aria-label={t("Close")} title={t("Close")} onClick={onClose}><X aria-hidden="true" /></button>
       </div>
     </div>

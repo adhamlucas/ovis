@@ -211,7 +211,7 @@ export async function coreDestination(stateDir: string, id: string): Promise<Mov
         await Bun.sleep(200);
       }
     },
-    close: () => { adapter.stop(); hc.close(); },
+    close: () => { void adapter.stop(); hc.close(); },
   };
 }
 

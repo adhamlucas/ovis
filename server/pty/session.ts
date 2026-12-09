@@ -159,7 +159,7 @@ export class PtySession {
     this.closed = true;
     const sink = this.proc.stdin;
     try {
-      if (sink && typeof sink !== "number" && "end" in sink) sink.end();
+      if (sink && typeof sink !== "number" && "end" in sink) Promise.resolve(sink.end()).catch(() => {});
     } catch {
     }
     try {

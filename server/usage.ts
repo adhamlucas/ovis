@@ -1439,7 +1439,7 @@ export class UsageService {
     }
     this.lastSkipped = skipped;
     this.lastExempt = exempt;
-    const usages = await Promise.all(providers.map((provider) => {
+    const usages = await Promise.all(providers.map(async (provider) => {
       const entries = (this.searches.get(provider.id)?.sources ?? []).flatMap((source) => {
         const entry = this.entries.get(source);
         return entry?.usage ? [entry] : [];

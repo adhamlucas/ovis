@@ -597,7 +597,7 @@ export function createServer(
   }
   // started after createCore's Node probe (server/pty/sidecar.ts), which can hold the thread up to 10 s: that wait
   // would count against the read's own 2.5 s limit, and a read cut short leaves the owner unknown for 5 minutes
-  identityOf(false, null);
+  void identityOf(false, null);
   const bridgeToken = options.bridgeToken ?? randomBytes(32).toString("hex");
   const piReader = new PiSessionReader({ deadlineMs: options.piSessionDeadlineMs });
 
@@ -641,8 +641,8 @@ export function createServer(
         websocket: core.websocket,
       });
     } catch (error) {
-      server.stop(true);
-      core.stop(() => clearInterval(draftTimer));
+      void server.stop(true);
+      core.stop(() => clearInterval(draftTimer))?.catch((stopError: unknown) => console.warn(`machines: not stopped after a failed start: ${stopError instanceof Error ? stopError.message : String(stopError)}`));
       piReader.close();
       throw error;
     }
@@ -665,9 +665,9 @@ export function createServer(
       });
       chmodSync(path, 0o600);
     } catch (error) {
-      ownerListener?.stop(true);
-      server.stop(true);
-      core.stop(() => clearInterval(draftTimer));
+      void ownerListener?.stop(true);
+      void server.stop(true);
+      core.stop(() => clearInterval(draftTimer))?.catch((stopError: unknown) => console.warn(`machines: not stopped after a failed start: ${stopError instanceof Error ? stopError.message : String(stopError)}`));
       piReader.close();
       throw new Error(`The machine profile cannot serve its owner on ${path} (${(error as NodeJS.ErrnoException).code ?? (error instanceof Error ? error.message : String(error))})`, { cause: error });
     } finally {
@@ -776,7 +776,7 @@ export function createServer(
       }
       lanHttps = { port, addresses, sha256: certificate.sha256 };
     } catch (error) {
-      for (const listener of lanListeners.splice(0)) listener.stop(true);
+      for (const listener of lanListeners.splice(0)) void listener.stop(true);
       console.error(`LAN HTTPS is off: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
@@ -862,15 +862,15 @@ export function createServer(
       approvals.stop();
       useTerminalCommandDeps(null);
       agentDetector.close();
-      server.stop(true);
-      ipv6?.stop(true);
-      ownerListener?.stop(true);
+      void server.stop(true);
+      void ipv6?.stop(true);
+      void ownerListener?.stop(true);
       stopBindingWatch?.();
       stopRelayAccountWatch?.();
       confirmListener?.stop();
       recoverySocket?.stop();
       desktopOwner?.stop();
-      for (const listener of lanListeners) listener.stop(true);
+      for (const listener of lanListeners) void listener.stop(true);
       releaseFilePool();
       releaseCommandHistory();
       requestLog.close();
@@ -968,7 +968,7 @@ export async function serve(): Promise<void> {
   const markedSince = profile ? null : profileFolderRefusal(stateDir);
   if (markedSince !== null) {
     console.error(markedSince);
-    herdrCore?.stop();
+    void herdrCore?.stop();
     process.exit(1);
   }
   // named after any fallback above, so the line says what this server serves
@@ -1001,7 +1001,7 @@ export async function serve(): Promise<void> {
   } catch (err) {
     if (err instanceof ProfileFolderError) {
       console.error(err.message);
-      herdrCore?.stop();
+      void herdrCore?.stop();
       process.exit(1);
     }
     const { code, syscall } = err as { code?: string; syscall?: string };
@@ -1020,7 +1020,7 @@ export async function serve(): Promise<void> {
         ? "this PC has no such address; try HOST=127.0.0.1"
         : "the port needs permission; try a PORT above 1024";
     console.error(`Ovis cannot listen on ${host}:${port}: ${reason}.`);
-    herdrCore?.stop();
+    void herdrCore?.stop();
     process.exit(1);
   }
   let clearDesktopListener: (() => void) | undefined;

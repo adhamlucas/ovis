@@ -748,10 +748,10 @@ export function pingRelays(serverId: string, relays: readonly string[], socketFo
     };
     const timer = setTimeout(finish, ms);
     signal?.addEventListener("abort", finish, { once: true });
-    pings.forEach((ping, index) => ping.answer.then((raced) => { answered.set(relays[index]!, raced.ms); }, () => {}).finally(() => {
+    pings.forEach((ping, index) => { void ping.answer.then((raced) => { answered.set(relays[index]!, raced.ms); }, () => {}).finally(() => {
       ping.close();
       if (--left === 0) finish();
-    }));
+    }); });
   });
 }
 

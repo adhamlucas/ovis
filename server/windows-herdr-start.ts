@@ -135,8 +135,9 @@ export async function startInteractiveWindowsHerdr(exe: string, args: string[], 
   // PowerShell's .NET writes can reject the legacy registry junction as an untrusted mount point.
   const directory = realpathSync(dirname(log));
   const child = Bun.spawn(["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", Buffer.from(interactiveScript, "utf16le").toString("base64")], { stdin: "pipe", stdout: "pipe", stderr: "pipe", windowsHide: true });
-  child.stdin.write(JSON.stringify({ exe, args, log, directory, cwd: homedir(), env: null, overlay: {}, ...environment, ...launcherAction(), launcher: desktopLauncher, hiddenLauncher }));
-  child.stdin.end();
+  // a launcher that closed its input fails below, on its exit code
+  Promise.resolve(child.stdin.write(JSON.stringify({ exe, args, log, directory, cwd: homedir(), env: null, overlay: {}, ...environment, ...launcherAction(), launcher: desktopLauncher, hiddenLauncher }))).catch(() => {});
+  Promise.resolve(child.stdin.end()).catch(() => {});
   const [code, stdout, stderr] = await Promise.all([child.exited, new Response(child.stdout).text(), new Response(child.stderr).text()]);
   if (code !== 0) throw new Error(`herdr could not be started in the Windows desktop session: ${stderr.trim()}`);
   if (stdout.trim() === "waiting_login") return "waiting_login";
@@ -167,8 +168,9 @@ export async function startHeadlessWindowsHerdr(exe: string, args: string[], log
     "exit $r.ReturnValue",
   ].join("\n");
   const ps = Bun.spawn(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", Buffer.from(script, "utf16le").toString("base64")], { stdin: "pipe", stdout: "ignore", stderr: "pipe", windowsHide: true });
-  ps.stdin.write(JSON.stringify({ line, environment, cwd: homedir() }));
-  ps.stdin.end();
+  // a PowerShell that closed its input fails below, on its exit code
+  Promise.resolve(ps.stdin.write(JSON.stringify({ line, environment, cwd: homedir() }))).catch(() => {});
+  Promise.resolve(ps.stdin.end()).catch(() => {});
   const [code, stderr] = await Promise.all([ps.exited, new Response(ps.stderr).text()]);
   if (code !== 0) throw new Error(`herdr could not be started through WMI (${code}): ${stderr.trim()}`);
 }

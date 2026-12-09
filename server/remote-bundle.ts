@@ -59,7 +59,7 @@ async function download(url: string, sha256: string, cacheDir: string, report: (
   let done = 0;
   try {
     for await (const chunk of chunksOf(response.body)) {
-      hash.update(chunk); sink.write(chunk); await sink.flush();
+      hash.update(chunk); await sink.write(chunk); await sink.flush();
       done += chunk.length; report(done, total);
     }
     await sink.end();

@@ -316,7 +316,7 @@ export class SshConnection {
       this.askSockets.add(socket);
       socket.on("close", () => this.askSockets.delete(socket));
       let data = "";
-      socket.on("data", async (chunk) => {
+      socket.on("data", (chunk) => void (async () => {
         data += chunk;
         if (data.length > 16384) { socket.destroy(); return; }
         if (!data.includes("\n")) return;
@@ -338,7 +338,7 @@ export class SshConnection {
           }
           if (!this.closed) socket.end(JSON.stringify({ answer }) + "\n");
         } catch { socket.destroy(); }
-      });
+      })());
     });
     const listen = Promise.withResolvers<void>();
     this.askServer.once("error", listen.reject);
@@ -622,7 +622,7 @@ export class SshConnection {
     })().catch(() => {});
     try {
       // an ssh that could not reach the socket may have closed its input already: its own words below say why
-      try { proc.stdin.write(`${line}\n`); await proc.stdin.flush(); } catch {}
+      try { await proc.stdin.write(`${line}\n`); await proc.stdin.flush(); } catch {}
       const decoder = new TextDecoder();
       let answer = "";
       for await (const chunk of proc.stdout) {

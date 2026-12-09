@@ -2,7 +2,7 @@
   "server/input-guard.ts#pendingLease": "410fb0c7bcaf4b133bbe9e31e4b56124077b727bf88e02063772fcf34fecb92d",
   "server/pending-input.ts#lease": "19043c5508d2ba51ad9105522876731efbb80847a8139e141cca53f5cf33bc66",
   "server/core/connections.ts#lease": "84a9eadd4a8df5a268ddd5f9d70be188762e68e4cd739ab571a1a14ce1d041eb",
-  "server/herdr/client.ts#writeRequest": "08dc58e494837de70bb373cba793660aa9bd5cdf2b462ba82b8f4f85c8749a87",
+  "server/herdr/client.ts#writeRequest": "92462537f9593f6e7c9faf852238e0d0c193cb8447558bac988bd54296f888f5",
   "server/approvals/codex.ts#write": "0d0c577f7fa8041ed00edd988e61f3969deb3068aec2318f47bdd71539705d93",
   "server/core/composer.ts#lease": "19bd8131b29066412d78851e2d583f8c94ec4267b316b994da3b89b683dd3a95",
   "server/opencode-skill-attach.ts#lease": "5a2381d280c3d6679d51a0fc91dec54730e28c106625632825dc439be42b26f0",
@@ -11,6 +11,6 @@
   "server/core/terminals.ts#lease-calls": "22a432ea32ab74f3935188536b9932d5203162691b8fa16cf3b09cf0b8c71e5d",
   "server/core/terminal-process.ts#lease-calls": "90855c9fa218c73e584280af88f3fb8bcbbe73b427d90cfccd9108bae96743a2",
   "server/core/socket.ts#lease-calls": "ee99f5da4d0ea99d4a4cf73e3a7128f75837b740da5d902fb4c41500a29a904c",
-  "server/core/server-core.ts#lease-calls": "62744c05f78a29612ee8b0f1af3e2be018a6a24e16e3c9f82aface777b23373d",
+  "server/core/server-core.ts#lease-calls": "e4101620c29f3872dc0fa56ca74a311f9bcd32fa5afaab6425e4e8e091ef47f8",
   "server/workspace-routes.ts#lease-calls": "715c544f4992546bc31d4b4f3a48ac50e40f15c1a17f1eb1d502739915f38ae0"
 }

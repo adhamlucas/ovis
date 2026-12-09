@@ -55,7 +55,7 @@ function connect(bin: string, env: Record<string, string>): HcTransport {
     write: (bytes) => {
       // a child that just exited takes no more: its end is reported through `exited`
       try {
-        child.stdin.write(bytes);
+        Promise.resolve(child.stdin.write(bytes)).catch(() => {});
         Promise.resolve(child.stdin.flush()).catch(() => {});
       } catch {
         /* the line ends on `exited` */

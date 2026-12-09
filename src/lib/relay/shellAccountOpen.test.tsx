@@ -787,7 +787,8 @@ it("a PC that removed this account device keeps Ask again on its page, Add back'
   await run.openPage();
   await run.settled(() => attempts.length === 2 && run.current().state.kind === "failed");
   expect(run.current().state).toEqual(expect.objectContaining({ kind: "failed", failure: "revoked" }));
-  await (await onScreen(run.current(), "ask-again"))();
+  (await onScreen(run.current(), "ask-again"))();
+  await run.settled(() => run.navigations.length > 0);
   // the PC's join, on its own page, asked at once as a launch asks it (#16): no second press
   expect(run.navigations).toEqual([expect.stringContaining(`/s/${run.serverId}/#offer=`)]);
   expect(shellRoute().join).toBe(run.serverId);

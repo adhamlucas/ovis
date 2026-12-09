@@ -83,7 +83,7 @@ function nearestOf<T extends { pid: number }>(rows: readonly ProcessRow[], claud
  */
 async function windowsLaunchedClaude(entry: { pid: number; argv: string[] }, rows: readonly ProcessRow[], home: string): Promise<{ pid: number; argv: string[] }[]> {
   const inner = descendantProcesses(rows, entry.pid).filter(isClaudeProcess);
-  const named = (claude: { pid: number; argv: string[] }) => claudeAttachArgs(claude.argv) !== null || hasRecordFile(home, claude.pid);
+  const named = async (claude: { pid: number; argv: string[] }) => claudeAttachArgs(claude.argv) !== null || hasRecordFile(home, claude.pid);
   if (inner.length === 0 || await named(entry)) return [entry];
   const recorded = await Promise.all(inner.map(named));
   const holders = inner.filter((_, index) => recorded[index]);

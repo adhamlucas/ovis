@@ -1017,6 +1017,7 @@ export async function main(groupSeams: GroupSeams & {
     specs.push({ name: "generated types are fresh", command: [bun, "run", "generate:types", "--check"] });
     specs.push({ name: "generated themes are fresh", command: [bun, "run", "generate:themes", "--check"] });
     specs.push({ name: "typecheck", command: [bun, "run", "typecheck"] });
+    specs.push({ name: "lint", command: [bun, "run", "lint"] });
     specs.push({ name: "build", command: [bun, "run", "build"] });
     specs.push({ name: "unit tests", command: [bun, "run", "test:unit"] });
   }
@@ -1433,7 +1434,9 @@ export async function main(groupSeams: GroupSeams & {
       if (code === 0 && !ending) {
         // beside build and the unit tests, which neither read nor write what it checks; a type error
         // still fails the run, once they have ended
-        const typecheck = run("typecheck", [bun, "run", "typecheck"], plain);
+        // lint's type-aware rules read the vendor declarations typecheck builds, so it runs once typecheck passed
+        const typecheck = run("typecheck", [bun, "run", "typecheck"], plain)
+          .then((typed) => typed === 0 && !ending ? run("lint", [bun, "run", "lint"], plain) : typed);
         code = await build(plain);
         if (todo.fast && code === 0 && !ending) code = await run("unit tests", [bun, "run", "test:unit"], plain);
         const typecheckCode = await typecheck;

@@ -458,7 +458,7 @@ export function ChatTimeline<Row extends ChatTimelineRow>(given: ChatTimelinePro
   const footerElement = useMemo(() => <div ref={footerRef} className="chat-virtual-footer">{footer}</div>, [footer, footerRef]);
   const handleScroll = useCallback(() => heard(), [heard]);
   const handleLoad = useCallback(() => {
-    if (following.current) listRef.current?.scrollToEnd({ animated: false, layoutScroll: true });
+    if (following.current) void listRef.current?.scrollToEnd({ animated: false, layoutScroll: true });
   }, [following, listRef]);
   const handleItemSizeChanged = useCallback(() => {
     if (selecting.current) keepMeasured();

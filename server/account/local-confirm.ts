@@ -418,14 +418,14 @@ export function openConfirmListener(confirms: LocalConfirms, options: {
   try {
     writePrivateState(file, { port: server.port });
   } catch (error) {
-    server.stop(true);
+    void server.stop(true);
     throw error;
   }
   return {
     port: server.port!,
     stop() {
       // The approval of the last standing unlock can close this listener. Finish its HTTP reply.
-      server.stop();
+      void server.stop();
       try { rmSync(file, { force: true }); }
       catch (error) { console.error(`${file} was not removed: ${error instanceof Error ? error.message : String(error)}`); }
     },

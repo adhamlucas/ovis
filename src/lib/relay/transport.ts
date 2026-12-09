@@ -714,7 +714,7 @@ export class RelayTransport implements Transport {
             // only a refusal by the PC itself, after Noise proved it is the PC, is final: the relay's own refusal of a
             // new device is no word of a direct carrier's
             if (!settled && (this.stopped || (isFatalRelayError(error, this.options) && !(error instanceof DirectCarrierUnusableError) && !(error instanceof RelayNewSessionsRefusedError)))) { settled = true; endOthers(); reject(error); }
-          }).finally(async () => {
+          }).finally(() => void (async () => {
             clearTimeout(timer);
             if (opened && !settled) {
               let waitTimer: ReturnType<typeof setTimeout> | undefined;
@@ -724,7 +724,7 @@ export class RelayTransport implements Transport {
             lane.running--;
             next();
             if (running() === 0) resolve(undefined);
-          });
+          })());
         }
       };
       next();

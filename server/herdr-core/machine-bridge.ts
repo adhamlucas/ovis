@@ -79,7 +79,7 @@ export async function startMachineBridge(machine: Pick<HcMachine, "id" | "name">
     if (stopTimer === undefined && child.exitCode === null && child.signalCode === null) {
       stopTimer = setTimeout(() => child.kill("SIGKILL"), STOP_MS);
       stopTimer.unref();
-      try { child.stdin.end(); } catch { child.kill(); }
+      try { Promise.resolve(child.stdin.end()).catch(() => child.kill()); } catch { child.kill(); }
     }
     return child.exited.then(() => undefined);
   };

@@ -216,7 +216,7 @@ export function createAlertTurnPlayer(options: {
   return {
     chime(key: string, kind: AlertSoundKind) {
       if (!active) return;
-      if (!channel) { options.play(kind, key); return; }
+      if (!channel) { void options.play(kind, key); return; }
       send(turns.start(key, kind, performance.now()));
       schedule();
     },

@@ -499,7 +499,7 @@ export function AddThisPc({ relayAbove = true, gateNote = true, relayOn, service
       let over = false;
       let windowId: string | undefined;
       const closeAsked = (): void => { if (windowId !== undefined && closeLate(windowId)) windowId = undefined; };
-      within(2 * REOPEN_MS, (async (): Promise<boolean> => {
+      void within(2 * REOPEN_MS, (async (): Promise<boolean> => {
         const { account, enrolling } = await thisPcMembership();
         if (!live) return true;
         if (account !== null) { await joined(account, enrolling); return true; }
@@ -665,7 +665,7 @@ export function AddThisPc({ relayAbove = true, gateNote = true, relayOn, service
       return { kind: "waiting", name, until: now + WAITING_MS, mark, resumed: false, signedIn: as !== null };
     })();
     // an attempt given up, or whose screen went, while its window was still being opened: closed once it is open
-    if (as !== null) listing.then(() => {}, () => {}).then(() => { if (!current()) closeOpened(); });
+    if (as !== null) void listing.then(() => {}, () => {}).then(() => { if (!current()) closeOpened(); });
     (as === null ? listing : within(ADDING_MS, listing)).then((next) => { over(); if (next !== null && current()) setState(next); }, (error: unknown) => {
       over();
       if (!current()) return;
@@ -703,7 +703,7 @@ export function AddThisPc({ relayAbove = true, gateNote = true, relayOn, service
     const current = (): boolean => attempt.current === mine;
     const drop = (): void => { if (current()) attempt.current++; };
     dropped.current = drop;
-    within(ANSWER_MS, fetchRelay()).then((relay) => relay.phase === "off", (error: unknown) => {
+    void within(ANSWER_MS, fetchRelay()).then((relay) => relay.phase === "off", (error: unknown) => {
       warned("Ovis: this PC's relay could not be read")(error);
       return false;
     }).then((off) => {
@@ -1360,7 +1360,7 @@ export function AccountSection({ onAccount, recheck = 0, opensAll, withdrawn, si
       const stored = await indexedAccountService.session();
       if (stored === undefined || !sameSignIn(stored, session) || deletion.current !== resumed) return;
       switch (action) {
-        case "add": addMethod(provider, session); return;
+        case "add": void addMethod(provider, session); return;
         case "remove": removeMethod(provider, session); return;
         case "delete": if (resumed !== null) runDelete(resumed, session); return;
         default: action satisfies never;
@@ -1573,7 +1573,7 @@ export function AccountSection({ onAccount, recheck = 0, opensAll, withdrawn, si
   const methodsPart = view.kind === "signed-in" && view.methods !== null && (
     <AccountMethods methods={view.methods.identities} history={view.methods.history} current={view.provider}
       offered={bridge === null ? [] : providers} hint={bridge === null ? t("Add another way to sign in from the Ovis desktop app.") : undefined}
-      onAdd={(provider) => addMethod(provider)} onRemove={(provider) => removeMethod(provider)}>
+      onAdd={(provider) => void addMethod(provider)} onRemove={(provider) => removeMethod(provider)}>
       {reauthShown !== null && reauthShown.action !== "delete" && (
         <div className="account-reauth" role="alert">
           <p className="settings-description">{bridge === null
