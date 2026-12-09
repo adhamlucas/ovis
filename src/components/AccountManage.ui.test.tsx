@@ -319,7 +319,7 @@ describe("Manage account's devices and PCs", () => {
       expect(rows(root, "account-pcs")).toEqual(["Seen recentlyDesk", "OffDead boxRemove", "Stranger · Not added: listed with a sign-in codeRemove"]);
       await act(async () => { one(one(root, "[data-unconfirmed-pc-row]"), "button").click(); });
       expect(textOf(dialog(root))).toContain("Stranger was listed in your account with a sign-in code and never added.");
-      await act(async () => { await press(root, "Remove"); });
+      await act(async () => { press(root, "Remove"); });
       expect(calls).toEqual([`remove ${"c".repeat(32)} listing l1`]);
     } finally { inShell = false; }
   });
