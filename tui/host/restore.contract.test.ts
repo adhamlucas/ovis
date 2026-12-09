@@ -302,7 +302,7 @@ describe("not a terminal", () => {
   it("nothing is entered when stdin or stdout is not a terminal", async () => {
     // a plain child with pipes: the fixture refuses before writing anything
     const child = Bun.spawn([process.execPath, FIXTURE, "exit"], { env: BASE_ENV, stdin: "pipe", stdout: "pipe", stderr: "pipe" });
-    child.stdin.end();
+    await child.stdin.end();
     const [code, out, err] = await Promise.all([child.exited, new Response(child.stdout).text(), new Response(child.stderr).text()]);
     expect({ code, out, err }).toEqual({ code: 3, out: "", err: "host-fixture: not a terminal\n" });
   }, TEST_MS);

@@ -575,11 +575,12 @@ describe("the pane attach machine under hostile conditions", () => {
     await stage.settle();
     expect([screen.state(a!), screen.emulators[0]!.disposed, screen.did(a!)]).toEqual(["gone", true, ["CLOSE"]]);
     // the owner closes everything when it hears of new output
-    let closing: Promise<void> | null = null;
-    screen.hooks.notice = (notice) => { if (notice.type === "output") closing ??= screen.panes.close(); };
+    // a holder, not a `let`: the hook assigns it, which narrowing at the `await` cannot see
+    const closing: { done?: Promise<void> } = {};
+    screen.hooks.notice = (notice) => { if (notice.type === "output") closing.done ??= screen.panes.close(); };
     core.program(b!).output("the last output\r\n");
     await stage.settle();
-    await closing;
+    await closing.done;
     expect([screen.panes.views(), screen.did(b!), screen.emulators[1]!.disposed]).toEqual([[], ["CLOSE"], true]);
     expect(screen.emulators.flatMap((record) => record.reentered)).toEqual([]);
   });

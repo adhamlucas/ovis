@@ -193,7 +193,7 @@ describe.skipIf(!bin || process.platform === "win32")("the mouse at the screen's
     await run.until("SELECT-ME", "the second tab's pane");
     run.type(DETACH);
     expect((await run.ended).code).toBe(0);
-    (await events).channel.close();
+    await (await events).channel.close();
   }, TEST_MS);
 
   it("a signal in the middle of a drag or with a selection held gives the terminal back cooked, once", async () => {
@@ -229,6 +229,6 @@ describe.skipIf(!bin || process.platform === "win32")("the mouse at the screen's
       expect([signal, end.code, end.after?.canonical, end.after?.echo]).toEqual([signal, codes[signal], true, true]);
       expect([signal, run.output().split(LEAVE).length - 1]).toEqual([signal, 1]);
     }
-    events.channel.close();
+    await events.channel.close();
   }, TEST_MS);
 });

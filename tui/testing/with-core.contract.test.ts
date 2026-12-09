@@ -413,7 +413,7 @@ describe("with-core cleanup with a CLI stand-in", () => {
         expect(holder.signalCode).toBeNull();
       } finally {
         clearTimeout(timer);
-        holder.stdin.end();
+        await holder.stdin.end();
         if (!holding && holder.exitCode === null && holder.signalCode === null) holder.kill("SIGKILL");
         await holder.exited;
         reader.releaseLock();

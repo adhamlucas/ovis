@@ -746,9 +746,10 @@ describe("drain", () => {
     host.onInput(() => { host.leave(); });
     host.queue("typed ahead");
     let settled = false;
-    host.drain().then(() => { settled = true; });
+    const drained = host.drain().then(() => { settled = true; });
     await host.settled();
     expect([settled, host.log().at(-1)]).toEqual([true, "raw off"]);
+    await drained;
   });
 
   it("settles at once when not entered", async () => {

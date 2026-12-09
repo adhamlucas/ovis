@@ -111,7 +111,8 @@ class MemoryTransport implements Transport {
   }
 
   async deliver(message: TransportMessage): Promise<void> {
-    if (!this.closed) await this.onmessage?.(message);
+    // the channels' handlers (handleHello, handleMessage) are async though Transport types them void: wait for them
+    if (!this.closed) await Promise.resolve(this.onmessage?.(message));
   }
 
   close(code = 1000, reason = "test teardown"): void {

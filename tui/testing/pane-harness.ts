@@ -522,7 +522,7 @@ export class Stage {
       if (performance.now() - started > SETTLE_LIMIT_MS) throw new Error(`the stage did not come to rest within ${SETTLE_LIMIT_MS}ms`);
       const before = this.activity();
       // over a real socket a frame can be on its way with nothing in flight here: a call on that line comes back after it
-      await Promise.all(this.screens.map((screen) => screen.overSocket && screen.link.state.kind === "Online" ? screen.link.call(BARRIER, {}).catch(() => {}) : null));
+      await Promise.all(this.screens.filter((screen) => screen.overSocket && screen.link.state.kind === "Online").map((screen) => screen.link.call(BARRIER, {}).catch(() => {})));
       await new Promise<void>((resolve) => setImmediate(resolve));
       // a `size` event the fake holds back (`late`) is still on its way
       const resting = this.core.heldEvents() === 0 && this.screens.every((screen) => screen.inflight === 0 && screen.link.state.kind !== "Connecting");
