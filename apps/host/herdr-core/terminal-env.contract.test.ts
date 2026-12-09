@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { corePids, isolatedHcEnv, stopTestCores } from "../../../scripts/test-hc.ts";
 import { workspaceCreate } from "../herdr/client.ts";
+import { resetPtyHostForTests, rustSidecar } from "../pty/host.ts";
 import { atLeast } from "../services/access/portal.ts";
 import { coreDestination } from "../services/machines/runtime-move-service.ts";
 import { hcVersion } from "./discovery.ts";
@@ -22,7 +23,7 @@ describe.skipIf(!bin || process.platform === "win32")("terminals Ovis starts on 
   /** the core and holder the agent's `hc run` started, read right after it */
   let pids: number[] = [];
   let version = "";
-  const saved = Object.fromEntries(["OVIS_HC_ENV", "OVIS_HC_BIN", "OVIS_RUNTIME", "HERDR_SOCKET"].map((name) => [name, process.env[name]]));
+  const saved = Object.fromEntries(["OVIS_HC_ENV", "OVIS_HC_BIN", "OVIS_RUNTIME", "HERDR_SOCKET", "OVIS_PTY_SIDECAR_BIN"].map((name) => [name, process.env[name]]));
 
   beforeAll(async () => {
     const read = await hcVersion(bin!, process.env, 10_000);
@@ -38,12 +39,17 @@ describe.skipIf(!bin || process.platform === "win32")("terminals Ovis starts on 
     pids = await corePids(bin!, env);
     process.env["OVIS_HC_ENV"] = JSON.stringify(env);
     process.env["OVIS_HC_BIN"] = bin!;
+    // herdr-core's terminals need no PTY host: its lookup finds none here
+    process.env["OVIS_PTY_SIDECAR_BIN"] = join(root, "no-pty-host");
+    resetPtyHostForTests();
+    expect(rustSidecar()).toBeNull();
   }, TEST_MS);
 
   afterAll(async () => {
     // a core that had to be killed, a pid left that is not proven its own, or a socket left, is a leak: it fails the suite (the hook outlasts the stop's 10 s wait)
     const { killed, unproven, socketsLeft } = await stopTestCores(bin!, [{ env, pids }]);
     for (const [name, value] of Object.entries(saved)) if (value === undefined) delete process.env[name]; else process.env[name] = value;
+    resetPtyHostForTests();
     rmSync(root, { recursive: true, force: true });
     expect({ killed, unproven, socketsLeft }).toEqual({ killed: [], unproven: [], socketsLeft: [] });
   }, TEST_MS);

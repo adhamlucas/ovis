@@ -414,6 +414,7 @@ jobs:
             ./server/herdr-core/core.fake.live.test.ts
             ./apps/host/agents/common/resume-report.live.test.ts
             ./apps/host/herdr-core/terminal-env.contract.test.ts
+            ./apps/host/herdr-core/attach-session.contract.test.ts
             ./tui/testing/with-core.contract.test.ts
             ./tui/core/link.live.test.ts
             ./tui/core/pane.live.test.ts
