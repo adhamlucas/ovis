@@ -311,6 +311,9 @@ jobs:
       - name: Ovis launcher formatting
         if: needs.changes.outputs.draft != 'true'
         run: cargo fmt --check --manifest-path crates/ovis-launcher/Cargo.toml
+      - name: Ovis launcher lints
+        if: needs.changes.outputs.draft != 'true'
+        run: cargo clippy --locked --all-targets --manifest-path crates/ovis-launcher/Cargo.toml -- -D warnings
       - name: Ovis launcher unit tests and build
         if: needs.changes.outputs.draft != 'true'
         run: |

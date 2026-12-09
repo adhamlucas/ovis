@@ -901,7 +901,7 @@ impl Launcher {
                     && value.get("type").and_then(Value::as_str) == Some("runtime-restart")
             })
             .filter_map(|(_, value)| value.get("id").and_then(Value::as_str).map(str::to_owned))
-            .last();
+            .next_back();
         self.pending.retain(|(from, _)| *from != replaced);
         match outcome {
             Ok(mut started) => {
