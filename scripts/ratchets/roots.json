@@ -1,0 +1,16 @@
+{
+  "web": "src",
+  "host": "server",
+  "shared": "shared",
+  "site": "site",
+  "tui": "tui",
+  "native": "app",
+  "scripts": "scripts",
+  "integrations": "integrations",
+  "telemetry": "telemetry",
+  "relay": "relay",
+  "pushRelay": "push-relay",
+  "crates": "crates",
+  "docs": "docs",
+  "changelog": "changelog.d"
+}

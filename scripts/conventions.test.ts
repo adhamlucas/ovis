@@ -3,13 +3,23 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, posix, relative } from "node:path";
+import ts from "typescript-api";
 import { demoLaunchCounts, demoLaunches, directContextCounts, directContexts } from "./direct-contexts.ts";
 import { fixedSleepCounts, fixedSleeps, markedWaitCounts, markedWaits, turnWaitCounts, turnWaitFiles, turnWaits } from "./fixed-sleeps.ts";
 import { INSTEAD, pendingTable, say, scanImports, serverCode, unplaced, wrongWay } from "./layer-scan.ts";
 import { pcRowOffenders, pcSurfaces } from "./pc-row-convention.ts";
+import roots from "./ratchets/roots.json";
 import { fail, files, importClosure, isTestCode, lineOf, read, repo, resolveSource, stripComments } from "./source-scan.ts";
 
-const SOURCES = [...files("{src,server,shared,scripts,site,telemetry,integrations,tui}/**/*.{ts,tsx,mjs,js}"), "vite.config.ts"];
+// The top-level folders, by role. Every path in this file is written from them (the last describe holds it to that),
+// so a move of a folder changes its value in ratchets/roots.json and nothing here. A value may be a deeper path, so a
+// glob names one folder at a time: Bun.Glob braces take no "/".
+const { web, host, shared, site, tui, native, scripts, integrations, telemetry, relay, crates, docs, changelog } = roots;
+
+/** The files matching `pattern` under each of `folders`, sorted as one list. */
+const under = (folders: readonly string[], pattern: string): string[] => folders.flatMap((folder) => files(`${folder}/${pattern}`)).sort();
+
+const SOURCES = [...under([web, host, shared, scripts, site, telemetry, integrations, tui], "**/*.{ts,tsx,mjs,js}"), "vite.config.ts"];
 
 // A declaration never runs on into the next `import`: one that no semicolon ends would otherwise take the import
 // after it for its own `from`, and that import's specifier would go unread.
@@ -30,7 +40,7 @@ it("PC lists render pcRow and browser modules do not inspect account admission f
 
 it("checks the PC surfaces in every directory the PC row rule names", () => {
   // a glob that matches nothing makes the rule above pass on any code
-  expect(pcSurfaces()).toEqual(expect.arrayContaining(["src/components/ShellPcs.tsx", "src/lib/relay/shell.tsx", "src/lib/account/desktopPcs.ts"]));
+  expect(pcSurfaces()).toEqual(expect.arrayContaining([`${web}/components/ShellPcs.tsx`, `${web}/lib/relay/shell.tsx`, `${web}/lib/account/desktopPcs.ts`]));
 });
 
 it("reports direct and computed MyPc.accountOpen reads but not a chosen Attempt key or row write", () => {
@@ -39,8 +49,8 @@ it("reports direct and computed MyPc.accountOpen reads but not a chosen Attempt 
   const imported = (path: string): string => JSON.stringify(join(repo, path).replaceAll("\\", "/"));
   try {
     writeFileSync(file, [
-      `import type { MyPc } from ${imported("src/lib/account/myPcs.ts")};`,
-      `import type { Attempt } from ${imported("src/lib/relay/shellState.ts")};`,
+      `import type { MyPc } from ${imported(`${web}/lib/account/myPcs.ts`)};`,
+      `import type { Attempt } from ${imported(`${web}/lib/relay/shellState.ts`)};`,
       "export const bypass = (pc: MyPc) => pc.accountOpen === true;",
       "export const chosenKey = (attempt: Attempt) => attempt.accountOpen;",
       'const key: "accountOpen" = "accountOpen";',
@@ -56,11 +66,11 @@ it("reports direct and computed MyPc.accountOpen reads but not a chosen Attempt 
 
 it("rejects a component wording a picked machine state while allowing an unrelated state", () => {
   const dir = mkdtempSync(join(repo, ".pc-word-"));
-  const file = "src/components/Screen.tsx";
-  const parent = join(dir, "src/components");
+  const file = `${web}/components/Screen.tsx`;
+  const parent = join(dir, `${web}/components`);
   try {
     mkdirSync(parent, { recursive: true });
-    const machines = relative(parent, join(repo, "shared/machines.ts")).replaceAll("\\", "/");
+    const machines = relative(parent, join(repo, `${shared}/machines.ts`)).replaceAll("\\", "/");
     writeFileSync(join(dir, file), `import type { Machine } from "./${machines}";
 export const text = (pc: Pick<Machine, "state">) => pc.state === "connected" ? "Online" : "Offline";
 export const other = (job: {state: string}) => job.state;`);
@@ -79,14 +89,14 @@ const stateWordFixtures: [string, string, string][] = [
 ];
 it.each(stateWordFixtures)("rejects a %s wording fixture even in a behaviour reader", (_, body, read) => {
   const dir = mkdtempSync(join(repo, ".pc-rule-"));
-  const file = "src/components/MachineSidebar.tsx";
-  const parent = join(dir, "src/components");
+  const file = `${web}/components/MachineSidebar.tsx`;
+  const parent = join(dir, `${web}/components`);
   try {
     mkdirSync(parent, { recursive: true });
     const from = (name: string) => relative(parent, join(repo, name)).replaceAll("\\", "/");
     const preamble = [
-      `import type { Machine, MachineState as State } from "${from("shared/machines.ts")}";`,
-      `import { machineOnline, pcSession } from "${from("src/lib/relay/pcSession.ts")}";`,
+      `import type { Machine, MachineState as State } from "${from(`${shared}/machines.ts`)}";`,
+      `import { machineOnline, pcSession } from "${from(`${web}/lib/relay/pcSession.ts`)}";`,
       "declare const m: Machine, t: (s: string) => string;",
       "const get = <T, K extends keyof T>(obj: T, k: K) => obj[k];",
       "const enabled = machineOnline(m);",
@@ -100,9 +110,9 @@ describe("imports", () => {
   it("name relative modules with their extension and never use the @shared alias, nor a root path in browser code", () => {
     const offenders = SOURCES.flatMap((file) => specifiers(file)
       // Vite resolves a root path such as "/shared/x.ts" in src/ and site/; the walks in this repository follow only relative ones.
-      .filter(({ specifier }) => specifier.startsWith("@shared/") || (specifier.startsWith("/") && /^(?:src|site)\//.test(file)) || (specifier.startsWith(".") && !/\.(?:ts|tsx|mjs|js|css|json|md|svg|png|woff2|html|txt|wasm|sh)(?:\?[\w&=-]*)?$/.test(specifier)))
+      .filter(({ specifier }) => specifier.startsWith("@shared/") || (specifier.startsWith("/") && [web, site].some((folder) => file.startsWith(`${folder}/`))) || (specifier.startsWith(".") && !/\.(?:ts|tsx|mjs|js|css|json|md|svg|png|woff2|html|txt|wasm|sh)(?:\?[\w&=-]*)?$/.test(specifier)))
       .map(({ at }) => at));
-    fail(offenders, "Imports carry explicit .ts/.tsx extensions and relative paths: write \"./x.ts\" or \"../shared/x.ts\", never \"./x\", \"@shared/x\" or \"/shared/x.ts\".");
+    fail(offenders, `Imports carry explicit .ts/.tsx extensions and relative paths: write "./x.ts" or "../${shared}/x.ts", never "./x", "@shared/x" or "/${shared}/x.ts".`);
   });
 
   it("finds the specifiers and the line each is on", () => {
@@ -112,11 +122,11 @@ describe("imports", () => {
 });
 
 describe("the frontend build", () => {
-  const BUILD_SCRIPTS = ["vite.config.ts", "scripts/compressed-assets.ts", "scripts/service-worker-build.ts", "scripts/theme-bootstrap-build.ts", "scripts/shell-build.ts", "scripts/build-cache.ts"];
+  const BUILD_SCRIPTS = ["vite.config.ts", `${scripts}/compressed-assets.ts`, `${scripts}/service-worker-build.ts`, `${scripts}/theme-bootstrap-build.ts`, `${scripts}/shell-build.ts`, `${scripts}/build-cache.ts`];
 
-  it("imports nothing from server/ or relay/", () => {
-    const offenders = BUILD_SCRIPTS.flatMap((file) => specifiers(file).filter(({ specifier }) => /(?:^|\/)(?:server|relay)\//.test(specifier)).map(({ at }) => at));
-    fail(offenders, "The frontend build scripts import nothing from server/ or relay/ (they would load the server's environment): put what both need in shared/ (shared/web-policy.ts) and import it from there.");
+  it(`imports nothing from ${host}/ or ${relay}/`, () => {
+    const offenders = BUILD_SCRIPTS.flatMap((file) => specifiers(file).filter(({ specifier }) => [host, relay].some((folder) => specifier.startsWith(`${folder}/`) || specifier.includes(`/${folder}/`))).map(({ at }) => at));
+    fail(offenders, `The frontend build scripts import nothing from ${host}/ or ${relay}/ (they would load the server's environment): put what both need in ${shared}/ (${shared}/web-policy.ts) and import it from there.`);
   });
 });
 
@@ -124,50 +134,55 @@ describe("what the browser loads", () => {
   // src/ and site/ are bundled for the browser, and shared/ is loaded there and by the server both.
   // An import that leads out of them (server/, relay/, scripts/, app/ …) puts code written for Bun
   // or Node into that bundle, where the environment it reads is not there.
-  const MAY_IMPORT: Readonly<Record<string, readonly string[]>> = { src: ["shared"], site: ["src", "shared"], shared: [] };
-  const leadsTo = (file: string, specifier: string): string => posix.normalize(posix.join(posix.dirname(file), specifier)).replace(/\/.*$/, "");
-  const crossings = Object.keys(MAY_IMPORT).flatMap((own) =>
+  const MAY_IMPORT: ReadonlyMap<string, readonly string[]> = new Map([[web, [shared]], [site, [web, shared]], [shared, []]]);
+  /** The top-level folder a relative import of `file` leads into, the deepest that holds it; the path itself when none does. */
+  const leadsTo = (file: string, specifier: string): string => {
+    const path = posix.normalize(posix.join(posix.dirname(file), specifier));
+    return Object.values(roots).filter((folder) => path === folder || path.startsWith(`${folder}/`)).sort((a, b) => b.length - a.length)[0] ?? path;
+  };
+  const crossings = [...MAY_IMPORT.keys()].flatMap((own) =>
     files(`${own}/**/*.{ts,tsx,mjs,js}`).filter((file) => !/\.test\./.test(file)).flatMap((file) =>
       specifiers(file).filter(({ specifier }) => specifier.startsWith(".")).map(({ specifier, at }) => ({ own, to: leadsTo(file, specifier), at })))
       .filter(({ to }) => to !== own));
 
   it("imports only from its own directory and the ones it may", () => {
-    fail(crossings.filter(({ own, to }) => !MAY_IMPORT[own]?.includes(to)).map(({ at }) => at),
-      "Code the browser loads imports only from the browser's side: src/ from src/ and shared/, site/ from site/, src/ and shared/, and shared/ from shared/ alone, since the server loads it too. Move what both sides need into shared/ (as shared/web-policy.ts and shared/markdown.ts were) and import it from there; a type that describes the wire goes in shared/protocol.ts.");
+    fail(crossings.filter(({ own, to }) => !MAY_IMPORT.get(own)?.includes(to)).map(({ at }) => at),
+      `Code the browser loads imports only from the browser's side: ${web}/ from ${web}/ and ${shared}/, ${site}/ from ${site}/, ${web}/ and ${shared}/, and ${shared}/ from ${shared}/ alone, since the server loads it too. Move what both sides need into ${shared}/ (as ${shared}/web-policy.ts and ${shared}/markdown.ts were) and import it from there; a type that describes the wire goes in ${shared}/protocol.ts.`);
   });
 
   it("lists no import that nothing makes any more", () => {
     const made = new Set(crossings.map(({ own, to }) => `${own}/ from ${to}/`));
-    fail(Object.entries(MAY_IMPORT).flatMap(([own, others]) => others.map((to) => `${own}/ from ${to}/`)).filter((allowed) => !made.has(allowed)),
-      "MAY_IMPORT in scripts/conventions.test.ts allows these imports, and no code makes them any more: take them out.");
+    fail([...MAY_IMPORT].flatMap(([own, others]) => others.map((to) => `${own}/ from ${to}/`)).filter((allowed) => !made.has(allowed)),
+      `MAY_IMPORT in ${scripts}/conventions.test.ts allows these imports, and no code makes them any more: take them out.`);
   });
 
   it("knows the directory an import leads to", () => {
-    expect(leadsTo("src/lib/api.ts", "../../shared/protocol.ts")).toBe("shared");
-    expect(leadsTo("src/server/list.ts", "./server/row.ts")).toBe("src");
+    expect(leadsTo(`${web}/lib/api.ts`, posix.relative(`${web}/lib`, `${shared}/protocol.ts`))).toBe(shared);
+    expect(leadsTo(`${web}/${host}/list.ts`, `./${host}/row.ts`)).toBe(web);
   });
 
   /** Each value import of shared/protocol.ts that `entries` load, directly or through other modules; type-only imports load nothing. */
   const protocolValueLoads = (entries: string | readonly string[], source: (path: string) => string | undefined): string[] =>
-    importClosure(entries, source, (path) => path !== "shared/protocol.ts", () => true).offenders;
+    importClosure(entries, source, (path) => path !== `${shared}/protocol.ts`, () => true).offenders;
 
-  it("imports only types from shared/protocol.ts", () => {
-    const browserEntries = files("{src,site}/**/*.{mjs,js,ts,tsx}").filter((file) => !/\.test\./.test(file));
+  it(`imports only types from ${shared}/protocol.ts`, () => {
+    const browserEntries = under([web, site], "**/*.{mjs,js,ts,tsx}").filter((file) => !/\.test\./.test(file));
     const repoSource = (path: string) => (existsSync(join(repo, path)) ? read(path) : undefined);
     fail(protocolValueLoads(browserEntries, repoSource),
-      "Browser code imports only types from shared/protocol.ts, which reads process.env at module load: write `import type { … } from \"…/shared/protocol.ts\"`, and put runtime constants the browser also needs in another shared/ module (such as shared/web-policy.ts).");
+      `Browser code imports only types from ${shared}/protocol.ts, which reads process.env at module load: write \`import type { … } from "…/${shared}/protocol.ts"\`, and put runtime constants the browser also needs in another ${shared}/ module (such as ${shared}/web-policy.ts).`);
   });
 
-  it("tells a type-only import of shared/protocol.ts from a transitive value load", () => {
+  it(`tells a type-only import of ${shared}/protocol.ts from a transitive value load`, () => {
+    const toShared = posix.relative(web, shared);
     const graph: Record<string, string> = {
-      "src/types.ts": "import type { SessionSnapshot } from \"../shared/protocol.ts\";",
-      "src/browser.ts": "import { port } from \"../shared/default-port.ts\";",
-      "shared/default-port.ts": "export { DEFAULT_PORT as port } from \"./protocol.ts\";",
+      [`${web}/types.ts`]: `import type { SessionSnapshot } from "${toShared}/protocol.ts";`,
+      [`${web}/browser.ts`]: `import { port } from "${toShared}/default-port.ts";`,
+      [`${shared}/default-port.ts`]: "export { DEFAULT_PORT as port } from \"./protocol.ts\";",
     };
     const source = (path: string) => graph[path];
-    expect(protocolValueLoads("src/types.ts", source)).toEqual([]);
-    expect(protocolValueLoads("src/browser.ts", source)).toEqual([
-      "shared/default-port.ts:1: ./protocol.ts (shared/protocol.ts)",
+    expect(protocolValueLoads(`${web}/types.ts`, source)).toEqual([]);
+    expect(protocolValueLoads(`${web}/browser.ts`, source)).toEqual([
+      `${shared}/default-port.ts:1: ./protocol.ts (${shared}/protocol.ts)`,
     ]);
   });
 });
@@ -254,8 +269,8 @@ const WAIT_FOR_THE_CONDITION = "Wait for the condition, not for a set time: poll
 
 describe("fixed sleeps", () => {
   countRatchet({
-    json: "scripts/fixed-sleeps.json", what: "fixed sleep", counts: fixedSleepCounts, list: fixedSleeps,
-    instead: `${WAIT_FOR_THE_CONDITION} A wait that must be fixed (proving that nothing arrives, a settle gap herdr needs) says so with \`// fixed wait: <why>\` on its line or the line above, and counts in scripts/fixed-waits.json instead.`,
+    json: `${scripts}/fixed-sleeps.json`, what: "fixed sleep", counts: fixedSleepCounts, list: fixedSleeps,
+    instead: `${WAIT_FOR_THE_CONDITION} A wait that must be fixed (proving that nothing arrives, a settle gap herdr needs) says so with \`// fixed wait: <why>\` on its line or the line above, and counts in ${scripts}/fixed-waits.json instead.`,
   });
 
   it("tells a fixed sleep from a bounded poll", () => {
@@ -273,7 +288,7 @@ describe("fixed sleeps", () => {
  */
 const KILLS_BY_NAME = /\b(pkill|killall|pgrep)\b/g;
 /** They run these commands only inside a container they start. */
-const IN_A_CONTAINER = ["scripts/fresh-install-docker.ts"];
+const IN_A_CONTAINER = [`${scripts}/fresh-install-docker.ts`];
 
 /** One argument of the command, quoted or bare, or what ends the command (`]`, `)`, `;`, `||`, a redirection …). */
 const ARGUMENT = /`(?:[^`\\]|\\.)*`|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\|\||&&|[)\];|<>]|(?:\$\{[^}]*\}|[^\s"'`,[\]();|&<>])+(?:\([^()]*\))?/g;
@@ -316,30 +331,30 @@ function killsByName(file: string, text: string): string[] {
 }
 
 describe("killing by name", () => {
-  const KILL_FILES = files("{server,src,shared,scripts,site,telemetry,integrations,tui,app}/**/*.{ts,tsx,mjs,js,sh}")
-    .filter((file) => file !== "scripts/conventions.test.ts");
+  const KILL_FILES = under([host, web, shared, scripts, site, telemetry, integrations, tui, native], "**/*.{ts,tsx,mjs,js,sh}")
+    .filter((file) => file !== `${scripts}/conventions.test.ts`);
 
   it("names only what the run made", () => {
     fail(KILL_FILES.filter((file) => !IN_A_CONTAINER.includes(file)).flatMap((file) => killsByName(file, read(file))),
-      "pkill, killall and pgrep -f reach every process on the PC, the user's own session and test app included. Name what this run made: a mkdtemp directory or a randomUUID tag in the command line (`pgrep -f ${tag}`), or the pids it started (scripts/own-processes.ts: `ownProcesses(/terminal attach t1$/)` lists the matching processes under this one). A herdr terminal or pane id is no such name: another session has the same ids.");
+      `pkill, killall and pgrep -f reach every process on the PC, the user's own session and test app included. Name what this run made: a mkdtemp directory or a randomUUID tag in the command line (\`pgrep -f \${tag}\`), or the pids it started (${scripts}/own-processes.ts: \`ownProcesses(/terminal attach t1$/)\` lists the matching processes under this one). A herdr terminal or pane id is no such name: another session has the same ids.`);
   });
 
   it("lists only files that still kill by name inside their container", () => {
     fail(IN_A_CONTAINER.filter((file) => !existsSync(join(repo, file)) || killsByName(file, read(file)).length === 0),
-      "IN_A_CONTAINER in scripts/conventions.test.ts lets these files kill by name, and they no longer do: take them out.");
+      `IN_A_CONTAINER in ${scripts}/conventions.test.ts lets these files kill by name, and they no longer do: take them out.`);
   });
 
   it("tells a name the run made from one any process can have", () => {
     const found = (code: string, file = "example.ts") => killsByName(file, code).length;
-    expect(found("Bun.spawnSync([\"pkill\", \"-f\", \"server/index.ts\"]);")).toBe(1);
+    expect(found(`Bun.spawnSync(["pkill", "-f", "${host}/index.ts"]);`)).toBe(1);
     expect(found("Bun.spawnSync([\"pgrep\", \"-f\", tag]);")).toBe(0);
   });
 });
 
 describe("waits marked fixed", () => {
   countRatchet({
-    json: "scripts/fixed-waits.json", what: "marked fixed wait", counts: markedWaitCounts, list: markedWaits,
-    instead: `A \`// fixed wait:\` takes a wait out of scripts/fixed-sleeps.json, not out of this count. ${WAIT_FOR_THE_CONDITION} To keep a new wait that must be fixed, take out one that no longer has to be.`,
+    json: `${scripts}/fixed-waits.json`, what: "marked fixed wait", counts: markedWaitCounts, list: markedWaits,
+    instead: `A \`// fixed wait:\` takes a wait out of ${scripts}/fixed-sleeps.json, not out of this count. ${WAIT_FOR_THE_CONDITION} To keep a new wait that must be fixed, take out one that no longer has to be.`,
   });
 
   it("counts the set-time waits a marker excuses, and nothing else", () => {
@@ -351,7 +366,7 @@ describe("waits marked fixed", () => {
 
 describe("turn waits", () => {
   countRatchet({
-    json: "scripts/turn-waits.json", what: "turn wait", counts: turnWaitCounts, list: turnWaits,
+    json: `${scripts}/turn-waits.json`, what: "turn wait", counts: turnWaitCounts, list: turnWaits,
     instead: "Wait for the work itself, not for a turn of the event loop: a turn ends before work that waits on a file, a timer or a socket, so an assertion that something did not happen passes before it could. Await the work's own promise (the status hub's `codexLooks()`, a spy's result, an event you subscribed to before acting), or poll its condition in a loop bounded by a deadline.",
   });
 
@@ -363,18 +378,18 @@ describe("turn waits", () => {
 
   it("counts in tests and browser scripts only", () => {
     const covered = turnWaitFiles();
-    expect(covered).toContain("server/core/codex-status-hub.test.ts");
-    expect(covered).toContain("scripts/ui-regression.ts");
-    expect(covered).not.toContain("server/core/status.ts");
+    expect(covered).toContain(`${host}/core/codex-status-hub.test.ts`);
+    expect(covered).toContain(`${scripts}/ui-regression.ts`);
+    expect(covered).not.toContain(`${host}/core/status.ts`);
   });
 });
 
 describe("browser contexts", () => {
   countRatchet({
-    json: "scripts/direct-contexts.json", what: "direct context", counts: directContextCounts, list: directContexts,
-    instead: "Open a context through the shared factory, not with Playwright's own call: `newContext(overrides)` of withDemoBrowser's session (scripts/demo-browser.ts), taken from the session by name, or `appContext(browser, overrides)` from scripts/app-context.ts, and a page with that context's newPage(), not the browser's. Both start from the same context (no service worker, English); what a script needs different goes in `overrides`.",
+    json: `${scripts}/direct-contexts.json`, what: "direct context", counts: directContextCounts, list: directContexts,
+    instead: `Open a context through the shared factory, not with Playwright's own call: \`newContext(overrides)\` of withDemoBrowser's session (${scripts}/demo-browser.ts), taken from the session by name, or \`appContext(browser, overrides)\` from ${scripts}/app-context.ts, and a page with that context's newPage(), not the browser's. Both start from the same context (no service worker, English); what a script needs different goes in \`overrides\`.`,
   });
-  const found = (text: string) => directContexts("scripts/x-regression.ts", text).length;
+  const found = (text: string) => directContexts(`${scripts}/x-regression.ts`, text).length;
 
   it("counts a direct browser context, not the shared factory", () => {
     expect(found("const context = await browser.newContext();")).toBe(1);
@@ -384,10 +399,10 @@ describe("browser contexts", () => {
 
 describe("demo launches", () => {
   countRatchet({
-    json: "scripts/demo-launches.json", what: "demo launch", counts: demoLaunchCounts, list: demoLaunches,
-    instead: "Run a script that checks the demo inside withDemoBrowser (scripts/demo-browser.ts), which builds the demo app, serves it and launches Chromium the same way for every script, in place of buildDemoApp and chromium.launch of its own. A snippet for the page goes in `beforeTransport` or `afterTransport`.",
+    json: `${scripts}/demo-launches.json`, what: "demo launch", counts: demoLaunchCounts, list: demoLaunches,
+    instead: `Run a script that checks the demo inside withDemoBrowser (${scripts}/demo-browser.ts), which builds the demo app, serves it and launches Chromium the same way for every script, in place of buildDemoApp and chromium.launch of its own. A snippet for the page goes in \`beforeTransport\` or \`afterTransport\`.`,
   });
-  const found = (text: string) => demoLaunches("scripts/x-demo-regression.ts", text).length;
+  const found = (text: string) => demoLaunches(`${scripts}/x-demo-regression.ts`, text).length;
 
   it("counts a direct launch when a script builds the demo", () => {
     expect(found("import { buildDemoApp } from \"./demo-build.ts\";\nawait buildDemoApp(app);\nconst browser = await chromium.launch({ headless: true });")).toBe(1);
@@ -401,7 +416,7 @@ describe("demo launches", () => {
 describe("long files", () => {
   // A file has its entry as its ceiling, or the limit when it has none. The limit sits in the JSON so that the
   // check against the base reads the base's limit: a file the next lower limit takes in may be listed.
-  const LONG_FILES = "scripts/ratchets/long-files.json";
+  const LONG_FILES = `${scripts}/ratchets/long-files.json`;
   type LongFiles = { limit: number; files: Record<string, number> };
   const record = JSON.parse(read(LONG_FILES)) as LongFiles;
   const ceiling = (at: LongFiles, file: string): number => at.files[file] ?? at.limit;
@@ -413,7 +428,7 @@ describe("long files", () => {
   ];
 
   it(`holds every file to its entry in ${LONG_FILES} or the limit, and lists only files over the limit`, () => {
-    const lengths = new Map(files("{src,server,shared,tui}/**/*.{ts,tsx}").filter((file) => !isTestCode(file)).map((file) => {
+    const lengths = new Map(under([web, host, shared, tui], "**/*.{ts,tsx}").filter((file) => !isTestCode(file)).map((file) => {
       const text = read(file);
       return [file, text.split("\n").length - (text.endsWith("\n") ? 1 : 0)];
     }));
@@ -432,14 +447,14 @@ describe("long files", () => {
   });
 
   it("lets a lower limit list the files it takes in, and nothing past the base's ceilings", () => {
-    const base: LongFiles = { limit: 1500, files: { "server/a.ts": 2000 } };
-    expect(raised({ limit: 1000, files: { "server/moved.ts": 2000, "server/b.ts": 1200 } }, base, new Map([["server/moved.ts", "server/a.ts"]]))).toEqual([]);
-    expect(raised({ limit: 1500, files: { "server/a.ts": 2001, "server/b.ts": 1600 } }, base, new Map())).toEqual(["server/a.ts: 2001, the base allows 2000", "server/b.ts: 1600, the base allows 1500"]);
+    const base: LongFiles = { limit: 1500, files: { [`${host}/a.ts`]: 2000 } };
+    expect(raised({ limit: 1000, files: { [`${host}/moved.ts`]: 2000, [`${host}/b.ts`]: 1200 } }, base, new Map([[`${host}/moved.ts`, `${host}/a.ts`]]))).toEqual([]);
+    expect(raised({ limit: 1500, files: { [`${host}/a.ts`]: 2001, [`${host}/b.ts`]: 1600 } }, base, new Map())).toEqual([`${host}/a.ts: 2001, the base allows 2000`, `${host}/b.ts: 1600, the base allows 1500`]);
   });
 });
 
 describe("server layers", () => {
-  const VIOLATIONS = "scripts/ratchets/layer-violations.json";
+  const VIOLATIONS = `${scripts}/ratchets/layer-violations.json`;
   let scanned: ReturnType<typeof scanImports> | undefined;
   const edges = () => (scanned ??= scanImports()).wrongWay;
   const counts = (): Record<string, number> => {
@@ -449,7 +464,7 @@ describe("server layers", () => {
   };
 
   it("gives every server file a layer, and keeps the top level for entries", () => {
-    fail(unplaced(), "Every file of the server's own code has a layer, by its folder (server/layers.ts):");
+    fail(unplaced(), `Every file of the server's own code has a layer, by its folder (${host}/layers.ts):`);
   });
 
   it("keeps test code out of the server's own code", () => {
@@ -478,14 +493,14 @@ describe("server layers", () => {
       : `${row.path}: a new row, to "${row.folder}"`);
   };
 
-  it("only lets rows leave PENDING in server/layers.ts", () => {
-    const now = read("server/layers.ts");
-    fail(pendingTable(now).unread, "PENDING in server/layers.ts holds what is no row: write each row as \"file\": \"folder\".");
+  it(`only lets rows leave PENDING in ${host}/layers.ts`, () => {
+    const now = read(`${host}/layers.ts`);
+    fail(pendingTable(now).unread, `PENDING in ${host}/layers.ts holds what is no row: write each row as "file": "folder".`);
     const base = ratchetBase();
-    const text = base === null ? null : atBase(base, "server/layers.ts");
+    const text = base === null ? null : atBase(base, `${host}/layers.ts`);
     if (text === null) return;
     fail(pendingGrowth(text, now),
-      "PENDING in server/layers.ts lists files still to move, and rows only leave it: no new row, and no row sent to another folder. Put a new file straight into the folder of its layer, and move a listed one there instead of renaming it at the top level. To send a listed file to another folder, move it there by hand (git mv, then the imports that name it) and delete its row. These rows changed:");
+      `PENDING in ${host}/layers.ts lists files still to move, and rows only leave it: no new row, and no row sent to another folder. Put a new file straight into the folder of its layer, and move a listed one there instead of renaming it at the top level. To send a listed file to another folder, move it there by hand (git mv, then the imports that name it) and delete its row. These rows changed:`);
   });
 
   it("refuses a new PENDING row and a row sent to another folder, and lets a row leave", () => {
@@ -500,12 +515,12 @@ describe("server layers", () => {
 
   it("tells a wrong-way import from a right one, a type from a value, and a test from the server's code", () => {
     const sample: Record<string, string> = {
-      "server/platform/low.ts": 'import { high } from "../panes/high.ts";\nimport type { High } from "../panes/high.ts";\nexport const low = 1;',
-      "server/panes/high.ts": 'import { low } from "../platform/low.ts";\nexport const high = low; export type High = number;',
+      [`${host}/platform/low.ts`]: 'import { high } from "../panes/high.ts";\nimport type { High } from "../panes/high.ts";\nexport const low = 1;',
+      [`${host}/panes/high.ts`]: 'import { low } from "../platform/low.ts";\nexport const high = low; export type High = number;',
     };
     expect(wrongWay(Object.keys(sample), (file) => sample[file]!).map(say)).toEqual([
-      "server/platform/low.ts:1 (platform) imports server/panes/high.ts (panes)",
-      "server/platform/low.ts:2 (platform) imports server/panes/high.ts (panes), a type",
+      `${host}/platform/low.ts:1 (platform) imports ${host}/panes/high.ts (panes)`,
+      `${host}/platform/low.ts:2 (platform) imports ${host}/panes/high.ts (panes), a type`,
     ]);
     expect(serverCode().some((file) => file.endsWith(".test.ts"))).toBe(false);
   });
@@ -513,35 +528,35 @@ describe("server layers", () => {
   it("sends a file that needs a higher layer to a move by hand, since the mover leaves every file in the layer it is checked as", () => {
     const moveUp = INSTEAD.split("\n").find((line) => line.includes("wrong folder"))!;
     expect(moveUp).toContain("by hand (git mv");
-    expect(moveUp).not.toContain("move it up with `bun scripts/server-move.ts`");
+    expect(moveUp).not.toContain(`move it up with \`bun ${scripts}/server-move.ts\``);
   });
 
   it("reads an import as Bun loads it, and finds one of test code", () => {
     const sample: Record<string, string> = {
-      "server/platform/low.ts": 'import { high } from "../panes/high.js";\nimport { fake } from "./low.fake.ts";\nimport { door } from "../core";\nexport const low = [high, fake, door];',
-      "server/platform/low.fake.ts": 'export { high as fake } from "../panes/high";',
-      "server/panes/high.tsx": "export const high = 1;",
-      "server/core/index.ts": "export const door = 1;",
+      [`${host}/platform/low.ts`]: 'import { high } from "../panes/high.js";\nimport { fake } from "./low.fake.ts";\nimport { door } from "../core";\nexport const low = [high, fake, door];',
+      [`${host}/platform/low.fake.ts`]: 'export { high as fake } from "../panes/high";',
+      [`${host}/panes/high.tsx`]: "export const high = 1;",
+      [`${host}/core/index.ts`]: "export const door = 1;",
     };
-    const code = ["server/platform/low.ts", "server/panes/high.tsx", "server/core/index.ts"];
+    const code = [`${host}/platform/low.ts`, `${host}/panes/high.tsx`, `${host}/core/index.ts`];
     const found = scanImports(code, (file) => sample[file]!, Object.keys(sample));
     expect(found.wrongWay.map(say)).toEqual([
-      "server/platform/low.ts:1 (platform) imports server/panes/high.tsx (panes)",
-      "server/platform/low.ts:3 (platform) imports server/core/index.ts (core)",
+      `${host}/platform/low.ts:1 (platform) imports ${host}/panes/high.tsx (panes)`,
+      `${host}/platform/low.ts:3 (platform) imports ${host}/core/index.ts (core)`,
     ]);
-    expect(found.testCode).toEqual([{ from: "server/platform/low.ts", to: "server/platform/low.fake.ts", line: 2 }]);
+    expect(found.testCode).toEqual([{ from: `${host}/platform/low.ts`, to: `${host}/platform/low.fake.ts`, line: 2 }]);
   });
 
   it("keeps any file but a test off the top level unless a table names it", () => {
-    const top = ["server/index.ts", "server/index.test.ts", "server/stray-fake.ts", "server/stray.mts", "server/notes.md"];
-    expect(unplaced([], () => true, top).filter((problem) => problem.startsWith("server/") && !problem.startsWith("server/layers.ts")).map((problem) => problem.split(":")[0]))
-      .toEqual(["server/stray-fake.ts", "server/stray.mts", "server/notes.md"]);
+    const top = [`${host}/index.ts`, `${host}/index.test.ts`, `${host}/stray-fake.ts`, `${host}/stray.mts`, `${host}/notes.md`];
+    expect(unplaced([], () => true, top).filter((problem) => problem.startsWith(`${host}/`) && !problem.startsWith(`${host}/layers.ts`)).map((problem) => problem.split(":")[0]))
+      .toEqual([`${host}/stray-fake.ts`, `${host}/stray.mts`, `${host}/notes.md`]);
   });
 
   it("places a file by the tables' own rows, never by a name every object has", () => {
-    const problems = unplaced(["server/constructor/job.ts"], () => true, ["server/constructor", "server/__proto__"]);
-    expect(problems.filter((problem) => !problem.startsWith("server/layers.ts")).map((problem) => problem.split(":")[0]))
-      .toEqual(["server/constructor/job.ts", "server/constructor", "server/__proto__"]);
+    const problems = unplaced([`${host}/constructor/job.ts`], () => true, [`${host}/constructor`, `${host}/__proto__`]);
+    expect(problems.filter((problem) => !problem.startsWith(`${host}/layers.ts`)).map((problem) => problem.split(":")[0]))
+      .toEqual([`${host}/constructor/job.ts`, `${host}/constructor`, `${host}/__proto__`]);
   });
 
   it("reads every PENDING row however it is written, and names what is no row", () => {
@@ -619,13 +634,13 @@ function loopThrough(file: string, graph: ReadonlyMap<string, readonly string[]>
 
 describe("import cycles", () => {
   // A cycle is told by its sorted list of files. One that splits, or loses a file, is written anew as what is left.
-  const CYCLES = "scripts/ratchets/import-cycles.json";
+  const CYCLES = `${scripts}/ratchets/import-cycles.json`;
   const recorded = JSON.parse(read(CYCLES)) as string[][];
   const within = (cycle: readonly string[], record: readonly (readonly string[])[]): boolean =>
     record.some((known) => cycle.every((file) => known.includes(file)));
 
-  it(`adds no cycle of value imports among server/, src/ and shared/, and records each as it is in ${CYCLES}`, () => {
-    const graph = valueImports(files("{server,src,shared}/**/*.{ts,tsx}").filter((file) => !isTestCode(file)), read);
+  it(`adds no cycle of value imports among ${host}/, ${web}/ and ${shared}/, and records each as it is in ${CYCLES}`, () => {
+    const graph = valueImports(under([host, web, shared], "**/*.{ts,tsx}").filter((file) => !isTestCode(file)), read);
     const cycles = importCycles(graph);
     fail(cycles.filter((cycle) => !within(cycle, recorded)).map((cycle) => {
       const known = recorded.filter((old) => old.some((file) => cycle.includes(file))).flat();
@@ -652,24 +667,24 @@ describe("import cycles", () => {
 
   it("finds a loop of value imports, a dynamic one and one through a folder's index included, and none through types alone", () => {
     const code: Record<string, string> = {
-      "server/a.ts": "import { b } from \"./b.ts\";\nexport const a = b;",
-      "server/b.ts": "export const b = 1;\nexport const later = () => import(\"./a.ts\");",
-      "server/c.ts": "import type { D } from \"./d.ts\";\nimport { type E } from \"./e.ts\";\nexport type C = D | E | import(\"./e.ts\").E;",
-      "server/d.ts": "import { c } from \"./c.ts\";\nexport type D = typeof c;",
-      "server/e.ts": "export { type C } from \"./c.ts\";\nexport type E = 1;",
-      "server/f.ts": "import { g } from \"./g.js\";\nexport const f = g;",
-      "server/g.ts": "import { f } from \"./f\";\nexport const g = () => f;",
-      "server/h.ts": "import { i } from \"./i\";\nexport const h = () => i;",
-      "server/i/index.tsx": "import { h } from \"../h.ts\";\nexport const i = h;",
+      [`${host}/a.ts`]: "import { b } from \"./b.ts\";\nexport const a = b;",
+      [`${host}/b.ts`]: "export const b = 1;\nexport const later = () => import(\"./a.ts\");",
+      [`${host}/c.ts`]: "import type { D } from \"./d.ts\";\nimport { type E } from \"./e.ts\";\nexport type C = D | E | import(\"./e.ts\").E;",
+      [`${host}/d.ts`]: "import { c } from \"./c.ts\";\nexport type D = typeof c;",
+      [`${host}/e.ts`]: "export { type C } from \"./c.ts\";\nexport type E = 1;",
+      [`${host}/f.ts`]: "import { g } from \"./g.js\";\nexport const f = g;",
+      [`${host}/g.ts`]: "import { f } from \"./f\";\nexport const g = () => f;",
+      [`${host}/h.ts`]: "import { i } from \"./i\";\nexport const h = () => i;",
+      [`${host}/i/index.tsx`]: "import { h } from \"../h.ts\";\nexport const i = h;",
     };
     const graph = valueImports(Object.keys(code), (file) => code[file]!);
-    expect(importCycles(graph)).toEqual([["server/a.ts", "server/b.ts"], ["server/f.ts", "server/g.ts"], ["server/h.ts", "server/i/index.tsx"]]);
-    expect(loopThrough("server/b.ts", graph, ["server/a.ts", "server/b.ts"])).toEqual(["server/b.ts", "server/a.ts", "server/b.ts"]);
+    expect(importCycles(graph)).toEqual([[`${host}/a.ts`, `${host}/b.ts`], [`${host}/f.ts`, `${host}/g.ts`], [`${host}/h.ts`, `${host}/i/index.tsx`]]);
+    expect(loopThrough(`${host}/b.ts`, graph, [`${host}/a.ts`, `${host}/b.ts`])).toEqual([`${host}/b.ts`, `${host}/a.ts`, `${host}/b.ts`]);
   });
 });
 
 describe("the tools typecheck", () => {
-  const ROOTS = ["scripts", "integrations", "site", "app/scripts"];
+  const ROOTS = [scripts, integrations, site, `${native}/scripts`];
   /** The tracked .ts/.tsx files under the roots of the checkout at `cwd` that are hidden or in a hidden folder; `-z`, since git quotes a name with non-ASCII bytes. */
   const hiddenSources = (cwd: string): string[] =>
     gitIn(cwd, "ls-files", "-z", ...ROOTS).stdout.split("\0").filter((file) => /\.tsx?$/.test(file) && /(^|\/)\./.test(file));
@@ -701,17 +716,17 @@ describe("the tools typecheck", () => {
   });
 
   it("compares only with a base's exclude list: a base with the old file list has none, and fails", () => {
-    expect(uncheckedNow(["scripts/c.ts"], JSON.stringify({ exclude: [] }), new Map())).toEqual(["scripts/c.ts"]);
-    expect(uncheckedNow([], JSON.stringify({ files: ["scripts/a.ts"] }), new Map())).toBeNull();
+    expect(uncheckedNow([`${scripts}/c.ts`], JSON.stringify({ exclude: [] }), new Map())).toEqual([`${scripts}/c.ts`]);
+    expect(uncheckedNow([], JSON.stringify({ files: [`${scripts}/a.ts`] }), new Map())).toBeNull();
   });
 
   it("tells a new entry from a renamed file's, whatever the list's length", () => {
-    const renames = new Map([["scripts/renamed.ts", "scripts/b.ts"], ["scripts/moved.ts", "scripts/never-excluded.ts"]]);
-    expect(added(["scripts/a.ts", "scripts/new.ts"], ["scripts/a.ts"], renames)).toEqual(["scripts/new.ts"]);
-    expect(added(["scripts/a.ts", "scripts/new.ts"], ["scripts/a.ts", "scripts/b.ts"], renames)).toEqual(["scripts/new.ts"]);
-    expect(added(["scripts/a.ts", "scripts/renamed.ts"], ["scripts/a.ts", "scripts/b.ts"], renames)).toEqual([]);
-    expect(added(["scripts/a.ts", "scripts/moved.ts"], ["scripts/a.ts", "scripts/b.ts"], renames)).toEqual(["scripts/moved.ts"]);
-    expect(added(["scripts/a.ts"], ["scripts/a.ts", "scripts/b.ts"], renames)).toEqual([]);
+    const renames = new Map([[`${scripts}/renamed.ts`, `${scripts}/b.ts`], [`${scripts}/moved.ts`, `${scripts}/never-excluded.ts`]]);
+    expect(added([`${scripts}/a.ts`, `${scripts}/new.ts`], [`${scripts}/a.ts`], renames)).toEqual([`${scripts}/new.ts`]);
+    expect(added([`${scripts}/a.ts`, `${scripts}/new.ts`], [`${scripts}/a.ts`, `${scripts}/b.ts`], renames)).toEqual([`${scripts}/new.ts`]);
+    expect(added([`${scripts}/a.ts`, `${scripts}/renamed.ts`], [`${scripts}/a.ts`, `${scripts}/b.ts`], renames)).toEqual([]);
+    expect(added([`${scripts}/a.ts`, `${scripts}/moved.ts`], [`${scripts}/a.ts`, `${scripts}/b.ts`], renames)).toEqual([`${scripts}/moved.ts`]);
+    expect(added([`${scripts}/a.ts`], [`${scripts}/a.ts`, `${scripts}/b.ts`], renames)).toEqual([]);
   });
 
   it("checks every root, with nothing beside the exclude list taking a file out", () => {
@@ -721,9 +736,9 @@ describe("the tools typecheck", () => {
     expect(Array.isArray(config.exclude), "Keep the exclude list in tsconfig.tools.json, empty when every file is fixed: the next change compares with it.").toBe(true);
     const inherited = (JSON.parse(read("tsconfig.json")) as { compilerOptions?: Record<string, unknown> }).compilerOptions ?? {};
     expect([inherited["strict"], inherited["noCheck"]], "tsconfig.json, which both typechecks extend, keeps full checking: strict, and no noCheck.").toEqual([true, undefined]);
-    expect(gitIn(repo, "ls-files", "scripts/*.tmp.ts").stdout.trim(), "A tracked scripts/*.tmp.ts is not typechecked: that name is for untracked probes, so give a script another name.").toBe("");
+    expect(gitIn(repo, "ls-files", `${scripts}/*.tmp.ts`).stdout.trim(), `A tracked ${scripts}/*.tmp.ts is not typechecked: that name is for untracked probes, so give a script another name.`).toBe("");
     // one glob per root: Bun.Glob reads no slash inside braces; the untracked probes are not checked
-    const sources = ROOTS.flatMap((root) => files(`${root}/**/*.{ts,tsx}`)).filter((file) => !/^scripts\/[^/]+\.tmp\.ts$/.test(file));
+    const sources = ROOTS.flatMap((root) => files(`${root}/**/*.{ts,tsx}`)).filter((file) => !(posix.dirname(file) === scripts && /.\.tmp\.ts$/.test(posix.basename(file))));
     expect(sources.length).toBeGreaterThan(400);
     fail(hiddenSources(repo),
       "Rename these: tsc's folder include skips a hidden file or folder, so this file would never be typechecked.");
@@ -736,12 +751,12 @@ describe("the tools typecheck", () => {
   it("finds a hidden file whatever its name", () => {
     const root = mkdtempSync(join(tmpdir(), "ovis-hidden-sources-"));
     try {
-      mkdirSync(join(root, "scripts"));
-      for (const name of [".x.ts", ".숨김.ts", "plain.ts"]) writeFileSync(join(root, "scripts", name), "");
+      mkdirSync(join(root, scripts), { recursive: true });
+      for (const name of [".x.ts", ".숨김.ts", "plain.ts"]) writeFileSync(join(root, scripts, name), "");
       gitIn(root, "init", "-q");
       gitIn(root, "config", "core.quotePath", "true");
-      gitIn(root, "add", "scripts");
-      expect(hiddenSources(root)).toEqual(["scripts/.x.ts", "scripts/.숨김.ts"]);
+      gitIn(root, "add", scripts);
+      expect(hiddenSources(root)).toEqual([`${scripts}/.x.ts`, `${scripts}/.숨김.ts`]);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -756,34 +771,34 @@ describe("the tools typecheck", () => {
 describe("the browser typecheck", () => {
   const config = JSON.parse(read("tsconfig.web.json")) as { include?: unknown; exclude?: unknown; files?: unknown; compilerOptions?: { types?: string[] } };
 
-  it("checks all of src/ without Bun's or Node's types, leaving out only test code", () => {
-    expect([config.include, config.files], "tsconfig.web.json checks src/ whole and names no files.").toEqual([["src"], undefined]);
+  it(`checks all of ${web}/ without Bun's or Node's types, leaving out only test code`, () => {
+    expect([config.include, config.files], `tsconfig.web.json checks ${web}/ whole and names no files.`).toEqual([[web], undefined]);
     expect(config.exclude, "tsconfig.web.json leaves out only test code (tests, fixtures, fakes, test helpers): fix a browser file's type errors instead of excluding it.")
-      .toEqual(["src/**/*.test.ts", "src/**/*.test.tsx", "src/**/*.fixture.ts", "src/**/*.fake.ts", "src/**/*test-helpers.ts"]);
+      .toEqual([`${web}/**/*.test.ts`, `${web}/**/*.test.tsx`, `${web}/**/*.fixture.ts`, `${web}/**/*.fake.ts`, `${web}/**/*test-helpers.ts`]);
     expect(config.compilerOptions?.types?.filter((name) => /^(?:bun|bun-types|node)$/.test(name)), "Browser code runs without Bun and Node: keep their types out of tsconfig.web.json.").toEqual([]);
-    expect(read("scripts/typecheck.ts"), "bun run typecheck runs the browser program.").toContain('["-p", "tsconfig.web.json"]');
+    expect(read(`${scripts}/typecheck.ts`), "bun run typecheck runs the browser program.").toContain('["-p", "tsconfig.web.json"]');
   });
 });
 
 describe("the server typecheck", () => {
   const config = JSON.parse(read("tsconfig.server.json")) as { include?: unknown; exclude?: unknown; files?: unknown; references?: unknown; compilerOptions?: unknown };
-  const LEFT_OUT = ["server/**/*.test.ts", "server/**/*.fixture.ts", "server/**/*.fake.ts", "server/**/*test-helpers.ts", "server/main.ts"];
+  const LEFT_OUT = [`${host}/**/*.test.ts`, `${host}/**/*.fixture.ts`, `${host}/**/*.fake.ts`, `${host}/**/*test-helpers.ts`, `${host}/main.ts`];
 
-  it("checks all of server/ without the DOM library, leaving out only test code and server/main.ts", () => {
-    expect([config.include, config.files], "tsconfig.server.json checks server/ whole and names no files.").toEqual([["server"], undefined]);
-    expect(config.exclude, "tsconfig.server.json leaves out only test code (tests, fixtures, fakes, test helpers) and server/main.ts, whose plugin and TUI entries reach browser code (scripts/plugin-link.ts imports src/lib/account): fix a server file's type errors instead of excluding it.")
+  it(`checks all of ${host}/ without the DOM library, leaving out only test code and ${host}/main.ts`, () => {
+    expect([config.include, config.files], `tsconfig.server.json checks ${host}/ whole and names no files.`).toEqual([[host], undefined]);
+    expect(config.exclude, `tsconfig.server.json leaves out only test code (tests, fixtures, fakes, test helpers) and ${host}/main.ts, whose plugin and TUI entries reach browser code (${scripts}/plugin-link.ts imports ${web}/lib/account): fix a server file's type errors instead of excluding it.`)
       .toEqual(LEFT_OUT);
     expect(config.compilerOptions, "Server code runs on Bun: tsconfig.server.json names ES2022 and Bun's types alone, so a server file that uses document or window fails. Without a lib of its own it takes tsconfig.json's DOM.")
       .toEqual({ lib: ["ES2022"], types: ["bun"] });
     expect(config.references, "The vendor sources load the DOM library themselves: tsconfig.server.json reads their built declarations through the project reference, never the sources.")
-      .toEqual([{ path: "./shared/vendor/paseo-e2ee" }]);
-    expect(read("scripts/typecheck.ts"), "bun run typecheck runs the server program.").toContain('["-p", "tsconfig.server.json"]');
+      .toEqual([{ path: `./${shared}/vendor/paseo-e2ee` }]);
+    expect(read(`${scripts}/typecheck.ts`), "bun run typecheck runs the server program.").toContain('["-p", "tsconfig.server.json"]');
   });
 
   it("reaches no file that loads the DOM library itself", () => {
     const left = LEFT_OUT.map((pattern) => new Bun.Glob(pattern));
-    const entries = files("server/**/*.ts").filter((file) => !left.some((glob) => glob.match(file)));
-    const { reached } = importClosure(entries, (path) => existsSync(join(repo, path)) ? read(path) : undefined, (path) => !path.startsWith("shared/vendor/"));
+    const entries = files(`${host}/**/*.ts`).filter((file) => !left.some((glob) => glob.match(file)));
+    const { reached } = importClosure(entries, (path) => existsSync(join(repo, path)) ? read(path) : undefined, (path) => !path.startsWith(`${shared}/vendor/`));
     fail(reached.filter((file) => /^\/\/\/\s*<reference\s+lib=["']dom/im.test(read(file))),
       "These files load the DOM library into the whole server typecheck, where a server file could then use document or window: drop the `/// <reference lib=\"dom\" />`, or keep the file out of server code's imports.");
   }, 30_000);
@@ -791,38 +806,38 @@ describe("the server typecheck", () => {
 
 describe("the demo app's file server", () => {
   const OWN_SERVER: Record<string, string> = {
-    "scripts/boot-loading-demo-regression.ts": "sends the page's CSP header",
-    "scripts/chat-tool-paths-demo-regression.ts": "answers /pane/conversation and /pane/commands",
-    "scripts/cliproxy-settings-regression.ts": "passes /api to a real server",
-    "scripts/design-gate-qa.ts": "serves the root icons and manifest beside the app",
-    "scripts/diff-find-demo-regression.ts": "serves /icons/ beside the app",
-    "scripts/diff-line-notes-demo-regression.ts": "serves /icons/ beside the app",
-    "scripts/droplet-demo-regression.ts": "rewrites the CSS safe-area inset",
-    "scripts/old-safari-demo-regression.ts": "sends the page's CSP header",
-    "scripts/pages-static.ts": "serves the built Pages site as GitHub Pages does",
-    "scripts/pane-mute-demo-run.ts": "answers /fixture/preferences",
-    "scripts/phone-glass-header-demo-regression.ts": "rewrites the CSS safe-area inset",
-    "scripts/prompt-card-timing-demo-regression.ts": "also serves paths outside /app/",
-    "scripts/repo-diff-browser-qa.ts": "serves /icons/ beside the app",
-    "scripts/settings-pages-demo-regression.ts": "serves two builds side by side",
-    "scripts/settings-rows-demo-regression.ts": "serves two builds side by side",
-    "scripts/setup-dialog-demo-regression.ts": "serves /icons/ beside the app",
-    "scripts/setup-row-demo-regression.ts": "serves /icons/ beside the app",
-    "scripts/theme-first-paint-demo-regression.ts": "sends the page's CSP header and refuses /api",
-    "scripts/usage-account-management-regression.ts": "passes /api to a real server",
+    [`${scripts}/boot-loading-demo-regression.ts`]: "sends the page's CSP header",
+    [`${scripts}/chat-tool-paths-demo-regression.ts`]: "answers /pane/conversation and /pane/commands",
+    [`${scripts}/cliproxy-settings-regression.ts`]: "passes /api to a real server",
+    [`${scripts}/design-gate-qa.ts`]: "serves the root icons and manifest beside the app",
+    [`${scripts}/diff-find-demo-regression.ts`]: "serves /icons/ beside the app",
+    [`${scripts}/diff-line-notes-demo-regression.ts`]: "serves /icons/ beside the app",
+    [`${scripts}/droplet-demo-regression.ts`]: "rewrites the CSS safe-area inset",
+    [`${scripts}/old-safari-demo-regression.ts`]: "sends the page's CSP header",
+    [`${scripts}/pages-static.ts`]: "serves the built Pages site as GitHub Pages does",
+    [`${scripts}/pane-mute-demo-run.ts`]: "answers /fixture/preferences",
+    [`${scripts}/phone-glass-header-demo-regression.ts`]: "rewrites the CSS safe-area inset",
+    [`${scripts}/prompt-card-timing-demo-regression.ts`]: "also serves paths outside /app/",
+    [`${scripts}/repo-diff-browser-qa.ts`]: "serves /icons/ beside the app",
+    [`${scripts}/settings-pages-demo-regression.ts`]: "serves two builds side by side",
+    [`${scripts}/settings-rows-demo-regression.ts`]: "serves two builds side by side",
+    [`${scripts}/setup-dialog-demo-regression.ts`]: "serves /icons/ beside the app",
+    [`${scripts}/setup-row-demo-regression.ts`]: "serves /icons/ beside the app",
+    [`${scripts}/theme-first-paint-demo-regression.ts`]: "sends the page's CSP header and refuses /api",
+    [`${scripts}/usage-account-management-regression.ts`]: "passes /api to a real server",
   };
   const servesFiles = (code: string): boolean =>
     /\bBun\.serve\s*\(/.test(code) && /\bdecodeURIComponent\s*\(/.test(code) && /\bBun\.file\s*\(/.test(code);
-  const servers = files("scripts/**/*.{ts,tsx,mjs,js}").filter((file) => file !== "scripts/demo-server.ts" && file !== "scripts/conventions.test.ts" && servesFiles(stripComments(read(file))));
+  const servers = files(`${scripts}/**/*.{ts,tsx,mjs,js}`).filter((file) => file !== `${scripts}/demo-server.ts` && file !== `${scripts}/conventions.test.ts` && servesFiles(stripComments(read(file))));
 
-  it("is serveDemo from scripts/demo-server.ts", () => {
+  it(`is serveDemo from ${scripts}/demo-server.ts`, () => {
     fail(servers.filter((file) => !(file in OWN_SERVER)),
-      "Serve the demo app with serveDemo(dir) from scripts/demo-server.ts (serveDemo(dir, { prefix }) for another path) instead of a Bun.serve of your own: a copy is one more to fix when the server changes. If a script needs something serveDemo does not do, add it to serveDemo as an option. OWN_SERVER in scripts/conventions.test.ts only holds the scripts that had their own before it existed.");
+      `Serve the demo app with serveDemo(dir) from ${scripts}/demo-server.ts (serveDemo(dir, { prefix }) for another path) instead of a Bun.serve of your own: a copy is one more to fix when the server changes. If a script needs something serveDemo does not do, add it to serveDemo as an option. OWN_SERVER in ${scripts}/conventions.test.ts only holds the scripts that had their own before it existed.`);
   });
 
   it("lists only scripts that still serve the files themselves", () => {
     fail(Object.keys(OWN_SERVER).filter((file) => !servers.includes(file)),
-      "These scripts no longer serve files themselves: take them out of OWN_SERVER in scripts/conventions.test.ts.");
+      `These scripts no longer serve files themselves: take them out of OWN_SERVER in ${scripts}/conventions.test.ts.`);
   });
 
   it("tells a file server from one that only answers requests", () => {
@@ -834,7 +849,7 @@ describe("the demo app's file server", () => {
 describe("demo transport", () => {
   // Every push to main redeploys the browser demo, whose server is site/demo/transport.ts: an
   // endpoint or WS frame it does not answer is a 404 or a dropped frame there.
-  const demo = stripComments(read("site/demo/transport.ts"));
+  const demo = stripComments(read(`${site}/demo/transport.ts`));
   const exact = new Set([...demo.matchAll(/["'](\/api\/[^"'?]*)["']/g)].map((match) => match[1]!));
   const prefixes = [...demo.matchAll(/\.startsWith\(\s*["'](\/api\/[^"']+)["']\s*\)/g)].map((match) => match[1]!).filter((prefix) => prefix !== "/api/");
   const answered = (route: string) => exact.has(route) || prefixes.some((prefix) => route.startsWith(prefix));
@@ -867,10 +882,10 @@ describe("demo transport", () => {
     "/api/account/ssh-add": "adding another PC to the account over SSH: this PC's own window, signed in, after a setup job reached that PC's own Ovis; the demo has no sign-in and no SSH",
     "/api/account/one-press": "one-press PC add: only with the release flag on and after the account service admitted the PC, which the demo never reaches (no sign-in there)",
     "/api/account/move": "moving a PC requires its own window and an account sign-in, neither of which the demo offers",
-    "/api/devices/pair/cancel": "called by the plugin's terminal `link --code` only (scripts/plugin-link.ts); no screen of the app asks for it",
+    "/api/devices/pair/cancel": `called by the plugin's terminal \`link --code\` only (${scripts}/plugin-link.ts); no screen of the app asks for it`,
     "/api/auth": "the demo is never locked (/api/health says authenticated), so neither the token form nor sign-out runs",
     "/api/bridge": "a remote PC's bridge endpoint, asked by another server, never by the browser",
-    "/api/usage/peer": "a server-to-server route connected PCs use to share newer usage snapshots (server/usage-peer.ts), never asked by the browser",
+    "/api/usage/peer": `a server-to-server route connected PCs use to share newer usage snapshots (${host}/usage-peer.ts), never asked by the browser`,
     "/api/runtime": "switching the runtime: the demo's health carries no herdr_runtime, so Settings offers no Switch",
     "/api/event": "OpenCode v2's own service's event stream, read by this server (opencode-service.ts), never by the browser",
     "/api/info": "OpenCode v2's own service's identity, checked by this server (opencode-service.ts), never by the browser",
@@ -893,47 +908,97 @@ describe("demo transport", () => {
   };
 
   it("answers every /api route the server handles", () => {
-    const routes = new Set(files("server/**/*.ts").filter((file) => !/\.test\.ts$|\.fake\.ts$/.test(file))
+    const routes = new Set(files(`${host}/**/*.ts`).filter((file) => !/\.test\.ts$|\.fake\.ts$/.test(file))
       .flatMap((file) => [...stripComments(read(file)).matchAll(/["'`](\/api\/[\w./-]*[\w.-])["'`]/g)].map((match) => match[1]!)));
     expect(routes.size).toBeGreaterThan(60);
     fail([...routes].filter((route) => !answered(route) && !(route in DEMO_404)).sort(),
-      "Answer these routes in route() in site/demo/transport.ts (with fixtures from site/demo/fixtures.ts), so the demo does not 404. Only a route the browser never asks the demo for (server to server, or behind a state the demo never reaches) goes into DEMO_404 in scripts/conventions.test.ts instead, with its reason.");
+      `Answer these routes in route() in ${site}/demo/transport.ts (with fixtures from ${site}/demo/fixtures.ts), so the demo does not 404. Only a route the browser never asks the demo for (server to server, or behind a state the demo never reaches) goes into DEMO_404 in ${scripts}/conventions.test.ts instead, with its reason.`);
     fail(Object.keys(DEMO_404).filter((route) => answered(route) || !routes.has(route)),
-      "Remove these entries from DEMO_404 in scripts/conventions.test.ts: the demo answers them now, or the server no longer has them.");
+      `Remove these entries from DEMO_404 in ${scripts}/conventions.test.ts: the demo answers them now, or the server no longer has them.`);
   });
 
   it("handles every WS frame a client sends", () => {
-    const protocol = read("shared/protocol.ts");
+    const protocol = read(`${shared}/protocol.ts`);
     const union = protocol.slice(protocol.indexOf("export type ClientMessage ="), protocol.indexOf("export type ServerFeature"));
     const frames = [...union.matchAll(/\|\s*\{\s*type:\s*"([\w-]+)"/g)].map((match) => match[1]!);
     expect(frames.length).toBeGreaterThan(10);
     const cases = new Set([...demo.matchAll(/\bcase\s+"([\w-]+)"\s*:/g)].map((match) => match[1]!));
     fail(frames.filter((frame) => !cases.has(frame) && !(frame in DEMO_IGNORES)),
-      "Handle these ClientMessage frames (shared/protocol.ts) in the demo socket's switch in site/demo/transport.ts, answering the way the server would. A frame that needs no answer goes into DEMO_IGNORES in scripts/conventions.test.ts with its reason.");
+      `Handle these ClientMessage frames (${shared}/protocol.ts) in the demo socket's switch in ${site}/demo/transport.ts, answering the way the server would. A frame that needs no answer goes into DEMO_IGNORES in ${scripts}/conventions.test.ts with its reason.`);
     fail(Object.keys(DEMO_IGNORES).filter((frame) => cases.has(frame) || !frames.includes(frame)),
-      "Remove these entries from DEMO_IGNORES in scripts/conventions.test.ts: the demo handles them now, or the protocol no longer has them.");
+      `Remove these entries from DEMO_IGNORES in ${scripts}/conventions.test.ts: the demo handles them now, or the protocol no longer has them.`);
   });
 });
 
 describe("names from before Ovis", () => {
   const CARRY_OVER: Record<string, string> = {
-    "server/legacy-env.test.ts": "tests that a setting under its old name moves to its new one",
-    "scripts/plugin-settings.test.ts": "tests that Ovis's settings files and a shell's old names move once, the token above all",
-    "docs/guide.md": "tells users their old names are renamed on the first start",
+    // a pattern, so the file keeps its place here when a move puts it in a layer folder
+    [`${host}/**/legacy-env.test.ts`]: "tests that a setting under its old name moves to its new one",
+    [`${scripts}/plugin-settings.test.ts`]: "tests that Ovis's settings files and a shell's old names move once, the token above all",
+    [`${docs}/guide.md`]: "tells users their old names are renamed on the first start",
     "install.sh": "an install the plugin has not started since the rename still names its state dir, ref and runtime under the old names",
     "install.ps1": "an install the plugin has not started since the rename still names its state dir, ref, runtime and hc under the old names",
-    "scripts/install-herdr-core.test.ts": "tests that install.sh replaces an earlier install's runtime under its old name",
-    "scripts/install-ovis-command.test.ts": "tests that the ovis command reads an earlier install's state dir under its old name",
-    "crates/pty-sidecar/src/pty.rs": "keeps the old token name out of the attach environment (prebuilt crate binary is unchanged)",
-    "shared/telemetry.ts": "pinned to the deployed telemetry Worker, so not even a comment changes",
+    [`${scripts}/install-herdr-core.test.ts`]: "tests that install.sh replaces an earlier install's runtime under its old name",
+    [`${scripts}/install-ovis-command.test.ts`]: "tests that the ovis command reads an earlier install's state dir under its old name",
+    [`${crates}/pty-sidecar/src/pty.rs`]: "keeps the old token name out of the attach environment (prebuilt crate binary is unchanged)",
+    [`${shared}/telemetry.ts`]: "pinned to the deployed telemetry Worker, so not even a comment changes",
   };
   // released notes keep the names they shipped with; telemetry/ is the deployed Worker's source
-  const HISTORY = [":!CHANGELOG.md", ":!release-summaries.json", ":!changelog.d", ":!telemetry"];
+  const HISTORY = [":!CHANGELOG.md", ":!release-summaries.json", `:!${changelog}`, `:!${telemetry}`];
 
   it("appear only where an older install hands them in", () => {
     const grep = spawnSync("git", ["grep", "--untracked", "-I", "-l", "-E", "HERDR_WEB_[A-Z0-9_]+|herdr_web_(token|device)|herdr-web-ui[:]|[/\"'`][.]herdr-web-ui([^a-z.-]|$)", "--", ".", ...HISTORY], { cwd: repo, encoding: "utf8" });
     if (grep.status === null || grep.status > 1) return;
-    const offenders = grep.stdout.split("\n").filter((file) => file !== "" && !(file in CARRY_OVER));
-    fail(offenders, "Use the Ovis names: OVIS_* for settings, ovis_token and ovis_device for cookies, ovis:* for browser storage keys, .ovis for pasted files. The old names are read only by the files in CARRY_OVER (scripts/conventions.test.ts), which carry an older install over.");
+    const carried = new Set(Object.keys(CARRY_OVER).flatMap((path) => path.includes("*") ? files(path) : [path]));
+    const offenders = grep.stdout.split("\n").filter((file) => file !== "" && !carried.has(file));
+    fail(offenders, `Use the Ovis names: OVIS_* for settings, ovis_token and ovis_device for cookies, ovis:* for browser storage keys, .ovis for pasted files. The old names are read only by the files in CARRY_OVER (${scripts}/conventions.test.ts), which carry an older install over.`);
+  });
+});
+
+describe("the top-level folders", () => {
+  const SELF = `${scripts}/conventions.test.ts`;
+  /**
+   * The literals of `code` that name one of `folders`: the folder alone or as a pathspec's exclusion ("src", ":!src"),
+   * a path in it ("src/x", "../src/x", and "/src/x" after a template's value), or one of a glob's or a pattern's
+   * alternatives ("{src,x}", "(?:src|x)"). A word of prose ("the server") or a folder under another ("/app/",
+   * "@shared/") names none.
+   */
+  const namingFolders = (file: string, code: string, folders: readonly string[]): string[] => {
+    const any = folders.map((folder) => folder.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+    const named = new RegExp(`(?:^|[^\\w.@/-])(?:\\.\\.?/)*(?:${any})/|^(?::?!)?(?:${any})$|[{,|(:](?:${any})[,}|]|[,|](?:${any})\\)`);
+    const source = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true);
+    const found: string[] = [];
+    const visit = (node: ts.Node): void => {
+      const text = ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateHead(node) ? node.text
+        // a "/" right after a template's value starts a path in it
+        : ts.isTemplateMiddle(node) || ts.isTemplateTail(node) ? node.text.replace(/^\//, " ")
+        : ts.isRegularExpressionLiteral(node) ? node.text.slice(1, node.text.lastIndexOf("/")).replaceAll("\\/", "/")
+        : null;
+      if (text !== null && named.test(text)) found.push(`${file}:${lineOf(code, node.getStart(source))}: ${node.getText(source)}`);
+      ts.forEachChild(node, visit);
+    };
+    visit(source);
+    return found;
+  };
+
+  it("are named only through their roles in ratchets/roots.json", () => {
+    fail(namingFolders(SELF, read(SELF), Object.values(roots)),
+      `Write a top-level folder in ${SELF} by its role from ${scripts}/ratchets/roots.json (\`\${web}/lib/x.ts\`, \`under([web, host], "**/*.ts")\`), never as a literal: a move of the folder changes only roots.json, and a literal would go on naming the old place.`);
+  });
+
+  it("finds a folder alone, in a path, a glob, a pattern and after a template's value, and none in prose, under another folder or in the @shared alias", () => {
+    const slashed = (folder: string) => folder.replaceAll("/", "\\/");
+    const code = [
+      `const a = "${web}";`,
+      `const b = files("${host}/**/*.ts");`,
+      `const c = "../../${shared}/protocol.ts";`,
+      `const d = "{${web},${site}}/**";`,
+      `const e = /^(?:${slashed(web)}|${slashed(site)})\\//;`,
+      `const f = \`\${repo}/${tui}/x.ts\`;`,
+      `const g = [":!${telemetry}"];`,
+      `const h = "the server's code, /app/ and @shared/x";`,
+      `const i = \`\${dir}/${scripts}\`;`,
+    ].join("\n");
+    expect(namingFolders("planted.ts", code, Object.values(roots)).map((found) => found.split(":")[1])).toEqual(["1", "2", "3", "4", "5", "6", "7"]);
   });
 });

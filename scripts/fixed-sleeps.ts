@@ -25,15 +25,20 @@
  * could. Counted in scripts/turn-waits.json, which may only shrink (`bun scripts/fixed-sleeps.ts --turns`);
  * not counted: a turn inside a loop that polls a condition, and one raced against the event.
  */
+import roots from "./ratchets/roots.json";
 import { files, lineOf, read, stripComments } from "./source-scan.ts";
+
+const { web, host, shared, scripts, site, telemetry, tui, integrations, pushRelay, relay, native } = roots;
+/** The files matching `pattern` under each of `folders`, sorted as one list: a folder may sit deeper than the top, and Bun.Glob braces take no "/". */
+const under = (folders: readonly string[], pattern: string): string[] => folders.flatMap((folder) => files(`${folder}/${pattern}`)).sort();
 
 const SLEEP = /\bBun\.sleep(?:Sync)?\s*\(|\b\w+(?:\.\w+)*\.waitForTimeout\s*\(|\bnew Promise(?:<[^>]*>)?\(\s*(?:async\s*)?(?:function\s*)?\(?\s*(\w+)\s*\)?\s*(?:=>)?\s*\{?\s*(?:window\.|globalThis\.)?setTimeout\(\s*(?:\1|\(\s*\)\s*=>\s*\{?\s*\1\s*\(\s*\)\s*;?\s*\}?)\s*,(?!\s*0\s*\))/g;
 const BOUND = /Date\.now\(\)|performance\.now\(\)|[Dd]eadline|\b\w+\s*<=?\s*(?:\d|[A-Z][A-Z0-9_]*\b|\w*(?:[Tt]ries|[Aa]ttempts|[Rr]etries|[Mm]ax|[Ll]imit)\w*)/;
 /** `// fixed wait:` followed by the reason. */
 const MARKER = /\/\/\s*fixed wait:\s*\S/;
 
-export const sleepFiles = (): string[] => files("{server,src,shared,scripts,site,telemetry,tui}/**/*.{ts,tsx,mjs,js}")
-  .filter((file) => file !== "scripts/fixed-sleeps.ts" && file !== "scripts/conventions.test.ts");
+export const sleepFiles = (): string[] => under([host, web, shared, scripts, site, telemetry, tui], "**/*.{ts,tsx,mjs,js}")
+  .filter((file) => file !== `${scripts}/fixed-sleeps.ts` && file !== `${scripts}/conventions.test.ts`);
 
 /** The innermost loop whose braces hold `at`: its condition line (a do's `while`) and body. Null outside one, or in a function inside one. */
 function loopAround(code: string, at: number): { head: string; body: string } | null {
@@ -127,8 +132,8 @@ export const markedWaitCounts = (): Record<string, number> => countsOf(markedWai
 /** A promise that one turn of the event loop resolves: `new Promise((r) => setImmediate(r))`, `setTimeout(r, 0)`, `new Promise(setImmediate)`. */
 const TURN = /\bnew Promise(?:<[^>]*>)?\(\s*(?:(?:async\s*)?(?:function\s*)?\(?\s*(\w+)\s*\)?\s*(?::\s*\w+\s*)?(?:=>)?\s*\{?\s*(?:window\.|globalThis\.)?(?:setImmediate\(\s*(?:\1|\(\s*\)\s*=>\s*\{?\s*\1\s*\(\s*\)\s*;?\s*\}?)\s*\)|setTimeout\(\s*(?:\1|\(\s*\)\s*=>\s*\{?\s*\1\s*\(\s*\)\s*;?\s*\}?)\s*(?:,\s*0\s*)?\))|setImmediate\s*\))/g;
 
-export const turnWaitFiles = (): string[] => files("{server,src,shared,scripts,site,telemetry,tui,integrations,push-relay,relay,app}/**/*.{ts,tsx,mjs,js}")
-  .filter((file) => file !== "scripts/conventions.test.ts" && (/\.test\.[cm]?[jt]sx?$/.test(file) || /^scripts\/(?:.*\/)?[^/]*-(?:regression|qa)\.ts$/.test(file)));
+export const turnWaitFiles = (): string[] => under([host, web, shared, scripts, site, telemetry, tui, integrations, pushRelay, relay, native], "**/*.{ts,tsx,mjs,js}")
+  .filter((file) => file !== `${scripts}/conventions.test.ts` && (/\.test\.[cm]?[jt]sx?$/.test(file) || (file.startsWith(`${scripts}/`) && /\/[^/]*-(?:regression|qa)\.ts$/.test(file))));
 
 /** Where the bracket opened at `open` closes. */
 function closing(code: string, open: number): number {
