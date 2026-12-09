@@ -1,78 +1,231 @@
-import { afterAll, describe, expect, it } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-
-const MOVER = join(import.meta.dir, "server-move.ts");
-const roots: string[] = [];
-afterAll(() => { for (const root of roots) rmSync(root, { recursive: true, force: true }); });
-
-const LAYERS = `export const LAYERS = ["platform", "herdr", "agents", "panes", "services", "core", "routes", "entry"] as const;
-export const FOLDERS: Record<string, string> = { platform: "platform", panes: "panes", "": "entry" };
-export const TOP_LEVEL = ["index.ts", "worker.ts", "layers.ts"];
-export const PENDING: Record<string, string> = {
-  "widget.ts": "platform",
-  "gadget.ts": "panes",
-};
-`;
-
-/** A small repository: two files to move, one with a test, and everything that names them. */
-const FILES: Record<string, string> = {
-  "server/layers.ts": LAYERS,
-  "server/index.ts": 'import { widget } from "./widget.ts";\nexport const started = widget();\n',
-  "server/worker.ts": "export {};\n",
-  "server/data.json": "{}\n",
-  "server/fixtures/w.txt": "w\n",
-  "server/widget.ts": [
-    'import { join } from "node:path";',
-    'import { gadget } from "./gadget.ts";',
-    'export const fixture = join(import.meta.dir, "fixtures", "w.txt");',
-    'export const data = new URL("./data.json", import.meta.url);',
-    "export const here = import.meta.dir;",
-    "export const widget = () => gadget;",
-    "",
-  ].join("\n"),
-  "server/widget.test.ts": 'import { mock } from "bun:test";\nmock.module("./gadget.ts", () => ({ gadget: 2 }));\nimport { widget } from "./widget.ts";\nwidget();\n',
-  "server/gadget.ts": "export const gadget = 1;\n",
-  ".github/workflows/ci.yml": "on:\n  pull_request:\n    paths:\n      - 'server/widget.ts'\n      - 'server/gad*'\n",
-  ".claude/skills/verify-widget/pins.json": '{\n  "server/widget.ts#widget": "5f2b"\n}\n',
-  "scripts/ratchets/long-files.json": '{\n  "limit": 1500,\n  "files": {\n    "server/gadget.ts": 1600\n  }\n}\n',
-  "scripts/ratchets/import-cycles.json": '[\n  [\n    "server/gadget.ts",\n    "server/index.ts"\n  ]\n]\n',
-  "scripts/build.ts": 'import { join } from "node:path";\nexport const source = (root: string) => join(root, "server", "widget.ts");\n',
-  "docs/widget.md": "The [widget](../server/widget.ts) reads `server/gadget.ts`.\n",
-  "CHANGELOG.md": "- server/widget.ts learned a trick.\n",
-};
-
-function repoOf(files: Record<string, string>): string {
-  mkdirSync(tmpdir(), { recursive: true });
-  const root = mkdtempSync(join(tmpdir(), "server-move-"));
-  roots.push(root);
-  for (const [file, text] of Object.entries(files)) {
-    mkdirSync(dirname(join(root, file)), { recursive: true });
-    writeFileSync(join(root, file), text);
-  }
-  git(root, "init", "-q", "-b", "main");
-  git(root, "add", "-A");
-  git(root, "commit", "-q", "-m", "base");
-  return root;
-}
-
-function git(root: string, ...args: string[]): string {
-  const run = Bun.spawnSync(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd: root, stdout: "pipe", stderr: "pipe" });
-  if (run.exitCode !== 0) throw new Error(`git ${args.join(" ")}: ${run.stderr.toString()}`);
-  return run.stdout.toString();
-}
-
-function move(root: string, ...folders: string[]): { code: number; out: string } {
-  const run = Bun.spawnSync([process.execPath, MOVER, ...folders, "--root", root], { stdout: "pipe", stderr: "pipe" });
-  return { code: run.exitCode, out: run.stdout.toString() + run.stderr.toString() };
-}
-
-/** The tree the working copy holds, as git would commit it. */
-const tree = (root: string): string => { git(root, "add", "-A"); return git(root, "write-tree").trim(); };
-const read = (root: string, file: string): string => readFileSync(join(root, file), "utf8");
+import { describe, expect, it } from "bun:test";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { FILES, git, LAYERS, move, read, repoOf, tree } from "./server-move.fixture.ts";
 
 describe("server-move", () => {
+  it("moves only the selected root and preserves imports across both sides, including directory imports", () => {
+    // a directory import, written out of a literal so this file's own import rule (extensions required) does not read it
+    const directory = "../src/lib";
+    const root = repoOf({
+      "src/lib/index.ts": 'export { x } from "../../shared/x.js";\n',
+      "shared/x.ts": `export const x = 1; export const lib = () => import("${directory}");\n`,
+    });
+    expect(move(root, "--only", "web").code).toBe(0);
+    expect(read(root, "apps/web/src/lib/index.ts")).toContain('"../../../../shared/x.js"');
+    expect(read(root, "shared/x.ts")).toContain('"../apps/web/src/lib"');
+  });
+
+  it("keeps a brace glob's tracked membership across moved and stationary roots", async () => {
+    const root = repoOf({
+      "src/x.ts": "", "scripts/x.ts": "", "other/no.ts": "",
+      "scripts/scan.ts": 'const files = (pattern: string) => [...new Bun.Glob(pattern).scanSync({cwd: import.meta.dir + "/.."})];\nexport const source = files("{src,scripts}/**/*.ts");\n',
+    });
+    expect(move(root, "--only", "web").code).toBe(0);
+    const scan = await import(join(root, "scripts/scan.ts"));
+    expect(scan.source.sort()).toEqual(["apps/web/src/x.ts", "scripts/scan.ts", "scripts/x.ts"]);
+  });
+
+  it("updates a workflow's directory, file filter and cache key without changing remote URLs", () => {
+    const root = repoOf({
+      "src/x.ts": "",
+      ".github/workflows/build.yml": "working-directory: src\npaths:\n  - 'src/**'\nkey: ${{ hashFiles('src/x.ts') }}\nurl: https://example.org/src/x.ts\n",
+    });
+    expect(move(root, "--only", "web").code).toBe(0);
+    expect(read(root, ".github/workflows/build.yml")).toBe("working-directory: apps/web/src\npaths:\n  - 'apps/web/src/**'\nkey: ${{ hashFiles('apps/web/src/x.ts') }}\nurl: https://example.org/src/x.ts\n");
+  });
+
+  it("never substitutes a directory for the last word of a regexp or a bundled asset name", () => {
+    const root = repoOf({
+      "relay/x.ts": "", "index.html": "",
+      "scripts/shell.ts": 'export const lost = /lost the relay/;\nexport const asset = "index.html";\n',
+    });
+    expect(move(root, "--only", "all").out).toContain("bare index.html");
+    expect(read(root, "scripts/shell.ts")).toBe('export const lost = /lost the relay/;\nexport const asset = "index.html";\n');
+  });
+
+  it("moves package script paths but keeps script names, pin values and ratchet values", () => {
+    const root = repoOf({
+      "src/x.ts": "",
+      "package.json": '{"scripts":{"src":"bun src/x.ts","check":"bun run src && bun test src"}}',
+      ".claude/skills/verify-x/pins.json": '{"src/x.ts#v1":"src/x.ts"}',
+      "scripts/ratchets/sizes.json": '{"src/x.ts":"src/x.ts"}',
+    });
+    expect(move(root, "--only", "web").code).toBe(0);
+    expect(JSON.parse(read(root, "package.json")).scripts).toEqual({ src: "bun apps/web/src/x.ts", check: "bun run src && bun test apps/web/src" });
+    expect(JSON.parse(read(root, ".claude/skills/verify-x/pins.json"))).toEqual({ "apps/web/src/x.ts#v1": "src/x.ts" });
+    expect(JSON.parse(read(root, "scripts/ratchets/sizes.json"))).toEqual({ "apps/web/src/x.ts": "src/x.ts" });
+  });
+
+  it("updates a project's include and paths, and resolves extends from the project's new directory", () => {
+    const root = repoOf({
+      "src/x.ts": "", "tsconfig.json": '{"include":["src"],"compilerOptions":{"paths":{"@x":["./src/x.ts"]}}}',
+      "tui/tsconfig.json": '{"extends":"../tsconfig.json","include":["../src"]}',
+    });
+    expect(move(root, "--only", "all").code).toBe(0);
+    expect(JSON.parse(read(root, "tsconfig.json"))).toEqual({ include: ["apps/web/src"], compilerOptions: { paths: { "@x": ["./apps/web/src/x.ts"] } } });
+    expect(JSON.parse(read(root, "apps/tui/tsconfig.json"))).toEqual({ extends: "../../tsconfig.json", include: ["../web/src"] });
+  });
+
+  it("takes a per-file package row before its original root and retargets host layer rows exactly once", () => {
+    const root = repoOf({
+      "server/layers.ts": LAYERS, "server/widget.ts": 'import "../shared/x.ts";\n', "server/gadget.ts": "",
+      "shared/x.ts": "", "shared/other.ts": "",
+      "scripts/ratchets/package-files.json": '{"packages/crypto":["shared/x.ts"]}',
+      "scripts/ratchets/roots.json": '{"host":"server","web":"src"}',
+    });
+    const before = tree(root);
+    expect(move(root, "--only", "all", "--plan").code).toBe(0);
+    expect(tree(root)).toBe(before);
+    expect(move(root, "--only", "all").code).toBe(0);
+    expect(read(root, "packages/crypto/x.ts")).toBe("");
+    expect(read(root, "packages/protocol/other.ts")).toBe("");
+    expect(read(root, "apps/host/panes/gadget.ts")).toBe("");
+    expect(read(root, "apps/host/layers.ts")).not.toContain('"widget.ts": "platform"');
+    expect(JSON.parse(read(root, "scripts/ratchets/roots.json")).host).toBe("apps/host");
+    const moved = tree(root);
+    expect(move(root, "--only", "all").out).toContain("moved 0 files");
+    expect(tree(root)).toBe(moved);
+  });
+
+  it("refuses a glob that would silently include additional files in a destination", () => {
+    const root = repoOf({
+      "src/x.ts": "", "src/y.ts": "", "apps/web/src/not-from-src.ts": "",
+      "scripts/scan.ts": 'export const pattern = "src/*.ts";\n',
+    });
+    const before = tree(root);
+    expect(move(root, "--only", "web").code).toBe(1);
+    expect(tree(root)).toBe(before);
+  });
+
+  it("does not move a more specific root in its parent's wave, or lose a file-only package's references", () => {
+    const root = repoOf({
+      "app/package.json": "{}", "app/electron/main.ts": "",
+      "shared/relay-mux.ts": "", "docs/mux.md": "`shared/relay-mux.ts`\n",
+    });
+    expect(move(root, "--only", "mobile", "mux").code).toBe(0);
+    expect(read(root, "apps/mobile/package.json")).toBe("{}");
+    expect(read(root, "app/electron/main.ts")).toBe("");
+    expect(read(root, "docs/mux.md")).toBe("`packages/mux/relay-mux.ts`\n");
+  });
+
+  it("refuses a moved entry reference even when its relative spelling would not change", () => {
+    const root = repoOf({
+      "server/layers.ts": LAYERS, "server/widget.ts": "", "server/gadget.ts": "", "server/worker.ts": "",
+      "server/index.ts": 'export const worker = new URL("./worker.ts", import.meta.url);\n',
+    });
+    const before = tree(root);
+    expect(move(root, "--only", "host").code).toBe(1);
+    expect(tree(root)).toBe(before);
+  });
+
+  it("moves a TSX test with its explicitly mapped source unless the test has its own row", () => {
+    const root = repoOf({
+      "src/Panel.tsx": "",
+      "src/Panel.test.tsx": "",
+      "src/Panel.browser.test.tsx": "",
+      "scripts/ratchets/package-files.json": '{"packages/ui":["src/Panel.tsx"],"packages/browser":["src/Panel.browser.test.tsx"]}',
+    });
+    expect(move(root, "--only", "ui").code).toBe(0);
+    expect(git(root, "ls-files", "packages/ui", "src").trim().split("\n")).toEqual([
+      "packages/ui/Panel.test.tsx", "packages/ui/Panel.tsx", "src/Panel.browser.test.tsx",
+    ]);
+    expect(move(root, "--only", "browser").code).toBe(0);
+    expect(read(root, "packages/browser/Panel.browser.test.tsx")).toBe("");
+  });
+
+  it("leaves a qualified files call for manual review when its glob needs to split", () => {
+    const source = 'export const source = scanner.files("{src,scripts}/**/*.ts");\n';
+    const root = repoOf({ "src/x.ts": "", "scripts/scan.ts": source });
+    const { code, out } = move(root, "--only", "web");
+    expect(code).toBe(2);
+    expect(out).toContain("scripts/scan.ts:1:");
+    expect(read(root, "scripts/scan.ts")).toBe(source);
+  });
+
+  it("refuses an empty glob whose new directory already holds a match", () => {
+    const root = repoOf({
+      "src/sub/banner.txt": "",
+      "apps/web/src/sub/foreign.ts": "",
+      "scripts/scan.ts": 'export const pattern = "src/sub/*.ts";\n',
+    });
+    const before = tree(root);
+    const { code, out } = move(root, "--only", "web");
+    expect(code).toBe(1);
+    expect(out).toContain("scripts/scan.ts:1: the glob src/sub/*.ts");
+    expect(tree(root)).toBe(before);
+  });
+
+  it("reports root scripts that rely on the implicit Vite config or HTML entry", () => {
+    const manifest = '{"scripts":{"dev":"bun --bun vite","build:shell":"bun --bun vite build --mode shell","preview":"vite preview","note":"echo vite"}}';
+    const root = repoOf({ "vite.config.ts": "", "index.html": "", "package.json": manifest });
+    const { code, out } = move(root, "--only", "web");
+    expect(code).toBe(2);
+    expect(out.match(/package\.json scripts\.[\w:-]+(?=: )/g)).toEqual([
+      "package.json scripts.dev", "package.json scripts.build:shell", "package.json scripts.preview",
+    ]);
+    expect(out).toContain("implicit Vite config or HTML entry");
+    expect(read(root, "package.json")).toBe(manifest);
+  });
+
+  it("refuses a join to a bundled entry even when the relative path stays the same", () => {
+    const root = repoOf({
+      "server/layers.ts": LAYERS, "server/widget.ts": "", "server/gadget.ts": "", "server/worker.ts": "",
+      "server/index.ts": 'import { join } from "node:path";\nexport const worker = join(import.meta.dir, "worker.ts");\n',
+    });
+    const before = tree(root);
+    const { code, out } = move(root, "--only", "host");
+    expect(code).toBe(1);
+    expect(out).toContain("server/index.ts:2 names the thread entry apps/host/worker.ts");
+    expect(tree(root)).toBe(before);
+  });
+
+  it("reports an included file lost when an excluded and an included directory converge", () => {
+    const root = repoOf({
+      "tsconfig.json": '{"include":["server","integrations"],"exclude":["server/integrations"]}',
+      "server/integrations/excluded.ts": "",
+      "integrations/included.ts": "",
+    });
+    const { code, out } = move(root, "--only", "host");
+    expect(code).toBe(2);
+    expect(out).toContain("tsconfig.json: apps/host/integrations/included.ts");
+    expect(out).not.toContain("tsconfig.json: apps/host/integrations/excluded.ts");
+  });
+
+  it("moves a pending file and its test only in their final workspace's wave", () => {
+    const root = repoOf({
+      "scripts/ratchets/moves.json": '{"prefixes":{"server":"apps/host","server/platform":"apps/platform"},"files":{"server/gadget.ts":"packages/tools/gadget.ts"}}',
+      "server/layers.ts": LAYERS,
+      "server/widget.ts": "",
+      "server/widget.test.ts": "",
+      "server/gadget.ts": "",
+    });
+    const host = move(root, "--only", "host", "--plan");
+    expect(host.code).toBe(0);
+    expect(host.out).not.toMatch(/^server\/(?:widget|gadget)/m);
+    expect(move(root, "--only", "host").code).toBe(0);
+    expect(read(root, "apps/host/layers.ts")).toBe(LAYERS);
+    expect(move(root, "--only", "platform").code).toBe(0);
+    expect(git(root, "ls-files", "apps/platform").trim().split("\n")).toEqual(["apps/platform/widget.test.ts", "apps/platform/widget.ts"]);
+    expect(read(root, "apps/host/layers.ts")).not.toContain('"widget.ts": "platform"');
+    expect(read(root, "apps/host/layers.ts")).toContain('"gadget.ts": "panes"');
+    expect(move(root, "--only", "tools").code).toBe(0);
+    expect(read(root, "packages/tools/gadget.ts")).toBe("");
+    expect(read(root, "apps/host/layers.ts")).not.toContain('"gadget.ts": "panes"');
+  });
+
+  it("reports each protected conventions reference to the moved Vite config without editing it", () => {
+    const file = "scripts/conventions.test.ts";
+    const source = 'const sources = ["vite.config.ts"];\n\nconst buildScripts = ["vite.config.ts"];\n';
+    const root = repoOf({ "vite.config.ts": "", [file]: source });
+    const { code, out } = move(root, "--only", "web");
+    expect(code).toBe(2);
+    expect(out).toContain(`${file}:1:`);
+    expect(out).toContain(`${file}:3:`);
+    expect(read(root, file)).toBe(source);
+    expect(read(root, "apps/web/vite.config.ts")).toBe("");
+  });
+
   it("moves a folder's files with their tests, rewrites what names them, and deletes their rows", () => {
     const root = repoOf(FILES);
     const first = move(root, "platform");

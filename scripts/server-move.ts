@@ -3,6 +3,9 @@
  * to them, and deletes the rows it moved. A move never renames a file: the diff is renames and the lines naming them.
  *
  *   bun scripts/server-move.ts <folder>... [--root <checkout>] [--plan]
+ *   bun scripts/server-move.ts --only <workspace>... [--root <checkout>] [--plan]
+ *     --only    move the selected destinations from scripts/ratchets/moves.json; `all` selects every destination.
+ *               Optional scripts/ratchets/package-files.json rows take precedence over their old root and layer.
  *     <folder>  the rows going to server/<folder>/ or below it (`platform`, `agents/claude`); `.` for server/'s top
  *     --root    the checkout to change, this script's own by default
  *     --plan    print what it would move, refuse and leave to a person, and change nothing
@@ -27,15 +30,18 @@
  * Rerunnable: what it moved has left PENDING, so a second run changes nothing, and a reviewer who runs the same
  * command on a move PR's base gets the PR's tree.
  */
-import { lstatSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, posix, resolve } from "node:path";
-import ts from "typescript-api";
+import { escapePattern as escape, sourceEdits } from "./move-source.ts";
 import { folderLayer, own, pendingTable } from "./layer-scan.ts";
-import { isTestCode, lineOf, resolveSource } from "./source-scan.ts";
+import { isTestCode, lineOf } from "./source-scan.ts";
+import { MAP, moveMap } from "./move-map.ts";
+import { moveMentions } from "./move-mentions.ts";
+import { moveScripts } from "./move-scripts.ts";
+import { moveTsconfig } from "./move-tsconfig.ts";
 
-const PLAN = "server/layers.ts";
-/** Release history says where a file was when the release was made. */
-const HISTORY = /^(?:CHANGELOG\.md|changelog\.d\/|release-summaries\.json|docs\/release-notes\/)/;
+/** Release notes and the recorded rehearsal name files at the time of the run. */
+const HISTORY = /^(?:CHANGELOG\.md|changelog\.d\/|release-summaries\.json|docs\/release-notes\/|docs\/root-map-rehearsal\.md$)/;
 const CODE = /\.(?:ts|tsx|mts|cts|mjs|js|cjs|jsx)$/;
 /** A cycle is told by its sorted list of files (scripts/conventions.test.ts), so a renamed member sorts anew. */
 const SORTED_LISTS = "scripts/ratchets/import-cycles.json";
@@ -51,19 +57,11 @@ const KEEP: readonly (readonly [string, string])[] = [
   ],
 ];
 
-/** Uses of a moved file's own place that a person read and found right after the move: file, a piece of the line, why. */
-const CHECKED: readonly (readonly [string, string, string])[] = [
-  ["server/entries.ts", "new URL(file, import.meta.url)", "the compiled binary's place, which no move changes"],
-  ["server/statusline-install.ts", "new URL(`./${name}`, import.meta.url)", "names statusline-context.ts and statusline-capture.ts, which move with it"],
-  ["server/conversation.test.ts", "const agentDir = import.meta.dir;", "any folder that is there will do"],
-  ["server/conversation.test.ts", "fs.statSync(import.meta.dir)", "the stat of any folder will do"],
-  ["scripts/server-move.ts", "/^(?:server\\/)?agents\\/([^/]+)/", "reads the agents' folders of the layout the moves make, never a file's place"],
-];
-
 const args = process.argv.slice(2);
 const rootAt = args.indexOf("--root");
 const root = resolve(rootAt < 0 ? join(import.meta.dir, "..") : args[rootAt + 1]!);
 const planOnly = args.includes("--plan");
+const repoMode = args.includes("--only");
 const folders = args.filter((arg, at) => !arg.startsWith("--") && (rootAt < 0 || at !== rootAt + 1))
   .map((arg) => arg.replace(/^server\/?/, "").replace(/\/$/, "") || ".");
 if (folders.length === 0) {
@@ -71,7 +69,10 @@ if (folders.length === 0) {
   process.exit(1);
 }
 
-const { FOLDERS, LAYERS, PENDING, TOP_LEVEL } = (await import(join(root, PLAN))) as typeof import("../server/layers.ts");
+const PLAN = existsSync(join(root, "server", "layers.ts")) ? "server/layers.ts" : "apps/host/layers.ts";
+const { FOLDERS, LAYERS, PENDING, TOP_LEVEL } = existsSync(join(root, PLAN))
+  ? (await import(join(root, PLAN))) as typeof import("../server/layers.ts")
+  : { FOLDERS: {}, LAYERS: [], PENDING: {}, TOP_LEVEL: [] };
 const git = (...command: string[]): string => {
   const run = Bun.spawnSync(["git", ...command], { cwd: root, stdout: "pipe", stderr: "pipe" });
   if (run.exitCode !== 0) throw new Error(`git ${command.join(" ")}: ${run.stderr.toString()}`);
@@ -79,6 +80,7 @@ const git = (...command: string[]): string => {
 };
 const tracked = git("ls-files", "-z").split("\0").filter(Boolean);
 const trackedSet = new Set(tracked);
+const map = repoMode ? moveMap(root, folders, tracked) : undefined;
 const dirs = new Set<string>(["."]);
 for (const file of tracked) for (let dir = posix.dirname(file); dir !== "."; dir = posix.dirname(dir)) dirs.add(dir);
 const read = (file: string): string => readFileSync(join(root, file), "utf8");
@@ -88,16 +90,19 @@ const read = (file: string): string => readFileSync(join(root, file), "utf8");
  * would fail there after the moves before it were done.
  */
 const occupied = (file: string): boolean => {
-  for (let path = file; path !== "."; path = posix.dirname(path)) {
+  const parts = file.split("/");
+  for (let size = 1; size <= parts.length; size++) {
+    const path = parts.slice(0, size).join("/");
     const entry = lstatSync(join(root, path), { throwIfNoEntry: false });
-    if (entry !== undefined) return path === file || !entry.isDirectory();
+    if (!entry) return false;
+    if (path === file || !entry.isDirectory()) return true;
   }
   return false;
 };
 const refused: string[] = [];
 const byHand: string[] = [];
 const kept: string[] = [];
-refused.push(...pendingTable(read(PLAN)).unread.map((what) => `${PLAN} PENDING, ${what}: write each row as "file": "folder", the only rows this tool reads and deletes.`));
+if (trackedSet.has(PLAN)) refused.push(...pendingTable(read(PLAN)).unread.map((what) => `${PLAN} PENDING, ${what}: write each row as "file": "folder", the only rows this tool reads and deletes.`));
 
 // ---- the moves: the rows of the selection, then each test beside the source it tests
 const inSelection = (to: string): boolean => folders.some((folder) => folder === "." ? posix.dirname(to) === "server" : to.startsWith(`server/${folder}/`));
@@ -106,11 +111,15 @@ const pendingTo = (file: string): string => {
   return folder === undefined ? file : `server/${posix.join(folder, posix.basename(file))}`;
 };
 const moves = new Map<string, string>();
+const placements = new Map<string, string>();
+const repoDestination = (file: string): string => map?.destination(file, placements.get(file)) ?? file;
 const rowsDone: string[] = [];
 for (const path of Object.keys(PENDING)) {
   const from = `server/${path}`;
-  const to = pendingTo(from);
-  if (!inSelection(to)) continue;
+  const placed = pendingTo(from);
+  placements.set(from, placed);
+  const to = map ? repoDestination(from) : placed;
+  if (map ? to === from : !inSelection(to)) continue;
   rowsDone.push(path);
   if (!trackedSet.has(from)) {
     // a file already at its target is a row an earlier run left behind
@@ -126,7 +135,7 @@ const agents = new Set([...Object.values(PENDING), ...dirs].map((folder) => /^(?
   .filter((name): name is string => name !== undefined && name !== "common"));
 const rankOf = (folder: string): number => {
   const layer = folderLayer(folder === "server" ? "" : folder.replace(/^server\//, ""), FOLDERS);
-  return layer === null ? -1 : LAYERS.indexOf(layer);
+  return layer === null ? -1 : LAYERS.findIndex((name) => name === layer);
 };
 /** Where a test goes: beside the source it is named after, in its agent's folder, or beside the highest-layer module of its folder that it imports. */
 function testHome(test: string): { home: string; why: string } | null {
@@ -152,239 +161,47 @@ const why = new Map<string, string>();
 for (const test of tracked.filter((file) => file.startsWith("server/") && isTest(file))) {
   const placed = testHome(test);
   if (placed === null || placed.home === posix.dirname(test)) continue;
-  const to = posix.join(placed.home, posix.basename(test));
-  if (!inSelection(to)) continue;
+  const next = posix.join(placed.home, posix.basename(test));
+  placements.set(test, next);
+  const to = map ? repoDestination(test) : next;
+  if (map ? to === test : !inSelection(to)) continue;
   if (occupied(to)) refused.push(`${test} -> ${to}: a file is already there.`);
   else { moves.set(test, to); why.set(test, placed.why); }
 }
 const taken = new Map<string, string>();
+if (map) for (const file of tracked) {
+  if (moves.has(file)) continue;
+  const to = repoDestination(file);
+  if (to !== file) moves.set(file, to);
+}
 for (const [from, to] of moves) {
+  if (!lstatSync(join(root, from), { throwIfNoEntry: false })) refused.push(`${from}: missing from working tree.`);
+  if (occupied(to) && !refused.includes(`${from} -> ${to}: a file is already there.`)) refused.push(`${from} -> ${to}: a file is already there.`);
   if (taken.has(to)) refused.push(`${from} and ${taken.get(to)} both move to ${to}.`);
   taken.set(to, from);
 }
+for (const to of taken.keys()) {
+  for (let dir = posix.dirname(to); dir !== "."; dir = posix.dirname(dir)) {
+    if (taken.has(dir)) refused.push(`${dir} is a planned file but ${to} needs it as a folder.`);
+  }
+}
 
 // ---- rewriting
-const at = (file: string): string => moves.get(file) ?? file;
+const at = (file: string): string => moves.get(file) ?? repoDestination(file);
 const moving = (file: string): boolean => moves.has(file);
-const entries = new Set(TOP_LEVEL.map((name) => `server/${name}`));
-const movedFolders = new Set([...moves.keys()].map(posix.dirname));
-const escape = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const movedNames = [...new Set([...moves.keys()].map((file) => posix.basename(file)))].sort((a, b) => b.length - a.length);
-/** A relative path ending in a moved file's name, inside a string this tool does not read as a path. */
-const relativeName = movedNames.length === 0 ? null : new RegExp(`(?:^|[^\\w./-])((?:\\.\\.?/)+)((?:[\\w.-]+/)*(?:${movedNames.map(escape).join("|")}))(?![\\w-])`, "g");
-/**
- * Whether a relative path (`climb` then `tail`) in a string of `file` that is read as no path may go stale with the
- * move: not when the written-out paths below rewrite it, when its tail names no moved file, or when it names one from
- * `file` itself and still does after the move.
- */
-function staleRelative(file: string, climb: string, tail: string): boolean {
-  if (/^server\//.test(tail) || formTo.has(tail)) return false;
-  if (![...moves.keys()].some((moved) => moved === tail || moved.endsWith(`/${tail}`))) return false;
-  const named = posix.normalize(posix.join(posix.dirname(file), climb + tail));
-  return !(trackedSet.has(named) && posix.relative(posix.dirname(at(file)), at(named)) === posix.normalize(climb + tail));
-}
-const OWN_FOLDER = "own folder";
-/**
- * `written`, a path relative to `file`, as it must read once `file` and what it names sit where they move to, with
- * the repository path it names; OWN_FOLDER for a computed name in the file's own folder, null when it names nothing tracked.
- */
-function rebase(file: string, written: string, module: boolean, whole: boolean): { text: string; target: string } | typeof OWN_FOLDER | null {
-  const query = /[?#].*$/.exec(written)?.[0] ?? "";
-  const bare = written.slice(0, written.length - query.length);
-  const from = posix.dirname(file);
-  const absolute = posix.normalize(posix.join(from, bare));
-  let target: string, rest = "", loaded = "", spelled = "";
-  const real = module ? resolveSource(absolute, trackedSet) : undefined;
-  if (trackedSet.has(absolute)) target = absolute;
-  else if (real !== undefined) {
-    // `./x` loads x.ts or x/index.ts, and `./x.js` loads x.ts: what Bun adds or swaps in stays as it is written
-    const stem = real.startsWith(absolute) ? absolute : absolute.replace(/\.[cm]?jsx?$/, "");
-    target = real;
-    loaded = real.slice(stem.length);
-    spelled = absolute.slice(stem.length);
-  } else if (dirs.has(absolute.replace(/\/$/, "") || ".")) {
-    target = absolute.replace(/\/$/, "") || ".";
-    rest = bare.endsWith("/") ? "/" : "";
-    if (target === from && !whole) return OWN_FOLDER;
-  } else {
-    const cut = absolute.lastIndexOf("/");
-    const dir = cut < 0 ? "." : absolute.slice(0, cut);
-    if ((!bare.includes("/") && !bare.startsWith(".")) || !dirs.has(dir)) return null;
-    if (dir === from) return OWN_FOLDER;
-    target = dir;
-    rest = `/${absolute.slice(cut + 1)}`;
-  }
-  if (!moving(file) && at(target) === target) return { text: written, target };
-  let next = posix.relative(posix.dirname(at(file)), at(target)) || ".";
-  next = next.slice(0, next.length - loaded.length) + spelled;
-  if (!next.startsWith(".") && (bare.startsWith("./") || module)) next = `./${next}`;
-  return { text: `${next}${rest}`.replace(/^\.\/\.\.\//, "../") + query, target };
-}
-
-const straddled = new Map<string, string | null>();
-/** the folders moved files leave, by name: a pattern that names none of them names no moved file's place */
-const left = [...new Set([...moves.keys()].map((file) => posix.basename(posix.dirname(file))))];
-/** The first moved file a pattern that names a folder it leaves matches at its old place and not at its new one, or the reverse; null for none. */
-function straddles(source: string, flags: string): string | null {
-  const key = `${flags}/${source}`;
-  if (!left.some((folder) => source.includes(folder))) return null;
-  if (!straddled.has(key)) {
-    let matches: RegExp | null = null;
-    // a pattern this runtime cannot build names no path for it either
-    try { matches = new RegExp(source, flags.replace(/[gy]/g, "")); } catch { /* left as written */ }
-    straddled.set(key, matches === null ? null : [...moves].find(([from, to]) => matches.test(from) !== matches.test(to))?.[0] ?? null);
-  }
-  return straddled.get(key)!;
-}
-
-type Edit = { start: number; end: number; text: string };
-const checked = (file: string, line: string): boolean => CHECKED.some(([path, piece]) => path === file && line.includes(piece));
-
-function editsOf(file: string, code: string): Edit[] {
-  const kind = file.endsWith(".tsx") ? ts.ScriptKind.TSX : /\.(?:mjs|js|cjs)$/.test(file) ? ts.ScriptKind.JS : ts.ScriptKind.TS;
-  const source = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true, kind);
-  const edits: Edit[] = [];
-  const handled = new Set<ts.Node>();
-  const lineOf = (node: ts.Node): number => source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
-  const flag = (node: ts.Node, what: string): void => {
-    const line = lineOf(node);
-    if (!checked(file, code.split("\n")[line - 1]!)) byHand.push(`${at(file)}:${line}: ${what}`);
-  };
-  const isMeta = (node: ts.Node, name: string): boolean => ts.isPropertyAccessExpression(node) && ts.isMetaProperty(node.expression) && node.name.text === name;
-  const isPlace = (node: ts.Node): boolean => isMeta(node, "dir") || isMeta(node, "dirname");
-  /** the fixed text a literal or a template starts with, and where that text sits in the file */
-  const head = (node: ts.Node): { text: string; start: number; end: number; whole: boolean } | null => {
-    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return { text: node.text, start: node.getStart(source) + 1, end: node.getEnd() - 1, whole: true };
-    if (ts.isTemplateExpression(node)) return { text: node.head.text, start: node.head.getStart(source) + 1, end: node.head.getEnd() - 2, whole: false };
-    return null;
-  };
-  const plain = (node: ts.Node): node is ts.StringLiteral => ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node);
-  /** A path from the file's own place that names an entry at server/'s top: the compiled binary has no such place. */
-  const entryFromHere = (node: ts.Node, target: string, changed: boolean): void => {
-    if (changed && entries.has(at(target)) && !isTestCode(file))
-      refused.push(`${file}:${lineOf(node)} names the thread entry ${at(target)} from its own place, which in the compiled binary is the one bundled file: ask threadEntry("${posix.basename(target)}") of server/entries.ts for it instead, then run this again.`);
-  };
-  const rewrite = (node: ts.Node, module: boolean, what: string, fromPlace = false): void => {
-    const literal = head(node);
-    if (literal === null) { if (moving(file)) flag(node, `${what} is not a literal`); return; }
-    handled.add(node);
-    if (module && !literal.text.startsWith(".")) return;
-    const next = rebase(file, literal.text, module && literal.whole, literal.whole);
-    if (next === OWN_FOLDER) { if (moving(file)) flag(node, `${what} "${literal.text}…" names a neighbour by a computed name`); return; }
-    if (next === null) { if (moving(file) && literal.text !== "") flag(node, `${what} "${literal.text}" names nothing tracked`); return; }
-    if (fromPlace) entryFromHere(node, next.target, next.text !== literal.text);
-    if (next.text !== literal.text) edits.push({ start: literal.start, end: literal.end, text: next.text });
-  };
-  /** A join or a resolve of node:path, the only calls this tool reads as building a path from their arguments. */
-  const buildsPath = (node: ts.Node): node is ts.CallExpression => ts.isCallExpression(node)
-    && /^(?:join|resolve)$/.test(ts.isPropertyAccessExpression(node.expression) ? node.expression.name.text : node.expression.getText(source));
-  /** Consecutive literals of a join or a resolve that spell a repository path out (`"server", "x.ts"`), and a moved folder joined to a computed name. */
-  const repositoryParts = (call: ts.CallExpression): void => {
-    if (!buildsPath(call)) return;
-    const args = call.arguments;
-    for (let first = 0; first < args.length;) {
-      if (!plain(args[first]!) || handled.has(args[first]!)) { first++; continue; }
-      let last = first;
-      while (last + 1 < args.length && plain(args[last + 1]!)) last++;
-      const run = args.slice(first, last + 1) as ts.StringLiteral[];
-      const path = posix.normalize(run.map((arg) => arg.text).join("/"));
-      if (run.length > 1 && moving(path)) {
-        const quote = code[run[0]!.getStart(source)]!;
-        edits.push({ start: run[0]!.getStart(source), end: run.at(-1)!.getEnd(), text: at(path).split("/").map((part) => `${quote}${part}${quote}`).join(", ") });
-      } else if (movedFolders.has(path) && args[last + 1] !== undefined && mayName(path, args[last + 1]!)) flag(call, `joins ${path} to a computed name: if that names a moved file, write its repository path out`);
-      first = last + 1;
-    }
-  };
-  const pattern = (node: ts.Node, source: string, flags: string): void => {
-    const moved = straddles(source, flags);
-    if (moved !== null) flag(node, `a regular expression matches ${moved} on one side of its move only: make it match the file wherever it is, by its name (a move never renames a file)`);
-  };
-  /** Whether a computed name joined to `folder` may be one of the files that move out of it, by the template's fixed head. */
-  const mayName = (folder: string, name: ts.Node): boolean => {
-    const fixed = ts.isTemplateExpression(name) ? name.head.text : "";
-    return [...moves.keys()].some((moved) => posix.dirname(moved) === folder && posix.basename(moved).startsWith(fixed));
-  };
-  const visit = (node: ts.Node): void => {
-    if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier) rewrite(node.moduleSpecifier, true, "module");
-    else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) rewrite(node.argument.literal, true, "module");
-    else if (ts.isCallExpression(node) || ts.isNewExpression(node)) {
-      const args = node.arguments ?? [];
-      const callee = node.expression.getText(source);
-      const placeAt = args.findIndex(isPlace);
-      if (callee === "RegExp" && args[0] !== undefined && plain(args[0])) pattern(node, args[0].text, args[1] !== undefined && plain(args[1]) ? args[1].text : "");
-      if (node.expression.kind === ts.SyntaxKind.ImportKeyword || /^(?:require|require\.resolve|mock\.module|import\.meta\.resolve|import\.meta\.resolveSync)$/.test(callee)) {
-        if (args[0] !== undefined && head(args[0])?.text.startsWith(".")) rewrite(args[0], true, "module");
-      } else if (callee === "URL" && args[1] !== undefined && isMeta(args[1], "url")) {
-        handled.add(args[1]);
-        if (args[0] !== undefined) rewrite(args[0], false, "URL", true);
-      } else if (callee === "Bun.resolveSync" && args[1] !== undefined && isMeta(args[1], "dir")) {
-        handled.add(args[1]);
-        if (args[0] !== undefined) rewrite(args[0], true, "module");
-      } else if (placeAt >= 0 && placeAt < args.length - 1 && buildsPath(node)) {
-        // join(import.meta.dir, "a", "b", `c-${x}`): the literals after it, up to a template, are one path; any other
-        // use of the file's own place, join(import.meta.dir) alone and readdirSync(import.meta.dir) too, is left to a person
-        handled.add(args[placeAt]!);
-        const run: ts.Node[] = [];
-        for (const arg of args.slice(placeAt + 1)) {
-          const literal = head(arg);
-          if (literal === null) break;
-          run.push(arg);
-          if (!literal.whole) break;
-        }
-        for (const arg of run) handled.add(arg);
-        if (run.length === 0) { if (moving(file)) flag(node, "a path from import.meta.dir that is not a literal"); }
-        else {
-          const first = head(run[0]!)!, last = head(run.at(-1)!)!;
-          const written = run.map((arg) => head(arg)!.text).join("/");
-          const next = rebase(file, written, false, last.whole);
-          if (next === OWN_FOLDER) { if (moving(file)) flag(node, `path "${written}…" from import.meta.dir names a neighbour by a computed name`); }
-          else if (next === null) { if (moving(file)) flag(node, `path "${written}" from import.meta.dir names nothing tracked`); }
-          else if (next.text !== written) {
-            entryFromHere(node, next.target, true);
-            if (run.length === 1) edits.push({ start: first.start, end: first.end, text: next.text });
-            else if (last.whole) edits.push({ start: run[0]!.getStart(source), end: run.at(-1)!.getEnd(), text: JSON.stringify(next.text) });
-            else if (!next.text.endsWith(last.text)) flag(node, `path "${written}" could not be rewritten in place`);
-            // literals, then a template: the literals become one, the template keeps its own head
-            else edits.push({ start: run[0]!.getStart(source), end: run.at(-2)!.getEnd(), text: JSON.stringify(next.text.slice(0, next.text.length - last.text.length).replace(/\/$/, "")) });
-          }
-        }
-      }
-      if (ts.isCallExpression(node)) repositoryParts(node);
-    } else if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken && isPlace(node.left)) {
-      handled.add(node.left);
-      handled.add(node.right);
-      const literal = head(node.right);
-      if (literal?.text.startsWith("/")) {
-        const next = rebase(file, `.${literal.text}`, false, literal.whole);
-        if (next === OWN_FOLDER) { if (moving(file)) flag(node, `import.meta.dir + "${literal.text}…" names a neighbour by a computed name`); }
-        else if (next === null || next.text.startsWith("..")) { if (moving(file) || next !== null) flag(node, `import.meta.dir + "${literal.text}"`); }
-        else {
-          const text = `/${next.text.replace(/^\.\//, "")}`;
-          entryFromHere(node, next.target, text !== literal.text);
-          if (text !== literal.text) edits.push({ start: literal.start, end: literal.end, text });
-        }
-      } else if (moving(file)) flag(node, "import.meta.dir + something that is not a literal");
-    } else if (moving(file) && (isPlace(node) || isMeta(node, "url")) && !handled.has(node)) {
-      flag(node, `${node.getText(source)} used in a way this tool does not read`);
-    } else if (ts.isRegularExpressionLiteral(node)) {
-      const cut = node.text.lastIndexOf("/");
-      pattern(node, node.text.slice(1, cut), node.text.slice(cut + 1));
-    } else if (moving(file) && ts.isIdentifier(node) && /^__(?:dirname|filename)$/.test(node.text)) {
-      flag(node, `${node.text} used in a way this tool does not read`);
-    } else if ((plain(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) && !handled.has(node)) {
-      // a path this tool does not read: code a test keeps in a string, or a map keyed by specifiers
-      for (const [, climb, tail] of relativeName === null ? [] : node.text.matchAll(relativeName))
-        if (staleRelative(file, climb!, tail!)) flag(node, `a string holds "${climb}${tail}", a relative path to a moved file's name, which this tool does not rewrite`);
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(source);
-  return edits;
-}
-
+const entries = new Set(TOP_LEVEL.map((name) => at(`server/${name}`)));
 // repository paths of moved files: `server/a.ts` (also behind ./, ../, ${root}/), and a folder file's `herdr-core/a.ts`
-const forms = [...moves].flatMap(([from, to]): [string, string][] => from.split("/").length > 2 ? [[from, to], [from.slice(7), to.slice(7)]] : [[from, to]]);
+const forms = [...moves].flatMap(([from, to]): [string, string][] => !map && from.split("/").length > 2 ? [[from, to], [from.slice(7), to.slice(7)]] : [[from, to]]);
 const formTo = new Map(forms);
+const split = new Set<string>();
+if (map) for (const file of tracked) {
+  for (let dir = posix.dirname(file); dir !== "."; dir = posix.dirname(dir)) {
+    if (at(file) !== at(dir) + file.slice(dir.length)) split.add(dir);
+  }
+}
+const view = { moves, trackedSet, dirs, split, at, byHand, refused };
+const editsOf = sourceEdits({ ...view, entries, formTo, repoMode });
+const mentionsOf = moveMentions(view);
 const token = forms.length === 0 ? null
   : new RegExp(`(?<![\\w@-]|[\\w-]/)(${forms.map(([from]) => from).sort((a, b) => b.length - a.length).map(escape).join("|")})(?![\\w-])`, "g");
 /** A glob over server/ in any text: `server/*darwin*`, `server/usage*.ts`. */
@@ -409,6 +226,7 @@ function reglob(glob: string): string | null {
 
 /** The text of a tracked file, or null for a binary one: a NUL byte, as git tells them, or bytes that are no UTF-8. */
 function textOf(file: string): string | null {
+  if (!lstatSync(join(root, file), { throwIfNoEntry: false })?.isFile()) return null;
   let bytes: Buffer;
   try { bytes = readFileSync(join(root, file)); } catch { return null; }
   if (bytes.includes(0)) return null;
@@ -443,23 +261,59 @@ const ASIDE = /\u{E000}(\d+)\u{E001}/gu;
 /** whether this run would rewrite each KEEP text but for KEEP, so that it says where it kept one */
 const guarded = KEEP.map(([keep]) => token !== null && keep.search(token) >= 0);
 for (const file of tracked) {
-  if (HISTORY.test(file) || file.split("/").includes("node_modules")) continue;
+  if (!moves.size && !rowsDone.length) break;
+  if (HISTORY.test(file) || file === MAP || file.split("/").includes("node_modules")) continue;
   const text = textOf(file);
   if (text === null) continue;
+  if (file === "scripts/conventions.test.ts") {
+    const viteConfig = moves.get("vite.config.ts");
+    if (viteConfig) for (const match of text.matchAll(/(["'`])vite\.config\.ts\1/g))
+      byHand.push(`${at(file)}:${lineOf(text, match.index)}: update the protected reference to ${viteConfig} by hand`);
+    continue;
+  }
   let next = file === PLAN ? withoutRows(text) : text;
   const aside = KEEP.some(([keep]) => text.includes(keep));
   if (aside) KEEP.forEach(([keep, why], index) => {
     for (let from = text.indexOf(keep); guarded[index] && from >= 0; from = text.indexOf(keep, from + keep.length)) kept.push(`${at(file)}:${lineOf(text, from)}: ${why}`);
     next = next.replaceAll(keep, `\u{E000}${index}\u{E001}`);
   });
+  const protectedEdits: string[] = [];
   if (CODE.test(file) && !file.includes("/vendor/")) {
     const edits = editsOf(file, next).sort((a, b) => b.start - a.start);
-    for (const edit of edits) next = next.slice(0, edit.start) + edit.text + next.slice(edit.end);
-    specifiers += edits.length;
+    for (const edit of edits) {
+      const original = next.slice(edit.start, edit.end);
+      if (edit.text !== original) specifiers++;
+      const placeholder = map ? `\uE020${protectedEdits.push(edit.text) - 1}${original.replace(/[^\n]/g, "")}\uE021` : edit.text;
+      next = next.slice(0, edit.start) + placeholder + next.slice(edit.end);
+    }
   }
-  if (token !== null) next = next.replace(token, (path: string) => { mentions++; return formTo.get(path)!; });
+  if (map) {
+    if (/(?:^|\/)tsconfig(?:\.[\w-]+)?\.json$/.test(file)) {
+      next = moveTsconfig(file, next, view);
+      if (next !== text) mentions++;
+    } else if (file === "scripts/ratchets/roots.json") {
+      next = next.replace(/(:\s*)"([^"]+)"/g, (original, prefix, path) => {
+        if (at(path) === path) return original;
+        mentions++; return prefix + JSON.stringify(at(path));
+      });
+    } else if ((file.startsWith("scripts/ratchets/") && file !== SORTED_LISTS && !file.endsWith("/package-files.json")) || /^\.claude\/skills\/verify-[^/]+\/pins\.json$/.test(file)) {
+      next = next.replace(/"([^"\\]+)"(?=\s*:)/g, (original, key: string) => {
+        const [path, ...fragment] = key.split("#");
+        const to = path && moves.get(path);
+        if (!to) return original;
+        mentions++; return JSON.stringify([to, ...fragment].join("#"));
+      });
+    } else if (posix.basename(file) === "package.json") {
+      const update = moveScripts(file, next, view);
+      next = update.text; mentions += update.mentions;
+    } else if (!/^scripts\/(?:server-move|move-(?:map|tsconfig|pattern|source|mentions|scripts))\b/.test(file) && !file.includes("/vendor/")) {
+      const update = mentionsOf(file, next);
+      next = update.text; mentions += update.mentions;
+    }
+    next = next.replace(/\uE020(\d+)\n*\uE021/g, (_, index) => protectedEdits[Number(index)]!);
+  } else if (token !== null) next = next.replace(token, (path: string) => { mentions++; return formTo.get(path)!; });
   // a shell pattern's * crosses folders, so a move never changes what it matches
-  if (!/\.(?:sh|ps1)$/.test(file)) next = next.replace(GLOB, (glob: string) => {
+  if (!map && !/\.(?:sh|ps1)$/.test(file)) next = next.replace(GLOB, (glob: string) => {
     if (!reglobbed.has(glob)) reglobbed.set(glob, reglob(glob));
     const rewritten = reglobbed.get(glob)!;
     if (rewritten === null) { refused.push(`${file}: the glob ${glob} matches moved files, and no one rewrite of it matches the same files after the move: widen it first.`); return glob; }
@@ -473,7 +327,7 @@ for (const file of tracked) {
 
 const say = (title: string, lines: string[]): void => { if (lines.length) console.log(`\n${title} (${lines.length}):\n  ${[...new Set(lines)].join("\n  ")}`); };
 if (planOnly) for (const [from, to] of [...moves].sort()) console.log(`${from}\t${to}${why.has(from) ? `\t${why.get(from)}` : ""}`);
-console.log(`${planOnly ? "would move" : "moved"} ${moves.size} files (${why.size} tests) for ${folders.join(", ")}: ${specifiers} relative paths and ${mentions} written-out paths in ${outputs.size} files (${((performance.now() - started) / 1000).toFixed(1)} s)`);
+console.log(`${planOnly || refused.length ? "would move" : "moved"} ${moves.size} files (${why.size} tests) for ${folders.join(", ")}: ${specifiers} relative paths and ${mentions} written-out paths in ${outputs.size} files (${((performance.now() - started) / 1000).toFixed(1)} s)`);
 say("kept as written", kept);
 say("refused, nothing changed", refused);
 say("check by hand", byHand);
@@ -481,7 +335,7 @@ if (refused.length) process.exit(1);
 if (!planOnly) {
   for (const [from, to] of moves) {
     mkdirSync(join(root, posix.dirname(to)), { recursive: true });
-    git("mv", from, to);
+    git("mv", "--", from, to);
   }
   for (const [file, text] of outputs) writeFileSync(join(root, at(file)), text);
 }
