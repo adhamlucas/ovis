@@ -138,6 +138,7 @@ fn main() {
     let rows = frames::initial_size(&argv[1].to_string_lossy(), 24);
 
     // blocked before any thread starts, so only the signal thread takes them
+    // SAFETY: an all-zero sigset_t is valid, and each call gets a pointer to this live local or null
     let stop_signals = unsafe {
         let mut set: libc::sigset_t = std::mem::zeroed();
         libc::sigemptyset(&mut set);
@@ -207,6 +208,7 @@ fn main() {
         let shared = Arc::clone(&shared);
         thread::spawn(move || loop {
             let mut signal = 0;
+            // SAFETY: `stop_signals` is an initialized sigset_t; `signal` is a valid int sigwait writes
             if unsafe { libc::sigwait(&stop_signals, &mut signal) } == 0 {
                 stop(&shared);
             }
@@ -336,6 +338,7 @@ fn gate(shared: &Shared, drain: &mut Drain) -> Gate {
 }
 
 fn pump(shared: &Arc<Shared>, master: RawFd, wake: RawFd) {
+    // SAFETY: descriptor 1 stays open for the whole process, and ManuallyDrop keeps this File from closing it
     let mut stdout = ManuallyDrop::new(unsafe { File::from_raw_fd(1) });
     let mut buf = vec![0u8; READ_CHUNK];
     let mut discard = false;

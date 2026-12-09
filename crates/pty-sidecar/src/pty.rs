@@ -17,6 +17,7 @@ fn check(rc: libc::c_int) -> io::Result<libc::c_int> {
 
 /// node-pty 1.1.0's termios (src/unix/pty.cc), so a program sees the same line discipline under either host.
 fn termios() -> libc::termios {
+    // SAFETY: termios is plain C data, for which all zero bytes is a valid value
     let mut term: libc::termios = unsafe { std::mem::zeroed() };
     term.c_iflag =
         libc::ICRNL | libc::IXON | libc::IXANY | libc::IMAXBEL | libc::BRKINT | libc::IUTF8;
@@ -53,6 +54,7 @@ fn termios() -> libc::termios {
         cc[libc::VDSUSP] = 25;
         cc[libc::VSTATUS] = 20;
     }
+    // SAFETY: `term` is a valid termios this function owns; the calls only set its speed fields
     unsafe {
         libc::cfsetispeed(&mut term, libc::B38400);
         libc::cfsetospeed(&mut term, libc::B38400);
@@ -62,10 +64,14 @@ fn termios() -> libc::termios {
 
 fn set_flags(fd: &OwnedFd, nonblocking: bool) -> io::Result<()> {
     let fd = fd.as_raw_fd();
+    // SAFETY: `fd` stays open while the borrowed OwnedFd lives; F_GETFD takes no argument
     let flags = check(unsafe { libc::fcntl(fd, libc::F_GETFD) })?;
+    // SAFETY: as above; F_SETFD takes an int
     check(unsafe { libc::fcntl(fd, libc::F_SETFD, flags | libc::FD_CLOEXEC) })?;
     if nonblocking {
+        // SAFETY: as above; F_GETFL takes no argument
         let status = check(unsafe { libc::fcntl(fd, libc::F_GETFL) })?;
+        // SAFETY: as above; F_SETFL takes an int
         check(unsafe { libc::fcntl(fd, libc::F_SETFL, status | libc::O_NONBLOCK) })?;
     }
     Ok(())
@@ -112,6 +118,7 @@ pub fn spawn(
         ws_ypixel: 0,
     };
     // *mut: macOS declares both mutable, Linux const
+    // SAFETY: every pointer is to a live local or null (no name); openpty writes only the descriptors
     check(unsafe {
         libc::openpty(
             &mut master,
@@ -121,7 +128,9 @@ pub fn spawn(
             &raw mut size,
         )
     })?;
+    // SAFETY: openpty succeeded, so `master` is an open descriptor nothing else owns
     let master = unsafe { OwnedFd::from_raw_fd(master) };
+    // SAFETY: the same holds for `slave`
     let slave = unsafe { OwnedFd::from_raw_fd(slave) };
     set_flags(&master, false)?;
     set_flags(&slave, false)?;
@@ -137,6 +146,8 @@ pub fn spawn(
         .stdin(Stdio::from(slave.try_clone()?))
         .stdout(Stdio::from(slave.try_clone()?))
         .stderr(Stdio::from(slave.try_clone()?));
+    // SAFETY: main.rs spawns before it starts any thread, so the forked child is single-threaded and
+    // may allocate (io::Error::other); the closure touches only its own memory and the child's process state
     unsafe {
         // runs in the child after std has put the slave on 0, 1 and 2, and before exec
         cmd.pre_exec(move || {
@@ -169,12 +180,15 @@ pub fn resize(master: RawFd, cols: u16, rows: u16) -> io::Result<()> {
         ws_xpixel: 0,
         ws_ypixel: 0,
     };
+    // SAFETY: `master` is the caller's open terminal descriptor; TIOCSWINSZ only reads `size`
     check(unsafe { libc::ioctl(master, libc::TIOCSWINSZ as _, &size) }).map(drop)
 }
 
 pub fn wake_pipe() -> io::Result<(OwnedFd, OwnedFd)> {
     let mut fds: [RawFd; 2] = [-1, -1];
+    // SAFETY: `fds` has room for the two descriptors pipe writes
     check(unsafe { libc::pipe(fds.as_mut_ptr()) })?;
+    // SAFETY: pipe succeeded, so both descriptors are open and nothing else owns them
     let (read, write) = unsafe { (OwnedFd::from_raw_fd(fds[0]), OwnedFd::from_raw_fd(fds[1])) };
     set_flags(&read, true)?;
     set_flags(&write, true)?;
@@ -198,6 +212,8 @@ pub fn wait_readable(
             "descriptor above FD_SETSIZE",
         ));
     }
+    // SAFETY: both descriptors are below FD_SETSIZE (checked above), an all-zero fd_set is valid, and
+    // every pointer select gets is to a live local or null
     unsafe {
         let mut set: libc::fd_set = std::mem::zeroed();
         libc::FD_ZERO(&mut set);
@@ -228,6 +244,7 @@ pub fn wait_readable(
 }
 
 pub fn read(fd: RawFd, buf: &mut [u8]) -> io::Result<usize> {
+    // SAFETY: `buf` is valid for writes of `buf.len()` bytes
     let read = unsafe { libc::read(fd, buf.as_mut_ptr().cast(), buf.len()) };
     if read < 0 {
         Err(io::Error::last_os_error())
@@ -238,11 +255,13 @@ pub fn read(fd: RawFd, buf: &mut [u8]) -> io::Result<usize> {
 
 pub fn drain(fd: RawFd) {
     let mut buf = [0u8; 64];
+    // SAFETY: `buf` is valid for writes of its length
     while unsafe { libc::read(fd, buf.as_mut_ptr().cast(), buf.len()) } > 0 {}
 }
 
 pub fn wake(fd: RawFd) {
     let byte = 1u8;
+    // SAFETY: `byte` is valid for a read of one byte
     unsafe { libc::write(fd, (&byte as *const u8).cast(), 1) };
 }
 
@@ -252,6 +271,7 @@ pub fn wait_exited(pid: libc::pid_t) -> io::Result<()> {
     loop {
         // SAFETY: an all-zero siginfo_t is valid, and waitid writes only into it
         let mut info: libc::siginfo_t = unsafe { std::mem::zeroed() };
+        // SAFETY: `info` is a valid siginfo_t, the only memory waitid writes
         if unsafe {
             libc::waitid(
                 libc::P_PID,
@@ -273,6 +293,7 @@ pub fn wait_exited(pid: libc::pid_t) -> io::Result<()> {
 pub fn has_exited(pid: libc::pid_t) -> bool {
     // SAFETY: an all-zero siginfo_t is valid, and waitid writes only into it
     let mut info: libc::siginfo_t = unsafe { std::mem::zeroed() };
+    // SAFETY: `info` is a valid siginfo_t, the only memory waitid writes
     let rc = unsafe {
         libc::waitid(
             libc::P_PID,
@@ -305,6 +326,7 @@ pub fn default_sigchld() -> io::Result<()> {
 pub fn reap(pid: libc::pid_t, nohang: bool) -> Option<libc::c_int> {
     let mut status = 0;
     loop {
+        // SAFETY: `status` is a valid int, the only memory waitpid writes
         let rc = unsafe { libc::waitpid(pid, &mut status, if nohang { libc::WNOHANG } else { 0 }) };
         if rc == pid {
             break;
@@ -331,6 +353,7 @@ pub fn exit_code(status: libc::c_int, sent: &[libc::c_int]) -> i32 {
 }
 
 pub fn signal(pid: libc::pid_t, signal: libc::c_int) {
+    // SAFETY: kill takes plain integers and touches no memory of this process
     unsafe { libc::kill(pid, signal) };
 }
 
@@ -338,6 +361,7 @@ pub fn signal(pid: libc::pid_t, signal: libc::c_int) {
 /// Never 0 or 1: kill(0) and kill(-1) would reach this host's own group (the server's) or every process.
 pub fn signal_group(group: libc::pid_t, signal: libc::c_int) {
     if group > 1 {
+        // SAFETY: as in `signal`; `group > 1` keeps it off this host's own group and every process
         unsafe { libc::kill(-group, signal) };
     }
 }
