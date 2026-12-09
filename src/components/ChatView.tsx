@@ -1419,7 +1419,7 @@ export const ChatView = memo(function ChatView({ paneId, presentationKey, finish
         const dragged = press !== null && event.type === "pointerup" && event.clientY !== press.y;
         if (node !== null && node.scrollTop < lastScrollTop.current) {
           scrollUpInputAt.current = Math.max(scrollUpInputAt.current, dragged ? performance.now() : pointerDragAt.current);
-          if (dragged) navigated();
+          if (dragged) onScrollRef.current(); // read it now: the list may deliver this scroll a frame late, after layout has followed the end
         } else if (node !== null && dragged && press.movedUp && node.scrollHeight - node.clientHeight - node.scrollTop > READER_ALLOWANCE_PX) {
           navigated();
           if (stickToBottom.current) {

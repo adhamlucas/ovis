@@ -271,6 +271,30 @@ test("a downward scrollbar track click stops where the browser scrolled after po
   expect(jumps()).toHaveLength(0);
 });
 
+test("releasing an upward thumb drag preserves the place through layout before its scroll event", async () => {
+  scroller.scrollTop = scroller.scrollHeight;
+  await mountVirtualChat("thumb-release-before-scroll");
+  await act(async () => { resize(box(), scroller.clientHeight); scroll(); });
+  expect(scroller.scrollTop).toBe(1242);
+
+  await act(async () => {
+    pointer("pointerdown", 600);
+    scroller.scrollTop -= 200;
+    pointer("pointerup", 400);
+    // The browser has moved the thumb, but has not delivered its scroll. Layout comes first: a narrower view rewraps,
+    // which keeps a reader still following at the end, as the Working line's layout did in the browser.
+    scroller.clientWidth -= 1;
+    scroller.scrollHeight += 28;
+    resize(box(), scroller.clientHeight);
+  });
+  expect(scroller.scrollTop).toBe(1042);
+
+  // the scroll the drag made, delivered late, leaves the place where the release read it
+  await act(async () => { scroll(); });
+  expect(scroller.scrollTop).toBe(1042);
+  expect(jumps()).toHaveLength(1);
+});
+
 test("a one-pixel browser trim does not stop following during selection", async () => {
   scroller.scrollTop = scroller.scrollHeight;
   await mountVirtualChat("selection-trim");
