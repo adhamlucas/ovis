@@ -120,16 +120,25 @@ class DuplexTransport implements Transport {
   }
 }
 
-export function relayFixture(serveOnly = false, options: NonNullable<Parameters<typeof createServer>[0]> = {}) {
+interface RelayFixture {
+  stateDir: string;
+  app: ReturnType<typeof createServer>;
+  closes: (() => void)[];
+  close(): void | Promise<void>;
+}
+
+export function relayFixture(serveOnly = false, options: NonNullable<Parameters<typeof createServer>[0]> = {}): RelayFixture {
   const stateDir = options.stateDir ?? mkdtempSync(join(tmpdir(), "ovis-relay-session-"));
   const app = createServer({ port: 0, hostname: "127.0.0.1", token: "", tailscaleOwner: null, sidecar: false, tailscaleServeOnly: serveOnly, ...options, stateDir });
   const closes: (() => void)[] = [];
   return {
     stateDir, app, closes,
-    close() {
+    async close() {
       for (const close of closes) close();
-      app.stop();
-      rmSync(stateDir, { recursive: true, force: true });
+      const stopped = app.stop();
+      // Some fixtures reuse this path immediately; remove the old state before yielding.
+      try { rmSync(stateDir, { recursive: true, force: true }); }
+      finally { await stopped; }
     },
   };
 }

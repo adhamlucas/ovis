@@ -20,6 +20,15 @@ const relay = new RelayService({ stateDir, relay: `wss://127.0.0.1:${relayPort}`
 } });
 const app = createServer({ port: 0, hostname: "127.0.0.1", stateDir, token: "", tailscaleOwner: null, sidecar: false, machines: false, registerBridge: true,
   accountOpensAll: true, accountService: { url: accountService }, relay });
-const stop = () => { void relay.shutdown().finally(() => { app.stop(); process.exit(0); }); };
+async function shutdown() {
+  try { await relay.shutdown(); }
+  finally { await app.stop(); }
+}
+const stop = () => {
+  shutdown().then(() => process.exit(0)).catch((error: unknown) => {
+    console.error(error);
+    process.exit(1);
+  });
+};
 process.on("SIGTERM", stop);
 process.on("SIGINT", stop);

@@ -187,7 +187,7 @@ for (const [peers, core, name] of [
       let acknowledged = 0;
       for (let at = 0; at <= OUTPUT_PAUSE_MAX_MS; at += OUTPUT_STALL_MS / 2) {
         setSystemTime(start + at);
-        await registry.terminalFrames["pty-ack"](slow, { type: "pty-ack", pane_id: "p", stream_id: window.id, offset: acknowledged += 1024 });
+        registry.terminalFrames["pty-ack"](slow, { type: "pty-ack", pane_id: "p", stream_id: window.id, offset: acknowledged += 1024 });
       }
       const kept = core && !peers;
       expect(ended).toEqual(kept ? [] : ["stalled"]);
@@ -238,7 +238,7 @@ for (const [peers, core, name] of [
       expect({ ended, stoppedAt }).toEqual(kept ? { ended: [], stoppedAt: null } : { ended: ["stalled"], stoppedAt: OUTPUT_STALL_MS });
       if (!kept) return;
       expect(flow.at(-1)).toBe("pause");
-      await registry.terminalFrames["pty-ack"](slow, { type: "pty-ack", pane_id: "p", stream_id: window.id, offset: OUTPUT_HIGH_BYTES });
+      registry.terminalFrames["pty-ack"](slow, { type: "pty-ack", pane_id: "p", stream_id: window.id, offset: OUTPUT_HIGH_BYTES });
       expect(flow.at(-1)).toBe("resume");
       expect(ended).toEqual([]);
     } finally {
@@ -396,7 +396,7 @@ for (const [name, reads, screen] of [
     spyOn(Bun, "which").mockReturnValue("/fixture/herdr");
     const attempts: pty.PtySessionOptions[] = [];
     const RealPtySession = pty.PtySession;
-    mock.module("../pty/session.ts", () => ({
+    await mock.module("../pty/session.ts", () => ({
       PtySession: class {
         readonly exited = Promise.withResolvers<void>().promise;
         constructor(options: pty.PtySessionOptions) { attempts.push(options); }
@@ -433,7 +433,7 @@ for (const [name, reads, screen] of [
     } finally {
       registry.closeAttachment("p");
       registry.conversations.stop();
-      mock.module("../pty/session.ts", () => ({ PtySession: RealPtySession }));
+      await mock.module("../pty/session.ts", () => ({ PtySession: RealPtySession }));
     }
   });
 }
@@ -448,7 +448,7 @@ for (const resized of [false, true]) {
     spyOn(Bun, "which").mockReturnValue("/fixture/herdr");
     const attempts: pty.PtySessionOptions[] = [];
     const RealPtySession = pty.PtySession;
-    mock.module("../pty/session.ts", () => ({
+    await mock.module("../pty/session.ts", () => ({
       PtySession: class {
         readonly exited = Promise.withResolvers<void>().promise;
         constructor(options: pty.PtySessionOptions) { attempts.push(options); }
@@ -480,7 +480,7 @@ for (const resized of [false, true]) {
     } finally {
       registry.closeAttachment("p");
       registry.conversations.stop();
-      mock.module("../pty/session.ts", () => ({ PtySession: RealPtySession }));
+      await mock.module("../pty/session.ts", () => ({ PtySession: RealPtySession }));
     }
   });
 }
@@ -504,7 +504,7 @@ async function resizableAttach() {
   const writes: string[] = [];
   const coreAttaches: CoreAttachOptions[] = [];
   const RealCoreAttachSession = coreAttach.CoreAttachSession;
-  mock.module("../herdr-core/attach-session.ts", () => ({
+  await mock.module("../herdr-core/attach-session.ts", () => ({
     CoreAttachSession: class {
       readonly exited = Promise.withResolvers<void>().promise;
       constructor(options: CoreAttachOptions) { coreAttaches.push(options); }
@@ -516,7 +516,7 @@ async function resizableAttach() {
       write(data: string) { writes.push(data); return true; }
     },
   }));
-  mock.module("../pty/session.ts", () => ({
+  await mock.module("../pty/session.ts", () => ({
     PtySession: class {
       readonly exited = Promise.withResolvers<void>().promise;
       constructor(options: pty.PtySessionOptions) { attempts.push(options); }
@@ -555,12 +555,12 @@ async function resizableAttach() {
     painted: (): string => frames.flatMap((frame) => frame.type === "pty-data" ? [frame.data] : []).join(""),
     sent: (): string[] => frames.flatMap((frame) => frame.type === "pty-data" ? [frame.data] : []),
     resize: (cols: number, rows: number) => registry.terminalFrames.resize(client, { type: "resize", pane_id: "p", cols, rows }),
-    [Symbol.dispose]() {
+    async [Symbol.asyncDispose]() {
       jest.useRealTimers();
       registry.closeAttachment("p");
       registry.conversations.stop();
-      mock.module("../pty/session.ts", () => ({ PtySession: RealPtySession }));
-      mock.module("../herdr-core/attach-session.ts", () => ({ CoreAttachSession: RealCoreAttachSession }));
+      await mock.module("../pty/session.ts", () => ({ PtySession: RealPtySession }));
+      await mock.module("../herdr-core/attach-session.ts", () => ({ CoreAttachSession: RealCoreAttachSession }));
     },
   };
 }
@@ -568,7 +568,7 @@ async function resizableAttach() {
 const TAKEOVER = "\x1b[?1049l\x1b[?25h\x1b[0 qherdr: server shut down: terminal attach taken over\r\n";
 
 it("never paints herdr's takeover diagnostic when the displaced attach exits after the hold", async () => {
-  using pane = await resizableAttach();
+  await using pane = await resizableAttach();
   pane.attach.onData(herdrScreen(80, 24, "pane text", true));
   expect(pane.ready()).toBe(true);
   pane.attach.onData(TAKEOVER);
@@ -579,7 +579,7 @@ it("never paints herdr's takeover diagnostic when the displaced attach exits aft
 });
 
 it("passes on the start of a takeover diagnostic that never completes once the exit wait runs out", async () => {
-  using pane = await resizableAttach();
+  await using pane = await resizableAttach();
   pane.attach.onData(herdrScreen(80, 24, "pane text", true));
   const partial = TAKEOVER.slice(0, TAKEOVER.indexOf("taken"));
   pane.attach.onData(partial);
@@ -591,7 +591,7 @@ it("passes on the start of a takeover diagnostic that never completes once the e
 
 for (const cut of [TAKEOVER.indexOf("herdr"), TAKEOVER.indexOf(" down"), 3]) {
   it(`never paints herdr's takeover diagnostic split ${cut} bytes in, its reads far apart`, async () => {
-    using pane = await resizableAttach();
+    await using pane = await resizableAttach();
     pane.attach.onData(herdrScreen(80, 24, "pane text", true));
     jest.advanceTimersByTime(terminalProcess.ATTACH_HOLD_MS * 10);
     pane.attach.onData(TAKEOVER.slice(0, cut));
@@ -605,7 +605,7 @@ for (const cut of [TAKEOVER.indexOf("herdr"), TAKEOVER.indexOf(" down"), 3]) {
 }
 
 it("waits one bounded time from the diagnostic's first byte, however many line ends follow it", async () => {
-  using pane = await resizableAttach();
+  await using pane = await resizableAttach();
   pane.attach.onData(herdrScreen(80, 24, "pane text", true));
   jest.advanceTimersByTime(terminalProcess.ATTACH_HOLD_MS * 10);
   pane.attach.onData(TAKEOVER);
@@ -618,7 +618,7 @@ it("waits one bounded time from the diagnostic's first byte, however many line e
 });
 
 it("passes on a pane's own takeover words when no exit follows them", async () => {
-  using pane = await resizableAttach();
+  await using pane = await resizableAttach();
   pane.attach.onData(herdrScreen(80, 24, "pane text", true));
   pane.attach.onData(TAKEOVER);
   jest.advanceTimersByTime(terminalProcess.ATTACH_HOLD_MS + terminalProcess.ATTACH_TAKEOVER_EXIT_MS - 1);
@@ -633,7 +633,7 @@ for (const onCore of [true, false]) {
     serveRuntime(onCore ? HERDR_CORE : null);
     process.env["HERDR_SOCKET_PATH"] = "/fixture/inherited-herdr.sock";
     try {
-      using pane = await resizableAttach();
+      await using pane = await resizableAttach();
       const query = "\x1b[c";
       const setup = "\x1b[?1049h";
       pane.attach.onData(query + setup);
@@ -665,7 +665,7 @@ for (const onCore of [true, false]) {
 it("sends a herdr-core attach's history replay as one frame once hc's paint ends, so a viewer opens it at its newest rows, then output as it comes", async () => {
   serveRuntime(HERDR_CORE);
   try {
-    using pane = await resizableAttach();
+    await using pane = await resizableAttach();
     for (const chunk of ["\x1b[3Jhistory 1\r\n", "history 2\r\n", "screen"]) {
       pane.attach.onData(chunk);
       jest.advanceTimersByTime(20);
@@ -1001,7 +1001,7 @@ it("attaches with herdr's own command where OVIS_RUNTIME names herdr-core but no
   const previous = process.env["OVIS_RUNTIME"];
   process.env["OVIS_RUNTIME"] = "herdr-core";
   try {
-    using pane = await resizableAttach();
+    await using pane = await resizableAttach();
     expect(pane.core).toBeUndefined();
     expect(pane.pty?.args).toEqual(["terminal", "attach", "term_0"]);
   } finally {
@@ -1012,7 +1012,7 @@ it("attaches with herdr's own command where OVIS_RUNTIME names herdr-core but no
 
 for (const ordering of ["a resize back to the start size", "a redraw later than the hold", "a screen queued from before a round trip"] as const) {
   it(`keeps a resized attach held until herdr draws the current grid: ${ordering}`, async () => {
-    using pane = await resizableAttach();
+    await using pane = await resizableAttach();
     const { attach, ready, painted, resize } = pane;
     await resize(91, 27);
     let current = herdrScreen(91, 27, "current");
@@ -1049,7 +1049,7 @@ for (const ordering of ["a resize back to the start size", "a redraw later than 
 }
 
 it("lets a resized attach go when herdr never draws its current grid", async () => {
-  using pane = await resizableAttach();
+  await using pane = await resizableAttach();
   await pane.resize(91, 27);
   pane.attach.onData(herdrScreen(80, 24, "old", true));
   jest.advanceTimersByTime(terminalProcess.ATTACH_RESIZE_REDRAW_MS - 1);
@@ -1060,7 +1060,7 @@ it("lets a resized attach go when herdr never draws its current grid", async () 
 
 for (const late of [false, true]) {
   it(`lets a resized attach go before a busy pane's held output is too much for one frame, ${late ? "after" : "in"} the hold (#2289 review)`, async () => {
-    using pane = await resizableAttach();
+    await using pane = await resizableAttach();
     await pane.resize(91, 27);
     pane.attach.onData(herdrScreen(80, 24, "old", true));
     if (late) jest.advanceTimersByTime(terminalProcess.ATTACH_HOLD_MS);
@@ -1074,7 +1074,7 @@ for (const late of [false, true]) {
 }
 
 it("settles on the redraw when a diff of the top row follows it in the same read (#2289 review)", async () => {
-  using pane = await resizableAttach();
+  await using pane = await resizableAttach();
   await pane.resize(91, 27);
   pane.attach.onData(herdrScreen(80, 24, "old", true));
   pane.attach.onData(`${herdrScreen(91, 27, "current")}\x1b[?2026h\x1b[1;1H${"x".repeat(91)}\x1b[?2026l`);
@@ -1093,7 +1093,7 @@ it("marks a newcomer recovering after a ready stream ends and clears it when the
   const attempts: pty.PtySessionOptions[] = [];
   const restarted = Promise.withResolvers<pty.PtySessionOptions>();
   const RealPtySession = pty.PtySession;
-  mock.module("../pty/session.ts", () => ({
+  await mock.module("../pty/session.ts", () => ({
     PtySession: class {
       private readonly exit = Promise.withResolvers<void>();
       readonly exited = this.exit.promise;
@@ -1153,7 +1153,7 @@ it("marks a newcomer recovering after a ready stream ends and clears it when the
   } finally {
     registry.closeAttachment("p");
     registry.conversations.stop();
-    mock.module("../pty/session.ts", () => ({ PtySession: RealPtySession }));
+    await mock.module("../pty/session.ts", () => ({ PtySession: RealPtySession }));
   }
 });
 

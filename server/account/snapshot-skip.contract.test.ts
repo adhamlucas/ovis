@@ -16,10 +16,10 @@ import { TestClock } from "../relay/test-helpers.ts";
 import { ACCOUNT, pressInto } from "./listed-pc.test-helpers.ts";
 import { MAILBOX_PULL_MS, SNAPSHOT_RECHECK_MS } from "./mailbox.ts";
 
-const closes: (() => void)[] = [];
-afterEach(() => {
+const closes: (() => void | Promise<void>)[] = [];
+afterEach(async () => {
   setSystemTime();
-  for (const close of closes.splice(0)) close();
+  for (const close of closes.splice(0)) await close();
 });
 
 const PULL = ["POST /v1/pc/challenge", "POST /v1/pc/mailbox"];
@@ -32,7 +32,7 @@ async function boundPc(intercept?: (request: Request) => Response | undefined) {
   rotateRelayIdentity(stateDir);
   const server = createServer({ port: 0, hostname: "127.0.0.1", token: "", tailscaleOwner: null, sidecar: false, stateDir, accountOpensAll: true,
     accountService: { url: "https://account.test", fetch: async (request: Request) => intercept?.(request) ?? service.fetch(request) } });
-  closes.push(() => { server.stop(); rmSync(stateDir, { recursive: true, force: true }); });
+  closes.push(async () => { await server.stop(); rmSync(stateDir, { recursive: true, force: true }); });
   const { services } = server.context;
   await pressInto(service, services);
   const mailbox = services.accountMailbox;

@@ -86,7 +86,7 @@ describe.skipIf(!posix)("pi's approval hook", () => {
     // ContextUsage of pi 1.4.0's ExtensionContext.getContextUsage(): tokens and percent are null after compaction
     let usage: Usage = { tokens: 12_345, contextWindow: 1_000_000, percent: 1.2345 };
     const pi = await loaded(hub.launchArgs("pi", "p1", undefined, "1.4.0")!, () => usage);
-    pi.run("session_start");
+    await pi.run("session_start");
     expect(await told.promise).toEqual({ paneId: "p1", context: { used: 12_345, window: 1_000_000 } });
 
     for (const [type, next, context] of [
@@ -98,7 +98,7 @@ describe.skipIf(!posix)("pi's approval hook", () => {
     ] as const) {
       told = Promise.withResolvers();
       usage = next;
-      pi.run(type);
+      await pi.run(type);
       expect(await told.promise, type).toEqual({ paneId: "p1", context });
     }
     expect(hub.contextOf("p1", "pi")).toBeNull();
@@ -296,18 +296,18 @@ if (runs > 2) process.stdout.write(process.argv[2]!);
 
     const pi = await loaded(args, () => { throw new Error("context unavailable"); });
     // Print and RPC modes must not stream deltas into the TUI pane.
-    pi.run("message_start", { message: { role: "assistant" } }, "rpc");
-    pi.run("message_update", { message: { role: "assistant" }, assistantMessageEvent: { type: "text_delta", contentIndex: 0, delta: "rpc-only" } }, "rpc");
-    pi.run("message_update", { message: { role: "assistant" }, assistantMessageEvent: { type: "text_delta", contentIndex: 0, delta: "print-only" } }, "print");
+    await pi.run("message_start", { message: { role: "assistant" } }, "rpc");
+    await pi.run("message_update", { message: { role: "assistant" }, assistantMessageEvent: { type: "text_delta", contentIndex: 0, delta: "rpc-only" } }, "rpc");
+    await pi.run("message_update", { message: { role: "assistant" }, assistantMessageEvent: { type: "text_delta", contentIndex: 0, delta: "print-only" } }, "print");
 
     // Step 1: thinking + commentary text ending in a toolUse message.
-    pi.run("agent_start");
-    pi.run("message_start", { message: { role: "assistant" } });
-    pi.run("message_update", { message: { role: "assistant" }, assistantMessageEvent: { type: "thinking_delta", contentIndex: 0, delta: "Checking " } });
-    pi.run("message_update", { message: { role: "assistant" }, assistantMessageEvent: { type: "thinking_delta", contentIndex: 0, delta: "files." } });
-    pi.run("message_update", { message: { role: "assistant" }, assistantMessageEvent: { type: "text_delta", contentIndex: 1, delta: "Let me " } });
-    pi.run("message_update", { message: { role: "assistant" }, assistantMessageEvent: { type: "text_delta", contentIndex: 1, delta: "check." } });
-    pi.run("message_end", { message: { role: "assistant", stopReason: "toolUse" } });
+    await pi.run("agent_start");
+    await pi.run("message_start", { message: { role: "assistant" } });
+    await pi.run("message_update", { message: { role: "assistant" }, assistantMessageEvent: { type: "thinking_delta", contentIndex: 0, delta: "Checking " } });
+    await pi.run("message_update", { message: { role: "assistant" }, assistantMessageEvent: { type: "thinking_delta", contentIndex: 0, delta: "files." } });
+    await pi.run("message_update", { message: { role: "assistant" }, assistantMessageEvent: { type: "text_delta", contentIndex: 1, delta: "Let me " } });
+    await pi.run("message_update", { message: { role: "assistant" }, assistantMessageEvent: { type: "text_delta", contentIndex: 1, delta: "check." } });
+    await pi.run("message_end", { message: { role: "assistant", stopReason: "toolUse" } });
     await waitUntil(() => received.some((e) => "reset" in e.delta && e.delta.final === true));
 
     const step1Thinking = received.filter((e) => !("reset" in e.delta) && e.delta.kind === "thinking").map((e) => !("reset" in e.delta) ? e.delta.delta : "").join("");
@@ -320,11 +320,11 @@ if (runs > 2) process.stdout.write(process.argv[2]!);
     // Step 2: multi-block assistant message (contentIndex 0 and 2) preserves both blocks under one itemId,
     // and agent_end (even with a throwing getContextUsage) emits only ONE final reset.
     const beforeStep2 = received.length;
-    pi.run("message_start", { message: { role: "assistant" } });
-    pi.run("message_update", { message: { role: "assistant" }, assistantMessageEvent: { type: "text_delta", contentIndex: 0, delta: "Block one." } });
-    pi.run("message_update", { message: { role: "assistant" }, assistantMessageEvent: { type: "text_delta", contentIndex: 2, delta: "Block two." } });
-    pi.run("message_end", { message: { role: "assistant", stopReason: "stop" } });
-    pi.run("agent_end", { messages: [] });
+    await pi.run("message_start", { message: { role: "assistant" } });
+    await pi.run("message_update", { message: { role: "assistant" }, assistantMessageEvent: { type: "text_delta", contentIndex: 0, delta: "Block one." } });
+    await pi.run("message_update", { message: { role: "assistant" }, assistantMessageEvent: { type: "text_delta", contentIndex: 2, delta: "Block two." } });
+    await pi.run("message_end", { message: { role: "assistant", stopReason: "stop" } });
+    await pi.run("agent_end", { messages: [] });
     await waitUntil(() => received.slice(beforeStep2).some((e) => "reset" in e.delta && e.delta.final === true));
     const step2Frames = received.slice(beforeStep2);
     expect(step2Frames.filter((e) => "reset" in e.delta)).toEqual([{ paneId: "p1", kind: "pi", delta: { reset: true, final: true } }]);
@@ -337,9 +337,9 @@ if (runs > 2) process.stdout.write(process.argv[2]!);
     // Oversized single delta containing a surrogate pair right at the 12,000-unit split boundary must preserve UTF-16 integrity.
     const beforeHuge = received.length;
     const huge = `${"a".repeat(11_999)}🚀${"b".repeat(8_000)}`;
-    pi.run("message_start", { message: { role: "assistant" } });
-    pi.run("message_update", { message: { role: "assistant" }, assistantMessageEvent: { type: "text_delta", contentIndex: 0, delta: huge } });
-    pi.run("message_end", { message: { role: "assistant", stopReason: "stop" } });
+    await pi.run("message_start", { message: { role: "assistant" } });
+    await pi.run("message_update", { message: { role: "assistant" }, assistantMessageEvent: { type: "text_delta", contentIndex: 0, delta: huge } });
+    await pi.run("message_end", { message: { role: "assistant", stopReason: "stop" } });
     await waitUntil(() => received.slice(beforeHuge).some((e) => "reset" in e.delta && e.delta.final === true));
     const chunks = received.slice(beforeHuge).filter((e) => !("reset" in e.delta)).map((e) => !("reset" in e.delta) ? e.delta.delta : "");
     expect(chunks.length).toBeGreaterThanOrEqual(2);
@@ -348,9 +348,9 @@ if (runs > 2) process.stdout.write(process.argv[2]!);
 
     // Aborted message emits non-final reset (not final: true).
     const beforeAbort = received.length;
-    pi.run("message_start", { message: { role: "assistant" } });
-    pi.run("message_update", { message: { role: "assistant" }, assistantMessageEvent: { type: "text_delta", contentIndex: 0, delta: "cut off" } });
-    pi.run("message_end", { message: { role: "assistant", stopReason: "aborted" } });
+    await pi.run("message_start", { message: { role: "assistant" } });
+    await pi.run("message_update", { message: { role: "assistant" }, assistantMessageEvent: { type: "text_delta", contentIndex: 0, delta: "cut off" } });
+    await pi.run("message_end", { message: { role: "assistant", stopReason: "aborted" } });
     await waitUntil(() => received.slice(beforeAbort).some((e) => "reset" in e.delta));
     expect(received.at(-1)).toEqual({ paneId: "p1", kind: "pi", delta: { reset: true } });
 
@@ -359,17 +359,17 @@ if (runs > 2) process.stdout.write(process.argv[2]!);
     const { hub: resumed } = hubIn(undefined, record, root);
     resumed.resume();
     const beforeResume = received.length;
-    pi.run("message_start", { message: { role: "assistant" } });
-    pi.run("message_update", { message: { role: "assistant" }, assistantMessageEvent: { type: "text_delta", contentIndex: 0, delta: "after restart" } });
-    pi.run("message_end", { message: { role: "assistant", stopReason: "stop" } });
+    await pi.run("message_start", { message: { role: "assistant" } });
+    await pi.run("message_update", { message: { role: "assistant" }, assistantMessageEvent: { type: "text_delta", contentIndex: 0, delta: "after restart" } });
+    await pi.run("message_end", { message: { role: "assistant", stopReason: "stop" } });
     await waitUntil(() => received.slice(beforeResume).some((e) => "reset" in e.delta && e.delta.final === true));
     expect(received.slice(beforeResume).filter((e) => !("reset" in e.delta)).map((e) => !("reset" in e.delta) ? e.delta.delta : "").join("")).toBe("after restart");
 
     // session_shutdown sends a non-final reset when active and closes the stream cleanly.
     const beforeShutdown = received.length;
-    pi.run("message_start", { message: { role: "assistant" } });
-    pi.run("message_update", { message: { role: "assistant" }, assistantMessageEvent: { type: "text_delta", contentIndex: 0, delta: "closing" } });
-    pi.run("session_shutdown");
+    await pi.run("message_start", { message: { role: "assistant" } });
+    await pi.run("message_update", { message: { role: "assistant" }, assistantMessageEvent: { type: "text_delta", contentIndex: 0, delta: "closing" } });
+    await pi.run("session_shutdown");
     await waitUntil(() => received.slice(beforeShutdown).some((e) => "reset" in e.delta));
     expect(received.at(-1)).toEqual({ paneId: "p1", kind: "pi", delta: { reset: true } });
   }, 5_000);

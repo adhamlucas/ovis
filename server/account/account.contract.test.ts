@@ -29,7 +29,7 @@ const ACCOUNT = "acct_1";
 const guard = [["content-type", "application/json"], ["x-herdr-machine", "1"]] as const;
 const fixtures: Fixture[] = [];
 const services = new WeakMap<Fixture, FakeAccountService>();
-afterEach(() => { for (const fixture of fixtures.splice(0)) fixture.close(); });
+afterEach(async () => { for (const fixture of fixtures.splice(0)) await fixture.close(); });
 
 function fixture(options: Parameters<typeof relayFixture>[1] = {}): Fixture {
   const service = new FakeAccountService();
@@ -1283,7 +1283,7 @@ test("a key paired again in one of two state dirs stays paired, without its tomb
       expect(devices.isTombstoned(gone.spki)).toBe(false);
     }
   } finally {
-    other.stop();
+    await other.stop();
     rmSync(sibling, { recursive: true, force: true });
   }
 });
@@ -1317,7 +1317,7 @@ test("a key revoked on this PC stays out when a sibling dir that missed the revo
     try {
       expect(app.context.services.devices.isTombstoned(gone.spki)).toBe(true);
       expect(app.context.services.devices.sessionRow(id)).toBeNull();
-    } finally { app.stop(); }
+    } finally { await app.stop(); }
   } finally { rmSync(sibling, { recursive: true, force: true }); }
 });
 

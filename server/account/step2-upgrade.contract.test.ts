@@ -19,8 +19,8 @@ import { applyAccountRecords } from "./records.ts";
 
 const ACTIVATION_FILE = "account-activation.json";
 const DAY = 24 * 60 * 60_000;
-const closes: (() => void)[] = [];
-afterEach(() => { for (const close of closes.splice(0).reverse()) close(); });
+const closes: (() => void | Promise<void>)[] = [];
+afterEach(async () => { for (const close of closes.splice(0).reverse()) await close(); });
 
 async function upgrade(options: { bound?: boolean; created?: number; established?: boolean } = {}) {
   const stateDir = mkdtempSync(join(tmpdir(), "ovis-upgrade-"));
@@ -42,9 +42,9 @@ async function upgrade(options: { bound?: boolean; created?: number; established
   return { stateDir, row, device, service, token, start(fetch = service.fetch, options?: Parameters<typeof relayFixture>[1]) {
     const fixture = relayFixture(false, { stateDir, accountOpensAll: true, token: "owner-only",
       accountService: { url: "https://account.test", fetch }, ...options });
-    closes.push(() => {
+    closes.push(async () => {
       for (const close of fixture.closes.splice(0)) close();
-      fixture.app.stop();
+      await fixture.app.stop();
     });
     return { fixture, serverId, ...fixture.app.context.services };
   } };
@@ -73,7 +73,7 @@ test.each(["damaged", "missing"] as const)("a %s obsolete activation marker chan
   const pc = await upgrade();
   const first = pc.start();
   const before = first.devices.match(pc.token);
-  first.fixture.app.stop();
+  await first.fixture.app.stop();
   const path = join(pc.stateDir, ACTIVATION_FILE);
   if (how === "damaged") writeFileSync(path, "{not JSON", { mode: 0o600 });
   else rmSync(path, { force: true });
@@ -94,13 +94,13 @@ test("local credentials survive restart before and after a snapshot", async () =
   const pc = await upgrade();
   const first = pc.start();
   const before = first.devices.match(pc.token);
-  first.fixture.app.stop();
+  await first.fixture.app.stop();
   const pending = pc.start(offline);
   const recoveredBeforeRead = pending.devices.match(pc.token);
-  pending.fixture.app.stop();
+  await pending.fixture.app.stop();
   const reading = pc.start();
   expect(await reading.accountMailbox.readSnapshot()).toMatchObject({ committed: true });
-  reading.fixture.app.stop();
+  await reading.fixture.app.stop();
 
   const after = pc.start(offline);
 
@@ -131,9 +131,9 @@ test("a future legacy timestamp cannot infer a re-pair over a subsequent local R
 
   const first = pc.start();
   expect(first.devices.match(pc.token)).toBeNull();
-  first.fixture.app.stop();
+  await first.fixture.app.stop();
   const wall = spyOn(Date, "now").mockReturnValue(now + 3 * DAY);
-  closes.push(() => wall.mockRestore());
+  closes.push(() => { wall.mockRestore(); });
   const { devices } = pc.start();
 
   expect(devices.isTombstoned(pc.device.publicKey)).toBe(true);
@@ -215,7 +215,7 @@ test("later binding preserves an existing cookie offline", async () => {
   const pc = await upgrade({ bound: false });
   const first = pc.start();
   expect(first.devices.match(pc.token)?.id).toBe(pc.device.id);
-  first.fixture.app.stop();
+  await first.fixture.app.stop();
   PcAccountState.open(pc.stateDir).bind(ACCOUNT, pc.device.publicKey).commit();
 
   const { devices } = pc.start(async () => { throw new TypeError("offline"); });

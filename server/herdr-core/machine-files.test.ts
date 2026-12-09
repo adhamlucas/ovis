@@ -64,8 +64,8 @@ describe("the files of another machine of herdr-core (#4905, #4504)", () => {
     symlinkSync("a.txt", join(folder, "link.txt"));
     symlinkSync("nowhere", join(folder, "broken"));
   });
-  afterAll(() => {
-    for (const server of servers) server.stop();
+  afterAll(async () => {
+    for (const server of servers) await server.stop();
     rmSync(dir, { recursive: true, force: true });
   });
 

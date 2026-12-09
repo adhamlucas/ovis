@@ -89,7 +89,7 @@ async function fixture(mode: Mode, newSessions: boolean | undefined, enforceAt =
   const service = new RelayService({ stateDir, relay: origin, regionalRelays: [], connect, random: () => 0, accountService: "https://account.test", accountFetch, ovisRelays: [origin], pairCodeRelay: origin, passClock });
   // These clients use Step 1 pairing to exercise the relay's new-session pass versions.
   const app = createServer({ port: 0, hostname: "127.0.0.1", stateDir, token: "", tailscaleOwner: null, sidecar: false, relay: service, accountOpensAll: false });
-  cleanup.push(async () => { await service.shutdown(); app.stop(); });
+  cleanup.push(async () => { await service.shutdown(); await app.stop(); });
   const base = `http://127.0.0.1:${app.port}`;
   const nameAccount = async (account: string) => {
     const response = await fetch(`${base}/api/account/relay-account`, { method: "POST", headers: { origin: base, "x-herdr-machine": "1", "content-type": "application/json" }, body: JSON.stringify({ account }) });

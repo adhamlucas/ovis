@@ -8,6 +8,7 @@ import { herdrRpc, paneMoveBeside, paneMoveToNewTab, paneRead, paneSendText, pin
 import { startHerdrCoreAdapter } from "./adapter.ts";
 import { CoreAttachSession, PAINT_END } from "./attach-session.ts";
 import { HcConnection } from "./connection.ts";
+import { spawnHcConnect } from "./hc-connect.ts";
 import { listHcMachines } from "./machine-bridge.ts";
 import { MachineScopedConnection } from "./machine-scope.ts";
 import { shellCommandLine, startShellAgent } from "../shell-agent.ts";
@@ -66,16 +67,8 @@ describe.skipIf(!bin)("hc client against a real hc", () => {
     const started = Bun.spawn([bin!, "server", "start"], { env: isolated, stdout: "ignore", stderr: "pipe" });
     expect({ exit: await started.exited, stderr: await new Response(started.stderr).text() }).toMatchObject({ exit: 0 });
     pids = await corePids(bin!, isolated);
-    // spawnHcConnect would run hc with the env this process started with: this core's env is passed explicitly
-    hc = new HcConnection(() => {
-      const child = Bun.spawn([bin!, "connect"], { env: isolated, stdin: "pipe", stdout: "pipe", stderr: "ignore" });
-      return {
-        readable: child.stdout,
-        write: (bytes: Uint8Array) => { child.stdin.write(bytes); void child.stdin.flush(); },
-        exited: child.exited,
-        kill: () => child.kill(),
-      };
-    });
+    // Pass this core's isolated environment to each connection.
+    hc = new HcConnection(() => spawnHcConnect(bin!, isolated));
   }, TEST_MS);
 
   afterAll(async () => {
@@ -214,7 +207,7 @@ describe.skipIf(!bin)("hc client against a real hc", () => {
     session.write("hi\r");
     expect(await exit.promise).toBe(7);
     expect(screen).toContain("got:hi");
-    events.channel.close();
+    await events.channel.close();
     await hc.call("terminal.rm", { terminal: record.address });
   }, TEST_MS);
   it("places an hc run child after its parent's tab and carries its OSC 7501 kind, message and progress", async () => {
@@ -303,7 +296,7 @@ describe.skipIf(!bin)("hc client against a real hc", () => {
       expect(snapshot.workspaces.find((workspace) => workspace.workspace_id === api.workspace.workspace_id)?.label).toBe("backend");
       await workspaceClose(api.workspace.workspace_id, socket);
     } finally {
-      adapter.stop();
+      await adapter.stop();
     }
   }, TEST_MS);
 
@@ -326,7 +319,7 @@ describe.skipIf(!bin)("hc client against a real hc", () => {
     } finally {
       if (herdrSocket === undefined) delete process.env["HERDR_SOCKET"];
       else process.env["HERDR_SOCKET"] = herdrSocket;
-      adapter.stop();
+      await adapter.stop();
     }
   }, TEST_MS);
 
@@ -350,7 +343,7 @@ describe.skipIf(!bin)("hc client against a real hc", () => {
       await hc.call("terminal.send", { terminal: record.address, text: "after-answer" }, WAIT_MS, AbortSignal.timeout(WAIT_MS));
       await hc.call("terminal.kill", { terminal: record.address });
     } finally {
-      adapter.stop();
+      await adapter.stop();
     }
   }, TEST_MS);
 
@@ -381,7 +374,7 @@ describe.skipIf(!bin)("hc client against a real hc", () => {
       expect(last.move_result).toMatchObject({ changed: true, closed_tab_id: web.tab.tab_id, closed_workspace_id: web.workspace.workspace_id });
       await workspaceClose(api.workspace.workspace_id, socket);
     } finally {
-      adapter.stop();
+      await adapter.stop();
     }
   }, TEST_MS);
 });
@@ -398,7 +391,7 @@ describe.skipIf(!bin)("another machine of a real hc's core", () => {
   /** each core's pid and its holder's, in the order of `envs`: stopped (or killed) in afterAll */
   const pids: number[][] = [];
   let hc: MachineScopedConnection | null = null;
-  let stopAdapter: (() => void) | null = null;
+  let stopAdapter: Awaited<ReturnType<typeof startHerdrCoreAdapter>>["stop"] | null = null;
   let socket = "";
 
   const until = async <T>(label: string, read: () => Promise<T | null>): Promise<T> => {
@@ -445,21 +438,13 @@ describe.skipIf(!bin)("another machine of a real hc's core", () => {
     for (const env of envs) pids.push(await corePids(bin!, env));
     await run(here, ["machine", "add", "--name", "lab", "--via", via]);
     await run(here, ["run", "--bg", "bash"]);
-    hc = new MachineScopedConnection(() => {
-      const child = Bun.spawn([bin!, "connect"], { env: here, stdin: "pipe", stdout: "pipe", stderr: "ignore" });
-      return {
-        readable: child.stdout,
-        write: (bytes: Uint8Array) => { child.stdin.write(bytes); void child.stdin.flush(); },
-        exited: child.exited,
-        kill: () => child.kill(),
-      };
-    }, "lab", (JSON.parse(await run(here, ["machine", "ls", "--json"])) as { machines: { id: string }[] }).machines[0]!.id);
+    hc = new MachineScopedConnection(() => spawnHcConnect(bin!, here), "lab", (JSON.parse(await run(here, ["machine", "ls", "--json"])) as { machines: { id: string }[] }).machines[0]!.id);
     socket = join(dir, "lab.sock");
     stopAdapter = (await startHerdrCoreAdapter(hc, socket, undefined, { otherMachine: true })).stop;
   }, TEST_MS);
 
   afterAll(async () => {
-    stopAdapter?.();
+    await stopAdapter?.();
     hc?.close();
     // only this test's cores, each by its own isolated env, holders included. `here` goes first: while it
     // runs it keeps dialing `lab` through the --via command, and an `hc connect` there starts a core again

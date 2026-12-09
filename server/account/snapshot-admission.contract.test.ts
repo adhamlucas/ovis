@@ -12,7 +12,7 @@ import { ask } from "./pairing.test-helpers.ts";
 import { ACCOUNT, createListedPc } from "./listed-pc.test-helpers.ts";
 
 test("a whole snapshot admits a proved eligible key immediately; its removal closes the session", async () => {
-  const close: (() => void)[] = [];
+  const close: (() => void | Promise<void>)[] = [];
   const clock = spyOn(Date, "now").mockReturnValue(Date.now());
   try {
     const { fixture, service, serverId, device } = await createListedPc(cleanup => close.push(cleanup));
@@ -22,11 +22,11 @@ test("a whole snapshot admits a proved eligible key immediately; its removal clo
     expect(await fixture.app.context.services.accountMailbox.readSnapshot()).toMatchObject({ committed: true });
     expect(await bounded(link.serverError)).toBe("auth_revoked");
     expect(fixture.app.context.services.devices.has(device.id)).toBe(false);
-  } finally { clock.mockRestore(); for (const cleanup of close.reverse()) cleanup(); }
+  } finally { clock.mockRestore(); for (const cleanup of close.reverse()) await cleanup(); }
 });
 
 test("an unreadable pending queue cannot replace the admitted cache or advance its cursor", async () => {
-  const close: (() => void)[] = [];
+  const close: (() => void | Promise<void>)[] = [];
   try {
     const { fixture, service, device } = await createListedPc(fn => close.push(fn));
     await fixture.app.stop();
@@ -47,11 +47,11 @@ test("an unreadable pending queue cannot replace the admitted cache or advance i
       expect(await fixed.app.context.services.accountMailbox.readSnapshot()).toMatchObject({ committed: true });
       expect(fixed.app.context.services.accountRows?.row(device.id)?.key).toBe(device.publicKey);
     } finally { await fixed.app.stop(); }
-  } finally { for (const fn of close.reverse()) fn(); }
+  } finally { for (const fn of close.reverse()) await fn(); }
 });
 
 test("a re-pair after removal 12 survives replay of 9 and 12 but not removal 13", async () => {
-  const close: (() => void)[] = [];
+  const close: (() => void | Promise<void>)[] = [];
   try {
     const { fixture, device } = await createListedPc(fn => close.push(fn));
     const { devices } = fixture.app.context.services;
@@ -64,11 +64,11 @@ test("a re-pair after removal 12 survives replay of 9 and 12 but not removal 13"
     expect(devices.sessionRow(paired.device.id)?.key).toBe(device.publicKey);
     removed(13);
     expect(devices.sessionRow(paired.device.id)).toBeNull();
-  } finally { for (const fn of close.reverse()) fn(); }
+  } finally { for (const fn of close.reverse()) await fn(); }
 });
 
 test("a signed mailbox remove ends a live relay session before the pull is acknowledged", async () => {
-  const close: (() => void)[] = [];
+  const close: (() => void | Promise<void>)[] = [];
   try {
     const { fixture, service, serverId, device } = await createListedPc(cleanup => close.push(cleanup));
     const link = await relayConnection(fixture, { serverId });
@@ -83,14 +83,14 @@ test("a signed mailbox remove ends a live relay session before the pull is ackno
     expect(await bounded(link.serverError)).toBe("auth_revoked");
     expect(fixture.app.context.services.devices.has(device.id)).toBe(false);
     expect(service.mailbox(serverId, ACCOUNT)).toEqual([]);
-  } finally { for (const cleanup of close.reverse()) cleanup(); }
+  } finally { for (const cleanup of close.reverse()) await cleanup(); }
 });
 
 test("a legacy strict-mode lock, signed block, hold and account tombstone cannot override the next whole read", async () => {
-  const close: (() => void)[] = [];
+  const close: (() => void | Promise<void>)[] = [];
   try {
     const { fixture, service, serverId, device, member } = await createListedPc(cleanup => close.push(cleanup));
-    fixture.app.stop();
+    await fixture.app.stop();
     const file = join(fixture.stateDir, "account-devices.json");
     const before = JSON.parse(readFileSync(file, "utf8"));
     writePrivateState(file, { ...before, v: 1, devices: before.devices.map((row: object) => ({ ...row, state: "hold", hold_until: null })) });
@@ -116,14 +116,14 @@ test("a legacy strict-mode lock, signed block, hold and account tombstone cannot
     const cache = JSON.parse(readFileSync(file, "utf8"));
     expect(cache.v).toBe(2);
     expect(cache.devices.find((row: { id: string }) => row.id === device.id)).not.toHaveProperty("state");
-  } finally { for (const cleanup of close.reverse()) cleanup(); }
+  } finally { for (const cleanup of close.reverse()) await cleanup(); }
 });
 
 test("a local Revoke hidden by an old account tombstone survives refresh and restart until local re-pairing", async () => {
-  const close: (() => void)[] = [];
+  const close: (() => void | Promise<void>)[] = [];
   try {
     const { fixture, service, serverId, device } = await createListedPc(cleanup => close.push(cleanup));
-    fixture.app.stop();
+    await fixture.app.stop();
     const time = new Date().toISOString();
     writePrivateState(join(fixture.stateDir, "account-tombstones.json"), { v: 1, tombstones: [{ key: device.publicKey,
       account: ACCOUNT, record_id: newRecordId(), removed_at: time }] });
@@ -143,12 +143,12 @@ test("a local Revoke hidden by an old account tombstone survives refresh and res
     expect(await bounded(again.auth({ ...device, id: paired!.device.id }))).toMatchObject({ device_id: paired!.device.id });
     devices.revokeAll();
     expect(devices.gated).toBe(true);
-  } finally { for (const cleanup of close.reverse()) cleanup(); }
+  } finally { for (const cleanup of close.reverse()) await cleanup(); }
 });
 
 
 test("a device-linked PC grants its cached keys offline only within its own listing confirmation", async () => {
-  const close: (() => void)[] = [];
+  const close: (() => void | Promise<void>)[] = [];
   const clock = new TestClock();
   let offline = false;
   try {
@@ -161,11 +161,11 @@ test("a device-linked PC grants its cached keys offline only within its own list
     clock.advance(LISTING_CONFIRMED_MS + 1);
     const stale = await relayConnection(fixture, { serverId });
     expect(await bounded(Promise.race([stale.auth(device, [ACCOUNT_OPENS_ALL_FEATURE, ACCOUNT_LISTING_ERRORS]), stale.serverError]))).toBe("account_unreachable");
-  } finally { for (const fn of close.reverse()) fn(); }
+  } finally { for (const fn of close.reverse()) await fn(); }
 });
 
 test("a snapshot in flight cannot renew a listing after a newer direct check failed", async () => {
-  const close: (() => void)[] = [], clock = new TestClock();
+  const close: (() => void | Promise<void>)[] = [], clock = new TestClock();
   const reached = Promise.withResolvers<void>(), resume = Promise.withResolvers<void>();
   try {
     const { fixture, service } = await createListedPc(fn => close.push(fn), clock);
@@ -190,11 +190,11 @@ test("a snapshot in flight cannot renew a listing after a newer direct check fai
       expect(await reading).toMatchObject({ committed: true });
       expect(accountMailbox.listingFresh(binding)).toBe(false);
     } finally { resume.resolve(); gate.mockRestore(); }
-  } finally { for (const fn of close.reverse()) fn(); }
+  } finally { for (const fn of close.reverse()) await fn(); }
 });
 
 test("a linked PC can renew its own confirmation while the device snapshot is unavailable", async () => {
-  const close: (() => void)[] = [];
+  const close: (() => void | Promise<void>)[] = [];
   const clock = new TestClock();
   let outage = false;
   try {
@@ -204,11 +204,11 @@ test("a linked PC can renew its own confirmation while the device snapshot is un
     clock.advance(LISTING_CONFIRMED_MS + 1);
     const link = await relayConnection(fixture, { serverId });
     expect(await bounded(Promise.race([link.auth(device, [ACCOUNT_LISTING_ERRORS]), link.serverError]))).toMatchObject({ device_id: device.id });
-  } finally { for (const fn of close.reverse()) fn(); }
+  } finally { for (const fn of close.reverse()) await fn(); }
 });
 
 test.each([false, true])("a snapshot that cannot widen closes removed sessions (locally paired=%s)", async local => {
-  const close: (() => void)[] = [];
+  const close: (() => void | Promise<void>)[] = [];
   let noMailbox = false;
   try {
     const { fixture, service, serverId, device } = await createListedPc(fn => close.push(fn), undefined,
@@ -228,15 +228,15 @@ test.each([false, true])("a snapshot that cannot widen closes removed sessions (
       const retained = await relayConnection(fixture, { serverId });
       expect(await bounded(retained.auth({ ...device, id: again.device.id }))).toMatchObject({ device_id: again.device.id });
     }
-  } finally { for (const fn of close.reverse()) fn(); }
+  } finally { for (const fn of close.reverse()) await fn(); }
 });
 
 
 test.if(process.platform !== "win32")("migration skips nonregular retired entries and a sibling that is not a real directory", async () => {
-  const close: (() => void)[] = [];
+  const close: (() => void | Promise<void>)[] = [];
   try {
     const { fixture } = await createListedPc(fn => close.push(fn));
-    fixture.app.stop();
+    await fixture.app.stop();
     const other = join(fixture.stateDir, "fixture-folder");
     const alias = join(fixture.stateDir, "fixture-alias");
     mkdirSync(other, { mode: 0o700 });
@@ -249,14 +249,14 @@ test.if(process.platform !== "win32")("migration skips nonregular retired entrie
     expect(JSON.parse(readFileSync(keep, "utf8"))).toEqual({ preserve: true });
     expect(lstatSync(join(fixture.stateDir, "restamp.json")).isSymbolicLink()).toBe(true);
     expect(migrateAccountState(alias)).toContain("Not a real state directory");
-  } finally { for (const fn of close.reverse()) fn(); }
+  } finally { for (const fn of close.reverse()) await fn(); }
 });
 
 test("a malformed legacy Revoke date becomes a valid local Revoke across two starts", async () => {
-  const close: (() => void)[] = [];
+  const close: (() => void | Promise<void>)[] = [];
   try {
     const { fixture, device } = await createListedPc(fn => close.push(fn));
-    fixture.app.stop();
+    await fixture.app.stop();
     writePrivateState(join(fixture.stateDir, "account-removed.json"), { v: 1, markers: [], unrevokes: [], revokes: [{
       id: localRevokeId(device.publicKey, ACCOUNT, "bad date"), key: device.publicKey, account: ACCOUNT, at: "bad date" }] });
     const before = Date.now();
@@ -269,13 +269,13 @@ test("a malformed legacy Revoke date becomes a valid local Revoke across two sta
         const file = JSON.parse(readFileSync(join(fixture.stateDir, "account-tombstones.json"), "utf8"));
         expect(Date.parse(file.tombstones[0].removed_at)).toBeGreaterThanOrEqual(before);
         expect(Date.parse(file.tombstones[0].removed_at)).toBeLessThanOrEqual(Date.now());
-      } finally { next.app.stop(); }
+      } finally { await next.app.stop(); }
     }
-  } finally { for (const fn of close.reverse()) fn(); }
+  } finally { for (const fn of close.reverse()) await fn(); }
 });
 
 test("retired lock and approval endpoints are not found for a snapshot-admitted relay device", async () => {
-  const close: (() => void)[] = [];
+  const close: (() => void | Promise<void>)[] = [];
   try {
     const { fixture, serverId, device } = await createListedPc(fn => close.push(fn));
     const conn = await relayConnection(fixture, { serverId });
@@ -283,5 +283,5 @@ test("retired lock and approval endpoints are not found for a snapshot-admitted 
     for (const path of ["approval", "lock", "unlock"]) for (const method of ["GET", "POST"] as const) {
       expect((await ask(conn, `/api/account/${path}`, { method })).status).toBe(404);
     }
-  } finally { for (const fn of close.reverse()) fn(); }
+  } finally { for (const fn of close.reverse()) await fn(); }
 });

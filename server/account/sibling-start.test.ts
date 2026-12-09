@@ -17,21 +17,21 @@ const phone = () => ({ id: "1".repeat(16), role: "drive", label: "Phone", token_
 function start(stateDir: string, siblingStateDir?: string) {
   const server = createServer({ stateDir, ...(siblingStateDir ? { siblingStateDir } : {}), accountOpensAll: true, port: 0, hostname: "127.0.0.1", tailscaleOwner: null, sidecar: false, machines: false });
   servers.add(server);
-  return { devices: server.context.services.devices, stop() { server.stop(); servers.delete(server); } };
+  return { devices: server.context.services.devices, async stop() { await server.stop(); servers.delete(server); } };
 }
-afterEach(() => {
-  for (const server of servers) server.stop();
+afterEach(async () => {
+  for (const server of servers) await server.stop();
   servers.clear();
   for (const dir of roots.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
 
-posix("ordinary boot keeps an independently readable sibling Revoke on a later standalone start", () => {
+posix("ordinary boot keeps an independently readable sibling Revoke on a later standalone start", async () => {
   const active = folder(), sibling = folder(), row = phone();
   put(active, "devices.json", { gate_closed_at: past, devices: [row] });
   put(sibling, "devices.json", false);
   put(sibling, "account-tombstones.json", { v: 1, tombstones: [{ key: row.relay_public_key, account: "", removed_at: past, record_id: "local" }] });
-  start(active, sibling).stop();
+  await start(active, sibling).stop();
   expect(start(active).devices.hasKey(row.relay_public_key)).toBe(false);
 });
 
@@ -54,22 +54,22 @@ posix("ordinary boot uses the surviving pairing time when twin rows disagree", (
   expect(devices.accountError).toBeNull();
 });
 
-posix("ordinary boot publishes readable tombstones independently of registry merging", () => {
+posix("ordinary boot publishes readable tombstones independently of registry merging", async () => {
   const active = folder(), sibling = folder();
   const removal = { key: key(), account: "previous", record_id: "local", removed_at: past };
   put(sibling, "account-tombstones.json", { v: 1, tombstones: [removal] });
   put(sibling, "devices.json", false);
-  start(active, sibling).stop();
+  await start(active, sibling).stop();
   expect(JSON.parse(readFileSync(join(active, "account-tombstones.json"), "utf8")).tombstones).toContainEqual(removal);
 });
 
-posix("an unreadable local Revoke file prevents account admission in either folder", () => {
+posix("an unreadable local Revoke file prevents account admission in either folder", async () => {
   const active = folder(), sibling = folder();
   put(sibling, "account-tombstones.pending.json", false);
   const ordinary = start(active, sibling);
   expect(ordinary.devices.failsClosed).toBe(true);
   expect(ordinary.devices.accountError).toContain("account-tombstones.pending.json");
-  ordinary.stop();
+  await ordinary.stop();
   const damaged = start(sibling).devices;
   expect(damaged.failsClosed).toBe(true);
   expect(damaged.error ?? damaged.accountError).toContain("account-tombstones.pending.json");

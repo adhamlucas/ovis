@@ -16,8 +16,8 @@ const REMOVAL_FILE = "account-removed.json";
 /** Where an older release kept its device journal. */
 const JOURNAL_FILE = "device-journal.json";
 
-const closes: (() => void)[] = [];
-afterEach(() => { for (const close of closes.splice(0)) close(); });
+const closes: (() => void | Promise<void>)[] = [];
+afterEach(async () => { for (const close of closes.splice(0)) await close(); });
 const listedPc = () => createListedPc(close => closes.push(close));
 const rows = (dir: string) => parseAccountDevicesFile(JSON.parse(readFileSync(join(dir, ACCOUNT_DEVICES_FILE), "utf8"))).devices;
 
@@ -36,9 +36,9 @@ async function leave({ fixture, device, serverId }: Awaited<ReturnType<typeof li
 }
 
 const startOffline = (dir: string) => relayFixture(false, { stateDir: dir, accountOpensAll: true, accountService: { url: "off" } });
-function restartOffline(dir: string) {
+async function restartOffline(dir: string) {
   const restarted = startOffline(dir);
-  restarted.app.stop();
+  await restarted.app.stop();
   return restarted.app.context.services.devices;
 }
 
@@ -51,11 +51,11 @@ const recoveryFiles = (dir: string) => Object.fromEntries(RECOVERY_FILES.map(nam
 test("P8: an invalid listed count cannot finish recovery with a missing registry", async () => {
   const { fixture } = await listedPc();
   const dir = fixture.stateDir;
-  fixture.app.stop();
+  await fixture.app.stop();
   rmSync(join(dir, ACCOUNT_DEVICES_FILE));
   const intent = join(dir, "revoke-all.json");
   writePrivateState(intent, { id: "fixture", by: "pc", at: new Date().toISOString(), rows: [], listed: "1" });
-  const devices = restartOffline(dir);
+  const devices = await restartOffline(dir);
   expect(existsSync(intent)).toBe(true);
   expect(devices.failsClosed).toBe(true);
 });
@@ -65,18 +65,18 @@ async function revokeAllAcrossUnreadableRows() {
   const { fixture, device, serverId } = await listedPc();
   const dir = fixture.stateDir;
   const path = join(dir, ACCOUNT_DEVICES_FILE);
-  fixture.app.stop();
+  await fixture.app.stop();
   const file = parseAccountDevicesFile(JSON.parse(readFileSync(path, "utf8")));
   expect(file.devices.map(row => row.state)).toEqual(["live"]);
   const live = startOffline(dir).app;
   const fault = failReplacement(join(dir, "account-tombstones.json"), device.publicKey);
-  try { expect(() => live.context.services.devices.revokeAll()).toThrow("replacement failed"); } finally { fault.mockRestore(); live.stop(); }
+  try { expect(() => live.context.services.devices.revokeAll()).toThrow("replacement failed"); } finally { fault.mockRestore(); await live.stop(); }
   const before = recoveryFiles(dir);
   chmodSync(path, 0o000);
   try {
     const unreadable = startOffline(dir).app;
     const strict = unreadable.context.services.devices.failsClosed;
-    unreadable.stop();
+    await unreadable.stop();
     return { dir, device, serverId, unreadable: { strict, files: recoveryFiles(dir) }, before };
   } finally { chmodSync(path, 0o600); }
 }
@@ -93,8 +93,9 @@ test("T41/S19/P8/P10: an unreadable listed registry during Revoke-all recovery: 
 test("T41/S19/P8/P10: an unreadable listed registry during Revoke-all recovery: the Revoke and drop are recorded and the intent kept until durable", async () => {
   const { dir, device, unreadable, before } = await revokeAllAcrossUnreadableRows();
   expect(unreadable).toEqual({ strict: true, files: before });
-  restartOffline(dir);
-  expect(restartOffline(dir).isTombstoned(device.publicKey)).toBe(true);
+  await restartOffline(dir);
+  const recovered = await restartOffline(dir);
+  expect(recovered.isTombstoned(device.publicKey)).toBe(true);
   expect(rows(dir)).toEqual([]);
   expect(existsSync(join(dir, "revoke-all.json"))).toBe(false);
 });
@@ -103,15 +104,15 @@ test("T41/S19/P8/P10: a missing listed registry during Revoke-all recovery: the 
   const { fixture, device, serverId } = await listedPc();
   const dir = fixture.stateDir;
   const path = join(dir, ACCOUNT_DEVICES_FILE);
-  fixture.app.stop();
+  await fixture.app.stop();
   const file = parseAccountDevicesFile(JSON.parse(readFileSync(path, "utf8")));
   expect(file.devices.map(row => row.state)).toEqual(["live"]);
   const live = startOffline(dir).app;
   const fault = failReplacement(join(dir, "account-tombstones.json"), device.publicKey);
-  try { expect(() => live.context.services.devices.revokeAll()).toThrow("replacement failed"); } finally { fault.mockRestore(); live.stop(); }
+  try { expect(() => live.context.services.devices.revokeAll()).toThrow("replacement failed"); } finally { fault.mockRestore(); await live.stop(); }
   const saved = readFileSync(path, "utf8");
   rmSync(path);
-  restartOffline(dir);
+  await restartOffline(dir);
   writeFileSync(path, saved, { mode: 0o600 });
   const restarted = startOffline(dir);
   closes.push(() => restarted.close());
@@ -125,7 +126,7 @@ test("T41/S19/P8/P10: a new Revoke-all while the listed registry will not parse 
   const dir = fixture.stateDir;
   const path = join(dir, ACCOUNT_DEVICES_FILE);
   const intent = join(dir, "revoke-all.json");
-  fixture.app.stop();
+  await fixture.app.stop();
   const file = parseAccountDevicesFile(JSON.parse(readFileSync(path, "utf8")));
   expect(file.devices.map(row => row.state)).toEqual(["live"]);
   const original = readFileSync(path, "utf8");
@@ -138,7 +139,9 @@ test("T41/S19/P8/P10: a new Revoke-all while the listed registry will not parse 
     else expect(await askRecovery(dir, { act: "revoke_all" })).toEqual({ revoked: 1 });
     expect(broken.context.services.devices.list(null)).toEqual([]);
     expect(existsSync(intent)).toBe(true);
-  } finally { broken.stop(); }
+  } finally {
+    await broken.stop();
+  }
   writeFileSync(path, original, { mode: 0o600 });
   const restarted = startOffline(dir);
   closes.push(() => restarted.close());
@@ -153,7 +156,7 @@ test("T41/S19/P8/P10: a new Revoke-all on a bound PC whose listed registry is mi
   const dir = fixture.stateDir;
   const path = join(dir, ACCOUNT_DEVICES_FILE);
   const intent = join(dir, "revoke-all.json");
-  fixture.app.stop();
+  await fixture.app.stop();
   const file = parseAccountDevicesFile(JSON.parse(readFileSync(path, "utf8")));
   expect(file.devices.map(row => row.state)).toEqual(["live"]);
   const saved = readFileSync(path, "utf8");
@@ -168,7 +171,9 @@ test("T41/S19/P8/P10: a new Revoke-all on a bound PC whose listed registry is mi
     writeFileSync(path, saved, { mode: 0o600 });
     expect(missing.context.services.devices.revokeAll()).toEqual([]);
     expect(existsSync(intent)).toBe(true);
-  } finally { missing.stop(); }
+  } finally {
+    await missing.stop();
+  }
   const restarted = startOffline(dir);
   closes.push(() => restarted.close());
   const link = await relayConnection(restarted, { serverId });
@@ -181,7 +186,7 @@ test("T70: replaying the deferred listed denial does not revoke a later whole-re
   const dir = fixture.stateDir;
   const path = join(dir, ACCOUNT_DEVICES_FILE);
   const intent = join(dir, "revoke-all.json");
-  fixture.app.stop();
+  await fixture.app.stop();
   const old = readFileSync(path, "utf8");
   rmSync(path);
   const missing = startOffline(dir).app;
@@ -189,7 +194,9 @@ test("T70: replaying the deferred listed denial does not revoke a later whole-re
   try {
     missing.context.services.devices.revokeAll();
     deferred = readFileSync(intent, "utf8");
-  } finally { missing.stop(); }
+  } finally {
+    await missing.stop();
+  }
 
   writeFileSync(path, old);
   const online = relayFixture(false, { stateDir: dir, accountOpensAll: true, accountService: { url: "https://account.test", fetch: service.fetch } });
@@ -204,11 +211,13 @@ test("T70: replaying the deferred listed denial does not revoke a later whole-re
     service.registerDevice(ACCOUNT, newer, "New tablet");
     expect(await accountMailbox.readSnapshot()).toMatchObject({ committed: true });
     expect(rows(dir).map(row => row.id)).toEqual([id]);
-  } finally { online.app.stop(); }
+  } finally {
+    await online.app.stop();
+  }
 
   // Replay the retained intent against the registry a later whole read actually produced.
   writeFileSync(intent, deferred);
-  const recovered = restartOffline(dir);
+  const recovered = await restartOffline(dir);
   expect(recovered.account()).toBe(ACCOUNT);
   expect(rows(dir).map(row => row.id)).toEqual([id]);
   expect(recovered.isTombstoned(newer)).toBe(false);
@@ -226,10 +235,11 @@ test.each(["identity reset", "local Revoke"] as const)("P8/T41/P10: pending Revo
   expect(existsSync(join(dir, REMOVAL_FILE))).toBe(false);
   if (action === "identity reset") await relay.resetIdentity();
   else devices.revoke(device.id);
-  fixture.app.stop();
-  restartOffline(dir);
-  restartOffline(dir);
-  expect(restartOffline(dir).isTombstoned(device.publicKey)).toBe(true);
+  await fixture.app.stop();
+  await restartOffline(dir);
+  await restartOffline(dir);
+  const recovered = await restartOffline(dir);
+  expect(recovered.isTombstoned(device.publicKey)).toBe(true);
   expect(rows(dir)).toEqual([]);
   expect(existsSync(join(dir, "revoke-all.json"))).toBe(false);
 });
@@ -243,10 +253,11 @@ test("P8/T41/P10/T44: identity reset preserves a signed leave's pending drop", a
   expect(rows(dir).map(row => row.id)).toEqual([device.id]);
   expect(existsSync(join(dir, JOURNAL_FILE))).toBe(false);
   await fixture.app.context.services.relay.resetIdentity();
-  fixture.app.stop();
-  restartOffline(dir);
-  restartOffline(dir);
-  expect(restartOffline(dir).isTombstoned(device.publicKey)).toBe(false);
+  await fixture.app.stop();
+  await restartOffline(dir);
+  await restartOffline(dir);
+  const recovered = await restartOffline(dir);
+  expect(recovered.isTombstoned(device.publicKey)).toBe(false);
   expect(rows(dir)).toEqual([]);
 });
 
@@ -272,10 +283,10 @@ test.each(["last listed row", "still-listed sibling"] as const)("P8/T41/P10: lea
     expect(rows(dir).map(row => row.id)).toEqual(expected.map(entry => entry.row));
     expect(existsSync(join(dir, JOURNAL_FILE))).toBe(false);
   } finally { fault.mockRestore(); }
-  fixture.app.stop();
-  restartOffline(dir);
-  restartOffline(dir);
-  const recovered = restartOffline(dir);
+  await fixture.app.stop();
+  await restartOffline(dir);
+  await restartOffline(dir);
+  const recovered = await restartOffline(dir);
   expect(recovered.isTombstoned(device.publicKey)).toBe(false);
   expect(recovered.isTombstoned(siblingKey)).toBe(scenario === "still-listed sibling");
   expect(rows(dir)).toEqual([]);
@@ -290,9 +301,10 @@ test("P8/T41/P10: a journalled Revoke-all after a pending leave keeps the leave'
   try { await expect(leave(pc)).rejects.toThrow("replacement failed"); } finally { fault.mockRestore(); }
   expect(existsSync(join(dir, JOURNAL_FILE))).toBe(false);
   devices.revokeAll();
-  fixture.app.stop();
-  restartOffline(dir);
-  expect(restartOffline(dir).isTombstoned(device.publicKey)).toBe(false);
+  await fixture.app.stop();
+  await restartOffline(dir);
+  const recovered = await restartOffline(dir);
+  expect(recovered.isTombstoned(device.publicKey)).toBe(false);
   expect(rows(dir)).toEqual([]);
 });
 
@@ -303,7 +315,9 @@ test("offline restart completes a failed row write without losing the local Revo
   try { expect(() => fixture.app.context.services.devices.revoke(device.id)).toThrow("replacement failed"); }
   finally { fault.mockRestore(); }
   expect(rows(dir).map(row => row.id)).toEqual([device.id]);
-  fixture.app.stop();
-  expect(restartOffline(dir).isTombstoned(device.publicKey)).toBe(true);
-  expect(restartOffline(dir).has(device.id)).toBe(false);
+  await fixture.app.stop();
+  const recovered = await restartOffline(dir);
+  expect(recovered.isTombstoned(device.publicKey)).toBe(true);
+  const reopened = await restartOffline(dir);
+  expect(reopened.has(device.id)).toBe(false);
 });

@@ -720,12 +720,12 @@ describe.skipIf(!built || process.platform !== "linux")("the Rust PTY host under
     try {
       await host.until("READY", "READY");
       const chunk = Buffer.alloc(1024 * 1024, 0x78);
-      host.proc.stdin.write('{"t":"i","d":"');
+      await host.proc.stdin.write('{"t":"i","d":"');
       for (let mib = 0; mib < 96; mib++) {
-        host.proc.stdin.write(chunk);
+        await host.proc.stdin.write(chunk);
         await host.proc.stdin.flush();
       }
-      host.proc.stdin.write(`"}\n${RESIZE}`);
+      await host.proc.stdin.write(`"}\n${RESIZE}`);
       await host.proc.stdin.flush();
       await host.until("the resize", "WINCH 60x10");
       expect(host.peakMiB()).toBeLessThan(48);
@@ -741,10 +741,10 @@ describe.skipIf(!built || process.platform !== "linux")("the Rust PTY host under
       await host.until("READY", "READY");
       const frame = `${JSON.stringify({ t: "i", d: "y".repeat(64 * 1024) })}\n`;
       for (let sent = 1; sent <= 1536; sent++) {
-        host.proc.stdin.write(frame);
+        await host.proc.stdin.write(frame);
         if (sent % 16 === 0) await host.proc.stdin.flush();
       }
-      host.proc.stdin.write(RESIZE);
+      await host.proc.stdin.write(RESIZE);
       await host.proc.stdin.flush();
       await host.until("the resize", "WINCH 60x10");
       expect(host.peakMiB()).toBeLessThan(48);
@@ -760,10 +760,10 @@ describe.skipIf(!built || process.platform !== "linux")("the Rust PTY host under
       await host.until("READY", "READY");
       const pairs = `${JSON.stringify({ t: "i", d: "a" })}\n${JSON.stringify({ t: "i", d: "" })}\n`.repeat(4096);
       for (let sent = 0; sent < 1_500_000; sent += 4096) {
-        host.proc.stdin.write(pairs);
+        await host.proc.stdin.write(pairs);
         await host.proc.stdin.flush();
       }
-      host.proc.stdin.write(RESIZE);
+      await host.proc.stdin.write(RESIZE);
       await host.proc.stdin.flush();
       await host.until("the resize", "WINCH 60x10");
       expect(host.peakMiB()).toBeLessThan(48);

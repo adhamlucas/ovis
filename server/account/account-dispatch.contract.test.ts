@@ -8,8 +8,8 @@ import { RELAY_CONTROLS, TAILSCALE_CONTROLS } from "../dispatch-routes.ts";
 import { relayConnection, relayFixture } from "../relay/test-helpers.ts";
 import { ask, phone } from "./pairing.test-helpers.ts";
 
-const closes: (() => void)[] = [];
-afterEach(() => { for (const close of closes.splice(0)) close(); });
+const closes: (() => void | Promise<void>)[] = [];
+afterEach(async () => { for (const close of closes.splice(0)) await close(); });
 
 test("R1/T37: a signed-in listed row can Revoke both a newer listing and an older member of its account", async () => {
   const { fixture, device, member, serverId, service } = await createListedPc(close => closes.push(close));
@@ -65,7 +65,7 @@ test("membership: a session whose proven key is not the listed row's key is refu
 test.each(["hold", "expired"] as const)("membership: a listed row in state %s is refused not_listed on its next request", async (state) => {
   const { fixture, device, serverId } = await createListedPc(close => closes.push(close));
   expect(await preferences(relaySession(fixture.app, device.id, device.publicKey, serverId))).toEqual({ status: 200, code: undefined });
-  fixture.app.stop();
+  await fixture.app.stop();
   const file = join(fixture.stateDir, "account-devices.json");
   const cached = JSON.parse(readFileSync(file, "utf8"));
   // an older release's cache holds the row in that state until a whole read replaces it

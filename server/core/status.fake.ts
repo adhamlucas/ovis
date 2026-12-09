@@ -1,4 +1,4 @@
-import { afterAll, afterEach, mock, spyOn } from "bun:test";
+import { afterAll, afterEach, spyOn } from "bun:test";
 import { Database } from "bun:sqlite";
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -23,17 +23,15 @@ export const originalCollector = collector.startStatusCollector;
  * end of the first file that loaded it left a later file in the same bun test run to start real collectors that retried
  * herdr for ever.
  */
-function fakeCollector(): void {
-  mock.module("../collector.ts", () => ({
-    ...collector,
-    startStatusCollector: (seen: Handlers, deps: { snapshot: typeof collectorSnapshot }) => {
-      collectorSnapshot = deps.snapshot;
-      handlers = seen;
-      return { ready: Promise.resolve(), structureReady: Promise.resolve(), focusReady: Promise.resolve(), trackPane() {}, refresh() {}, stop() {} };
-    },
-  }));
+function fakeCollector() {
+  return spyOn(collector, "startStatusCollector").mockImplementation((seen, deps) => {
+    if (!deps?.snapshot) throw new Error("Status hub did not supply its collector snapshot");
+    collectorSnapshot = deps.snapshot;
+    // Tests supply partial roster rows and use the hub handlers' default arguments.
+    handlers = seen as collector.StatusCollectorHandlers & Handlers;
+    return { ready: Promise.resolve(), structureReady: Promise.resolve(), focusReady: Promise.resolve(), trackPane() {}, refresh() {}, stop() {} };
+  });
 }
-const realCollector = (): void => { mock.module("../collector.ts", () => ({ ...collector, startStatusCollector: originalCollector })); };
 const { createStatusHub } = await import("./status.ts");
 
 export const root = mkdtempSync(join(tmpdir(), "herdr-status-hub-"));
@@ -92,7 +90,7 @@ export function hub<Owner = unknown, Lease = unknown>(path = transcript, queued?
   let cardTick: () => Promise<void> = () => Promise.resolve();
   const pending = queued ?? new PendingInputs<Owner, Lease>(() => {});
   const held: { paneId: string; code: string }[] = [];
-  fakeCollector();
+  const fake = fakeCollector();
   // put back at once: the hub takes its collector as it is built, and this module's afterEach runs only in the first file
   // that loads it
   const status = (() => { try { return createStatusHub({
@@ -100,7 +98,7 @@ export function hub<Owner = unknown, Lease = unknown>(path = transcript, queued?
     devices: { gated: false, has: () => true, onPaired: () => {} } as never, preferences: { get: () => ({ revision: 0, settings: {}, muted_panes: [] }), subscribe: () => () => {} } as never,
     clients: new Set([client]), present, pending, drainPending: drain ?? (() => {}), holdPendingPane: (paneId, fault) => { held.push({ paneId, code: fault.code }); },
     usage: { invalidate() {} } as never, usageLogin: { ended: () => false } as never,
-  }); } finally { realCollector(); } })();
+  }); } finally { fake.mockRestore(); } })();
   const alerts: string[] = [];
   const poll = status.opencodeAgents.poll.bind(status.opencodeAgents);
   stubs.push(spyOn(status.opencodeAgents, "poll").mockImplementation((only) => { const read = poll(only); polls.push(read); return read; }));

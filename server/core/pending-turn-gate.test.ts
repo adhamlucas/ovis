@@ -897,8 +897,8 @@ it("keeps a committed turn gate when an uncertain send is confirmed from the nat
 // The real CodexServers and its connection, on a stand-in for Codex's server that answers as 0.171.0 does.
 describe("a Codex whose own server tells its turns", () => {
   type Message = Record<string, unknown>;
-  const stops: (() => void)[] = [];
-  afterEach(() => { for (const stop of stops.splice(0)) stop(); });
+  const stops: (() => void | Promise<void>)[] = [];
+  afterEach(async () => { for (const stop of stops.splice(0)) await stop(); });
 
   const thread = (method: string, params: Message): Message => ({ method, params: { threadId: "t1", ...params } });
   const status = (type: "active" | "idle"): Message => thread("thread/status/changed", { status: type === "active" ? { type, activeFlags: [] } : { type } });
@@ -951,7 +951,7 @@ describe("a Codex whose own server tells its turns", () => {
     const hub = new ApprovalHub(join(tmp, "h"), [], {});
     const servers = new CodexServers(hub, { tmp });
     const codex = codexServer(servers.launch("p", [], "0.171.0")!);
-    stops.push(() => { codex.stop(); servers.stop(); hub.stop(); rmSync(tmp, { recursive: true, force: true }); });
+    stops.push(async () => { await codex.stop(); servers.stop(); hub.stop(); rmSync(tmp, { recursive: true, force: true }); });
     const d = pane(["codex"], { codexHome: join(tmp, "codex"), ...options });
     spyOn(herdr, "paneGet").mockImplementation(async () => ({ pane_id: "p", terminal_id: "p", agent: "codex", agent_status: d.now.status, agent_session: null }) as unknown as HerdrPane);
     await codex.next((message) => message["method"] === "thread/loaded/list");

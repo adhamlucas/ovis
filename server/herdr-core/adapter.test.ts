@@ -109,9 +109,9 @@ function terminal(address: string, extra: Partial<HcTerminal> = {}): HcTerminal 
 
 const LAYOUT = { spaces: [{ id: "s1", name: "api", tabs: [{ id: "s1t1", name: "", root: { type: "row", id: "r", children: [{ type: "block", id: "b1", content: { terminal: "t1" } }] } }] }] };
 
-let cleanups: (() => void)[] = [];
-afterEach(() => {
-  for (const cleanup of cleanups.reverse()) cleanup();
+let cleanups: (() => void | Promise<void>)[] = [];
+afterEach(async () => {
+  for (const cleanup of cleanups.reverse()) await cleanup();
   cleanups = [];
 });
 
@@ -169,7 +169,7 @@ async function setup(terminals: HcTerminal[], extra: Record<string, Handler> = {
   const opencodeStore = [..."first second third short".split(" ").map((title) => [`ses_${title}`, title]), ["ses_twinA", "twin"], ["ses_twinB", "twin"]];
   const opencodeTitled = (title: string) => opencodeStore.flatMap(([id, named]) => `OC | ${named}` === title ? [id!] : []);
   const adapter = await startHerdrCoreAdapter(hc, socket, observeSeen, { otherMachine: machine !== undefined, opencodeTitled, ...pc });
-  cleanups.push(() => { adapter.stop(); hc.close(); rmSync(dir, { recursive: true, force: true }); });
+  cleanups.push(async () => { await adapter.stop(); hc.close(); rmSync(dir, { recursive: true, force: true }); });
   return { socket, cores, hc };
 }
 
@@ -537,7 +537,7 @@ describe("herdr-core adapter", () => {
     await gone.exited;
     expect(existsSync(dead)).toBe(true);
     const adapter = await startHerdrCoreAdapter(hc, dead);
-    cleanups.push(() => { adapter.stop(); rmSync(dir, { recursive: true, force: true }); });
+    cleanups.push(async () => { await adapter.stop(); rmSync(dir, { recursive: true, force: true }); });
     expect((await sessionSnapshot(dead)).panes.map((pane) => pane.pane_id)).toEqual(["t1"]);
   });
 
@@ -1005,9 +1005,10 @@ it("asks for a fresh snapshot when a report's kind, message or progress changes,
     labels.label("t1", "", ["ses_first", "ses_second"]);
     await Promise.resolve();
     expect(written).toEqual([{ terminal: "t1", labels: { "ovis.opencode": "ses_first" } }]);
-    labels.stop();
+    const stopped = labels.stop();
     first.resolve();
     labels.label("t2", "", ["ses_third"]);
+    await stopped;
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(written).toHaveLength(1);
   });
@@ -1114,7 +1115,7 @@ it("asks for a fresh snapshot when a report's kind, message or progress changes,
       return new FakeCore({ "terminal.list": () => ({ terminals: [terminal("t1")], hidden_finished: 0 }), "doc.get": () => ({ value: LAYOUT, version: 1 }) });
     });
     const adapter = await startHerdrCoreAdapter(hc, socket);
-    cleanups.push(() => { adapter.stop(); hc.close(); rmSync(dir, { recursive: true, force: true }); });
+    cleanups.push(async () => { await adapter.stop(); hc.close(); rmSync(dir, { recursive: true, force: true }); });
     // a snapshot asks three calls and hc's hello at once, a ping hello and two calls: all of them
     // fail, and a rejection nobody hears fails this test, as it ends a running server
     const refused = { code: "connect_failed", message: "hc could not be started" };
@@ -1541,7 +1542,7 @@ describe("herdr-core adapter, new and closed terminals", () => {
       terminal("t3", { cwd: b, labels: { "herdr.space": "S", "herdr.tab": "T2" } }));
     // past the time that answer is kept, and git slow to answer again: the row is drawn from the cached answer
     setSystemTime(new Date(Date.now() + 60_000));
-    cleanups.push(() => setSystemTime());
+    cleanups.push(() => { setSystemTime(); });
     const release = gitHeld(dir);
     expect((await sessionSnapshot(socket)).workspaces.map((workspace) => workspace.worktree?.checkout_path)).toEqual([a]);
     await tabMove("T2", 0, socket);
@@ -1573,7 +1574,7 @@ describe("herdr-core adapter, new and closed terminals", () => {
     terminals.splice(0, 1, terminal("t2", { cwd: a, labels: { "herdr.space": "S", "herdr.tab": "T1" } }));
     // past the time that answer is kept, and git slow to answer again: S's row is drawn from the cached answer
     setSystemTime(new Date(Date.now() + 60_000));
-    cleanups.push(() => setSystemTime());
+    cleanups.push(() => { setSystemTime(); });
     const release = gitHeld(dir);
     const asked = (await sessionSnapshot(socket)).workspaces[0]!;
     expect([asked.workspace_id, asked.worktree?.checkout_path, typeof asked.worktree?.git_id]).toEqual(["S", a, "string"]);
@@ -1614,7 +1615,7 @@ describe("herdr-core adapter, new and closed terminals", () => {
     await started.promise;
     // past the time git's facts are kept: the next snapshot asks git again, and its new answer is told
     setSystemTime(new Date(Date.now() + 60_000));
-    cleanups.push(() => setSystemTime());
+    cleanups.push(() => { setSystemTime(); });
     await sessionSnapshot(socket);
     await asked.promise;
     await expect(worktreeRemove("W", true, socket)).rejects.toMatchObject({ code: "worktree_not_found" });
@@ -1973,7 +1974,7 @@ describe("herdr-core adapter, agents", () => {
     const shell = Bun.spawn(["sh", "-c", line], { stdin: "pipe", stdout: "pipe", stderr: "ignore" });
     try {
       // cat echoing a line proves the shell's child has become cat: a forked child not yet exec'd is still named sh
-      shell.stdin.write("started\n");
+      await shell.stdin.write("started\n");
       await shell.stdin.flush();
       const output = shell.stdout.getReader();
       let echoed = "";
@@ -3003,10 +3004,11 @@ describe("reads of the core at once", () => {
     const third = Promise.withResolvers<void>();
     const watching = spyOn(Bun, "listen").mockImplementation(((options: Parameters<typeof listen>[0]) => listen({ ...options, socket: { ...options.socket,
       data(connection, chunk) {
-        options.socket.data?.(connection, chunk);
+        const handled = options.socket.data?.(connection, chunk);
         const line = (lines.get(connection) ?? "") + new TextDecoder().decode(chunk);
         lines.set(connection, line);
         if (line.endsWith("\n") && line.includes('"session.snapshot"') && ++snapshots === 3) third.resolve();
+        return handled;
       },
     } })) as typeof listen);
     let socket: string;

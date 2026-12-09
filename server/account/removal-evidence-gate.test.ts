@@ -14,8 +14,8 @@ const AT = "2026-10-01T00:00:00.000Z";
 const LATER = "2026-10-02T00:00:00.000Z";
 const dirs: string[] = [];
 const fixtures: ReturnType<typeof relayFixture>[] = [];
-afterEach(() => {
-  for (const fixture of fixtures.splice(0)) fixture.close();
+afterEach(async () => {
+  for (const fixture of fixtures.splice(0)) await fixture.close();
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 function stateDir(): string {
@@ -80,8 +80,8 @@ describe("removal evidence holds through crashes, siblings and damaged files (P1
     if (at >= 0) dirs.splice(at, 1);
     return fixture;
   }
-  function stopAt(fixture: ReturnType<typeof relayFixture>) {
-    fixture.app.stop();
+  async function stopAt(fixture: ReturnType<typeof relayFixture>) {
+    await fixture.app.stop();
     fixtures.splice(fixtures.indexOf(fixture), 1);
   }
   async function signsIn(fixture: ReturnType<typeof relayFixture>, device: Awaited<ReturnType<typeof relayDevice>>): Promise<boolean> {
@@ -95,11 +95,11 @@ describe("removal evidence holds through crashes, siblings and damaged files (P1
     const first = startAt(dir, true);
     const device = await relayDevice(first);
     const kept = readFileSync(join(dir, "devices.json"));
-    stopAt(first);
+    await stopAt(first);
     damageFile(join(dir, "account-tombstones.json"));
     const second = startAt(dir, true);
     second.app.context.services.devices.revoke(device.id);
-    stopAt(second);
+    await stopAt(second);
     writeFileSync(join(dir, "devices.json"), kept, { mode: 0o600 });
     expect(await signsIn(startAt(dir, true), device)).toBe(false);
   });
@@ -110,7 +110,7 @@ describe("removal evidence holds through crashes, siblings and damaged files (P1
     const device = await relayDevice(before);
     const kept = readFileSync(join(dir, "devices.json"));
     before.app.context.services.devices.revoke(device.id);
-    stopAt(before);
+    await stopAt(before);
     writeFileSync(join(dir, "devices.json"), kept, { mode: 0o600 });
     writeFileSync(join(dir, "account-tombstones.pending.json"), "not json", { mode: 0o600 });
     expect(await signsIn(startAt(dir, true), device)).toBe(false);
@@ -142,7 +142,7 @@ describe("removal evidence holds through crashes, siblings and damaged files (P1
       const dir = stateDir();
       const first = startAt(dir, true);
       const device = await relayDevice(first);
-      stopAt(first);
+      await stopAt(first);
       const path = join(dir, "account-tombstones.json");
       if (!existsSync(path)) put(dir, "account-tombstones.json", { v: 2, tombstones: [] });
       const before = readFileSync(path);
@@ -150,7 +150,7 @@ describe("removal evidence holds through crashes, siblings and damaged files (P1
       const damaged = startAt(dir, true);
       damaged.app.context.services.devices.revoke(device.id);
       expect({ fault, pending: existsSync(join(dir, "account-tombstones.pending.json")) }).toEqual({ fault, pending: true });
-      stopAt(damaged);
+      await stopAt(damaged);
       repair(path, before);
       const repaired = startAt(dir, true);
       expect({ fault, revoked: repaired.app.context.services.devices.isTombstoned(device.publicKey) }).toEqual({ fault, revoked: true });
@@ -164,11 +164,11 @@ describe("removal evidence holds through crashes, siblings and damaged files (P1
     const one = await relayDevice(first);
     const store = first.app.context.services.devices;
     const second = store.pairRelay(store.startPairing().code, "Second", one.publicKey)!.device.id;
-    stopAt(first);
+    await stopAt(first);
     damageFile(join(dir, "account-tombstones.json"));
     const damaged = startAt(dir, true);
     damaged.app.context.services.devices.revoke(one.id);
-    stopAt(damaged);
+    await stopAt(damaged);
     rmSync(join(dir, "account-tombstones.json"), { recursive: true, force: true });
     expect(await signsIn(startAt(dir, true), { ...one, id: second })).toBe(false);
   });
@@ -177,7 +177,7 @@ describe("removal evidence holds through crashes, siblings and damaged files (P1
     const dir = stateDir();
     const first = startAt(dir, true);
     const device = await relayDevice(first);
-    stopAt(first);
+    await stopAt(first);
     put(dir, "account-tombstones.json", tombstones([{ key: device.publicKey, account: "", record_id: "local", removed_at: new Date(Date.now() + 60_000).toISOString() }]));
     // a sibling folder whose registry will not parse: the merge fails, and the registry is blocked
     const sibling = stateDir();
@@ -195,13 +195,13 @@ describe("removal evidence holds through crashes, siblings and damaged files (P1
     const first = startAt(dir, true);
     const device = await relayDevice(first);
     const kept = readFileSync(join(dir, "devices.json"));
-    stopAt(first);
+    await stopAt(first);
     const denied = join(dir, "account-tombstones.json");
     if (!existsSync(denied)) put(dir, "account-tombstones.json", { v: 2, tombstones: [] });
     chmodSync(denied, 0o666);
     const damaged = startAt(dir, true);
     damaged.app.context.services.devices.revoke(device.id);
-    stopAt(damaged);
+    await stopAt(damaged);
     writeFileSync(join(dir, "devices.json"), kept, { mode: 0o600 });
     chmodSync(denied, 0o600);
     const sibling = stateDir();
@@ -235,7 +235,7 @@ describe("removal evidence holds through crashes, siblings and damaged files (P1
     store.revoke(device.id);
     const revoked = readFileSync(join(dir, "account-tombstones.json"));
     const again = store.pairRelay(store.startPairing().code, "Again", device.publicKey)!.device.id;
-    stopAt(first);
+    await stopAt(first);
     // the stop came before the re-pair's unrevoke
     writeFileSync(join(dir, "account-tombstones.json"), revoked, { mode: 0o600 });
     const sibling = stateDir();

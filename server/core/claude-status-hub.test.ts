@@ -446,7 +446,7 @@ describe("a Claude pane whose turn ended on an API error", () => {
     handlers.onStatus(h.pane.pane_id, "idle", "claude");
     expect(h.last()).toEqual({ status: "idle", tasks: 1, bg: true });
     appendFileSync(h.path, line({ type: "user", origin: { kind: "human" }, timestamp: new Date(Date.now() + 1000).toISOString(), message: { role: "user", content: "next" } }));
-    await h.poll();
+    h.poll();
     expect(h.last().bg).toBe(false);
     expect(failures).toEqual([]);
   });

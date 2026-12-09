@@ -24,7 +24,7 @@ function fixture(options: Parameters<typeof relayFixture>[1] = {}) {
 }
 afterEach(async () => {
   for (const restore of restores.splice(0)) restore();
-  for (const item of fixtures.splice(0)) item.close();
+  for (const item of fixtures.splice(0)) await item.close();
   for (const workspace of workspaces.splice(0)) await herdrRpc("workspace.close", { workspace_id: workspace });
 });
 
@@ -310,7 +310,7 @@ it("routes machine_id through MachineRelay and resets upstream loss", async () =
     expect(await bounded(reset.promise)).toBe("upstream_lost");
     expect((await bounded(socket.closed)).code).toBe(1006);
     expect((await link.open("/api/health").response).status).toBe(200);
-  } finally { endpoint.mockRestore(); tracked.mockRestore(); remote.stop(true); }
+  } finally { endpoint.mockRestore(); tracked.mockRestore(); await remote.stop(true); }
 });
 
 it("keeps a socket open past the deadline its /api/ route set before the upgrade, as Bun keeps a native one", async () => {

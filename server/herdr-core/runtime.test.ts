@@ -69,7 +69,7 @@ it.skipIf(platform === "win32")("runs another hc when the app's own does not ans
     expect(lines).toHaveLength(1);
     expect(lines[0]).toContain(other);
   } finally {
-    adapter.stop();
+    await adapter.stop();
   }
 });
 
@@ -97,7 +97,7 @@ it.skipIf(platform === "win32")("finds a moved hc again where only the login she
     await hcRecovery();
     expect(hcBin()).toBe(moved);
   } finally {
-    adapter.stop();
+    await adapter.stop();
   }
 });
 
@@ -122,7 +122,7 @@ it.skipIf(platform === "win32")("never runs a file the search did not just verif
     await hcRecovery();
     expect(hcBin()).toBe(HC_MOVED);
   } finally {
-    adapter.stop();
+    await adapter.stop();
   }
 });
 
@@ -163,7 +163,7 @@ it.skipIf(platform === "win32")("tightens an existing state directory and socket
       expect(statSync(adapter.socketPath).mode & 0o777).toBe(0o600);
       expect(process.env["HERDR_SOCKET"]).toBe(adapter.socketPath);
     } finally {
-      adapter.stop();
+      await adapter.stop();
     }
   }
 });
@@ -189,7 +189,7 @@ it.skipIf(platform === "win32")("runs hc connect with HERDR_SOCKET as it was bef
     const env = readFileSync(out, "utf8").split("\n");
     expect(env.filter((line) => line.startsWith("HERDR_SOCKET="))).toEqual([`HERDR_SOCKET=${join(dir, "herdr.sock")}`]);
   } finally {
-    adapter.stop();
+    await adapter.stop();
   }
 });
 
@@ -215,7 +215,7 @@ it.skipIf(platform === "win32")("runs hc connect in the user's terminal environm
     const env = readFileSync(out, "utf8").split("\n");
     expect(env.filter((line) => /^(NO_COLOR|GH_TOKEN|HC_SOCKET)=/.test(line)).sort()).toEqual(["GH_TOKEN=from-profile", `HC_SOCKET=${join(dir, "hc.sock")}`, "NO_COLOR="]);
   } finally {
-    adapter.stop();
+    await adapter.stop();
   }
 });
 
@@ -238,7 +238,7 @@ it.skipIf(platform === "win32")("starts without waiting for the login shell when
   const pending = new Promise<Record<string, string>>((resolve) => { release = resolve; });
   const adapter = await startRuntime(join(dir, "state"), async () => ({ bin, version: "0.1.17" }), () => pending);
   expect(adapter).not.toBeNull();
-  adapter?.stop();
+  await adapter?.stop();
 });
 
 it.skipIf(platform === "win32")("waits for the login shell when the core's socket file is left with nothing listening", async () => {
@@ -261,7 +261,7 @@ it.skipIf(platform === "win32")("waits for the login shell when the core's socke
     await coreConnection().hello().catch(() => null);
     expect(readFileSync(out, "utf8").split("\n")).toContain("GH_TOKEN=from-profile");
   } finally {
-    adapter.stop();
+    await adapter.stop();
   }
 });
 
@@ -343,7 +343,7 @@ it("names herdr-core as the runtime served while it runs, and herdr again once i
   try {
     expect(capabilities()).toBe(HERDR_CORE);
   } finally {
-    adapter.stop();
+    await adapter.stop();
   }
   expect(capabilities()).toBe(HERDR);
 });
@@ -363,11 +363,11 @@ it.skipIf(platform !== "win32")("serves herdr-core on Windows through a named pi
     symlinkSync(join(dir, "state"), join(dir, "alias"), "junction");
     await expect(startRuntime(join(dir, "alias"), standIn, noLogin)).rejects.toThrow(/Another Ovis owns this state directory/);
   } finally {
-    adapter.stop();
+    await adapter.stop();
   }
   const again = await startRuntime(join(dir, "state"), standIn, noLogin);
   if (!again) throw new Error("runtime did not start again");
-  again.stop();
+  await again.stop();
 });
 
 it("leaves the default runtime's state and socket unchanged even on Windows", async () => {

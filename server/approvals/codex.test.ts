@@ -34,9 +34,9 @@ const STATUS = readFileSync(join(import.meta.dir, "..", "fixtures", "codex-app-s
 const MAIN = "01a210a7-62bd-79a2-9c7b-0c09d625d336";
 
 const roots: string[] = [];
-const cleanups: (() => void)[] = [];
-afterEach(() => {
-  for (const cleanup of cleanups.splice(0)) cleanup();
+const cleanups: (() => void | Promise<void>)[] = [];
+afterEach(async () => {
+  for (const cleanup of cleanups.splice(0)) await cleanup();
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
 
@@ -201,7 +201,7 @@ describe("which launches run on their own server", () => {
     const servers = new CodexServers(hub, { tmp: root() });
     cleanups.push(() => servers.stop());
     const warned = spyOn(console, "warn").mockImplementation(() => {});
-    cleanups.push(() => warned.mockRestore());
+    cleanups.push(() => { warned.mockRestore(); });
     // versions no other run of this process has launched: the log names each once per process
     const older = `0.168.${randomInt(1_000, 1_000_000)}`, newer = `0.175.${randomInt(1_000, 1_000_000)}`;
     expect(servers.launch("w1:p1", ["--model", "m"], older)).toBeNull();
@@ -1430,7 +1430,7 @@ describe("Ovis on the pane's Codex server", () => {
 
   it("leaves a server of a version not measured to the TUI and the screen", async () => {
     const warned = spyOn(console, "warn").mockImplementation(() => {});
-    cleanups.push(() => warned.mockRestore());
+    cleanups.push(() => { warned.mockRestore(); });
     const version = `0.175.${randomInt(1_000, 1_000_000)}`;
     const { hub, codex } = launched(version);
     await codex.connected;

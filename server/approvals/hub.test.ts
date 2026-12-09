@@ -508,7 +508,7 @@ describe.skipIf(process.platform === "win32")("persistent sealed delta streams",
         const cmd = nodeBin !== null ? [nodeBin, "--input-type=module", "-e", runner] : [process.execPath, "-e", runner];
         const child = Bun.spawn(cmd, { stdin: "pipe", stdout: "pipe", stderr: "pipe" });
         await waitUntil(() => frames.some((f) => f.pane_id === item.pane && f.reset === true && f.final === true));
-        child.stdin.end();
+        await child.stdin.end();
         const stderr = await new Response(child.stderr).text();
         expect(await child.exited, `${item.kind} stderr: ${stderr}`).toBe(0);
         const paneFrames = frames.filter((f) => f.pane_id === item.pane);

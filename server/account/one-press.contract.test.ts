@@ -1235,7 +1235,7 @@ test("an open LAN window cannot press", async () => {
     expect(((await response!.json()) as { error: { code: string } }).error.code).toBe("owner_only");
     expect(app.context.services.devices.account()).toBeNull();
   } finally {
-    app.stop();
+    await app.stop();
     rmSync(stateDir, { recursive: true, force: true });
   }
 });
@@ -1481,7 +1481,7 @@ test("a LAN window holding the access token, or any window that is not this PC's
     expect(((await response!.json()) as { error: { code: string } }).error.code).toBe("owner_only");
     expect(app.context.services.devices.account()).toBeNull();
   } finally {
-    app.stop();
+    await app.stop();
     rmSync(stateDir, { recursive: true, force: true });
   }
 });

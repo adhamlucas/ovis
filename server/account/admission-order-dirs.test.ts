@@ -14,8 +14,8 @@ const accountState = (next_admit: number) => JSON.stringify({ v: 1, next_admit, 
 const AT = "2026-10-01T00:00:00.000Z";
 const dirs: string[] = [];
 const fixtures: ReturnType<typeof relayFixture>[] = [];
-afterEach(() => {
-  for (const fixture of fixtures.splice(0)) fixture.close();
+afterEach(async () => {
+  for (const fixture of fixtures.splice(0)) await fixture.close();
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
@@ -38,8 +38,8 @@ function start(at: string, sibling: string | undefined, accountOpensAll: boolean
   return fixture;
 }
 /** Stops a server and keeps its folder, as a restart does. */
-function stop(fixture: ReturnType<typeof relayFixture>, at: string): void {
-  fixture.app.stop();
+async function stop(fixture: ReturnType<typeof relayFixture>, at: string): Promise<void> {
+  await fixture.app.stop();
   fixtures.splice(fixtures.indexOf(fixture), 1);
   dirs.push(at);
 }
@@ -63,8 +63,8 @@ describe("a row's age is its own folder's word (P21, P22, T50)", () => {
     const devices = first.app.context.services.devices;
     const key = exportAccountKey((await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign"])).publicKey);
     const aLocal = devices.pairRelay(devices.startPairing().code, "A local", await key)!.device.id;
-    stop(first, a);
-    stop(start(a, b, true), a);
+    await stop(first, a);
+    await stop(start(a, b, true), a);
     expect(persisted(b)).toEqual({ [aLocal]: undefined });
     const second = start(b, a, true).app.context.services.devices;
     const bKey = exportAccountKey((await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign"])).publicKey);
@@ -80,8 +80,8 @@ describe("a row's age is its own folder's word (P21, P22, T50)", () => {
     const devices = first.app.context.services.devices;
     const key = exportAccountKey((await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign"])).publicKey);
     const paired = devices.pairRelay(devices.startPairing().code, "Phone", await key)!.device.id;
-    stop(first, a);
-    for (let restart = 0; restart < 3; restart++) stop(start(a, b, true), a);
+    await stop(first, a);
+    for (let restart = 0; restart < 3; restart++) await stop(start(a, b, true), a);
     expect(persisted(a)).toEqual({ aaaaaaaaaaaaaaaa: expect.objectContaining({ from: "legacy", admit_no: 0 }), [paired]: expect.objectContaining({ from: "remote", admit_no: 1 }) });
     expect(persisted(b)).toEqual({ aaaaaaaaaaaaaaaa: undefined, [paired]: undefined });
   });
@@ -95,7 +95,7 @@ describe("a row's age is its own folder's word (P21, P22, T50)", () => {
     writeFileSync(join(b, ADMISSION_FILE), accountState(5), { mode: 0o600 });
     put(b, [row("aaaaaaaaaaaaaaaa", { relay_public_key: linkedKey, account: "acct", linked_at: "2026-10-02T00:00:00.000Z", link_moved_key: true, origin: { from: "remote", how: "link", by: null, admit_no: 4, at: AT } })]);
     // A conflicting identity must never give an imported key the rights of the old one.
-    stop(start(a, b, false), a);
+    await stop(start(a, b, false), a);
     start(a, b, true);
     expect(persisted(a)).toEqual({ aaaaaaaaaaaaaaaa: undefined });
     expect(persisted(b)).toEqual({});
@@ -128,7 +128,7 @@ describe("a row's age is its own folder's word (P21, P22, T50)", () => {
     put(b, [row("bbbbbbbbbbbbbbbb", { relay_public_key: oldKey, origin: { from: "remote", how: "code", by: null, admit_no: 1, at: AT } })]);
     const first = start(a, b, true);
     first.app.context.services.devices.linkAccountKey("bbbbbbbbbbbbbbbb", oldKey, await newKey(), "acct");
-    stop(first, a);
+    await stop(first, a);
     const linked = (readDeviceRegistry(join(a, "devices.json")) as { devices: StoredDevice[] }).devices[0]!;
     expect(linked).toMatchObject({ origin: { how: "link", admit_no: 1 } });
     expect(linked.imported).toBeUndefined();

@@ -70,6 +70,6 @@ describe.skipIf(!bin || process.platform === "win32")("terminals Ovis starts on 
     try {
       const made = await workspaceCreate({ cwd: join(root, "home"), label: "served" }, adapter.socketPath);
       expect(await paneEnv(made.root_pane.pane_id)).toMatchObject(expected);
-    } finally { adapter.stop(); }
+    } finally { await adapter.stop(); }
   }, TEST_MS);
 });

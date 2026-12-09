@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { meetsMinVersion } from "../../shared/agent-catalog.ts";
 import { IsolatedCore, stoppedCleanly } from "../../scripts/test-hc.ts";
 import { HcConnection } from "./connection.ts";
+import { spawnHcConnect } from "./hc-connect.ts";
 import { platformProcesses, RESUME_REPORT_MIN_VERSION, type ResumeProcesses, ResumeReports } from "./resume-report.ts";
 
 /**
@@ -63,15 +64,7 @@ describe.skipIf(!bin || pc === null)("resume reports against a real hc", () => {
   beforeAll(async () => {
     core = new IsolatedCore(bin!);
     await core.start();
-    hc = new HcConnection(() => {
-      const child = Bun.spawn([core.bin, "connect"], { env: core.env, stdin: "pipe", stdout: "pipe", stderr: "ignore" });
-      return {
-        readable: child.stdout,
-        write: (bytes: Uint8Array) => { child.stdin.write(bytes); void child.stdin.flush(); },
-        exited: child.exited,
-        kill: () => child.kill(),
-      };
-    });
+    hc = new HcConnection(() => spawnHcConnect(core.bin, core.env));
     let pending = "";
     await hc.open("events.subscribe", {}, {
       onData: (payload) => {

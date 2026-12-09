@@ -92,7 +92,7 @@ async function fixture(serveOnly?: boolean, options: Partial<RelayServiceOptions
   const accountService = { url: "https://account.fixture.test", fetch: (request: Request) => account.fetch(request) };
   let app = createServer({ port: 0, hostname: "127.0.0.1", stateDir, token: "", tailscaleOwner: null, accountOpensAll: false,
     sidecar: false, tailscaleServeOnly: serveOnly, accountService, ...appOptions, relay: service });
-  cleanup.push(async () => { await service.shutdown(); app.stop(); });
+  cleanup.push(async () => { await service.shutdown(); await app.stop(); });
   return {
     stateDir,
     get localRelay() { return localRelay; },
@@ -131,7 +131,7 @@ async function fixture(serveOnly?: boolean, options: Partial<RelayServiceOptions
     },
     async restart() {
       await service.shutdown();
-      app.stop();
+      await app.stop();
       synced = deferred<void>();
       service = new RelayService(relayOptions);
       app = createServer({ port: 0, hostname: "127.0.0.1", stateDir, token: "", tailscaleOwner: null, sidecar: false, accountOpensAll: false, accountService, ...appOptions, relay: service });
@@ -1090,7 +1090,7 @@ async function regionalFixture({ rtt = { global: 130, regional: 13 } as Record<s
     },
   });
   const app = createServer({ port: 0, hostname: "127.0.0.1", stateDir: dir, token: "", tailscaleOwner: null, sidecar: false, relay: service, accountOpensAll: false });
-  cleanup.push(async () => { await service.shutdown(); app.stop(); });
+  cleanup.push(async () => { await service.shutdown(); await app.stop(); });
   const base = `http://127.0.0.1:${app.port}`;
   const post = (path: string) => fetch(`${base}/api/relay${path}`, { method: "POST", headers: { origin: base, "x-herdr-update": "1" } });
   return { dir, relays: relays as { global: ReturnType<typeof startBunRelay>; regional: ReturnType<typeof startBunRelay>; [key: string]: ReturnType<typeof startBunRelay> },

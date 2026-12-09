@@ -113,7 +113,7 @@ async function fixture(mode: "off" | "grace" | "enforce" = "enforce", extra: Par
   const options = { stateDir, relay: origin, regionalRelays: [], connect, accountService: "https://account.test" as string | Error, accountFetch, ovisRelays: [origin], pairCodeRelay: origin, ...extra };
   let service = new RelayService(options);
   let app = createServer({ port: 0, hostname: "127.0.0.1", stateDir, token: "", tailscaleOwner: null, sidecar: false, relay: service });
-  cleanup.push(async () => { await service.shutdown(); app.stop(); });
+  cleanup.push(async () => { await service.shutdown(); await app.stop(); });
   const base = () => `http://127.0.0.1:${app.port}`;
   return {
     stateDir, origin, relayPort: relay.port, asked, headers, dialed, syncs, listed, hooks, limited, signing, passVersions, sentOnControl, renewal: renewal.promise,
@@ -136,7 +136,7 @@ async function fixture(mode: "off" | "grace" | "enforce" = "enforce", extra: Par
     }),
     async restart(changes: Partial<typeof options> = {}) {
       await service.shutdown();
-      app.stop();
+      await app.stop();
       synced = deferred();
       refused = deferred();
       service = new RelayService({ ...options, ...changes });

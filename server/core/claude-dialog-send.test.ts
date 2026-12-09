@@ -57,7 +57,7 @@ function spawned(command: string[], options: Parameters<typeof Bun.spawn>[1] = {
  */
 async function running(options: { cwd?: string; env: Record<string, string | undefined> }): Promise<ReturnType<typeof Bun.spawn>> {
   const child = Bun.spawn(["cat"], { ...options, stdin: "pipe", stdout: "pipe" });
-  child.stdin.write("\n");
+  await child.stdin.write("\n");
   await child.stdin.flush();
   await child.stdout.getReader().read();
   return child;
@@ -178,7 +178,7 @@ it.skipIf(!linux)("reads the record of the Claude a herdr-core launcher runs bel
     const said = (launcher.stdout as ReadableStream<Uint8Array>).getReader();
     const child = Number(new TextDecoder().decode((await said.read()).value).trim());
     stdin = launcher.stdin as import("bun").FileSink;
-    stdin.write("\n");
+    await stdin.write("\n");
     await stdin.flush();
     await said.read();
     foreground = () => [{ pid: launcher.pid, name: "bun", argv: ["bun", "launch.ts"], cwd: root }];

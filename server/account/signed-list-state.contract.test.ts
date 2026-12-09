@@ -11,8 +11,8 @@ import { ADMISSION_FILE } from "./admission-order.ts";
 import { ACCOUNT, createListedPc } from "./listed-pc.test-helpers.ts";
 import { PcAccountState } from "./pc-binding.ts";
 
-const closes: (() => void)[] = [];
-afterEach(() => { for (const close of closes.splice(0).reverse()) close(); });
+const closes: (() => void | Promise<void>)[] = [];
+afterEach(async () => { for (const close of closes.splice(0).reverse()) await close(); });
 
 const LIST = "ab".repeat(32);
 /** The version of the account file an Ovis wrote in `dir`: 2 for one that followed its account's signed list. */
@@ -24,7 +24,7 @@ async function leftByAnOlderOvis(rewrite: (file: PcFile, serverId: string) => ob
   const pc = await createListedPc((close) => closes.push(close));
   const sanity = await relayConnection(pc.fixture, { serverId: pc.serverId });
   expect(await sanity.auth(pc.member)).toMatchObject({ role: "drive" });
-  pc.fixture.app.stop();
+  await pc.fixture.app.stop();
   const path = join(pc.fixture.stateDir, ADMISSION_FILE);
   writeFileSync(path, JSON.stringify(rewrite(JSON.parse(readFileSync(path, "utf8")) as PcFile, pc.serverId)), { mode: 0o600 });
   return pc;

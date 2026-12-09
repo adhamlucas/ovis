@@ -12,8 +12,8 @@ const ACCOUNT = "acct_1";
 const SERVER_ID = "0123456789abcdef0123456789abcdef";
 const dirs: string[] = [];
 const fixtures: ReturnType<typeof relayFixture>[] = [];
-afterEach(() => {
-  for (const fixture of fixtures.splice(0)) fixture.close();
+afterEach(async () => {
+  for (const fixture of fixtures.splice(0)) await fixture.close();
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
@@ -150,7 +150,7 @@ describe("a safe PC state before any listener (T41, T48)", () => {
     const first = relayFixture(false, { stateDir: dir, accountOpensAll: true });
     const device = await relayDevice(first);
     const kept = readFileSync(join(dir, "devices.json"));
-    first.app.stop();
+    await first.app.stop();
     // A previous release persisted the local removal in its device journal before its registry replacement.
     writeFileSync(join(dir, "device-journal.json"), JSON.stringify({ v: 1, next_seq: 2, entries: [{ seq: 1, id: "1".repeat(32), at: new Date().toISOString(),
       kind: "remove", how: "revoke", row: device.id, key: device.publicKey, account: null, no: null, label: "Phone", by: null }], seen: {}, open: [], trimmed: 0 }), { mode: 0o600 });
@@ -176,10 +176,10 @@ describe("a safe PC state before any listener (T41, T48)", () => {
     loadRelayIdentity(sibling);
     expect(savedServerId(dir)).not.toBe(savedServerId(sibling));
     const own = relayFixture(false, { stateDir: dir, accountOpensAll: true });
-    own.app.stop();
+    await own.app.stop();
     const other = relayFixture(false, { stateDir: sibling, accountOpensAll: true });
     const foreign = await relayDevice(other);
-    other.app.stop();
+    await other.app.stop();
     const f = relayFixture(false, { stateDir: dir, siblingStateDir: sibling, accountOpensAll: true });
     fixtures.push(f);
     dirs.splice(dirs.indexOf(dir), 1);

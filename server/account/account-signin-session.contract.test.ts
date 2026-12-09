@@ -9,8 +9,8 @@ import { applyAccountRecords } from "./records.ts";
 import { ACCOUNT, createListedPc } from "./listed-pc.test-helpers.ts";
 import { relayFixture } from "../relay/test-helpers.ts";
 
-const closes: (() => void)[] = [];
-afterEach(() => { for (const close of closes.splice(0)) close(); });
+const closes: (() => void | Promise<void>)[] = [];
+afterEach(async () => { for (const close of closes.splice(0)) await close(); });
 
 const listedPc = () => createListedPc(close => closes.push(close));
 
@@ -41,7 +41,7 @@ describe("S2-25 an account-joined sign-in over the relay (S25)", () => {
     expect(devices.has(device.id)).toBe(false);
     const registry = () => parseAccountDevicesFile(JSON.parse(readFileSync(join(stateDir, ACCOUNT_DEVICES_FILE), "utf8"))).devices;
     expect(registry().map(row => row.id)).toEqual([device.id]);
-    fixture.app.stop();
+    await fixture.app.stop();
     const recovered = relayFixture(false, { stateDir, accountOpensAll: true, accountService: { url: "off" } });
     try {
       const restarted = recovered.app.context.services.devices;
@@ -50,7 +50,7 @@ describe("S2-25 an account-joined sign-in over the relay (S25)", () => {
       expect(restarted.has(device.id)).toBe(false);
       expect(registry()).toEqual([]);
       expect(existsSync(join(stateDir, "device-journal.json"))).toBe(false);
-    } finally { recovered.app.stop(); }
+    } finally { await recovered.app.stop(); }
   });
 
   test("T20, P8: revoke-all intent and all session closes survive a failed account registry write", async () => {
@@ -68,13 +68,13 @@ describe("S2-25 an account-joined sign-in over the relay (S25)", () => {
     expect(closedWithDeny.sort()).toEqual([member.id, device.id].sort());
     expect(devices.has(member.id)).toBe(false);
     expect(existsSync(intent)).toBe(true);
-    fixture.app.stop();
+    await fixture.app.stop();
     const recovered = relayFixture(false, { stateDir: fixture.stateDir, accountOpensAll: true, accountService: { url: "off" } });
     try {
       expect(recovered.app.context.services.devices.account()).toBeNull();
       expect(recovered.app.context.services.devices.has(device.id)).toBe(false);
       expect(existsSync(intent)).toBe(false);
-    } finally { recovered.app.stop(); }
+    } finally { await recovered.app.stop(); }
   });
 
   for (const deny of ["local revoke", "account removal"] as const) {

@@ -13,8 +13,8 @@ import {
   type ScreenAction,
 } from "./local-confirm.ts";
 
-const ends: (() => void)[] = [];
-afterEach(() => { for (const end of ends.splice(0)) end(); });
+const ends: (() => void | Promise<void>)[] = [];
+afterEach(async () => { for (const end of ends.splice(0)) await end(); });
 
 function stateDir(): string {
   const dir = mkdtempSync(join(tmpdir(), "ovis-confirm-"));

@@ -14,7 +14,7 @@ type Removal = (pc: Pick<Awaited<ReturnType<typeof createListedPc>>, "fixture" |
 
 /** Obtain a fresh PC listing confirmation before disconnecting. Offline cache use alone cannot establish membership. */
 async function expectRemoval(remove: Removal) {
-  const releases: (() => void)[] = [];
+  const releases: (() => void | Promise<void>)[] = [];
   let offline = false;
   const pc = await createListedPc(fn => releases.push(fn), undefined, () => offline ? new Response(null, { status: 503 }) : undefined);
   const { fixture, serverId, device } = pc;
@@ -36,11 +36,11 @@ async function expectRemoval(remove: Removal) {
     await bounded(link.closed);
     expect(devices.has(id)).toBe(false);
     expect(persisted()).toEqual([]);
-    fixture.app.stop();
+    await fixture.app.stop();
     const restarted = relayFixture(false, { stateDir: fixture.stateDir, accountService: { url: "off" } });
-    try { expect(restarted.app.context.services.devices.has(id)).toBe(false); } finally { restarted.app.stop(); }
+    try { expect(restarted.app.context.services.devices.has(id)).toBe(false); } finally { await restarted.app.stop(); }
   } finally {
-    for (const release of releases.reverse()) release();
+    for (const release of releases.reverse()) await release();
   }
 }
 

@@ -24,7 +24,7 @@ let lookup: { at: "identity" | "transcript"; entered: () => void; release: Promi
 type Processes = { shell_pid: number; foreground_processes: { pid: number; name: string; argv0?: string; argv?: string[] }[] };
 const processes = new Map<string, Processes>();
 const calls: string[] = [];
-mock.module("../herdr/client.ts", () => ({
+await mock.module("../herdr/client.ts", () => ({
   ...herdr,
   paneProcessInfo: async (paneId: string) => {
     if (paneId === "p" && lookup?.at === "identity") {
@@ -47,7 +47,7 @@ mock.module("../herdr/client.ts", () => ({
     throw new Error("no herdr answers here");
   },
 }));
-mock.module("../pi.ts", () => ({
+await mock.module("../pi.ts", () => ({
   ...pi,
   piTranscriptPath: async (paneId: string) => {
     if (paneId === "p" && lookup?.at === "transcript") {
@@ -58,9 +58,9 @@ mock.module("../pi.ts", () => ({
   },
 }));
 afterEach(() => { lookup = null; paths.clear(); processes.clear(); calls.length = 0; for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
-afterAll(() => {
-  mock.module("../herdr/client.ts", () => ({ ...herdr, paneProcessInfo: originalProcessInfo, paneSendText, paneSendKeys, paneRead }));
-  mock.module("../pi.ts", () => ({ ...pi, piTranscriptPath: originalTranscriptPath }));
+afterAll(async () => {
+  await mock.module("../herdr/client.ts", () => ({ ...herdr, paneProcessInfo: originalProcessInfo, paneSendText, paneSendKeys, paneRead }));
+  await mock.module("../pi.ts", () => ({ ...pi, piTranscriptPath: originalTranscriptPath }));
 });
 
 it.each(["delivery first", "withdrawal first", "ambiguous delivery first", "ambiguous plain discard"] as const)("serializes held-copy resend and Edit against one disposition: %s", async (order) => {

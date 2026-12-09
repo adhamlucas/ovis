@@ -13,8 +13,8 @@ import { PcAccountState } from "./pc-binding.ts";
 const ACCOUNT = "acct_1";
 const dirs: string[] = [];
 const fixtures: ReturnType<typeof relayFixture>[] = [];
-afterEach(() => {
-  for (const fixture of fixtures.splice(0)) fixture.close();
+afterEach(async () => {
+  for (const fixture of fixtures.splice(0)) await fixture.close();
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
@@ -234,7 +234,7 @@ describe("the PC's account binding holds through upgrades, siblings and failures
     fixtures.push(f);
     dirs.splice(dirs.indexOf(dir), 1);
     await f.app.context.services.relay.resetIdentity();
-    f.app.stop();
+    await f.app.stop();
     fixtures.pop();
     dirs.push(dir);
     expect(store(dir).account()).toBeNull();

@@ -481,7 +481,7 @@ test.skipIf(process.platform !== "win32")("a Windows read handle delays the bind
     expect(f.keptRows()).toEqual(f.original);
     expect(f.journal()).toBe(true);
   } finally {
-    child.stdin.end();
+    await child.stdin.end();
     await bounded(child.exited);
   }
   await journalGone(f.pc.stateDir);

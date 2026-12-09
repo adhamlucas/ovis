@@ -151,7 +151,7 @@ export async function pairingPc(options: { rows?: readonly { created_at: string 
     async close() {
       for (const end of closes.splice(0)) end();
       await service.shutdown();
-      app.stop();
+      await app.stop();
       rmSync(stateDir, { recursive: true, force: true });
     },
   };
