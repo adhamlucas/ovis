@@ -94,7 +94,7 @@ it("keeps chat history readable while valid sequential herdr calls outlast HTTP 
     expect(stalled.status).toBe(502);
     expect(stalled.body.error.code).toBe("timeout");
   } finally {
-    app?.stop();
+    await app?.stop();
     for (const timer of timers) clearTimeout(timer);
     for (const socket of sockets) socket.destroy();
     await new Promise<void>((resolve) => daemon.close(() => resolve()));

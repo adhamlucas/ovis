@@ -44,7 +44,7 @@ describe("socket lifecycle changes reach WebSocket clients", () => {
 
   afterAll(async () => {
     ws?.close();
-    app?.stop();
+    await app?.stop();
     if (movedWorkspace) await workspaceClose(movedWorkspace);
     if (workspace) await workspaceClose(workspace.workspace.workspace_id);
     rmSync(stateDir, { recursive: true, force: true });
@@ -221,7 +221,7 @@ describe("a pane moved to another workspace outside this server (#1503)", () => 
       expect(mover.filter((frame) => frame.type === "error" && frame.code === "attach_held")).toEqual([]);
     } finally {
       for (const ws of sockets) ws.close();
-      app?.stop();
+      await app?.stop();
       if (target) await workspaceClose(target.workspace.workspace_id).catch(() => {});
       if (source) await workspaceClose(source.workspace.workspace_id).catch(() => {});
       rmSync(stateDir, { recursive: true, force: true });

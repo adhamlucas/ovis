@@ -23,7 +23,7 @@ beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "cliproxy-test-"));
   fake = startFakeCLIProxy(KEY); service = new CLIProxyService(dir); routes = new CLIProxyRoutes(service);
 });
-afterEach(() => { fake.server.stop(true); rmSync(dir, { recursive: true, force: true }); });
+afterEach(async () => { await fake.server.stop(true); rmSync(dir, { recursive: true, force: true }); });
 
 describe("CLIProxyAPI v8", () => {
   it.each([
@@ -60,7 +60,7 @@ describe("CLIProxyAPI v8", () => {
       expect(removed.status).toBe(200);
       expect(await removed.json()).toMatchObject({ configured: false, problem: null });
       expect(new CLIProxyService(dir).status()).toMatchObject({ configured: false, problem: null });
-    } finally { app.stop(); }
+    } finally { await app.stop(); }
   });
 
   it("checks saved and reloaded connections without fetching provider usage", async () => {
@@ -1025,7 +1025,7 @@ describe("CLIProxyAPI v8", () => {
         held.release();
         await Promise.all([report, saved]);
         expect(reads(other)).toEqual([]);
-      } finally { other.server.stop(true); }
+      } finally { await other.server.stop(true); }
     });
 
     it("lists a kept row unread, without its numbers, once its account is hidden under another file (#3426)", async () => {
@@ -1221,7 +1221,7 @@ describe("CLIProxyAPI v8", () => {
         expect((await hide()).status).toBe(500);
         rmSync(join(dir, "cliproxy-hidden.json"), { recursive: true });
         expect((await hide()).status).toBe(200);
-      } finally { app.stop(); }
+      } finally { await app.stop(); }
     });
 
     it("writes the list and the Hub configuration through a fresh private file, never through a link left at a guessable name (#3428)", async () => {
@@ -1256,7 +1256,7 @@ describe("CLIProxyAPI v8", () => {
       restarted.skipAccounts(() => hidden);
       await restarted.report(false, hidden);
       expect(other.calls.filter((entry) => entry.path === "/requests/api-call").map((entry) => (entry.body as { auth_index: string }).auth_index).sort()).toEqual(["a", "b"]);
-    } finally { other.server.stop(true); }
+    } finally { await other.server.stop(true); }
   });
 
   it("keeps hidden accounts unread across an invalidate, as after a Hub sign-in or a saved configuration", async () => {
@@ -1334,7 +1334,7 @@ describe("CLIProxyAPI v8", () => {
         ["other-claude-a@example.test", 25],
         ["other-codex-b@example.test", 32],
       ]);
-    } finally { other.server.stop(true); }
+    } finally { await other.server.stop(true); }
   });
 
   it("reads a hidden Hub file anew once it names another account under the same name", async () => {
@@ -1394,13 +1394,13 @@ describe("CLIProxyAPI v8", () => {
       expect(responses.map((response) => response.status)).toEqual([400, 400, 400]);
       expect(other.calls).toEqual([]);
       expect(service.status().url).toBe(fake.server.url.origin);
-    } finally { other.server.stop(true); }
+    } finally { await other.server.stop(true); }
   });
 
   it("keeps local usage when the proxy cannot be reached", async () => {
     const ctx: UsageContext = { home: dir, env: {}, platform: "linux", fetch, now: Date.now, keychain: async () => ({ status: "missing" }), run: async () => null, has: () => true };
     await configure();
-    fake.server.stop(true);
+    await fake.server.stop(true);
     await service.save({ url: fake.server.url.origin, management_key: KEY });
     const local = { id: "claude", signIns: async () => [{ source: "fixture", token: "local-token", expiresAt: null }], read: async () => ({ plan: "max", windows: [] }) } as const;
     const report = await new UsageService(ctx, [local], () => service.report()).report();

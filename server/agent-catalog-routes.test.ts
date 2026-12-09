@@ -45,8 +45,8 @@ describe("GET /api/agent-catalog", () => {
     server = createServer({ port: 0, hostname: "127.0.0.1", stateDir: state, token: BROWSER_TOKEN, bridgeToken: BRIDGE_TOKEN, machines: false, sidecar: false, tailscaleOwner: null, agentDetector });
   });
   afterEach(() => { process.env["PATH"] = savedPath; });
-  afterAll(() => {
-    server.stop();
+  afterAll(async () => {
+    await server.stop();
     rmSync(root, { recursive: true, force: true });
   });
 
@@ -203,7 +203,7 @@ it("serves the first agent catalog GET from the startup warm cache without anoth
   } finally {
     clearTimeout(timer);
     release.resolve();
-    server.stop();
+    await server.stop();
     rmSync(root, { recursive: true, force: true });
   }
 }, 5_000);
@@ -256,12 +256,12 @@ it("a GET during the warm-up joins its version reads: no agent's --version runs 
   } finally {
     clearTimeout(timer);
     release.resolve();
-    server.stop();
+    await server.stop();
     rmSync(root, { recursive: true, force: true });
   }
 }, 5_000);
 
-it("does not warm the agent catalog until explicitly requested", () => {
+it("does not warm the agent catalog until explicitly requested", async () => {
   const root = mkdtempSync(join(tmpdir(), "ovis-catalog-no-warm-"));
   const agentDetector = new AgentDetector({ locate: async () => null, home: root, env: {} });
   const state = spyOn(agentDetector, "state");
@@ -269,7 +269,7 @@ it("does not warm the agent catalog until explicitly requested", () => {
   try {
     expect(state).not.toHaveBeenCalled();
   } finally {
-    server.stop();
+    await server.stop();
     state.mockRestore();
     rmSync(root, { recursive: true, force: true });
   }
@@ -295,7 +295,7 @@ it("logs a failed startup catalog warm-up and keeps serving requests", async () 
     expect((await fetch(`http://127.0.0.1:${server.port}/api/health?scope=bridge`)).status).toBe(200);
   } finally {
     clearTimeout(timer);
-    server.stop();
+    await server.stop();
     log.mockRestore();
     rmSync(root, { recursive: true, force: true });
   }
@@ -343,7 +343,7 @@ it.skipIf(process.platform === "win32")("kills held warm-up processes on stop wi
     server.warmAgentCatalog();
     await Promise.race([started.promise, deadline]);
     expect(pending.length).toBeGreaterThan(launches);
-    server.stop();
+    await server.stop();
     await Promise.race([Promise.all([ended.promise, ...pending]), deadline]);
     expect(exits).toBe(4);
     expect(launches).toBe(4);
@@ -355,7 +355,7 @@ it.skipIf(process.platform === "win32")("kills held warm-up processes on stop wi
     expect(versionRuns).toBe(4);
   } finally {
     clearTimeout(timer);
-    server.stop();
+    await server.stop();
     listener.stop(true);
     rmSync(root, { recursive: true, force: true });
   }

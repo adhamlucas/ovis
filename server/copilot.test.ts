@@ -67,7 +67,7 @@ async function logFixture(held: readonly string[]) {
       return selected?.logged ? selected : null;
     },
     command: async (value: string) => {
-      child.stdin.write(`${value}\n`);
+      await child.stdin.write(`${value}\n`);
       expect(new TextDecoder().decode((await reader.read()).value)).toContain("ok");
     },
   };
@@ -1717,7 +1717,7 @@ it.skipIf(process.platform !== "linux")("uses only the process home and a canoni
     expect(new TextDecoder().decode((await reader.read()).value)).toContain("ready");
     const pid = child.pid;
     const command = async (value: string) => {
-      child.stdin.write(`${value}\n`);
+      await child.stdin.write(`${value}\n`);
       expect(new TextDecoder().decode((await reader.read()).value)).toContain("ok");
     };
     expect([...heldSessions(pid, join(custom, "session-state"))!]).toEqual([session]);

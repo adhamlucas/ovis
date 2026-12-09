@@ -53,8 +53,8 @@ beforeEach(() => {
   destination = startDestination();
 });
 
-afterEach(() => {
-  destination.stop();
+afterEach(async () => {
+  await destination.stop();
   rmSync(stateDir, { recursive: true, force: true });
 });
 

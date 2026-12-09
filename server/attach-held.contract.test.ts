@@ -19,9 +19,9 @@ const workspaces: string[] = [];
 const sockets: WebSocket[] = [];
 afterAll(async () => {
   for (const socket of sockets) socket.close();
-  first.stop();
-  second.stop();
-  third.stop();
+  await first.stop();
+  await second.stop();
+  await third.stop();
   for (const workspace of workspaces) await herdrRpc("workspace.close", { workspace_id: workspace });
   rmSync(rootA, { recursive: true, force: true });
   rmSync(rootB, { recursive: true, force: true });

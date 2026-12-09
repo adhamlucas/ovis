@@ -177,7 +177,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   frames?.socket.close();
-  server?.stop();
+  await server?.stop();
   if (remote !== null) { remote.process.kill("SIGTERM"); await remote.process.exited; }
   forgetTranscriptState();
   forgetSubagents();

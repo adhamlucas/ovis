@@ -197,7 +197,7 @@ runtime.on("exit", (code) => process.exit(code ?? 1));`);
 });
 
 afterAll(async () => {
-  app?.stop();
+  await app?.stop();
   if (workspace) await workspaceClose(workspace);
   forgetTranscriptState();
   rmSync(root, { recursive: true, force: true });

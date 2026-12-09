@@ -110,7 +110,7 @@ it("starts again with a saved address PC and reaches it with its saved token, an
   const added = await addAddressPc(first.base, { address: b.base, code: b.app.context.services.devices.startPairing().code });
   const { machine } = await added.json() as { machine: Machine };
   await machineWhen(first.base, (pc) => pc.id === machine.id && pc.state === "connected");
-  first.app.stop();
+  await first.app.stop();
   const again = start();
   cleanup.push(() => again.app.stop());
   const back = await machineWhen(again.base, (pc) => pc.id === machine.id && pc.state === "connected" && pc.snapshot !== null);
@@ -119,7 +119,7 @@ it("starts again with a saved address PC and reaches it with its saved token, an
   const manager = again.app.context.services.core.machines!;
   expect(() => manager.updateBridge(machine.id)).toThrow("A PC added by its address runs its own Ovis");
   expect(() => manager.setup({ machine_id: machine.id, destination: "desk" })).toThrow("A PC added by its address runs its own Ovis");
-  again.app.stop();
+  await again.app.stop();
   writeFileSync(join(dir, "machines.json"), JSON.stringify([{ id: machine.id, name: "Desk", kind: "address", address: b.base, enabled: true }]));
   expect(() => createServer({ port: 0, hostname: "127.0.0.1", stateDir: dir, token: "", tailscaleOwner: null, sidecar: false, registerBridge: false })).toThrow("Invalid machine registration");
 });

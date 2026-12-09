@@ -9,7 +9,7 @@ import { forgetTranscriptState } from "./conversation.ts";
 import { createServer } from "./index.ts";
 import { herdrRpc, sessionSnapshot, workspaceClose, workspaceCreate } from "./herdr/client.ts";
 
-type TestBridge = { port: number; stop: () => void };
+type TestBridge = Pick<ReturnType<typeof createServer>, "port" | "stop">;
 type ConversationChanged = Extract<ServerMessage, { type: "conversation-changed" }>;
 
 async function until(check: () => boolean | Promise<boolean>, label: string): Promise<void> {
@@ -136,7 +136,7 @@ describe("native conversation invalidation", () => {
 
   afterAll(async () => {
     for (const socket of sockets) socket.ws.close();
-    for (const server of bridges) server.stop();
+    for (const server of bridges) await server.stop();
     watched.mockRestore();
     if (originalHome === undefined) delete process.env["HOME"];
     else process.env["HOME"] = originalHome;
@@ -433,7 +433,7 @@ describe("native conversation invalidation", () => {
     await barrier(survivor);
     expect(detachedMonitor.size).toBe(0);
     survivor.ws.close();
-    pending.stop();
+    await pending.stop();
 
     const failedGate = Promise.withResolvers<boolean>();
     const failing = createServer({ port: 0, hostname: "127.0.0.1", token: "", stateDir: join(root, "failing"), sidecar: false, terminalAttach: () => failedGate.promise });
@@ -451,7 +451,7 @@ describe("native conversation invalidation", () => {
     const afterFailure = failed.frames.length;
     watch(failed, true, missingPane);
     await failed.waitFor((frame) => frame.type === "error" && frame.code === "not_attached", afterFailure);
-    failing.stop();
+    await failing.stop();
     failed.ws.close();
 
     const stoppedGate = Promise.withResolvers<boolean>();
@@ -462,9 +462,13 @@ describe("native conversation invalidation", () => {
     watch(stoppedSocket);
     await stoppedSocket.changed(paneId);
     const stoppedMonitor = monitors.get(paneId)!;
-    stopping.stop();
-    expect(stoppedMonitor.size).toBe(0);
-    stoppedGate.resolve(false);
+    const stopped = stopping.stop();
+    try {
+      expect(stoppedMonitor.size).toBe(0);
+    } finally {
+      stoppedGate.resolve(false);
+      await stopped;
+    }
     stoppedMonitor.watch(paneId);
     expect(stoppedMonitor.size).toBe(0);
   }, 45_000);
@@ -489,9 +493,9 @@ describe("native conversation invalidation", () => {
     await b.changed(paneId, after);
     expect((await read(held)).metadata?.model).toBe("held-model");
     expect(b.frames.some((frame) => frame.type === "pty-exit")).toBe(false);
-    held.stop();
+    await held.stop();
     expect(heldMonitor.size).toBe(0);
-    owner.stop();
+    await owner.stop();
     a.ws.close();
     b.ws.close();
   }, 45_000);

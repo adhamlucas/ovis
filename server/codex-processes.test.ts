@@ -1281,7 +1281,7 @@ async function loadedByExec(id: string): Promise<ReturnType<typeof Bun.spawn>> {
     "os.execv('/bin/cat', [os.path.join(sys.argv[2], 'codex'), 'exec', '-'])",
   ].join("\n"), join(folder, `${id}.lock`), bin], { cwd: bin, stdin: "pipe", stdout: "pipe", stderr: "pipe" });
   children.push(child);
-  child.stdin.write("READY\n");
+  await child.stdin.write("READY\n");
   await child.stdin.flush();
   expect(await firstLine(child.stdout)).toBe("READY\n");
   return child;

@@ -96,11 +96,11 @@ it.skipIf(process.platform !== "linux").each([
     if (inspectFailure || closedDescriptor) expect(injected).toBeGreaterThan(0);
     if (found && !explicit) {
       // Neither an inferred store nor its absence can survive a descriptor change in the cache.
-      child.stdin.write("close\n");
+      await child.stdin.write("close\n");
       await child.stdin.flush();
       await reader.read();
       expect(await processCodexHome(child.pid)).toBeNull();
-      child.stdin.write("open\n");
+      await child.stdin.write("open\n");
       await child.stdin.flush();
       await reader.read();
       expect(await processCodexHome(child.pid)).toBe(homes[0]!);

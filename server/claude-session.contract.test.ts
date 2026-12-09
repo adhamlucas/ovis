@@ -147,7 +147,7 @@ process.stdin.resume();
 }, 15_000);
 
 afterAll(async () => {
-  server?.stop();
+  await server?.stop();
   forgetTranscriptState();
   if (originalConfigDir === undefined) delete process.env["CLAUDE_CONFIG_DIR"];
   else process.env["CLAUDE_CONFIG_DIR"] = originalConfigDir;
@@ -228,7 +228,7 @@ it.skipIf(!NATIVE)("lists a Claude pane's subagents, counts the running ones and
 }, 25_000);
 
 async function backgroundTurn(taskId: string) {
-  server.stop();
+  await server.stop();
   forgetTranscriptState();
   const sessionId = crypto.randomUUID();
   transcript(sessionId);
@@ -258,7 +258,7 @@ async function backgroundTurn(taskId: string) {
     const removed = await fetch(`${base}/api/push/subscribe`, { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ endpoint: device.subscription.endpoint }) });
     expect(removed.status).toBe(204);
     await server.alertsSettled();
-    server.stop();
+    await server.stop();
     device.stop();
     forgetTranscriptState();
     server = makeServer();

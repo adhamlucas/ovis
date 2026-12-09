@@ -36,8 +36,8 @@ describe("GET /api/agents", () => {
     located.length = 0;
     manifests.mockClear();
   });
-  afterAll(() => {
-    server.stop();
+  afterAll(async () => {
+    await server.stop();
     manifests.mockRestore();
     rmSync(stateDir, { recursive: true, force: true });
     rmSync(bin, { recursive: true, force: true });
@@ -100,7 +100,7 @@ describe("GET /api/agents", () => {
       const { agents } = await response.json() as { agents: { kind: string; label: string; installed: boolean }[] };
       expect(agents.find((agent) => agent.kind === "dsh-tui")).toEqual({ kind: "dsh-tui", label: "DeepSeek Harness", installed: true });
     } finally {
-      found.stop();
+      await found.stop();
     }
   });
 
@@ -114,7 +114,7 @@ describe("GET /api/agents", () => {
       expect(agents.find((agent) => agent.kind === "claude")?.installed).toBe(true);
       expect(agents.find((agent) => agent.kind === "copilot")?.installed).toBe(false);
     } finally {
-      found.stop();
+      await found.stop();
     }
   });
 
@@ -141,7 +141,7 @@ describe("GET /api/agents", () => {
       await read();
       expect(refreshes).toBe(1);
     } finally {
-      found.stop();
+      await found.stop();
       rmSync(home, { recursive: true, force: true });
       manifests.mockImplementation(async () => ({ manifests: [{ agent: "codex" }, { agent: "pi" }, { agent: "someagent" }, { agent: "cmd" }, { agent: "copilot" }, { agent: "letta" }] }) as unknown as Awaited<ReturnType<typeof herdr.agentManifests>>);
     }

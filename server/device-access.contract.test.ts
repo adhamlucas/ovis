@@ -62,7 +62,7 @@ it.each([false, true])("pairs a relay device, authenticates its key, and dispatc
       }
     }
   } finally {
-    app.stop();
+    await app.stop();
     rmSync(stateDir, { recursive: true, force: true });
   }
 });
@@ -81,7 +81,7 @@ it("never promotes forged relay headers or cookies on a real HTTP socket", async
       expect(access.status).toBe(401);
     }
   } finally {
-    app.stop();
+    await app.stop();
     rmSync(stateDir, { recursive: true, force: true });
   }
 });
@@ -100,7 +100,7 @@ it("returns pairing_rate_limited on the eleventh HTTP code issue", async () => {
     expect(await limited.json()).toMatchObject({ error: { code: "pairing_rate_limited" } });
     expect(Number(limited.headers.get("retry-after"))).toBeGreaterThan(0);
   } finally {
-    app.stop();
+    await app.stop();
     rmSync(stateDir, { recursive: true, force: true });
   }
 });
@@ -152,7 +152,7 @@ it("keeps the gate closed, and a device paired in the install's other state dir 
     const preferences = await fetch(`${base}/api/preferences`, { headers: { ...remote, cookie } });
     expect(await preferences.json()).toMatchObject({ settings: { language: "en", sidebarRows: "two" } });
   } finally {
-    server.stop();
+    await server.stop();
     rmSync(root, { recursive: true, force: true });
   }
 });
@@ -174,7 +174,7 @@ it("takes nothing from another PC's state dir, Step 2 off too: a device paired t
     const merged = join(active, "devices.json");
     expect(existsSync(merged) ? readFileSync(merged, "utf8") : "").not.toContain("0123456789abcdef");
   } finally {
-    server.stop();
+    await server.stop();
     rmSync(root, { recursive: true, force: true });
   }
 });
@@ -205,7 +205,7 @@ it("serves the state dir it merged into, even when the merge gave the old dir fi
     expect((await fetch(`${base}/api/preferences`, { headers: { ...remote, cookie: `${DEVICE_COOKIE}=${token}` } })).status).toBe(200);
   } finally {
     failing.mockRestore();
-    server?.stop();
+    await server?.stop();
     for (const [name, value] of Object.entries(env)) {
       if (value === undefined) delete process.env[name];
       else process.env[name] = value;
@@ -275,7 +275,7 @@ it("a join waits on the PC until one window sees it: told to a window opened lat
   // each run's streams end before its server stops: a server stopping under a stream cuts it
   let abort = new AbortController();
   let server = start();
-  const restart = () => { abort.abort(); server.stop(); abort = new AbortController(); server = start(); };
+  const restart = async () => { abort.abort(); await server.stop(); abort = new AbortController(); server = start(); };
   const base = () => `http://127.0.0.1:${server.port}`;
   const joined = (event: MachineEvent): event is DevicePairedEvent => event.type === "device-paired" && event.label === "Phone";
   let theme = 0;
@@ -292,7 +292,7 @@ it("a join waits on the PC until one window sees it: told to a window opened lat
     if (!paired) throw new Error("Expected pairing");
     store.match(paired.token);
     // nobody had a window open when the phone joined, and the PC restarted since
-    restart();
+    await restart();
     const first = await openEvents(base(), {}, abort.signal);
     const told = await first.next(joined, "a window opened later hears of the join") as DevicePairedEvent;
     const own = await openEvents(base(), { cookie: `${DEVICE_COOKIE}=${paired.token}` }, abort.signal);
@@ -315,13 +315,13 @@ it("a join waits on the PC until one window sees it: told to a window opened lat
     const seen = await fetch(`${base()}/api/devices/joins/seen`, { method: "POST", headers: guard, body: JSON.stringify({ event_id: told.event_id }) });
     expect(await seen.json()).toEqual({ seen: true });
     await gone;
-    restart();
+    await restart();
     const afterRestart = await openEvents(base(), {}, abort.signal);
     await settled(afterRestart);
     expect(afterRestart.events.filter(joined)).toEqual([]);
   } finally {
     abort.abort();
-    server.stop();
+    await server.stop();
     rmSync(root, { recursive: true, force: true });
   }
 });
@@ -361,7 +361,7 @@ it(`keeps native WS and SSE open on rename until ${action}`, async () => {
   } finally {
     abort.abort();
     client.socket.close();
-    server.stop();
+    await server.stop();
     rmSync(root, { recursive: true, force: true });
   }
 }, 10_000);
@@ -428,7 +428,7 @@ it("revocation closes an active device's terminal and roster stream without disc
   } finally {
     abort.abort();
     for (const socket of sockets) socket.close();
-    server.stop();
+    await server.stop();
     if (workspaceId) await workspaceClose(workspaceId);
     rmSync(root, { recursive: true, force: true });
   }
@@ -545,7 +545,7 @@ it.each([false, true])("revoking every device closes each paired client's stream
     // after a restart the gate is still closed and every old credential still void; pairing anew works
     abort.abort();
     await owner.ended;
-    server.stop();
+    await server.stop();
     server = createServer(options);
     base = `http://127.0.0.1:${server.port}`;
     expect((await fetch(`${base}/api/session`, { headers: stranger })).status).toBe(401);
@@ -557,7 +557,7 @@ it.each([false, true])("revoking every device closes each paired client's stream
   } finally {
     abort.abort();
     for (const socket of sockets) socket.close();
-    server.stop();
+    await server.stop();
     if (workspaceId) await workspaceClose(workspaceId);
     rmSync(root, { recursive: true, force: true });
   }
@@ -643,8 +643,8 @@ it("revoking every device closes relayed remote terminals through /ws?machine_id
     expect(upgrades.length).toBe(dialled);
   } finally {
     for (const socket of sockets) socket.close();
-    server.stop();
-    upstream.stop(true);
+    await server.stop();
+    await upstream.stop(true);
     endpoint.mockRestore();
     rmSync(root, { recursive: true, force: true });
   }
@@ -711,7 +711,7 @@ it("a revocation of every device that cannot be persisted changes nothing, and o
     expect((await session({})).status).toBe(200);
     abort.abort();
     await owner.ended;
-    server.stop();
+    await server.stop();
     server = startOptedOut();
     base = `http://127.0.0.1:${server.port}`;
     expect(JSON.parse(readFileSync(join(root, "devices.json"), "utf8"))).toEqual({ gate_closed_at: expect.any(String), devices: [] });
@@ -721,7 +721,7 @@ it("a revocation of every device that cannot be persisted changes nothing, and o
   } finally {
     abort.abort();
     failing?.mockRestore();
-    server.stop();
+    await server.stop();
     rmSync(root, { recursive: true, force: true });
   }
 });
@@ -739,7 +739,7 @@ it("a corrupt device registry refuses strangers while keeping local recovery and
     expect(response.status).toBe(503);
     expect(await response.json()).toMatchObject({ error: { code: "device_store_unavailable" } });
     expect(readFileSync(path, "utf8")).toBe("{broken registry");
-  } finally { server.stop(); rmSync(root, { recursive: true, force: true }); }
+  } finally { await server.stop(); rmSync(root, { recursive: true, force: true }); }
 });
 
 it("keeps a forwarded first-pair gate open until a returned cookie is durably confirmed", async () => {
@@ -770,7 +770,7 @@ it("keeps a forwarded first-pair gate open until a returned cookie is durably co
     const retryCookie = await issue(await start());
     expect((await stranger()).status).toBe(200);
     expect(retryCookie).not.toBe(droppedCookie);
-    server.stop();
+    await server.stop();
 
     server = createServer(options);
     base = `http://127.0.0.1:${server.port}`;
@@ -792,7 +792,7 @@ it("keeps a forwarded first-pair gate open until a returned cookie is durably co
     expect(registry.gate_closed_at).not.toBeNull();
     expect(registry.devices).toHaveLength(1);
   } finally {
-    server.stop();
+    await server.stop();
     rmSync(root, { recursive: true, force: true });
   }
 });
@@ -884,7 +884,7 @@ it("never tells a browser of the device it paired itself, on any stream or push 
     abort.abort();
     selfPush.stop();
     otherPush.stop();
-    server.stop();
+    await server.stop();
     rmSync(root, { recursive: true, force: true });
   }
 });
@@ -957,7 +957,7 @@ it("watch credentials cannot mutate HTTP state, read credential files, or elevat
   } finally {
     for (const socket of sockets) socket.close();
     for (const relay of relays) relay.close();
-    proxy.stop(true); server.stop(); rmSync(root, { recursive: true, force: true });
+    await proxy.stop(true); await server.stop(); rmSync(root, { recursive: true, force: true });
   }
 });
 
@@ -995,7 +995,7 @@ it("a route spelled with a trailing, doubled or encoded slash is no route, for a
     expect([absent.status, ((await absent.json()) as { error: { code: string } }).error.code]).toEqual([404, "workspace_not_found"]);
     expect((await fetch(`${base}/api/machines/pc1/sessions/history${query}`, { headers: driving })).status).toBe(503);
   } finally {
-    server.stop(); rmSync(root, { recursive: true, force: true });
+    await server.stop(); rmSync(root, { recursive: true, force: true });
   }
 });
 
@@ -1022,7 +1022,7 @@ it("a pane's command rows are refused to a watching device on this PC, its alias
     }
     expect((await fetch(`${base}/api/machines/pc1/pane/commands${query}`, { headers: driving })).status).toBe(503);
   } finally {
-    server.stop(); rmSync(root, { recursive: true, force: true });
+    await server.stop(); rmSync(root, { recursive: true, force: true });
   }
 });
 
@@ -1054,7 +1054,7 @@ it("the paths under a pane's folder and a plugin run's output are refused to a w
     }
     for (const route of routes) expect((await fetch(`${base}/api/machines/pc1/${route}`, { headers: driving })).status).toBe(503);
   } finally {
-    server.stop(); rmSync(root, { recursive: true, force: true });
+    await server.stop(); rmSync(root, { recursive: true, force: true });
   }
 });
 
@@ -1083,7 +1083,7 @@ it("a repository's checkouts are refused to a watching device on this PC, its al
     }
     for (const path of [route, "worktree/inventory?workspace_id=ovis-test-absent"]) expect((await fetch(`${base}/api/machines/pc1/${path}`, { headers: driving })).status).toBe(503);
   } finally {
-    server.stop(); rmSync(root, { recursive: true, force: true });
+    await server.stop(); rmSync(root, { recursive: true, force: true });
   }
 });
 
@@ -1106,7 +1106,7 @@ it("revoking a paired device removes its persistent push subscription", async ()
     expect((await fetch(`${base}/api/session`, { headers: { cookie } })).status).toBe(401);
     expect(JSON.parse(readFileSync(join(root, "push-subscriptions.json"), "utf8"))).toEqual([]);
     expect((await fetch(`${base}/api/push/test`, { method: "POST", headers: admin, body: JSON.stringify({ endpoint: fake.subscription.endpoint }) })).status).toBe(404);
-  } finally { fake.stop(); server.stop(); rmSync(root, { recursive: true, force: true }); }
+  } finally { fake.stop(); await server.stop(); rmSync(root, { recursive: true, force: true }); }
 });
 
 it.each([
@@ -1134,7 +1134,7 @@ it.each([
     expect(await remote.json()).toMatchObject({ error: { code: "local_required" } });
     expect((await revoke()).status).toBe(target === "all devices" ? 200 : 204);
     expect(new DeviceStore(root).match(paired.token)).toBeNull();
-  } finally { server.stop(); rmSync(root, { recursive: true, force: true }); }
+  } finally { await server.stop(); rmSync(root, { recursive: true, force: true }); }
 });
 
 it("never announces a pairing to a stream that came in through the open LAN: it ends with the gate, before any news", async () => {
@@ -1175,7 +1175,7 @@ it("never announces a pairing to a stream that came in through the open LAN: it 
     expect(pairedLabels(local)).toEqual(["First", "Second"]);
   } finally {
     abort.abort();
-    server.stop();
+    await server.stop();
     rmSync(root, { recursive: true, force: true });
   }
 });
@@ -1225,7 +1225,7 @@ it("a script pairs for its token in JSON and authenticates with Authorization: D
     expect((await fetch(`${base}/api/devices/${id}`, { method: "DELETE", headers: admin })).status).toBe(204);
     expect((await session(`Device ${token}`)).status).toBe(401);
   } finally {
-    app.stop();
+    await app.stop();
     rmSync(stateDir, { recursive: true, force: true });
   }
 });
@@ -1275,8 +1275,8 @@ it("a device downgraded to watch while its relayed /ws?machine_id= upgrade is pe
     expect(forwarded).toEqual([]);
   } finally {
     socket?.close();
-    app.stop();
-    upstream.stop(true);
+    await app.stop();
+    await upstream.stop(true);
     endpoint.mockRestore();
     rmSync(root, { recursive: true, force: true });
   }
@@ -1295,12 +1295,12 @@ it("a script's first pairing on a fresh install is kept at once, so its token st
     const registry = JSON.parse(readFileSync(join(stateDir, "devices.json"), "utf8")) as { gate_closed_at: string | null; devices: { label: string }[] };
     expect(registry.devices.map((d) => d.label)).toEqual(["Script"]);
     expect(registry.gate_closed_at).not.toBeNull();
-    app.stop();
+    await app.stop();
     app = createServer(options);
     base = `http://127.0.0.1:${app.port}`;
     expect((await fetch(`${base}/api/session`, { headers: { authorization: `Device ${token}` } })).status).toBe(200);
   } finally {
-    app.stop();
+    await app.stop();
     rmSync(stateDir, { recursive: true, force: true });
   }
 });
@@ -1385,7 +1385,7 @@ it("POST /api/devices/pair/cancel takes back the pending code, so it pairs nothi
     const late = await fetch(`${base}/api/devices/pair`, { method: "POST", headers: guard, body: JSON.stringify({ code, label: "Too late" }) });
     expect(late.status).not.toBe(204);
   } finally {
-    server.stop();
+    await server.stop();
     rmSync(root, { recursive: true, force: true });
   }
 });
@@ -1410,7 +1410,7 @@ it("POST /api/devices/pair/cancel with a code ends only that pairing, not one st
     const late = await fetch(`${base}/api/devices/pair`, { method: "POST", headers: guard, body: JSON.stringify({ code: third, label: "Too late" }) });
     expect(late.ok).toBe(false);
   } finally {
-    server.stop();
+    await server.stop();
     rmSync(root, { recursive: true, force: true });
   }
 });
@@ -1467,7 +1467,7 @@ it("ends a socket the open LAN let in once the first device is paired, and refus
     expect(await second.opened).toBe(false);
   } finally {
     for (const socket of sockets) socket.close();
-    app.stop();
+    await app.stop();
     rmSync(stateDir, { recursive: true, force: true });
   }
 }, 15_000);

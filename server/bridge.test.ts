@@ -16,7 +16,7 @@ beforeEach(() => {
   mkdirSync(join(root, "bridges"));
 });
 afterEach(async () => {
-  for (const other of others.splice(0)) { other.stdin.end(); await other.exited; }
+  for (const other of others.splice(0)) { await other.stdin.end(); await other.exited; }
   rmSync(root, { recursive: true, force: true });
 });
 
@@ -186,8 +186,8 @@ describe("bridge registration", () => {
 });
 
 describe("loopback relay", () => {
-  const stops: (() => void)[] = [];
-  afterEach(() => { for (const stop of stops.splice(0)) stop(); });
+  const stops: (() => void | Promise<void>)[] = [];
+  afterEach(async () => { for (const stop of stops.splice(0)) await stop(); });
   function relayTo(port: number): number {
     const relay = loopbackRelay("127.0.0.1", port);
     stops.push(() => relay.stop());

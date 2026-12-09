@@ -83,11 +83,11 @@ it.skipIf(process.platform !== "linux").each([
     if (found && !explicit) {
       // The file stays open throughout: ownership must be rechecked, not inferred
       // from the pathname or cached from the previous successful lookup.
-      child.stdin.write("unlock\n");
+      await child.stdin.write("unlock\n");
       await child.stdin.flush();
       expect(await reply()).toBe("done");
       expect(await processCodexHome(child.pid)).toBeNull();
-      child.stdin.write("lock\n");
+      await child.stdin.write("lock\n");
       await child.stdin.flush();
       expect(await reply()).toBe("done");
       expect(await processCodexHome(child.pid)).toBe(homes[0]!);

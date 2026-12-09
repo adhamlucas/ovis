@@ -67,8 +67,8 @@ beforeAll(async () => {
   await started.statusReady;
 });
 
-afterAll(() => {
-  server?.stop();
+afterAll(async () => {
+  await server?.stop();
   rmSync(stateDir, { recursive: true, force: true });
 });
 
@@ -164,7 +164,7 @@ describe("Grok conversation API", () => {
       }
       expect(await (await fetch(url)).json()).toEqual({ source: "scrollback", turns: [], unavailable: "not_found" });
     } finally {
-      app?.stop(); await workspaceClose(created.workspace.workspace_id);
+      await app?.stop(); await workspaceClose(created.workspace.workspace_id);
       forgetTranscriptState(); rmSync(root, { recursive: true, force: true });
     }
   }, 20_000);
@@ -243,7 +243,7 @@ describe("Agy conversation API", () => {
       db.exec("DROP TABLE steps");
       expect(await (await fetch(url)).json()).toEqual({ source: "scrollback", turns: [], unavailable: "unreadable" });
     } finally {
-      monitor?.stop(); app?.stop(); db?.close(); await workspaceClose(created.workspace.workspace_id);
+      monitor?.stop(); await app?.stop(); db?.close(); await workspaceClose(created.workspace.workspace_id);
       forgetTranscriptState(); rmSync(root, { recursive: true, force: true });
     }
   }, 20_000);
@@ -317,7 +317,7 @@ describe("Muse conversation API", () => {
         expect(await (await fetch(url)).json()).toEqual({ source: "scrollback", turns: [], unavailable: "unreadable" });
       }
     } finally {
-      app?.stop(); await workspaceClose(created.workspace.workspace_id);
+      await app?.stop(); await workspaceClose(created.workspace.workspace_id);
       forgetTranscriptState(); rmSync(root, { recursive: true, force: true });
     }
   }, 20_000);
@@ -394,7 +394,7 @@ describe("Devin conversation API", () => {
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({ source: "scrollback", turns: [] });
     } finally {
-      bridge?.stop();
+      await bridge?.stop();
       await workspaceClose(created.workspace.workspace_id);
       rmSync(state, { recursive: true, force: true });
     }
@@ -497,7 +497,7 @@ describe("native tool call id and state on GET /api/pane/conversation", () => {
       expect(ompTools).toHaveLength(1);
       expect(["call_id" in ompTools[0]!, "state" in ompTools[0]!]).toEqual([false, false]);
     } finally {
-      app?.stop();
+      await app?.stop();
       for (const id of workspaces) await workspaceClose(id);
       if (originalHome === undefined) delete process.env["HOME"]; else process.env["HOME"] = originalHome;
       forgetTranscriptState(); rmSync(root, { recursive: true, force: true });
@@ -538,7 +538,7 @@ describe("a Claude bash-mode command on GET /api/pane/conversation", () => {
         ["user", [{ kind: "shell", command: "sleep 60" }]],
       ]);
     } finally {
-      app?.stop();
+      await app?.stop();
       if (workspace !== undefined) await workspaceClose(workspace);
       if (originalHome === undefined) delete process.env["HOME"]; else process.env["HOME"] = originalHome;
       forgetTranscriptState(); rmSync(root, { recursive: true, force: true });
@@ -588,7 +588,7 @@ describe("GET /api/pane/conversation/search", () => {
       expect((await ask({ q: "deploy", before: "0", history_id: "another" })).status).toBe(409);
       expect((await ask({ q: " " })).status).toBe(400);
     } finally {
-      app?.stop();
+      await app?.stop();
       if (workspace !== undefined) await workspaceClose(workspace);
       if (originalHome === undefined) delete process.env["HOME"]; else process.env["HOME"] = originalHome;
       forgetTranscriptState(); rmSync(root, { recursive: true, force: true });
@@ -614,7 +614,7 @@ describe("usage API", () => {
       const report: UsageReport = await response.json();
       expect(report.providers).toMatchObject([{ id: "antigravity", problem: null, windows: [{ kind: "week", used_percent: 50 }] }]);
       expect(report).not.toHaveProperty("missing_commands");
-    } finally { app.stop(); rmSync(usageState, { recursive: true, force: true }); }
+    } finally { await app.stop(); rmSync(usageState, { recursive: true, force: true }); }
   });
 
   it("returns OpenCode Go windows without exposing its credential", async () => {
@@ -648,7 +648,7 @@ describe("usage API", () => {
           { kind: "week", used_percent: 34 }, { kind: "month", used_percent: 56 },
         ],
       }]);
-    } finally { app.stop(); rmSync(usageState, { recursive: true, force: true }); }
+    } finally { await app.stop(); rmSync(usageState, { recursive: true, force: true }); }
   });
 
   it("returns a Claude account from Oh My Pi's record of its limits, named as that record, without Oh My Pi's sign-in", async () => {
@@ -687,7 +687,7 @@ describe("usage API", () => {
         windows: [{ kind: "session", scope: null, used_percent: 42, resets_at: "2026-10-06T03:00:00.000Z", starts_at: "2026-10-05T22:00:00.000Z" }],
         recorded: { by: "omp", stale: false, signed_in: false },
       }]);
-    } finally { app.stop(); rmSync(usageState, { recursive: true, force: true }); }
+    } finally { await app.stop(); rmSync(usageState, { recursive: true, force: true }); }
   });
 
   it("answers the report and keeps it behind the token gate", async () => {
@@ -703,7 +703,7 @@ describe("usage API", () => {
       expect((await fetch(`http://localhost:${gated.port}/api/usage`)).status).toBe(401);
       const withToken = await fetch(`http://localhost:${gated.port}/api/usage`, { headers: { authorization: "Bearer test-usage-token" } });
       expect(withToken.status).toBe(200);
-    } finally { open.stop(); gated.stop(); rmSync(usageState, { recursive: true, force: true }); }
+    } finally { await open.stop(); await gated.stop(); rmSync(usageState, { recursive: true, force: true }); }
   });
 });
 
@@ -730,7 +730,7 @@ describe("system API", () => {
       expect((await fetch(`http://localhost:${gated.port}/api/system`, { method: "POST", headers: { authorization: `Bearer ${bridge}` } })).status).toBe(401);
       expect((await fetch(`http://localhost:${open.port}/api/system`, { method: "POST", headers: { origin: `http://localhost:${open.port}` } })).status).toBe(405);
       expect((await fetch(`http://localhost:${machineServer.port}/api/system`)).status).toBe(404);
-    } finally { open.stop(); gated.stop(); machineServer.stop(); rmSync(dir, { recursive: true, force: true }); }
+    } finally { await open.stop(); await gated.stop(); await machineServer.stop(); rmSync(dir, { recursive: true, force: true }); }
   });
 });
 
@@ -772,7 +772,7 @@ describe("voice API", () => {
       expect(transcribed.headers.get("content-type")).toContain("application/x-ndjson");
       expect((await transcribed.text()).trim().split("\n").map((line) => JSON.parse(line))).toEqual([{ type: "done", text: "git status" }]);
     } finally {
-      open.stop(); gated.stop(); provider.stop(true);
+      await open.stop(); await gated.stop(); await provider.stop(true);
       rmSync(voiceState, { recursive: true, force: true });
     }
   });
@@ -808,7 +808,7 @@ describe("update API", () => {
       const fetchedCut = await (await fetch(`http://localhost:${managed.port}/api/updates/notes`)).json();
       expect(fetchedCut).toEqual(cut);
       expect(readUpdateNotes(fetchedCut)).toEqual(cut);
-    } finally { managed.stop(); rmSync(managedState, { recursive: true, force: true }); }
+    } finally { await managed.stop(); rmSync(managedState, { recursive: true, force: true }); }
   });
 
   it("tells the served build's commit once it differs from the running revision", async () => {
@@ -825,7 +825,7 @@ describe("update API", () => {
       expect((await read()).served_revision).toBe(moved);
       head = null;
       expect((await read()).served_revision).toBeNull();
-    } finally { managed.stop(); rmSync(managedState, { recursive: true, force: true }); }
+    } finally { await managed.stop(); rmSync(managedState, { recursive: true, force: true }); }
     expect((await (await fetch(`${base()}/api/updates`)).json() as { served_revision?: string | null }).served_revision).toBeUndefined();
   });
 
@@ -853,7 +853,7 @@ describe("update API", () => {
       const fetchedCut = await (await fetch(`http://localhost:${managed.port}/api/updates/installed`)).json();
       expect(fetchedCut).toEqual(installedCut);
       expect(readInstalledNotes(fetchedCut)).toEqual(installedCut);
-    } finally { managed.stop(); rmSync(managedState, { recursive: true, force: true }); }
+    } finally { await managed.stop(); rmSync(managedState, { recursive: true, force: true }); }
   });
 
   it("refuses cross-site/form update requests and unmanaged installs", async () => {
@@ -910,7 +910,7 @@ describe("update API", () => {
       expect(await code(older)).toBe("update_restart_required");
       expect((await fetch(`${origin}/api/updates/check`, { method: "POST", headers: { "x-herdr-update": "1" } })).status).toBe(202);
       expect(requests).toEqual([{ command: "install", expected_revision: offered, install_id }, { command: "check" }]);
-    } finally { managed.stop(); rmSync(managedState, { recursive: true, force: true }); }
+    } finally { await managed.stop(); rmSync(managedState, { recursive: true, force: true }); }
   });
 
   it("keeps status and update actions behind the token gate", async () => {
@@ -927,7 +927,7 @@ describe("update API", () => {
         const response = await fetch(`http://localhost:${protectedServer.port}/api/herdr/update`, { method, headers: { "x-herdr-update": "1" } });
         expect(response.status).toBe(401);
       }
-    } finally { protectedServer.stop(); rmSync(protectedState, { recursive: true, force: true }); }
+    } finally { await protectedServer.stop(); rmSync(protectedState, { recursive: true, force: true }); }
   });
 
   it("lets the connection server's bridge token read the update status and install the offer, and nothing else of it", async () => {
@@ -980,7 +980,7 @@ describe("update API", () => {
         expect({ method, path, status: (await send(method, path, body)).status }).toEqual({ method, path, status: 401 });
       }
       expect(requests).toHaveLength(1);
-    } finally { own.stop(); rmSync(ownState, { recursive: true, force: true }); }
+    } finally { await own.stop(); rmSync(ownState, { recursive: true, force: true }); }
   });
 
   it("offers no herdr update on a server started without the updater", async () => {
@@ -1025,7 +1025,7 @@ describe("update API", () => {
       }
       expect(status).toMatchObject({ phase: "idle", output: "already up to date (0.9.3)" });
       expect(readFileSync(join(state, "calls"), "utf8")).toContain("update --handoff");
-    } finally { server.stop(); rmSync(state, { recursive: true, force: true }); }
+    } finally { await server.stop(); rmSync(state, { recursive: true, force: true }); }
   });
 });
 
@@ -1094,7 +1094,7 @@ describe("telemetry API", () => {
       expect(JSON.parse(readFileSync(join(state, "telemetry.json"), "utf8")).settings).toEqual(later);
       const off = await post({ enabled: false });
       expect(await off.json() as TelemetryStatus).toMatchObject({ enabled: false });
-    } finally { server.stop(); rmSync(state, { recursive: true, force: true }); }
+    } finally { await server.stop(); rmSync(state, { recursive: true, force: true }); }
   });
 
   it("counts a browser's websocket visit as one active message naming only allowed harness kinds", async () => {
@@ -1137,7 +1137,7 @@ describe("telemetry API", () => {
       expect(posts.filter((post) => post.url.endsWith("/v1/active"))).toHaveLength(1);
     } finally {
       for (const socket of sockets) socket.close();
-      server.stop();
+      await server.stop();
       rmSync(state, { recursive: true, force: true });
     }
   });
@@ -1150,7 +1150,7 @@ describe("telemetry API", () => {
       for (const method of ["GET", "POST"]) {
         expect((await fetch(`http://localhost:${server.port}/api/telemetry`, { method, headers: { "x-herdr-update": "1" } })).status).toBe(401);
       }
-    } finally { server.stop(); rmSync(state, { recursive: true, force: true }); }
+    } finally { await server.stop(); rmSync(state, { recursive: true, force: true }); }
   });
 });
 
@@ -1175,7 +1175,7 @@ describe("phone access", () => {
     const protectedServer = createServer({ port: 0, stateDir: protectedState, token: "test-access-token" });
     try {
       expect((await fetch(`http://localhost:${protectedServer.port}/api/access`)).status).toBe(401);
-    } finally { protectedServer.stop(); rmSync(protectedState, { recursive: true, force: true }); }
+    } finally { await protectedServer.stop(); rmSync(protectedState, { recursive: true, force: true }); }
   });
 });
 
@@ -1196,7 +1196,7 @@ describe("herdr's selection preference", () => {
       writeFileSync(configPath, "[ui]\ncopy_on_select = true\n[keys]\nprefix = \"ctrl+a\"\n");
       expect(await (await fetch(url, { headers })).json()).toMatchObject({ copy_on_select: true, keys: { prefix: "ctrl+a", prefixes: ["ctrl+a"] } });
       expect((await fetch(url, { method: "POST", headers: { ...headers, origin: `http://localhost:${gated.port}` } })).status).toBe(400);
-    } finally { gated.stop(); rmSync(state, { recursive: true, force: true }); }
+    } finally { await gated.stop(); rmSync(state, { recursive: true, force: true }); }
   });
 });
 
@@ -1224,7 +1224,7 @@ describe("Portal API", () => {
       expect(await response.json()).toMatchObject({ ok: true, bridge_protocol: expect.any(Number) });
     } finally {
       releaseCleanup();
-      server.stop();
+      await server.stop();
       rmSync(state, { recursive: true, force: true });
     }
   });
@@ -1240,7 +1240,7 @@ describe("Portal API", () => {
       expect(response.status).toBe(500);
       expect(await response.json()).toMatchObject({ error: { code: "internal_error" } });
     } finally {
-      server.stop();
+      await server.stop();
       rmSync(state, { recursive: true, force: true });
     }
   });
@@ -1280,7 +1280,7 @@ describe("Portal API", () => {
       expect(running).toMatchObject({ phase: "running", url: "https://herdr-test-0123.relay.example", relay: "https://relay.example" });
       expect((await post("stop", signedIn)).status).toBe(202);
       expect((await status()).url).toBeNull();
-    } finally { server.stop(); rmSync(state, { recursive: true, force: true }); }
+    } finally { await server.stop(); rmSync(state, { recursive: true, force: true }); }
   });
 });
 
@@ -1653,7 +1653,7 @@ describe("agent rename", () => {
       expect(await res.json()).toEqual({ ok: true });
       expect(await nameOf(paneId)).toBe("webui-rename-b");
     } finally {
-      bridge.stop();
+      await bridge.stop();
       await workspaceClose(owned.workspace.workspace_id);
       rmSync(state, { recursive: true, force: true });
     }
@@ -1671,7 +1671,7 @@ describe("agent rename", () => {
       expect(res.status).toBe(200);
       expect(Array.isArray(((await res.json()) as { commands: unknown[] }).commands)).toBeTrue();
     } finally {
-      bridge.stop();
+      await bridge.stop();
       rmSync(state, { recursive: true, force: true });
     }
   });
@@ -1691,7 +1691,7 @@ describe("agent rename", () => {
       expect(patched.status).toBe(200);
       expect(await patched.json()).toEqual({ auto_update_bridges: false, set_aside: settings.set_aside });
     } finally {
-      app?.stop(); error.mockRestore();
+      await app?.stop(); error.mockRestore();
       rmSync(state, { recursive: true, force: true });
     }
   });
@@ -1821,7 +1821,7 @@ describe("tab creation", () => {
       const management = await fetch(`${endpoint}/api/machines`, { headers: { authorization: `Bearer ${registered.token}` } });
       expect(management.status).toBe(401);
     } finally {
-      bridge.stop();
+      await bridge.stop();
       await workspaceClose(owned.workspace.workspace_id);
       rmSync(state, { recursive: true, force: true });
     }
@@ -2075,7 +2075,7 @@ describe("workspace and discovery endpoints", () => {
       if (!released && launchedPid !== null) try { process.kill(launchedPid, "SIGKILL"); } catch {}
       watcher.kill();
       await fixtureExited;
-      app.stop();
+      await app.stop();
       await workspaceClose(owned.workspace.workspace_id);
       rmSync(root, { recursive: true, force: true });
       rmSync(state, { recursive: true, force: true });
@@ -4116,7 +4116,7 @@ describe("web push", () => {
       expect(alerted).toBe(true);
     } finally {
       page?.close();
-      bridge?.stop();
+      await bridge?.stop();
       device?.stop();
       if (created) await workspaceClose(created.workspace.workspace_id).catch(() => undefined);
       if (dir) rmSync(dir, { recursive: true, force: true });
@@ -4207,7 +4207,7 @@ describe("web push", () => {
         body: JSON.stringify({ endpoint: cleanupDevice.subscription.endpoint }),
       }).catch(() => undefined);
       watcher?.close();
-      bridge?.stop();
+      await bridge?.stop();
       cleanupDevice?.stop();
       if (dir) rmSync(dir, { recursive: true, force: true });
       if (created) await workspaceClose(created.workspace.workspace_id).catch(() => undefined);
@@ -4228,7 +4228,7 @@ describe("web push", () => {
     const probeId = probe.root_pane.pane_id;
     const restartDir = mkdtempSync(join(tmpdir(), "ovis-restart-"));
     const device = await startFakePushService();
-    let restarted: { port: number; stop: () => void } | null = null;
+    let restarted: ReturnType<typeof createServer> | null = null;
     let watcher: RecordingSocket | null = null;
     try {
       await herdrRpc("pane.report_agent", { pane_id: watchedId, source: "manual", agent: "claude", state: "working" });
@@ -4261,7 +4261,7 @@ describe("web push", () => {
       expect(pushed.payload.body).toBe("waiting for your input");
     } finally {
       watcher?.close();
-      restarted?.stop();
+      await restarted?.stop();
       device.stop();
       rmSync(restartDir, { recursive: true, force: true });
       for (const created of [watched, probe]) {
@@ -4274,10 +4274,10 @@ describe("web push", () => {
 describe("pairing and identity", () => {
   /** no token: the gate is where the request comes from, who Tailscale says it is, or a paired device's cookie */
   const OWNER = "owner@example.com";
-  let open: { port: number; stop: () => void };
+  let open: ReturnType<typeof createServer>;
   const openState = mkdtempSync(join(tmpdir(), "herdr-pairing-"));
   beforeAll(() => { open = createServer({ port: 0, stateDir: openState, tailscaleOwner: OWNER }); });
-  afterAll(() => { open?.stop(); rmSync(openState, { recursive: true, force: true }); });
+  afterAll(async () => { await open?.stop(); rmSync(openState, { recursive: true, force: true }); });
   const base = () => `http://127.0.0.1:${open.port}`;
   const proxied = (login?: string, extra: Record<string, string> = {}) => ({ "x-forwarded-for": "100.64.0.9", ...(login ? { "tailscale-user-login": login } : {}), ...extra });
   const auth = async (headers: Record<string, string> = {}) => ((await (await fetch(`${base()}/api/health?scope=bridge`, { headers })).json()) as { auth: HealthAuth }).auth;
@@ -4364,10 +4364,10 @@ describe("pairing and identity", () => {
       expect(await at(named.port, phone)).toMatchObject({ authenticated: true, via: "tailscale" });
       expect(await at(other.port, phone)).toMatchObject({ authenticated: false, reason: "pairing_required" });
     } finally {
-      sole.stop();
-      off.stop();
-      named.stop();
-      other.stop();
+      await sole.stop();
+      await off.stop();
+      await named.stop();
+      await other.stop();
       if (savedOwner === undefined) delete process.env["OVIS_TAILSCALE_OWNER"]; else process.env["OVIS_TAILSCALE_OWNER"] = savedOwner;
       rmSync(state, { recursive: true, force: true });
     }
@@ -4389,7 +4389,7 @@ describe("pairing and identity", () => {
       const auth = ((await (await fetch(`http://127.0.0.1:${serveOnly.port}/api/health?scope=bridge`, { headers: { ...proxied(), host: NODE } })).json()) as { auth: HealthAuth }).auth;
       expect(auth).toMatchObject({ authenticated: false, reason: "pairing_required" });
     } finally {
-      serveOnly.stop();
+      await serveOnly.stop();
       if (savedOwner === undefined) delete process.env["OVIS_TAILSCALE_OWNER"]; else process.env["OVIS_TAILSCALE_OWNER"] = savedOwner;
       rmSync(state, { recursive: true, force: true });
     }
@@ -4419,7 +4419,7 @@ describe("pairing and identity", () => {
       expect(await at(proxied())).toMatchObject({ authenticated: false, reason: "pairing_required" });
     } finally {
       clock.mockRestore();
-      booted.stop();
+      await booted.stop();
       if (savedOwner === undefined) delete process.env["OVIS_TAILSCALE_OWNER"]; else process.env["OVIS_TAILSCALE_OWNER"] = savedOwner;
       rmSync(state, { recursive: true, force: true });
     }
@@ -4436,7 +4436,7 @@ describe("pairing and identity", () => {
       expect(await at(proxied("someone@example.com"))).toMatchObject({ authenticated: false, reason: "other_user" });
       expect(await at(proxied())).toMatchObject({ authenticated: false, reason: "pairing_required" });
     } finally {
-      named.stop();
+      await named.stop();
       if (before === undefined) delete process.env["OVIS_TAILSCALE_OWNER"]; else process.env["OVIS_TAILSCALE_OWNER"] = before;
       rmSync(state, { recursive: true, force: true });
     }
@@ -4551,7 +4551,7 @@ describe("pairing and identity", () => {
       const again = await fetch(`${base()}/api/devices/revoke-all`, { method: "POST", headers: guard });
       expect([again.status, await again.json()]).toEqual([200, { revoked: 0 }]);
       expect(JSON.parse(readFileSync(join(stateDir, "devices.json"), "utf8"))).toEqual({ gate_closed_at: expect.any(String), devices: [] });
-    } finally { server.stop(); rmSync(stateDir, { recursive: true, force: true }); }
+    } finally { await server.stop(); rmSync(stateDir, { recursive: true, force: true }); }
   });
 
   it("the plugin script prints a code a headless PC's owner can hand to a phone", async () => {
@@ -4586,7 +4586,7 @@ describe("pairing and identity", () => {
         const withLegacy = await pairCli(secured.port);
         expect(withLegacy.exitCode, withLegacy.err).toBe(0);
         expect(withLegacy.out).toMatch(/Pairing code: \d{3} \d{3}/);
-      } finally { secured.stop(); rmSync(tokenState, { recursive: true, force: true }); }
+      } finally { await secured.stop(); rmSync(tokenState, { recursive: true, force: true }); }
     } finally { rmSync(configDir, { recursive: true, force: true }); }
   });
 
@@ -4617,20 +4617,20 @@ describe("pairing and identity", () => {
       const paired = await fetch(`http://127.0.0.1:${secured.port}/api/devices/pair`, { method: "POST", headers: guard, body: JSON.stringify({ code }) });
       expect(paired.status).toBe(204);
       expect(await at({ cookie: (paired.headers.get("set-cookie") ?? "").split(";")[0]! })).toMatchObject({ authenticated: true, via: "device" });
-    } finally { secured.stop(); rmSync(state, { recursive: true, force: true }); }
+    } finally { await secured.stop(); rmSync(state, { recursive: true, force: true }); }
   });
 });
 
 describe("token auth", () => {
   const TOKEN = "s3cret";
-  let secured: { port: number; stop: () => void };
+  let secured: ReturnType<typeof createServer>;
 
   beforeAll(() => {
     secured = createServer({ port: 0, token: TOKEN, stateDir });
   });
 
-  afterAll(() => {
-    secured?.stop();
+  afterAll(async () => {
+    await secured?.stop();
   });
 
   const securedBase = () => `http://127.0.0.1:${secured.port}`;
@@ -4677,7 +4677,7 @@ describe("token auth", () => {
     const bound = (hostname: string) => {
       const stateDir = mkdtempSync(join(tmpdir(), "herdr-lan-"));
       const instance = createServer({ port: 0, hostname, token: "", stateDir });
-      return { port: instance.port, stop: () => { instance.stop(); rmSync(stateDir, { recursive: true, force: true }); } };
+      return { port: instance.port, stop: async () => { await instance.stop(); rmSync(stateDir, { recursive: true, force: true }); } };
     };
     const open = bound("0.0.0.0");
     try {
@@ -4699,14 +4699,14 @@ describe("token auth", () => {
       expect((await health(open.port)).auth).toMatchObject({ authenticated: true, via: "local" });
       expect((await health(open.port)).lan_exposure).toBeUndefined();
     } finally {
-      open.stop();
+      await open.stop();
     }
     // the same empty configuration on a loopback bind is unreachable from the network
     const loopback = bound("127.0.0.1");
     try {
       expect((await health(loopback.port)).lan_exposure).toBeUndefined();
     } finally {
-      loopback.stop();
+      await loopback.stop();
     }
     const securedBody = await (await fetch(`${securedBase()}/api/health`)).json() as HealthBody;
     expect(securedBody.lan_exposure).toBeUndefined();
@@ -4797,14 +4797,14 @@ describe("token auth", () => {
 });
 
 describe("bind address", () => {
-  let loopback: { port: number; stop: () => void };
+  let loopback: ReturnType<typeof createServer>;
 
   beforeAll(() => {
     loopback = createServer({ port: 0, hostname: "127.0.0.1", stateDir });
   });
 
-  afterAll(() => {
-    loopback?.stop();
+  afterAll(async () => {
+    await loopback?.stop();
   });
 
   it("serves the API on the requested hostname", async () => {
@@ -4894,7 +4894,7 @@ describe("PC management API", () => {
       expect(offline.status).toBe(503);
       expect((await offline.json() as ApiError).error.code).toBe("machine_offline");
       expect(retried).toEqual(["missing"]);
-    } finally { error.mockRestore(); peer.stop(true); }
+    } finally { error.mockRestore(); await peer.stop(true); }
   });
   it("gates PC metadata, setup and SSE behind the existing token", async () => {
     const stateDir = mkdtempSync(join(tmpdir(), "herdr-machine-auth-"));
@@ -4903,7 +4903,7 @@ describe("PC management API", () => {
       for (const path of ["/api/machines", "/api/machines/events", "/api/machines/setup", "/api/bridge"]) expect((await fetch(`http://localhost:${gated.port}${path}`)).status).toBe(401);
       const health = await fetch(`http://localhost:${gated.port}/api/health?scope=bridge`).then((r) => r.json()) as { auth: HealthAuth };
       expect(health.auth).toEqual({ required: true, authenticated: false, reason: "token_required" });
-    } finally { gated.stop(); rmSync(stateDir, { recursive: true, force: true }); }
+    } finally { await gated.stop(); rmSync(stateDir, { recursive: true, force: true }); }
   });
 });
 
@@ -4919,7 +4919,7 @@ describe("terminal lens of a bridge without the PTY sidecar", () => {
         return (await response.json()) as { herdr: unknown };
       };
       return { health: (await get("/api/health")).herdr, bridge: (await get("/api/bridge")).herdr };
-    } finally { bridge.stop(); rmSync(dir, { recursive: true, force: true }); }
+    } finally { await bridge.stop(); rmSync(dir, { recursive: true, force: true }); }
   };
 
   it("reports a mirror from /api/health and /api/bridge though herdr itself can attach", async () => {
@@ -4951,7 +4951,7 @@ it("refuses cross-origin changes while allowing same-origin and CLI requests", a
       const response = await fetch(`${base}/api/pane/rename`, { method: "POST", headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify({ pane_id: created.root_pane.pane_id, label: "allowed rename" }) });
       expect(response.status).toBe(200);
     }
-  } finally { instance.stop(); await workspaceClose(created.workspace.workspace_id); rmSync(root, { recursive: true, force: true }); }
+  } finally { await instance.stop(); await workspaceClose(created.workspace.workspace_id); rmSync(root, { recursive: true, force: true }); }
 });
 
 describe("repository diff of a pane's folder", () => {
@@ -5089,7 +5089,7 @@ describe("GET /api/sessions/history", () => {
       const url = `http://127.0.0.1:${app.port}/api/sessions/history?workspace_id=${encodeURIComponent(created.workspace.workspace_id)}&agent=pi`;
       await run({ file, initial, url });
     } finally {
-      try { app?.stop(); }
+      try { await app?.stop(); }
       finally {
         if (previous === undefined) delete process.env["PI_CODING_AGENT_SESSION_DIR"]; else process.env["PI_CODING_AGENT_SESSION_DIR"] = previous;
         try { if (created) await workspaceClose(created.workspace.workspace_id); }
@@ -5198,7 +5198,7 @@ describe("GET /api/sessions/history", () => {
       const closeWorkspace = herdrClient.workspaceClose;
       const restores: Array<() => void> = [];
       let workspaceId: string | undefined;
-      let stop: (() => void) | undefined;
+      let stop: ReturnType<typeof createServer>["stop"] | undefined;
       let stopped = false;
       let closed = false;
       try {
@@ -5214,11 +5214,10 @@ describe("GET /api/sessions/history", () => {
           const app = createApp(...args);
           stop = app.stop;
           const appStop = app.stop;
-          const stopping = spyOn(app, "stop").mockImplementation(() => {
-            const drained = appStop();
+          const stopping = spyOn(app, "stop").mockImplementation(async () => {
+            await appStop();
             stopped = true;
             if (phase === "server stop") throw failure;
-            return drained;
           });
           restores.push(() => stopping.mockRestore());
           return app;
@@ -5243,7 +5242,7 @@ describe("GET /api/sessions/history", () => {
         }
       } finally {
         for (const restore of restores.reverse()) restore();
-        try { if (stop && !stopped) stop(); }
+        try { if (stop && !stopped) await stop(); }
         finally {
           try { if (workspaceId && !closed) await closeWorkspace(workspaceId); }
           finally {
@@ -5300,11 +5299,11 @@ describe("GET /api/sessions/history", () => {
         expect(remote.status).toBe(200);
         expect(((await remote.json()) as SessionHistoryResponse).sessions.map((row) => row.id)).toEqual([newer, older]);
       } finally {
-        bridge.stop();
+        await bridge.stop();
         rmSync(bridgeState, { recursive: true, force: true });
       }
     } finally {
-      app.stop();
+      await app.stop();
       await workspaceClose(created.workspace.workspace_id);
       rmSync(appState, { recursive: true, force: true });
       rmSync(root, { recursive: true, force: true });
@@ -5381,7 +5380,7 @@ describe("workspace order evidence", () => {
       expect(((await verified.json()) as { verified_source_boot: unknown }).verified_source_boot).toEqual({ machine_id: "local", boot_id: boot });
       expect((await fetch(`${origin}/api/machines?verify_source_boot=`)).status).toBe(400);
       expect((await fetch(`${origin}/api/machines?verify_source_boot=nobody`)).status).toBe(404);
-      app.stop();
+      await app.stop();
       app = createServer({ port: 0, hostname: "127.0.0.1", token: "", stateDir: state });
       origin = `http://127.0.0.1:${app.port}`;
       const restarted = await health();
@@ -5389,7 +5388,7 @@ describe("workspace order evidence", () => {
       expect(await session()).toMatchObject({ order_epoch: restarted, read_seq: 0 });
       expect(await move(second.workspace.workspace_id)).toEqual({ ok: true, order_epoch: restarted, moved_seq: 1 });
     } finally {
-      app.stop();
+      await app.stop();
       if (managedBoot === undefined) delete process.env["OVIS_BOOT_ID"]; else process.env["OVIS_BOOT_ID"] = managedBoot;
       await workspaceClose(first.workspace.workspace_id).catch(() => {});
       await workspaceClose(second.workspace.workspace_id).catch(() => {});
@@ -5567,7 +5566,7 @@ setInterval(() => {}, 1 << 30);
   }, 30_000);
 
   afterAll(async () => {
-    app?.stop();
+    await app?.stop();
     restore("HERDR_SOCKET");
     restore("HOME");
     restore("CLAUDE_CONFIG_DIR");
@@ -5744,7 +5743,7 @@ setInterval(() => {}, 1 << 30);
       expect(await nextReport()).toMatchObject({ resumed: REMOTE, has: true, value: alternate });
       expect(await tabsOf(workspaceId)).toBe(tabs + 1);
     } finally {
-      bridge.stop();
+      await bridge.stop();
       rmSync(bridgeState, { recursive: true, force: true });
     }
   }, 60_000);
@@ -5816,7 +5815,7 @@ describe("shared preferences API", () => {
       expect(events.documents.map((document) => document.revision)).toEqual([0, 1, 2, 3]);
     } finally {
       abort.abort();
-      server.stop();
+      await server.stop();
       rmSync(root, { recursive: true, force: true });
     }
   });
@@ -5841,7 +5840,7 @@ describe("shared preferences API", () => {
       expect(JSON.parse(readFileSync(join(root, "muted-panes.json"), "utf8"))).toEqual({ muted_panes: ["w1:p1"] });
     } finally {
       abort.abort();
-      server.stop();
+      await server.stop();
       rmSync(root, { recursive: true, force: true });
     }
   });
@@ -5879,7 +5878,7 @@ describe("shared preferences API", () => {
       expect(await (await fetch(`${base}/api/preferences`, { headers: driving })).json()).toMatchObject({ revision: 3, muted_panes: [] });
     } finally {
       abort.abort();
-      server.stop();
+      await server.stop();
       rmSync(root, { recursive: true, force: true });
     }
   });
@@ -5899,7 +5898,7 @@ describe("access facts on /api/health", () => {
       const text = await response.text();
       return { status: response.status, cacheControl: response.headers.get("cache-control"), text, body: JSON.parse(text) as Body };
     };
-    return { port: instance.port, stateDir, read, stop: () => { instance.stop(); rmSync(stateDir, { recursive: true, force: true }); } };
+    return { port: instance.port, stateDir, read, stop: async () => { await instance.stop(); rmSync(stateDir, { recursive: true, force: true }); } };
   };
 
   it("authenticated summary contains only safe facts", async () => {
@@ -5915,7 +5914,7 @@ describe("access facts on /api/health", () => {
         for (const secret of [SECRET, secured.stateDir, "127.0.0.1", "token_hash", "@"]) expect(facts).not.toContain(secret);
         expect(answer.text).not.toContain(SECRET);
       }
-    } finally { secured.stop(); }
+    } finally { await secured.stop(); }
     const open = serve({ hostname: "0.0.0.0" });
     try {
       expect((await open.read()).body.security).toEqual({ token_configured: false, pairing_gate: "open", bind_scope: "other", observed_ingress: "direct", public_exposure: "unknown" });
@@ -5927,7 +5926,7 @@ describe("access facts on /api/health", () => {
       const closed = (await open.read()).body;
       expect(closed.security).toMatchObject({ pairing_gate: "closed", bind_scope: "other" });
       expect(closed.lan_exposure).toBeUndefined();
-    } finally { open.stop(); }
+    } finally { await open.stop(); }
   });
 
   it("anonymous health omits security", async () => {
@@ -5942,7 +5941,7 @@ describe("access facts on /api/health", () => {
           for (const name of ["token_configured", "pairing_gate", "bind_scope", "observed_ingress", "public_exposure", "0.0.0.0"]) expect(answer.text).not.toContain(name);
         }
       }
-    } finally { secured.stop(); }
+    } finally { await secured.stop(); }
   });
 
   it("tells herdr-core's facts to a signed-in client only, and not on a bridge poll", async () => {
@@ -5956,7 +5955,7 @@ describe("access facts on /api/health", () => {
       const anonymous = await secured.read({});
       expect(anonymous.body.auth.authenticated).toBe(false);
       expect(anonymous.body.herdr_core).toBeUndefined();
-    } finally { secured.stop(); }
+    } finally { await secured.stop(); }
   });
 
   it("tells herdr-core's facts to a driving owner only: not a watching device, nor a caller on an open install", async () => {
@@ -5971,14 +5970,14 @@ describe("access facts on /api/health", () => {
       expect(watching.body.auth).toMatchObject({ authenticated: true, role: "watch" });
       expect(watching.body.herdr_core).toBeUndefined();
       expect((await secured.read({ authorization: `Bearer ${SECRET}` })).body.herdr_core).toEqual(CORE_FACTS);
-    } finally { secured.stop(); }
+    } finally { await secured.stop(); }
     const open = serve({ hostname: "0.0.0.0" });
     try {
       const stranger = await open.read({ "x-forwarded-for": "192.168.0.20" });
       expect(stranger.body.auth).toMatchObject({ authenticated: true, via: "open" });
       expect(stranger.body.herdr_core).toBeUndefined();
       expect((await open.read({})).body.herdr_core).toEqual(CORE_FACTS);
-    } finally { open.stop(); }
+    } finally { await open.stop(); }
   });
 
   it("says in the bridge's own answer which runtime it serves and whether its launcher took it", async () => {
@@ -5989,7 +5988,7 @@ describe("access facts on /api/health", () => {
       expect([first.runtime, first.accepted, typeof first.web_ui?.boot_id]).toEqual(["herdr", false, "string"]);
       taken = true;
       expect(((await server.read({}, "?scope=bridge")).body as unknown as { accepted?: boolean }).accepted).toBe(true);
-    } finally { server.stop(); }
+    } finally { await server.stop(); }
   });
 
   it("tells the runtime facts to a driving owner only, and takes a switch from that owner's own page only", async () => {
@@ -6027,7 +6026,7 @@ describe("access facts on /api/health", () => {
       const refused = await post({ ...bearer, "x-herdr-update": "1" }, { runtime: "herdr" });
       expect([refused.status, ((await refused.json()) as { error: { code: string } }).error.code]).toEqual([409, "runtime_locked"]);
       expect((await fetch(`http://127.0.0.1:${secured.port}/api/runtime`, { headers: bearer })).status).toBe(400);
-    } finally { secured.stop(); }
+    } finally { await secured.stop(); }
     // an open install lets a stranger on the network in as a driver: still no switch for them
     asked.length = 0;
     answer = { ok: true };
@@ -6037,7 +6036,7 @@ describe("access facts on /api/health", () => {
       expect(stranger.status).toBe(403);
       expect((await open.read({ "x-forwarded-for": "192.168.0.20" })).body.herdr_runtime).toBeUndefined();
       expect(asked).toEqual([]);
-    } finally { open.stop(); }
+    } finally { await open.stop(); }
   });
 
   it("watch can read but not change access", async () => {
@@ -6060,7 +6059,7 @@ describe("access facts on /api/health", () => {
         expect([method, response.status]).toEqual([method, 403]);
       }
       expect((await secured.read({ cookie })).body.security).toMatchObject({ pairing_gate: "closed" });
-    } finally { secured.stop(); }
+    } finally { await secured.stop(); }
   });
 
   it("corrupt registry is unavailable and gated", async () => {
@@ -6074,7 +6073,7 @@ describe("access facts on /api/health", () => {
       expect(stranger.body.auth).toMatchObject({ authenticated: false, reason: "pairing_required" });
       expect(stranger.body.security).toBeUndefined();
       expect(answer.text).not.toContain(damaged.stateDir);
-    } finally { damaged.stop(); }
+    } finally { await damaged.stop(); }
   });
 
   it("auth via is not ingress", async () => {
@@ -6096,7 +6095,7 @@ describe("access facts on /api/health", () => {
         const body = (await secured.read(headers)).body;
         expect(body.auth).toMatchObject({ authenticated: true, via: "token" });
         expect([serveOnly, headers, body.security?.observed_ingress]).toEqual([serveOnly, headers, ingress]);
-      } finally { secured.stop(); }
+      } finally { await secured.stop(); }
     }
     // and a local sign-in is not "direct" because of its via: a forwarded request is a proxy on this PC
     const open = serve();
@@ -6106,7 +6105,7 @@ describe("access facts on /api/health", () => {
       expect(body.security?.observed_ingress).toBe("proxy");
       // a Host this server does not know, from loopback, is a rebound name, never the open LAN
       expect((await open.read({ host: "pc.example.com" })).body.auth).toMatchObject({ authenticated: false, reason: "pairing_required" });
-    } finally { open.stop(); }
+    } finally { await open.stop(); }
   });
 
   it("unknown proxy never means local only", async () => {
@@ -6119,17 +6118,17 @@ describe("access facts on /api/health", () => {
       // a Tailscale header nothing here could have written stays unknown, and so does exposure
       const forged = await behind.read({ "x-forwarded-for": "203.0.113.7", "tailscale-user-login": "someone@example.com" });
       expect(forged.body.security).toMatchObject({ observed_ingress: "unknown", public_exposure: "unknown" });
-    } finally { behind.stop(); }
+    } finally { await behind.stop(); }
     // Funnel counts as public evidence only where serve is declared the only ingress
     const funnelHeaders = { authorization: `Bearer ${SECRET}`, "x-forwarded-for": "203.0.113.7", "tailscale-funnel-request": "?1" };
     const undeclared = serve({ token: SECRET, owner: "owner@example.com" });
     try {
       expect((await undeclared.read(funnelHeaders)).body.security).toMatchObject({ observed_ingress: "unknown", public_exposure: "unknown" });
-    } finally { undeclared.stop(); }
+    } finally { await undeclared.stop(); }
     const declared = serve({ token: SECRET, owner: "owner@example.com", serveOnly: true });
     try {
       expect((await declared.read(funnelHeaders)).body.security).toMatchObject({ observed_ingress: "funnel", public_exposure: "observed" });
-    } finally { declared.stop(); }
+    } finally { await declared.stop(); }
   });
 
   it("bridge health does not require herdr", async () => {
@@ -6147,7 +6146,7 @@ describe("access facts on /api/health", () => {
       expect(full.text).not.toContain(SECRET);
     } finally {
       if (saved === undefined) delete process.env.HERDR_SOCKET; else process.env.HERDR_SOCKET = saved;
-      secured.stop();
+      await secured.stop();
     }
   });
 });

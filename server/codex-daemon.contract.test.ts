@@ -82,7 +82,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  server?.stop();
+  await server?.stop();
   for (const id of workspaces) await workspaceClose(id);
   for (const fake of daemons) fake.stop(true);
   if (previousHome === undefined) delete process.env["CODEX_HOME"]; else process.env["CODEX_HOME"] = previousHome;
@@ -98,11 +98,11 @@ it.skipIf(process.platform !== "linux")("lists the skills of the daemon under th
 it.skipIf(process.platform !== "linux")("drops the scanned skills when the pane's daemon answers that none is enabled, and keeps them without an answer", async () => {
   const skills = async () => (await commands(paneId)).filter((row) => row.source === "skill").map((row) => [row.name, row.provenance?.transport]);
   paneSkills = "not a list";
-  server.stop();
+  await server.stop();
   server = createServer({ port: 0, hostname: "127.0.0.1", token: "", stateDir: join(root, "state-2") });
   expect(await skills()).toContainEqual(["scanned-one", "scan"]);
   paneSkills = [skill("off", false)];
-  server.stop();
+  await server.stop();
   server = createServer({ port: 0, hostname: "127.0.0.1", token: "", stateDir: join(root, "state-3") });
   expect(await skills()).toEqual([]);
 });

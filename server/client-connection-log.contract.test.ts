@@ -37,6 +37,6 @@ it("gates bounded client diagnostics by auth and same origin, permits watch repo
     expect(reports.join("\n")).not.toContain(paired.token);
     expect(reports.join("\n")).not.toContain("never delivered");
   } finally {
-    app.stop(); warn.mockRestore(); rmSync(stateDir, { recursive: true, force: true });
+    await app.stop(); warn.mockRestore(); rmSync(stateDir, { recursive: true, force: true });
   }
 });

@@ -125,7 +125,7 @@ beforeAll(() => {
 });
 
 afterAll(async () => {
-  server?.stop();
+  await server?.stop();
   for (const id of workspaces) await workspaceClose(id);
   rmSync(root, { recursive: true, force: true });
 });

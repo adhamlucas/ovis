@@ -430,7 +430,7 @@ function standInAgy(first: string | null, next: string) {
   return {
     child, says,
     take: async (): Promise<string> => {
-      child.stdin.write("next\n");
+      await child.stdin.write("next\n");
       await child.stdin.flush();
       return says();
     },

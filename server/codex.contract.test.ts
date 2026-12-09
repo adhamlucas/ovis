@@ -54,7 +54,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  server?.stop();
+  await server?.stop();
   if (workspaceId) await workspaceClose(workspaceId);
   rmSync(root, { recursive: true, force: true });
 });
