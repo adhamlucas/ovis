@@ -139,7 +139,7 @@ describe.skipIf(!posix)("omp's approval hook", () => {
   });
 
   it("asks the hub for one approval at a time, the one omp shows, with omp's reason as its words", async () => {
-    const { hub, held } = hubIn();
+    const { hub, held, settled } = hubIn();
     const omp = await loaded(hub.launchArgs("omp", "p1", undefined, "18.14.0")!);
     const first = held();
     const shown = omp.call("touch a", bashPrompt("touch a", "Prompt required by bash pattern: touch*"), "call-1");
@@ -148,9 +148,12 @@ describe.skipIf(!posix)("omp's approval hook", () => {
     expect(hub.held("p1")).toEqual([expect.objectContaining({ command: "touch a", description: "Prompt required by bash pattern: touch*" })]);
     // omp's queued dialog is not held until the one before it is answered
     const second = held();
+    // the hub lets the first go when its relay's connection closes, and the extension asks for the next on a new relay
+    // at once: the two can reach the hub in either order, so both are waited for
+    const firstGone = settled();
     omp.dialogs[0]!.choose("deny");
     expect(await shown).toBe("deny");
-    await second;
+    await Promise.all([second, firstGone]);
     const [request] = hub.held("p1");
     expect(request).toMatchObject({ command: "touch b", description: null });
     hub.settle("p1", request!.id, "allow");
