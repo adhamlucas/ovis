@@ -5,8 +5,8 @@ import { relayConnection, relayDevice } from "../relay/test-helpers.ts";
 import { createListedPc } from "./listed-pc.test-helpers.ts";
 import { ask } from "./pairing.test-helpers.ts";
 
-const closes: (() => void)[] = [];
-afterEach(() => { for (const close of closes.splice(0)) close(); });
+const closes: (() => void | Promise<void>)[] = [];
+afterEach(async () => { for (const close of closes.splice(0)) await close(); });
 const listedPc = () => createListedPc(close => closes.push(close));
 type Pc = Awaited<ReturnType<typeof listedPc>>;
 

@@ -5,7 +5,7 @@ import { ACCOUNT_FEATURE, ACCOUNT_OPENS_ALL_FEATURE, FrameType } from "../../sha
 import { relayConnection, relayFixture } from "../relay/test-helpers.ts";
 
 const fixtures: ReturnType<typeof relayFixture>[] = [];
-afterEach(() => { for (const fixture of fixtures.splice(0)) fixture.close(); });
+afterEach(async () => { for (const fixture of fixtures.splice(0)) await fixture.close(); });
 
 const welcomeFeatures = (flag: string | undefined, offered: readonly string[]) =>
   withEnv({ [OVIS_ACCOUNT_OPENS_ALL]: flag }, async () => {

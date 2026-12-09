@@ -52,7 +52,7 @@ it("starts Portal through a relay session on the server's actual listening port"
   } finally {
     watcher.close();
     await portal.shutdown();
-    f.close();
+    await f.close();
     rmSync(stateDir, { recursive: true, force: true });
   }
 });
@@ -68,6 +68,6 @@ it("reports the server's actual listening port for access over a relay session",
     expect(await response.json()).toMatchObject({ port: f.app.port });
   } finally {
     discovery.mockRestore();
-    f.close();
+    await f.close();
   }
 });

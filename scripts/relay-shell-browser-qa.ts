@@ -1865,7 +1865,7 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
     await service2.shutdown();
     await app.stop();
     await app2.stop();
-    for (const fake of fakes) fake.stop();
+    for (const fake of fakes) await fake.stop();
     await relay?.stop();
     rmSync(stateDir, { recursive: true, force: true });
     rmSync(stateDir2, { recursive: true, force: true });

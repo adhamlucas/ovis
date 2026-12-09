@@ -19,12 +19,6 @@
   "ignorePatterns": [
     "**/node_modules/**",
     "**/dist/**",
-    "shared/vendor/**",
-    "**/*.test.ts",
-    "**/*.test.tsx",
-    "**/*.fixture.ts",
-    "**/*.fake.ts",
-    "**/*test-helpers.ts",
-    "**/testing/**"
+    "shared/vendor/**"
   ]
 }

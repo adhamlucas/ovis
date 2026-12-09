@@ -10,8 +10,8 @@ import { bounded, deferred, relayAccountFixture, relayConnection, relayFixture, 
 import { PcAccountState } from "./pc-binding.ts";
 
 const ACCOUNT = "acct_1";
-const closes: (() => void)[] = [];
-afterEach(() => { for (const close of closes.splice(0).reverse()) close(); });
+const closes: (() => void | Promise<void>)[] = [];
+afterEach(async () => { for (const close of closes.splice(0).reverse()) await close(); });
 
 /**
  * A PC in ACCOUNT. `ready` makes its account service give whole reads; `down` makes it answer every call 503, as a

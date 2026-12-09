@@ -27,8 +27,8 @@ it("settled sibling twins share membership and the signed add only for the recon
 
 const roots: string[] = [];
 const fakes: FakePushService[] = [];
-afterEach(() => {
-  for (const fake of fakes.splice(0)) fake.stop();
+afterEach(async () => {
+  for (const fake of fakes.splice(0)) await fake.stop();
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
 

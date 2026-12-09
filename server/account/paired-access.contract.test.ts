@@ -3,8 +3,8 @@ import { bounded, relayConnection, relayDevice } from "../relay/test-helpers.ts"
 import { ACCOUNT, createListedPc } from "./listed-pc.test-helpers.ts";
 import { ask } from "./pairing.test-helpers.ts";
 
-const closes: (() => void)[] = [];
-afterEach(() => { for (const close of closes.splice(0)) close(); });
+const closes: (() => void | Promise<void>)[] = [];
+afterEach(async () => { for (const close of closes.splice(0)) await close(); });
 
 async function peers() {
   const pc = await createListedPc(close => closes.push(close));

@@ -3093,8 +3093,8 @@ describe("the hosted shell's front page", () => {
       transport?.close();
       daemon?.onclose?.(1000, "");
       await opening;
-      pc.close();
-      restoreHerdr();
+      try { await pc.close(); }
+      finally { restoreHerdr(); }
     }
   });
 

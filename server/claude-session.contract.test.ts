@@ -223,7 +223,7 @@ it.skipIf(!NATIVE)("lists a Claude pane's subagents, counts the running ones and
     frames.socket.close();
     await fetch(`${base}/api/push/subscribe`, { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ endpoint: device.subscription.endpoint }) }).catch(() => undefined);
     await herdrRpc("pane.report_agent", { pane_id: first.pane, source: "manual", agent: "claude", state: "idle" });
-    device.stop();
+    await device.stop();
   }
 }, 25_000);
 
@@ -259,7 +259,7 @@ async function backgroundTurn(taskId: string) {
     expect(removed.status).toBe(204);
     await server.alertsSettled();
     await server.stop();
-    device.stop();
+    await device.stop();
     forgetTranscriptState();
     server = makeServer();
     await bounded(server.statusReady, "Restored status subscription");

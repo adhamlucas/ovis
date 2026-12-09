@@ -8,8 +8,8 @@ import { rotateRelayIdentity } from "../relay/identity.ts";
 import { relayAccountFixture } from "../relay/test-helpers.ts";
 
 const ACCOUNT = "acct_1";
-const closes: (() => void)[] = [];
-afterEach(() => { for (const close of closes.splice(0)) close(); });
+const closes: (() => void | Promise<void>)[] = [];
+afterEach(async () => { for (const close of closes.splice(0)) await close(); });
 
 async function server(accountOpensAll: boolean) {
   const service = new FakeAccountService();

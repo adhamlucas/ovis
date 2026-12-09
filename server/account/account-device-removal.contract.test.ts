@@ -18,8 +18,8 @@ import { refreshAccountPeers } from "../../src/lib/relay/removalRefresh.ts";
 import { pcAccountStatus } from "../../src/lib/account/join.ts";
 
 const SERVICE = "https://account.test";
-const closes: (() => void)[] = [];
-afterEach(() => { for (const close of closes.splice(0)) close(); });
+const closes: (() => void | Promise<void>)[] = [];
+afterEach(async () => { for (const close of closes.splice(0)) await close(); });
 
 async function accountKey() {
   const keys = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]);

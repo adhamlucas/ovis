@@ -3980,7 +3980,7 @@ describe("web push", () => {
 
   afterAll(async () => {
     await postJson("/api/push/subscribe", { endpoint: fake.subscription.endpoint }, "DELETE").catch(() => undefined);
-    fake.stop();
+    await fake.stop();
     if (pushWorkspaceId) await herdrRpc("workspace.close", { workspace_id: pushWorkspaceId }).catch(() => undefined);
   });
 
@@ -4030,7 +4030,7 @@ describe("web push", () => {
       expect(unknown.status).toBe(404);
       expect(((await unknown.json()) as ApiError).error.code).toBe("subscription_not_found");
     } finally {
-      retiring.stop();
+      await retiring.stop();
     }
   });
 
@@ -4117,7 +4117,7 @@ describe("web push", () => {
     } finally {
       page?.close();
       await bridge?.stop();
-      device?.stop();
+      await device?.stop();
       if (created) await workspaceClose(created.workspace.workspace_id).catch(() => undefined);
       if (dir) rmSync(dir, { recursive: true, force: true });
     }
@@ -4208,7 +4208,7 @@ describe("web push", () => {
       }).catch(() => undefined);
       watcher?.close();
       await bridge?.stop();
-      cleanupDevice?.stop();
+      await cleanupDevice?.stop();
       if (dir) rmSync(dir, { recursive: true, force: true });
       if (created) await workspaceClose(created.workspace.workspace_id).catch(() => undefined);
       if (probe) await workspaceClose(probe.workspace.workspace_id).catch(() => undefined);
@@ -4262,7 +4262,7 @@ describe("web push", () => {
     } finally {
       watcher?.close();
       await restarted?.stop();
-      device.stop();
+      await device.stop();
       rmSync(restartDir, { recursive: true, force: true });
       for (const created of [watched, probe]) {
         await herdrRpc("workspace.close", { workspace_id: created.workspace.workspace_id }).catch(() => undefined);

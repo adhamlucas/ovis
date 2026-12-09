@@ -882,8 +882,8 @@ it("never tells a browser of the device it paired itself, on any stream or push 
     expect(selfPush.received.map((push) => push.payload.body)).toEqual(["New device paired: Barrier", "New device paired: Last"]);
   } finally {
     abort.abort();
-    selfPush.stop();
-    otherPush.stop();
+    await selfPush.stop();
+    await otherPush.stop();
     await server.stop();
     rmSync(root, { recursive: true, force: true });
   }
@@ -1106,7 +1106,7 @@ it("revoking a paired device removes its persistent push subscription", async ()
     expect((await fetch(`${base}/api/session`, { headers: { cookie } })).status).toBe(401);
     expect(JSON.parse(readFileSync(join(root, "push-subscriptions.json"), "utf8"))).toEqual([]);
     expect((await fetch(`${base}/api/push/test`, { method: "POST", headers: admin, body: JSON.stringify({ endpoint: fake.subscription.endpoint }) })).status).toBe(404);
-  } finally { fake.stop(); await server.stop(); rmSync(root, { recursive: true, force: true }); }
+  } finally { await fake.stop(); await server.stop(); rmSync(root, { recursive: true, force: true }); }
 });
 
 it.each([

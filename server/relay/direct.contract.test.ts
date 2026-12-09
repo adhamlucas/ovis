@@ -148,7 +148,7 @@ describe("direct carrier", () => {
 
   it("still mints a pairing offer with direct hints when the relay is unreachable if direct connections are on", async () => {
     const holder = relayFixture();
-    holder.close();
+    await holder.close();
     const service = new RelayService({
       stateDir: holder.stateDir, relay: "wss://unreachable.relay.test",
       connect: () => { throw new Error("relay blocked"); },
@@ -605,7 +605,7 @@ describe("direct connections setting, read back", () => {
 
   it("refuses a switch without on: true or false", async () => {
     const stateDir = relayFixture();
-    stateDir.close();
+    await stateDir.close();
     const fixture = relayFixture(false, { relay: new RelayService({ stateDir: stateDir.stateDir, direct: { addresses: () => [] } }) });
     cleanup.push(() => fixture.close());
     const base = `http://127.0.0.1:${fixture.app.port}`;
@@ -619,7 +619,7 @@ describe("direct connections with the relay", () => {
   async function liveFixture(advertise: (port: number) => readonly string[] = (port) => [`ws://10.0.0.7:${port}`], { turnOn = true, preferredPort = 0 }: { turnOn?: boolean; preferredPort?: number } = {}) {
     const relay = startBunRelay({ port: 0 });
     const holder = relayFixture();
-    holder.close();
+    await holder.close();
     const synced = deferred<void>();
     const service = new RelayService({
       stateDir: holder.stateDir, relay: "wss://relay.test",

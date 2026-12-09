@@ -25,7 +25,7 @@ import { bounded, deferred, relayAccountFixture, relayConnection, relayDevice, r
 
 type Fixture = ReturnType<typeof relayFixture>;
 const fixtures: Fixture[] = [];
-afterEach(() => { for (const fixture of fixtures.splice(0)) fixture.close(); });
+afterEach(async () => { for (const fixture of fixtures.splice(0)) await fixture.close(); });
 
 function fixture(): Fixture {
   const made = relayFixture(false, { accountOpensAll: false });

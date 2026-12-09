@@ -16,8 +16,8 @@ import { relayConnection, relayFixture } from "../relay/test-helpers.ts";
 const ACCOUNT = "acct_1";
 const fixtures: ReturnType<typeof relayFixture>[] = [];
 const dirs: string[] = [];
-afterEach(() => {
-  for (const fixture of fixtures.splice(0)) fixture.close();
+afterEach(async () => {
+  for (const fixture of fixtures.splice(0)) await fixture.close();
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 

@@ -98,7 +98,7 @@ for (const action of ["status check after one second", "manual Add immediately"]
     ends.push(async () => {
       await manager.stop();
       await service.shutdown();
-      fixture.close();
+      await fixture.close();
       await relay.stop();
       rmSync(source, { recursive: true, force: true });
     });

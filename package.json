@@ -31,7 +31,7 @@
     "server": "bun run server/index.ts",
     "start": "bun run build && bun run server/managed.ts",
     "typecheck": "bun scripts/typecheck.ts",
-    "lint": "oxlint --type-aware --deny-warnings src server shared tui",
+    "lint": "oxlint --type-aware --deny-warnings src server shared tui scripts",
     "check": "bun scripts/check.ts",
     "test": "bun test",
     "test:unit": "bun scripts/ci-tests.ts unit",

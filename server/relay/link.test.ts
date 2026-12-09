@@ -12,7 +12,7 @@ const fixtures: ReturnType<typeof relayFixture>[] = [];
 const stops: (() => Promise<unknown>)[] = [];
 afterEach(async () => {
   for (const stop of stops.splice(0)) await stop();
-  for (const fixture of fixtures.splice(0)) fixture.close();
+  for (const fixture of fixtures.splice(0)) await fixture.close();
 });
 
 for (const refusal of [

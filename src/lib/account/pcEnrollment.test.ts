@@ -46,7 +46,7 @@ afterAll(() => rmSync(releaseRoot, { recursive: true, force: true }));
 type Fixture = ReturnType<typeof relayFixture>;
 type Link = Awaited<ReturnType<typeof relayConnection>>;
 const fixtures: Fixture[] = [];
-afterEach(() => { for (const fixture of fixtures.splice(0)) fixture.close(); });
+afterEach(async () => { for (const fixture of fixtures.splice(0)) await fixture.close(); });
 
 function pc(options: Parameters<typeof relayFixture>[1] = {}): { f: Fixture; identity: RelayIdentity } {
   const f = relayFixture(false, { accountOpensAll: false, ...options });

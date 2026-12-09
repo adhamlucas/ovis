@@ -21,7 +21,7 @@ function fixture(serveOnly = false, accountOpensAll = false) {
   fixtures.push(value);
   return value;
 }
-afterEach(() => { for (const item of fixtures.splice(0)) item.close(); });
+afterEach(async () => { for (const item of fixtures.splice(0)) await item.close(); });
 const guard = [["content-type", "application/json"], ["x-herdr-machine", "1"]] as const;
 const fileTarget = (path: string) => `/api/fs/file?path=${encodeURIComponent(path)}`;
 

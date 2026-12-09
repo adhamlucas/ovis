@@ -9,7 +9,7 @@ import { bounded, deferred, relayAccountFixture, relayConnection, relayFixture }
 
 type Fixture = ReturnType<typeof relayFixture>;
 const fixtures: Fixture[] = [];
-afterEach(() => { for (const f of fixtures.splice(0)) f.close(); });
+afterEach(async () => { for (const f of fixtures.splice(0)) await f.close(); });
 
 function pc() {
   const f = relayFixture();

@@ -207,7 +207,7 @@ describe("a code redeemed now, its key admitted on the PC's screen later (S2-13 
       await f.app.context.services.relay.resetIdentity();
       expect(ends).toEqual([codeId]);
       expect(devices.admitConfirmed({ codeId, key: k, label: "Phone", source: "screen" })).toBeNull();
-    } finally { f.close(); }
+    } finally { await f.close(); }
   });
 
   test("T71: a code that runs out its ten minutes ends on the store's own clock, and the hook hears it with nobody looking", async () => {

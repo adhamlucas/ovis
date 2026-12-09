@@ -160,7 +160,7 @@ it("cancels a deferred remote question when a refresh sees it answered without a
   } finally {
     await manager.stop();
     await bridge.stop(true);
-    device.stop();
+    await device.stop();
     await workspaceClose(workspace.workspace.workspace_id);
     rmSync(root, { recursive: true, force: true });
   }

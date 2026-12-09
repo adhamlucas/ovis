@@ -35,8 +35,11 @@ let restoreHerdr: (() => void) | undefined;
 beforeAll(() => { restoreHerdr = unitHerdrOnly(); });
 afterAll(() => { restoreHerdr?.(); restoreHerdr = undefined; });
 
-const cleanups: (() => void)[] = [];
-afterEach(() => { for (const cleanup of cleanups.splice(0)) cleanup(); jest.useRealTimers(); });
+const cleanups: (() => void | Promise<void>)[] = [];
+afterEach(async () => {
+  try { for (const cleanup of cleanups.splice(0)) await cleanup(); }
+  finally { jest.useRealTimers(); }
+});
 
 class FakeSocket implements RelaySocket {
   binaryType: BinaryType = "arraybuffer";

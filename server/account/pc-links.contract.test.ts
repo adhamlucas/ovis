@@ -4,8 +4,8 @@ import { relayConnection, relayDevice } from "../relay/test-helpers.ts";
 import { createListedPc } from "./listed-pc.test-helpers.ts";
 import { ask, pairingPc, setUpFor, signedInWith } from "./pairing.test-helpers.ts";
 
-const closes: (() => void)[] = [];
-afterEach(() => { for (const close of closes.splice(0)) close(); });
+const closes: (() => void | Promise<void>)[] = [];
+afterEach(async () => { for (const close of closes.splice(0)) await close(); });
 
 test("a profile without a usable target cannot put its endpoint in a cached map label", async () => {
   const { fixture } = await createListedPc(close => closes.push(close));

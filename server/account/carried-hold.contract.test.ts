@@ -3,8 +3,8 @@ import { relayConnection } from "../relay/test-helpers.ts";
 import { ACCOUNT, createListedPc } from "./listed-pc.test-helpers.ts";
 import { linkRecord, sendLink } from "./pairing.test-helpers.ts";
 
-const closes: (() => void)[] = [];
-afterEach(() => { for (const close of closes.splice(0)) close(); });
+const closes: (() => void | Promise<void>)[] = [];
+afterEach(async () => { for (const close of closes.splice(0)) await close(); });
 
 test("T38: a signed member link keeps its snapshot credential alongside the linked member row", async () => {
   const { fixture, device, member } = await createListedPc(close => closes.push(close));

@@ -1832,10 +1832,10 @@ describe("PeerUsageSync", () => {
 describe("HTTP routes /api/usage and /api/usage/peer authorization and isolation", () => {
   const dirs: string[] = [];
   const servers: ReturnType<typeof createServer>[] = [];
-  const closes: (() => void)[] = [];
+  const closes: (() => void | Promise<void>)[] = [];
 
   afterEach(async () => {
-    while (closes.length > 0) closes.pop()!();
+    while (closes.length > 0) await closes.pop()!();
     while (servers.length > 0) await servers.pop()!.stop();
     while (dirs.length > 0) rmSync(dirs.pop()!, { recursive: true, force: true });
   });

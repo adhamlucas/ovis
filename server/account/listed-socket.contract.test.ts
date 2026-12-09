@@ -7,8 +7,8 @@ import { bounded, relayConnection } from "../relay/test-helpers.ts";
 import { ACCOUNT, createListedPc } from "./listed-pc.test-helpers.ts";
 import { phone } from "./pairing.test-helpers.ts";
 
-const closes: (() => void)[] = [];
-afterEach(() => { for (const close of closes.splice(0).reverse()) close(); });
+const closes: (() => void | Promise<void>)[] = [];
+afterEach(async () => { for (const close of closes.splice(0).reverse()) await close(); });
 
 async function listedSocketPc() {
   const { fixture: pc, service, serverId, member } = await createListedPc(close => closes.push(close));

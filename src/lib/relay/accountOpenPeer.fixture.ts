@@ -74,6 +74,31 @@ export function accountOpenPeer(identity: ReturnType<typeof generateKeyPair>, pe
         case FrameType.AUTH: reply = peer.auth(frame); break;
         case FrameType.PAIR:
         case FrameType.KEY_PROVE: reply = peer.pair?.(frame); break;
+        case FrameType.WELCOME:
+        case FrameType.AUTH_OK:
+        case FrameType.SESSION_ERROR:
+        case FrameType.GOAWAY:
+        case FrameType.PING:
+        case FrameType.PONG:
+        case FrameType.RECEIVED:
+        case FrameType.PAIR_REQUEST:
+        case FrameType.PAIR_CHALLENGE:
+        case FrameType.PAIR_REVEAL:
+        case FrameType.PAIR_CONFIRM:
+        case FrameType.HTTP_OPEN:
+        case FrameType.HTTP_ACCEPT:
+        case FrameType.HTTP_HEADERS:
+        case FrameType.HTTP_DATA:
+        case FrameType.HTTP_END:
+        case FrameType.HTTP_STOP_REQUEST:
+        case FrameType.WS_OPEN:
+        case FrameType.WS_ACCEPT:
+        case FrameType.WS_DATA:
+        case FrameType.WS_CLOSE:
+        case FrameType.CREDIT:
+        case FrameType.RESET:
+        case FrameType.KEY_CHALLENGE:
+        case FrameType.KEY_PENDING:
         default: return;
       }
       if (reply !== undefined) void Promise.all([opening, reply]).then(([secure, bytes]) => secure.send(bytes.slice().buffer)).catch(() => socket.close());

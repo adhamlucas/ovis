@@ -51,6 +51,9 @@ it.each([
         case "old new-PC window": return [{ ...row, new_until: new Date(Date.now() + 3_600_000).toISOString(), relay: "wss://fresh.example" }];
         case "before first heartbeat": return [{ ...row, last_seen_at: null, relay: "wss://fresh.example" }];
         case "not_trusted": return [{ ...row, public_key: null }];
+        case "open":
+        case "key refused":
+        case "timed-out read then refresh":
         default: return [{ ...row, relay: "wss://fresh.example" }];
       }
     });
