@@ -203,7 +203,8 @@ export function grokHeldSessionsFromLsof(files: readonly GrokLsofFile[], home: s
 
 async function lsofListing(pid: number): Promise<string | null> {
   const child = Bun.spawn(["/usr/sbin/lsof", "-nPbw", "-a", "-p", String(pid), "-FfDin"], { stdout: "pipe", stderr: "ignore", timeout: 3000 });
-  const bytes = await new Response(child.stdout).bytes();
+  // Bun's Response has bytes(); its types declare it only with the DOM library
+  const bytes = await (new Response(child.stdout) as Response & Pick<Blob, "bytes">).bytes();
   return await child.exited === 0 && bytes.byteLength <= MAX_LISTING_BYTES ? new TextDecoder().decode(bytes) : null;
 }
 

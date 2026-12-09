@@ -383,8 +383,9 @@ export async function handleVoiceRequest(request: Request, pathname: string, ser
       if (Number(request.headers.get("content-length") ?? 0) > limit) throw tooLarge();
       // a chunked body names no length: it is counted as it arrives and dropped past the limit
       const body = await readLimited(request, limit);
+      // formData() gives the global FormData; without the DOM library Bun's types name undici's
       let form: FormData;
-      try { form = await new Response(body, { headers: { "content-type": request.headers.get("content-type") ?? "" } }).formData(); }
+      try { form = await new Response(body, { headers: { "content-type": request.headers.get("content-type") ?? "" } }).formData() as FormData; }
       catch { throw invalid("Send the recording as multipart/form-data"); }
       const stream = await service.transcribe(parseClip(form), request.signal);
       return new Response(stream, { status: 200, headers: { "content-type": "application/x-ndjson; charset=utf-8", ...noStore } });

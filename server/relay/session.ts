@@ -1,5 +1,6 @@
 import { inferDeviceKind, type DeviceKind } from "../../shared/access.ts";
 import { randomBytes } from "node:crypto";
+import type { ReadableStreamDefaultReader } from "node:stream/web";
 import { channelBinding } from "../../shared/relay-e2ee.ts";
 import type { SecureChannel } from "../../shared/relay-e2ee.ts";
 import { commitmentHolds, fromBase64Url, PAIR_APPROVAL_MS, pairDigits, randomPairNonce, toBase64Url } from "../../shared/relay-pair-sas.ts";

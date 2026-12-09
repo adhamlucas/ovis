@@ -119,7 +119,7 @@ export const WINDOW_SIGN_MS = 7_000;
 const PAIR_APPROVAL_GRACE_MS = 5_000;
 
 export interface RelaySocket {
-  binaryType: BinaryType;
+  binaryType: WebSocket["binaryType"];
   /** a WebSocket's: 1 while open; 2 once it is closing, before any close event */
   readonly readyState: number;
   send(data: string | ArrayBuffer): void;

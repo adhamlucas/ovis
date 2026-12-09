@@ -198,7 +198,7 @@ export class HttpStream extends MuxStream {
   private controller: ReadableStreamDefaultController<Uint8Array> | undefined;
   private readPending: (() => void) | undefined;
   private bodyClosed = false;
-  private source: ReadableStreamDefaultReader<Uint8Array> | undefined;
+  private source: Pick<ReadableStreamDefaultReader<Uint8Array>, "cancel"> | undefined;
 
   constructor(engine: MuxEngine, request: HttpRequest) {
     super(engine, request);

@@ -176,7 +176,7 @@ export interface RequestServices {
 export interface ServerContext {
   requestIP(request: Request): { address: string } | null;
   timeout(request: Request, seconds: number): void;
-  upgrade(request: Request, options: { headers?: HeadersInit; data: SocketData }): boolean;
+  upgrade(request: Request, options: { headers?: Bun.HeadersInit; data: SocketData }): boolean;
   readonly port: number | undefined;
   /** `serverId`: the relay identity the device signed in to, which a `link` must name (docs/account.md). */
   readonly peer: { kind: "socket" } | { kind: "relay"; device: DeviceMatch; sessionId: string; serverId: string; key: string };

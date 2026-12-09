@@ -118,7 +118,7 @@ async function probeRelay(relay: string, signal: AbortSignal): Promise<number | 
   try {
     for (let attempt = 0; attempt < 3; attempt++) {
       const started = performance.now();
-      const response = await fetch(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(PROBE_TIMEOUT_MS)]), cache: "no-store" });
+      const response = await fetch(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(PROBE_TIMEOUT_MS)]), cache: "no-store" } as RequestInit);
       await response.arrayBuffer();
       if (!response.ok) return null;
       const elapsed = performance.now() - started;

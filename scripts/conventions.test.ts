@@ -494,6 +494,30 @@ describe("the browser typecheck", () => {
   });
 });
 
+describe("the server typecheck", () => {
+  const config = JSON.parse(read("tsconfig.server.json")) as { include?: unknown; exclude?: unknown; files?: unknown; references?: unknown; compilerOptions?: unknown };
+  const LEFT_OUT = ["server/**/*.test.ts", "server/**/*.fixture.ts", "server/**/*.fake.ts", "server/**/*test-helpers.ts", "server/main.ts"];
+
+  it("checks all of server/ without the DOM library, leaving out only test code and server/main.ts", () => {
+    expect([config.include, config.files], "tsconfig.server.json checks server/ whole and names no files.").toEqual([["server"], undefined]);
+    expect(config.exclude, "tsconfig.server.json leaves out only test code (tests, fixtures, fakes, test helpers) and server/main.ts, whose plugin and TUI entries reach browser code (scripts/plugin-link.ts imports src/lib/account): fix a server file's type errors instead of excluding it.")
+      .toEqual(LEFT_OUT);
+    expect(config.compilerOptions, "Server code runs on Bun: tsconfig.server.json names ES2022 and Bun's types alone, so a server file that uses document or window fails. Without a lib of its own it takes tsconfig.json's DOM.")
+      .toEqual({ lib: ["ES2022"], types: ["bun"] });
+    expect(config.references, "The vendor sources load the DOM library themselves: tsconfig.server.json reads their built declarations through the project reference, never the sources.")
+      .toEqual([{ path: "./shared/vendor/paseo-e2ee" }]);
+    expect(read("scripts/typecheck.ts"), "bun run typecheck runs the server program.").toContain('["-p", "tsconfig.server.json"]');
+  });
+
+  it("reaches no file that loads the DOM library itself", () => {
+    const left = LEFT_OUT.map((pattern) => new Bun.Glob(pattern));
+    const entries = files("server/**/*.ts").filter((file) => !left.some((glob) => glob.match(file)));
+    const { reached } = importClosure(entries, (path) => existsSync(join(repo, path)) ? read(path) : undefined, (path) => !path.startsWith("shared/vendor/"));
+    fail(reached.filter((file) => /^\/\/\/\s*<reference\s+lib=["']dom/im.test(read(file))),
+      "These files load the DOM library into the whole server typecheck, where a server file could then use document or window: drop the `/// <reference lib=\"dom\" />`, or keep the file out of server code's imports.");
+  }, 30_000);
+});
+
 describe("the demo app's file server", () => {
   const OWN_SERVER: Record<string, string> = {
     "scripts/boot-loading-demo-regression.ts": "sends the page's CSP header",
