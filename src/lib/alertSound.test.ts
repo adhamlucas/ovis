@@ -51,18 +51,20 @@ function quiet(): FakeAudioContext {
   return audio;
 }
 
+// A chime that cannot start at once answers with a promise that settles only when this fake clock reaches it,
+// and never rejects: the tests read what it started, so they leave that promise with `void`.
 describe("alert sound", () => {
   it("skips a chime before the page was allowed to play audio, instead of queueing it", () => {
-    playAlertSound("blocked");
+    void playAlertSound("blocked");
     expect(started).toEqual([]);
   });
 
   it("plays each kind's notes once a gesture unlocked the tab", async () => {
     expect(await unlockAlertSound()).toBe(true);
     expect(resumes).toBe(1);
-    playAlertSound("blocked");
+    void playAlertSound("blocked");
     quiet();
-    playAlertSound("done");
+    void playAlertSound("done");
     expect(started).toEqual([...CHIME_NOTES.done]);
   });
 
@@ -79,23 +81,23 @@ describe("alert sound", () => {
 
   it("makes a new context on the next gesture once the browser closed the old one", async () => {
     quiet().state = "closed";
-    playAlertSound("done");
+    void playAlertSound("done");
     expect(started).toEqual([]);
     expect(await unlockAlertSound()).toBe(true);
     expect(made.length).toBe(2);
-    playAlertSound("done");
+    void playAlertSound("done");
     expect(started).toEqual([...CHIME_NOTES.done]);
   });
 
   it("resumes a context iOS Safari interrupted, on the next gesture", async () => {
     quiet().state = "interrupted";
-    playAlertSound("blocked");
+    void playAlertSound("blocked");
     expect(started).toEqual([]);
     const before = resumes;
     expect(await unlockAlertSound()).toBe(true);
     expect(resumes).toBe(before + 1);
     expect(made.length).toBe(2);
-    playAlertSound("blocked");
+    void playAlertSound("blocked");
     expect(started).toEqual([...CHIME_NOTES.blocked]);
   });
 });
@@ -105,39 +107,39 @@ describe("one chime at a time", () => {
   beforeEach(() => { quiet(); });
 
   it("chimes once for panes that finish together", () => {
-    playAlertSound("done");
-    playAlertSound("done");
-    playAlertSound("done");
+    void playAlertSound("done");
+    void playAlertSound("done");
+    void playAlertSound("done");
     expect(started).toEqual([...CHIME_NOTES.done]);
   });
 
   it("starts a question's chime where the finish's ends, and tells the rest by those two", () => {
     const now = made.at(-1)!.currentTime;
-    playAlertSound("done");
-    playAlertSound("blocked");
-    playAlertSound("done");
-    playAlertSound("blocked");
+    void playAlertSound("done");
+    void playAlertSound("blocked");
+    void playAlertSound("done");
+    void playAlertSound("blocked");
     expect(started).toEqual([...CHIME_NOTES.done, ...CHIME_NOTES.blocked]);
     expect(startedAt[2]).toBeCloseTo(now + LENGTH);
   });
 
   it("tells a finish that comes during a question by the question's chime", () => {
-    playAlertSound("blocked");
-    playAlertSound("done");
+    void playAlertSound("blocked");
+    void playAlertSound("done");
     expect(started).toEqual([...CHIME_NOTES.blocked]);
   });
 
   it("chimes again once the last chime ended", () => {
     const audio = made.at(-1)!;
-    playAlertSound("done");
+    void playAlertSound("done");
     audio.currentTime += LENGTH;
-    playAlertSound("done");
+    void playAlertSound("done");
     expect(started).toEqual([...CHIME_NOTES.done, ...CHIME_NOTES.done]);
   });
 
   it("confirms a queued question only after its audio clock reaches its start", async () => {
     const audio = made.at(-1)!;
-    playAlertSound("done");
+    void playAlertSound("done");
     const pending = playAlertSound("blocked");
     expect(pending).toBeInstanceOf(Promise);
     let confirmed = false;
@@ -150,7 +152,7 @@ describe("one chime at a time", () => {
 
   it("does not confirm a queued question if audio was interrupted before starting", async () => {
     const audio = made.at(-1)!;
-    playAlertSound("done");
+    void playAlertSound("done");
     const pending = playAlertSound("blocked");
     audio.state = "interrupted";
     expect(await pending).toBe(false);
@@ -161,7 +163,7 @@ describe("one chime at a time", () => {
     const audio = made.at(-1)!;
     const now = audio.currentTime;
     let muted = false;
-    playAlertSound("done");
+    void playAlertSound("done");
     const pending = playAlertSound("blocked", () => !muted);
     expect(started).toEqual([...CHIME_NOTES.done, ...CHIME_NOTES.blocked]);
     recheckAlertSounds();
@@ -172,14 +174,14 @@ describe("one chime at a time", () => {
     expect(cut).toEqual([...CHIME_NOTES.blocked]);
     expect(disconnected).toBe(CHIME_NOTES.blocked.length);
     expect(await pending).toBe(false);
-    playAlertSound("blocked");
+    void playAlertSound("blocked");
     expect(startedAt.at(-2)).toBeCloseTo(now + LENGTH);
   });
 
   it("keeps a question chime two panes share for the one still unmuted, and confirms it only to that one", async () => {
     const audio = made.at(-1)!;
     const muted = new Set<string>();
-    playAlertSound("done");
+    void playAlertSound("done");
     const b = playAlertSound("blocked", () => !muted.has("B"));
     const c = playAlertSound("blocked", () => !muted.has("C"));
     expect(started).toEqual([...CHIME_NOTES.done, ...CHIME_NOTES.blocked]);
@@ -195,7 +197,7 @@ describe("one chime at a time", () => {
   it("silences a question chime two panes share once both are muted, and confirms it to neither", async () => {
     const audio = made.at(-1)!;
     let muted = false;
-    playAlertSound("done");
+    void playAlertSound("done");
     const b = playAlertSound("blocked", () => !muted);
     const c = playAlertSound("blocked", () => !muted);
     audio.currentTime += 0.1;
@@ -208,7 +210,7 @@ describe("one chime at a time", () => {
   it("a question cancelled with a preview waiting behind it does not swallow a later pane's question", async () => {
     const audio = made.at(-1)!;
     let muted = false;
-    playAlertSound("done");
+    void playAlertSound("done");
     const b = playAlertSound("blocked", () => !muted);
     previewAlertSound();
     audio.currentTime += 0.1;
@@ -225,10 +227,10 @@ describe("one chime at a time", () => {
   it("previews the chime in Settings, after the chime that sounds", () => {
     const now = made.at(-1)!.currentTime;
     previewAlertSound();
-    playAlertSound("blocked");
+    void playAlertSound("blocked");
     expect(started).toEqual([...CHIME_NOTES.done, ...CHIME_NOTES.blocked]);
     quiet();
-    playAlertSound("blocked");
+    void playAlertSound("blocked");
     previewAlertSound();
     expect(started).toEqual([...CHIME_NOTES.blocked, ...CHIME_NOTES.done]);
     expect(startedAt[2]).toBeCloseTo(now + 10 + LENGTH);
@@ -236,12 +238,12 @@ describe("one chime at a time", () => {
 
   it("tells a question by the question that sounds, also with a preview waiting behind it", () => {
     const audio = made.at(-1)!;
-    playAlertSound("blocked");
+    void playAlertSound("blocked");
     previewAlertSound();
-    playAlertSound("blocked");
+    void playAlertSound("blocked");
     expect(started).toEqual([...CHIME_NOTES.blocked, ...CHIME_NOTES.done]);
     audio.currentTime += LENGTH + 0.01;
-    playAlertSound("blocked");
+    void playAlertSound("blocked");
     expect(started).toEqual([...CHIME_NOTES.blocked, ...CHIME_NOTES.done, ...CHIME_NOTES.blocked]);
   });
 });

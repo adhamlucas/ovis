@@ -24,13 +24,13 @@ let restoreHerdr: (() => void) | undefined;
 beforeAll(() => { restoreHerdr = unitHerdrOnly(); });
 afterAll(() => { restoreHerdr?.(); restoreHerdr = undefined; });
 
-const cleanups: (() => void)[] = [];
+const cleanups: (() => void | Promise<void>)[] = [];
 let browserPage: Page | undefined;
 function openBrowserPage(): Page {
   return browserPage = openPage();
 }
 afterEach(async () => {
-  for (const close of cleanups.splice(0).reverse()) close();
+  for (const close of cleanups.splice(0).reverse()) await close();
   await browserPage?.close();
   browserPage = undefined;
   setTransport(nativeTransport);
@@ -553,7 +553,7 @@ it("spreads the pauses from two seconds on, but not the first ones, so a dropped
     f.clock.advance(2000 * spread);
     await f.transport.connect();
     expect(f.attempts.count).toBe(5);
-    for (const close of cleanups.splice(0).reverse()) close();
+    for (const close of cleanups.splice(0).reverse()) await close();
   }
 });
 
@@ -752,11 +752,12 @@ it("signs in again on renew, so a session proves the key the saved pairing holds
   const f = await fixture({ dispatch: async () => Response.json({ ok: true }) });
   const first = f.connections.at(-1);
   if (!first) throw new Error("Missing relay connection");
-  f.transport.renew();
+  const renewed = f.transport.renew();
   await bounded(first.closed);
   expect([...f.clock.tasks.values()].map((task) => task.at - f.clock.now())).toEqual([RETRY_FIRST_MS]);
   f.clock.advance(RETRY_FIRST_MS);
   await f.transport.connect();
+  await renewed;
   expect(f.attempts.count).toBe(2);
   expect(f.fatal).toEqual([]);
   expect((await f.transport.fetch("/api/health")).status).toBe(200);

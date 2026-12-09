@@ -84,7 +84,7 @@ describe("the hosted shell's front page", () => {
         return signout.promise;
       },
     }));
-    last().onRefreshAccount?.();
+    const refreshed = last().onRefreshAccount?.();
     await until(() => reads === 2, "explicit retry");
     shellAccountActions()?.signOut();
     await drain();
@@ -95,6 +95,7 @@ describe("the hosted shell's front page", () => {
     expect(last().state).toMatchObject({ account: { kind: "signed-out" } });
     signout.resolve(Response.json({}));
     await drain();
+    await refreshed;
   });
 
   it("reads the directory for a native sign-in made while a read from before the sign-out is still out", async () => {
@@ -105,6 +106,7 @@ describe("the hosted shell's front page", () => {
     const tokened = Promise.withResolvers<void>();
     let reads = 0;
     const savedFetch = globalThis.fetch;
+    let refreshed: ReturnType<NonNullable<RelayShellProps["onRefreshAccount"]>> | undefined;
     try {
       await mountRelayShell(mountFor({
         accountService: SERVICE, accountProviders: ["github", "apple"], accountStore, store: deviceStore([]),
@@ -114,7 +116,7 @@ describe("the hosted shell's front page", () => {
           return ++reads === 2 ? stale.promise : Response.json({ pcs: [] });
         },
       }));
-      last().onRefreshAccount?.();
+      refreshed = last().onRefreshAccount?.();
       await until(() => reads === 2, "the read held over the sign-out");
       shellAccountActions()?.signOut();
       Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: { isNativePlatform: () => true, getPlatform: () => "ios", PluginHeaders: [{ name: "OvisAuth" }], nativePromise: async () => ({ idToken: "apple-id-token" }) } });
@@ -129,6 +131,7 @@ describe("the hosted shell's front page", () => {
       Reflect.deleteProperty(globalThis, "Capacitor");
       globalThis.fetch = savedFetch;
     }
+    await refreshed;
   });
 
   // a hosted build names no providers of its own (GitHub alone): the sign-in screen offers what the service names

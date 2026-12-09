@@ -14,13 +14,13 @@ import { popUnread } from "./useAddressBar.ts";
 // and left its last answer): here no pop is Settings closing, and a sheet's step only where a test says so.
 const loaded = { settings: { ...settingsHistory }, sheet: { ...sheetHistory } };
 let sheetStep = false;
-beforeAll(() => {
-  mock.module("./settingsHistory.ts", () => ({ ...loaded.settings, settingsSteppedOff: () => false }));
-  mock.module("./sheetHistory.ts", () => ({ ...loaded.sheet, sheetSteppedOff: () => sheetStep }));
+beforeAll(async () => {
+  await mock.module("./settingsHistory.ts", () => ({ ...loaded.settings, settingsSteppedOff: () => false }));
+  await mock.module("./sheetHistory.ts", () => ({ ...loaded.sheet, sheetSteppedOff: () => sheetStep }));
 });
-afterAll(() => {
-  mock.module("./settingsHistory.ts", () => loaded.settings);
-  mock.module("./sheetHistory.ts", () => loaded.sheet);
+afterAll(async () => {
+  await mock.module("./settingsHistory.ts", () => loaded.settings);
+  await mock.module("./sheetHistory.ts", () => loaded.sheet);
 });
 
 const P1 = "?ws=w1-api&pane=p1&view=chat";
@@ -172,7 +172,7 @@ it("Back off the New workspace dialog's entry closes it while its fields are on 
 it("writes New workspace's fields onto the dialog's entry once the sheets' way back is over, never onto the entry under it", async () => {
   let pending = false;
   let over: (() => void) | null = null;
-  mock.module("./sheetHistory.ts", () => ({
+  await mock.module("./sheetHistory.ts", () => ({
     ...loaded.sheet, sheetSteppedOff: () => sheetStep, sheetTraversalPending: () => pending,
     onSheetTraversalOver: (listener: () => void) => { over = listener; return () => { over = null; }; },
   }));
@@ -189,7 +189,7 @@ it("writes New workspace's fields onto the dialog's entry once the sheets' way b
     expect(addresses()[0]).toBe(P1);
     expect(readLink(addresses()[1]!).create).toMatchObject({ kind: "workspace", cwd: "/updated" });
   } finally {
-    mock.module("./sheetHistory.ts", () => ({ ...loaded.sheet, sheetSteppedOff: () => sheetStep }));
+    await mock.module("./sheetHistory.ts", () => ({ ...loaded.sheet, sheetSteppedOff: () => sheetStep }));
   }
 });
 
@@ -249,7 +249,7 @@ it("writes at once what a listener after the handler changes: the entry is read 
 
 it("where the browser tells no entry's key, keeps the other pane's entry after a sheet's refused Back, and writes on the entry a sheet then makes", async () => {
   let over: (() => void) | null = null;
-  mock.module("./sheetHistory.ts", () => ({
+  await mock.module("./sheetHistory.ts", () => ({
     ...loaded.sheet, sheetSteppedOff: () => sheetStep,
     onSheetTraversalOver: (listener: () => void) => { over = listener; return () => { over = null; }; },
   }));
@@ -267,13 +267,13 @@ it("where the browser tells no entry's key, keeps the other pane's entry after a
     expect(addresses()).toEqual([P1, P2]);
     expect(writes).toEqual([`pushState 1 ${P1}`, `replaceState 1 ${P2}`]);
   } finally {
-    mock.module("./sheetHistory.ts", () => ({ ...loaded.sheet, sheetSteppedOff: () => sheetStep }));
+    await mock.module("./sheetHistory.ts", () => ({ ...loaded.sheet, sheetSteppedOff: () => sheetStep }));
   }
 });
 
 it("writes the pane shown on the entry Settings steps back onto after a reload on Settings' own entry, an entry that named another pane and was never the place's", async () => {
   Object.defineProperty(window, "navigation", { value: { get currentEntry() { return { key: String(index) }; } } });
-  mock.module("./settingsHistory.ts", () => ({ ...loaded.settings, settingsSteppedOff: () => true }));
+  await mock.module("./settingsHistory.ts", () => ({ ...loaded.settings, settingsSteppedOff: () => true }));
   try {
     place.linkLanded = false;
     await mount([P1, `${P2}&settings=devices`]);
@@ -282,13 +282,13 @@ it("writes the pane shown on the entry Settings steps back onto after a reload o
 
     expect(writes).toEqual([`replaceState 0 ${P2}`]);
   } finally {
-    mock.module("./settingsHistory.ts", () => ({ ...loaded.settings, settingsSteppedOff: () => false }));
+    await mock.module("./settingsHistory.ts", () => ({ ...loaded.settings, settingsSteppedOff: () => false }));
   }
 });
 
 it("writes the pane shown on the entry Settings steps back onto after a reload when that step lands after the first draw, before the address bar listens", async () => {
   Object.defineProperty(window, "navigation", { value: { get currentEntry() { return { key: String(index) }; } } });
-  mock.module("./settingsHistory.ts", () => ({ ...loaded.settings, settingsSteppedOff: () => true }));
+  await mock.module("./settingsHistory.ts", () => ({ ...loaded.settings, settingsSteppedOff: () => true }));
   function StepOutOnFirstDraw() {
     useLayoutEffect(() => { window.history.go(-1); }, []);
     return null;
@@ -304,7 +304,7 @@ it("writes the pane shown on the entry Settings steps back onto after a reload w
 
     expect(writes).toEqual([`replaceState 0 ${P2}`]);
   } finally {
-    mock.module("./settingsHistory.ts", () => ({ ...loaded.settings, settingsSteppedOff: () => false }));
+    await mock.module("./settingsHistory.ts", () => ({ ...loaded.settings, settingsSteppedOff: () => false }));
   }
 });
 
@@ -318,7 +318,7 @@ it("where the browser tells no entry's key, writes pane p2's file on the file's 
     await mount([P1], async () => {
       const modulePath = "./sheetHistory.ts?address-bar-keyless-file";
       sheets = await import(modulePath);
-      mock.module("./sheetHistory.ts", () => sheets);
+      await mock.module("./sheetHistory.ts", () => sheets);
     });
     await act(async () => { place.paneId = "p2"; draw(); });
     const sheet = sheets.enterSheet(() => false, null);
@@ -334,7 +334,7 @@ it("where the browser tells no entry's key, writes pane p2's file on the file's 
 
     expect(addresses()).toEqual([P1, `${P2}&file=README.md`]);
   } finally {
-    mock.module("./sheetHistory.ts", () => ({ ...loaded.sheet, sheetSteppedOff: () => sheetStep }));
+    await mock.module("./sheetHistory.ts", () => ({ ...loaded.sheet, sheetSteppedOff: () => sheetStep }));
     Object.assign(sheetTraversal, traversal);
   }
 });
@@ -386,7 +386,7 @@ for (const [when, earlier] of [["made in this run", false], ["made before this r
       // a fresh copy each time, so it counts on this window's history
       const modulePath = `./sheetHistory.ts?address-bar-counted-file=${crypto.randomUUID()}`;
       const sheets: typeof sheetHistory = await import(modulePath);
-      mock.module("./sheetHistory.ts", () => ({ ...sheets, sheetSteppedOff: () => sheetStep }));
+      await mock.module("./sheetHistory.ts", () => ({ ...sheets, sheetSteppedOff: () => sheetStep }));
     });
     if (!earlier) await act(async () => { place.paneId = "p2"; draw(); });
 
@@ -408,7 +408,7 @@ for (const [when, earlier] of [["made in this run", false], ["made before this r
     expect(addresses()).toEqual([P1, `${P2}&file=README.md`]);
     expect(entries[1]!.state).toHaveProperty(FILE_PREVIEW_KEY, preview);
   } finally {
-    mock.module("./sheetHistory.ts", () => ({ ...loaded.sheet, sheetSteppedOff: () => sheetStep }));
+    await mock.module("./sheetHistory.ts", () => ({ ...loaded.sheet, sheetSteppedOff: () => sheetStep }));
     Object.assign(sheetTraversal, traversal);
     Object.defineProperty(globalThis, "navigator", originalNavigator);
   }
@@ -456,7 +456,7 @@ it("keeps the newly listed pane's address when a closed sheet's Back is still la
     await mount([P1], async () => {
       const modulePath = "./sheetHistory.ts?address-bar-sheet-back";
       sheets = await import(modulePath);
-      mock.module("./sheetHistory.ts", () => sheets);
+      await mock.module("./sheetHistory.ts", () => sheets);
     });
     const sheet = sheets.enterSheet(() => {}, null);
     await act(async () => { place.paneId = "p2"; draw(); });
@@ -472,7 +472,7 @@ it("keeps the newly listed pane's address when a closed sheet's Back is still la
     expect(addresses()).toEqual([P1, P2]);
     expect(asked).toEqual([]);
   } finally {
-    mock.module("./sheetHistory.ts", () => ({ ...loaded.sheet, sheetSteppedOff: () => sheetStep }));
+    await mock.module("./sheetHistory.ts", () => ({ ...loaded.sheet, sheetSteppedOff: () => sheetStep }));
     Object.assign(sheetTraversal, traversal);
   }
 });

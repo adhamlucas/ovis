@@ -999,7 +999,7 @@ describe("the address bar over a phone's sheets: a pane's address goes onto that
   let redraw: (() => void) | undefined;
   let page: Page;
   let settings: typeof import("./settingsHistory.ts");
-  let unmock = (): void => {};
+  let unmock = async (): Promise<void> => {};
 
   function Probe() {
     const [, refresh] = useReducer((version: number) => version + 1, 0);
@@ -1013,11 +1013,11 @@ describe("the address bar over a phone's sheets: a pane's address goes onto that
     const loaded = { sheet: { ...(await import("./sheetHistory.ts")) }, settings: { ...(await import("./settingsHistory.ts")) } };
     const settingsPath = "./settingsHistory.ts?sheet-history-skips-test";
     settings = await import(settingsPath);
-    mock.module("./sheetHistory.ts", () => sheetHistory);
-    mock.module("./settingsHistory.ts", () => settings);
-    unmock = () => { mock.module("./sheetHistory.ts", () => loaded.sheet); mock.module("./settingsHistory.ts", () => loaded.settings); };
+    await mock.module("./sheetHistory.ts", () => sheetHistory);
+    await mock.module("./settingsHistory.ts", () => settings);
+    unmock = async () => { await mock.module("./sheetHistory.ts", () => loaded.sheet); await mock.module("./settingsHistory.ts", () => loaded.settings); };
   });
-  afterAll(() => { unmock(); });
+  afterAll(async () => { await unmock(); });
   const up: Array<() => void> = [];
   /** A sheet that goes with its test: one a failed test left up would answer the next test's Back. */
   const sheet = (onBack: () => boolean | void): (() => void) => { const leave = enter(onBack); up.push(leave); return leave; };
