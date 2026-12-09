@@ -16,7 +16,7 @@ import { noteAccountRow } from "../lib/account/accountRowHint.ts";
 import { readKeyPcs, type DesktopKeyPcs } from "../lib/account/desktopPcs.ts";
 import { desktopSignedIn } from "../lib/account/desktopSignedIn.test-helpers.ts";
 import { keepShellAccount } from "../lib/account/hostedSignIn.ts";
-import { indexedAccountService } from "../lib/account/service.ts";
+import { AccountService } from "../lib/account/service.ts";
 import type { MyPc } from "../lib/account/myPcs.ts";
 import { indexedAccountStore, type AccountSession } from "../lib/account/store.ts";
 import { translate } from "../lib/i18n.ts";
@@ -187,7 +187,9 @@ it("holds the account row's place in the desktop window only while its first rea
   noteAccountRow("github");
   Object.assign(page.window, { ovisAccount: { service: "https://account.fixture.test", start: noop, open: noop } });
   const session = Promise.withResolvers<AccountSession | undefined>();
-  const read = spyOn(indexedAccountService, "session").mockReturnValue(session.promise);
+  // on the prototype, where the method lives: a spy on the instance leaves it an own `session` when restored, which
+  // hides a later file's spy on AccountService.prototype in the same process (AccountManage.ui's)
+  const read = spyOn(AccountService.prototype, "session").mockReturnValue(session.promise);
   undo.push(() => { read.mockRestore(); Reflect.deleteProperty(page.window, "ovisAccount"); });
 
   await page.render(settingsPage([host], gate("closed")));

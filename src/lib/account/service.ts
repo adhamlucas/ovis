@@ -1243,6 +1243,21 @@ export class AccountService {
   }
 }
 
+/**
+ * Each method of the shared client is read off its class's prototype, as any instance's is, through a getter the
+ * instance cannot lose (not configurable, so nothing can redefine it): a test's spy on this instance fails at once (bun's
+ * spyOn takes no accessor) instead of leaving it an own copy of the method, which would hide every later spy on
+ * AccountService.prototype in the same test process. Freezing would not do: bun's spyOn adds that copy even to a frozen object.
+ */
+function readThroughPrototype<T extends object>(instance: T): T {
+  const prototype = Object.getPrototypeOf(instance) as Record<string, unknown>;
+  for (const name of Object.getOwnPropertyNames(prototype)) {
+    if (name === "constructor" || typeof Object.getOwnPropertyDescriptor(prototype, name)?.value !== "function") continue;
+    Object.defineProperty(instance, name, { get: () => prototype[name], enumerable: false, configurable: false });
+  }
+  return instance;
+}
+
 /** The browser's account client, shared by the sign-in surfaces and actions under that sign-in. */
-export const indexedAccountService = new AccountService({ store: indexedAccountStore });
+export const indexedAccountService = readThroughPrototype(new AccountService({ store: indexedAccountStore }));
 export const ACCOUNT_SIGN_OUT_EVENT = "ovis:account-sign-out";

@@ -5,7 +5,7 @@ import type { PairedDevice } from "../../shared/protocol.ts";
 import { keepShellAccount } from "../lib/account/hostedSignIn.ts";
 import * as RemoveDevice from "../lib/account/removeDevice.ts";
 import type { RegisteredDevice } from "../lib/account/registeredDevices.ts";
-import { AccountService, AccountServiceError, indexedAccountService } from "../lib/account/service.ts";
+import { AccountService, AccountServiceError } from "../lib/account/service.ts";
 import * as SignInKey from "../lib/account/signInKey.ts";
 import { indexedAccountStore, type AccountSession, type SignInKey as Key } from "../lib/account/store.ts";
 import * as Api from "../lib/api.ts";
@@ -19,23 +19,21 @@ import { RegisteredDevices } from "./RegisteredDevices.tsx";
 let page: Page;
 let htmlElement: PropertyDescriptor | undefined;
 const spies: { mockRestore(): void }[] = [];
-let signedInHere: ReturnType<typeof spyOn<typeof indexedAccountService, "session">>;
+let signedInHere: ReturnType<typeof spyOn<AccountService, "session">>;
 
 beforeEach(() => {
   page = openPage();
   htmlElement = Object.getOwnPropertyDescriptor(globalThis, "HTMLElement");
   Object.defineProperty(globalThis, "HTMLElement", { configurable: true, value: page.window.HTMLElement });
-  // this browser is signed in to no account: the account's own removal is not on offer, only this PC's
-  signedInHere = spyOn(indexedAccountService, "session").mockResolvedValue(undefined);
+  // this browser is signed in to no account: the account's own removal is not on offer, only this PC's. On the prototype,
+  // so it answers every AccountService's read of the stored sign-in (on these paths only the shared client reads it)
+  signedInHere = spyOn(AccountService.prototype, "session").mockResolvedValue(undefined);
   spies.push(signedInHere);
 });
 
 afterEach(async () => {
   extraRows = [];
   for (const spy of spies.splice(0)) spy.mockRestore();
-  // bun's mockRestore leaves the instance an own `session` holding the original, which would hide a later test
-  // file's spy on AccountService.prototype in the same process: the service goes back to the prototype's method
-  Reflect.deleteProperty(indexedAccountService, "session");
   await page.close();
   if (htmlElement) Object.defineProperty(globalThis, "HTMLElement", htmlElement);
   else Reflect.deleteProperty(globalThis, "HTMLElement");
@@ -162,7 +160,6 @@ function signedInAccount(options: { readonly fresh?: boolean; readonly signIn?: 
   let me = { session: SIGNED_IN as AccountSession, key: keyOf("s", 5, "k-me") };
   const signInsAgain: unknown[][] = [];
   signedInHere.mockImplementation(async () => me.session);
-  spies.push(spyOn(AccountService.prototype, "session").mockImplementation(async () => me.session));
   spies.push(spyOn(AccountService.prototype, "registeredDevices").mockImplementation(async () => ({ rows: accountRows({ no: me.key.no!, key: me.key.key.public_spki }) })));
   spies.push(spyOn(indexedAccountStore, "get").mockImplementation((async (name: string) => name === "signin_key" ? me.key : name === "session" ? me.session : undefined) as typeof indexedAccountStore.get));
   // the fresh sign-in's key, registered with the account as its newest device

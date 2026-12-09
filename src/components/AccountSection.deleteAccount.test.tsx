@@ -104,10 +104,6 @@ describe("deleting the account from Settings", () => {
     await page.close();
     setTransport(nativeTransport);
     mock.restore();
-    // bun's restore leaves the instance an own `session` holding the original (the spy in "asks nothing after Manage account closed"),
-    // which would hide a later test file's spy on AccountService.prototype in the same process
-    const { indexedAccountService } = await import("../lib/account/service.ts");
-    Reflect.deleteProperty(indexedAccountService, "session");
     for (const [key, descriptor] of descriptors) {
       if (descriptor) Object.defineProperty(globalThis, key, descriptor);
       else Reflect.deleteProperty(globalThis, key);
@@ -328,10 +324,10 @@ describe("deleting the account from Settings", () => {
 
   it("asks nothing after Manage account closed while the press still read the sign-in", async () => {
     await signedIn();
-    const { indexedAccountService } = await import("../lib/account/service.ts");
+    const { AccountService } = await import("../lib/account/service.ts");
     const read = Promise.withResolvers<void>();
-    const session = indexedAccountService.session.bind(indexedAccountService);
-    const held = spyOn(indexedAccountService, "session").mockImplementationOnce(async () => { await read.promise; return await session(); });
+    const session = AccountService.prototype.session;
+    const held = spyOn(AccountService.prototype, "session").mockImplementationOnce(async function (this: InstanceType<typeof AccountService>) { await read.promise; return await session.call(this); });
     await press("Delete account");
     await act(async () => { document.body.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click(); });
     await act(async () => { read.resolve(); });

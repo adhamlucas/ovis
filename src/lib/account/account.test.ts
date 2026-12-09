@@ -1,11 +1,11 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DEVICE_CODE_TTL_S, FakeAccountService, WEB_REDIRECT } from "../../../shared/account-service-fake.ts";
 import { startDeviceSignIn, startLinkPageSignIn } from "./deviceSignIn.ts";
 import type { RelayDevice } from "../relay/device.ts";
 import { myPcs, OFFLINE_AFTER_MS } from "./myPcs.ts";
-import { accountNow, accountProvidersOf, AccountService, AccountServiceError, AccountServiceUnreachableError, accountServiceOf, pcAccountServiceOf, shellAccountServiceOf, SignedOutError } from "./service.ts";
+import { accountNow, accountProvidersOf, AccountService, AccountServiceError, AccountServiceUnreachableError, accountServiceOf, indexedAccountService, pcAccountServiceOf, shellAccountServiceOf, SignedOutError } from "./service.ts";
 import { beginSignIn, finishOwnSignIn, finishSignIn, SignInError, signInReturn } from "./signin.ts";
 import { memoryAccountStore, memoryLock, type AccountStore } from "./store.ts";
 import { desktopProviders } from "./desktop.ts";
@@ -720,5 +720,20 @@ describe("the account service's clock", () => {
     } finally {
       await (await listedWith(null)).listPcs();
     }
+  });
+});
+
+describe("the shared account client", () => {
+  it("takes no spy of its own: a test spies on AccountService.prototype, which reaches it, and leaves nothing behind on it", async () => {
+    // a spy on the instance would be restored to an own copy of the method, hiding every later spy on the prototype
+    // in the same test process (#5733, and AccountManage.ui after SettingsDevicesPage.map)
+    expect(() => spyOn(indexedAccountService, "session")).toThrow();
+    expect(Object.getOwnPropertyDescriptor(indexedAccountService, "session")?.value).toBeUndefined();
+    const spy = spyOn(AccountService.prototype, "session").mockResolvedValue(undefined);
+    try {
+      expect(await indexedAccountService.session()).toBeUndefined();
+      expect(spy).toHaveBeenCalledTimes(1);
+    } finally { spy.mockRestore(); }
+    expect(indexedAccountService.session).toBe(AccountService.prototype.session);
   });
 });
