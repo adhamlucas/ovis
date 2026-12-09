@@ -330,7 +330,7 @@ describe("file view", () => {
       expect(response.status).toBe(206);
       expect(response.headers.get("content-range")).toBe(`bytes 100-109/${9 * 1024 * 1024}`);
       expect(new Uint8Array(await response.arrayBuffer())).toEqual(new Uint8Array(10).fill(7));
-    } finally { server.stop(true); }
+    } finally { await server.stop(true); }
   });
 
   const streamedPage = (root: string, name = "page.html", files = 1): string => {
@@ -1012,7 +1012,7 @@ describe("page files read through the descriptor that was validated", () => {
         expect(headRange.headers.get("content-length")).toBe(String(BIG));
         expect(headRange.headers.get("content-range")).toBeNull();
         expect(live.size).toBe(0);
-      } finally { stop(); }
+      } finally { await stop(); }
     });
 
     it("answers 416 to a range that starts past the end, and closes at once", async () => {
@@ -1026,7 +1026,7 @@ describe("page files read through the descriptor that was validated", () => {
           expect(live.size).toBe(0);
         }
         expect(opened).toHaveLength(3);
-      } finally { stop(); }
+      } finally { await stop(); }
     });
 
     it("sends the whole file for a Range it does not serve, or one with an If-Range it cannot match", async () => {
@@ -1041,7 +1041,7 @@ describe("page files read through the descriptor that was validated", () => {
           await closing(opened.at(-1)!);
         }
         expect(live.size).toBe(0);
-      } finally { stop(); }
+      } finally { await stop(); }
     });
 
     it("closes once when the client goes away during a read, after that read returns", async () => {
@@ -1079,7 +1079,7 @@ describe("page files read through the descriptor that was validated", () => {
         expect(closedTwice).toEqual([]);
       } finally {
         release();
-        stop();
+        await stop();
       }
     });
 
@@ -1094,7 +1094,7 @@ describe("page files read through the descriptor that was validated", () => {
         forgetPageMedia({ device: "phone" });
         expect((await fetch(url)).status).toBe(404);
         expect(opened).toHaveLength(count);
-      } finally { stop(); }
+      } finally { await stop(); }
     });
   });
 });

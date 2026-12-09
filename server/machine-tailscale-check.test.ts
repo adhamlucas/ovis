@@ -13,13 +13,13 @@ type Internals = { runtime(machine: Machine): Runtime; machines: Map<string, Run
 // what Tailscale SSH in check mode sends as the ssh banner before it holds the login for an approval in a browser
 const CHECK = "# Tailscale SSH requires an additional check.\n# To authenticate, visit: https://login.tailscale.com/a/l15fd6b00309cea";
 
-const cleanups: (() => void)[] = [];
-afterEach(() => { for (const cleanup of cleanups.splice(0).reverse()) cleanup(); });
+const cleanups: (() => void | Promise<void>)[] = [];
+afterEach(async () => { for (const cleanup of cleanups.splice(0).reverse()) await cleanup(); });
 
 function setUp(): { manager: MachineManager; internals: Internals; root: string } {
   const root = mkdtempSync(join(tmpdir(), "ovis-tailscale-check-"));
   const manager = new MachineManager(join(root, "state"), {} as PushService, {} as CompletionTracker, async () => { throw new Error("fixture local offline"); });
-  cleanups.push(() => { manager.stop(); rmSync(root, { recursive: true, force: true }); });
+  cleanups.push(async () => { await manager.stop(); rmSync(root, { recursive: true, force: true }); });
   return { manager, internals: manager as unknown as Internals, root };
 }
 

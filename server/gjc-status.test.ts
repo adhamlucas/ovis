@@ -185,15 +185,15 @@ describe("a GJC pane's status in place of herdr's provider-child status", () => 
     }), completions);
     expect((await served()).panes[0]).toMatchObject({ agent_status: "working", finish_id: 0 });
     append(message("assistant", "stop"));
-    gjc.poll();
+    await gjc.poll();
     const done = await served();
     expect(done.panes[0]).toMatchObject({ agent_status: "done", finish_id: 1 });
     expect(done.agents[0]?.state_change_seq).toBe(5);
     append(asyncResult());
-    gjc.poll();
+    await gjc.poll();
     await served();
     append(message("assistant", "stop", "2026-10-02T00:02:00.000Z"));
-    gjc.poll();
+    await gjc.poll();
     expect((await served()).panes[0]).toMatchObject({ agent_status: "done", finish_id: 2 });
   });
 
@@ -224,20 +224,20 @@ describe("a GJC pane's status in place of herdr's provider-child status", () => 
     const served = () => completions.readSnapshot(async () => { const raw = herdr(); await gjc.refresh(raw.panes); return gjc.apply(raw); });
     await served();
     append(message("user"));
-    gjc.poll();
+    await gjc.poll();
     expect(told).toEqual([["gjc", "working", 0, true]]);
     expect(completions.observe("gjc", "working", "gjc")).toBe("working");
     for (let i = 0; i < 3; i++) { state.clock += 10_000; expect(statuses(await served())["gjc"]).toBe("gjc/working"); }
     append(message("assistant", "toolUse"), message("toolResult"));
-    gjc.poll();
+    await gjc.poll();
     expect(told).toHaveLength(1);
     append(message("assistant", "stop"));
-    gjc.poll();
+    await gjc.poll();
     expect(told.at(-1)).toEqual(["gjc", "idle", 0, true]);
     expect(completions.observe("gjc", "idle", "gjc")).toBe("done");
     for (let i = 0; i < 3; i++) { state.clock += 10_000; expect(statuses(await served())["gjc"]).toBe("gjc/done"); }
     append(asyncResult());
-    gjc.poll();
+    await gjc.poll();
     expect(completions.observe("gjc", told.at(-1)![1], "gjc")).toBe("working");
     expect(statuses(await served())["gjc"]).toBe("gjc/working");
   });
@@ -246,11 +246,11 @@ describe("a GJC pane's status in place of herdr's provider-child status", () => 
     const { gjc, told, append } = setup(lines(message("user")));
     await gjc.refresh(herdr().panes);
     append(taskStarted("0-A"), message("assistant", "stop", "2026-10-02T00:00:30.000Z"));
-    gjc.poll();
+    await gjc.poll();
     expect(told.at(-1)).toEqual(["gjc", "idle", 1, true]);
     expect(gjc.backgroundOf("gjc")).toBe(1);
     append(delivered("0-A"));
-    gjc.poll();
+    await gjc.poll();
     expect(told.at(-1)).toEqual(["gjc", "working", 0, true]);
     expect(gjc.backgroundOf("gjc")).toBe(0);
   });
@@ -261,13 +261,13 @@ describe("a GJC pane's status in place of herdr's provider-child status", () => 
     const { gjc, told, append } = setup(lines(recorded[0]!));
     await gjc.refresh(herdr().panes);
     append(...recorded.slice(1, 4));
-    gjc.poll();
+    await gjc.poll();
     expect(told.at(-1)).toEqual(["gjc", "idle", 1, true]);
     append(recorded[4]!);
-    gjc.poll();
+    await gjc.poll();
     expect(told.at(-1)).toEqual(["gjc", "working", 0, true]);
     append(recorded[5]!);
-    gjc.poll();
+    await gjc.poll();
     expect(told.at(-1)).toEqual(["gjc", "idle", 0, true]);
   });
 
@@ -306,14 +306,14 @@ describe("a GJC pane's status in place of herdr's provider-child status", () => 
     const shown: AgentStatus[] = [];
     const settle = () => { for (const [id, status, , turn, rest] of told.splice(0)) if (id === "gjc" && turn) shown.push(completions.observe(id, status, "gjc", rest)); };
     append(message("assistant", "error", "2026-10-02T00:01:00.000Z"));
-    gjc.poll(); settle();
+    await gjc.poll(); settle();
     expect(shown).toEqual(["working", "idle"]);
     for (let i = 0; i < 3; i++) { state.clock += 10_000; expect(statuses(await served())["gjc"]).toBe("gjc/idle"); }
     append(message("assistant", "stop", "2026-10-02T00:02:00.000Z"));
-    gjc.poll(); settle();
+    await gjc.poll(); settle();
     expect(shown.slice(2)).toEqual(["done"]);
     append(message("user"), message("assistant", "aborted", "2026-10-02T00:03:00.000Z"));
-    gjc.poll(); settle();
+    await gjc.poll(); settle();
     expect(shown.slice(3)).toEqual(["idle"]);
     expect(statuses(await served())["gjc"]).toBe("gjc/idle");
   });
@@ -324,7 +324,7 @@ describe("a GJC pane's status in place of herdr's provider-child status", () => 
     await gjc.refresh(raw.panes);
     expect(gjc.tracks("gjc")).toBe(true);
     delete files[FILE];
-    gjc.poll();
+    await gjc.poll();
     expect(gjc.tracks("gjc")).toBe(false);
     expect(statuses(gjc.apply(raw))["gjc"]).toBe("gjc/working");
     const { gjc: blind, told: blindTold, state: blindState } = setup(lines("not json", bookkeeping("gjc.model_change")));
@@ -359,7 +359,7 @@ describe("a GJC pane's status in place of herdr's provider-child status", () => 
     expect(statuses(gjc.apply(raw))["gjc"]).toBe("gjc/idle");
     expect(told).toEqual([["gjc", "idle", 0, true, "failed-before"]]);
     append(message("user", undefined, "2026-10-02T00:06:00.000Z"));
-    gjc.poll();
+    await gjc.poll();
     expect(told).toEqual([["gjc", "idle", 0, true, "failed-before"], ["gjc", "working", 0, true]]);
   });
 
@@ -388,17 +388,17 @@ describe("a GJC pane's status in place of herdr's provider-child status", () => 
     expect(told).toEqual([["gjc", "working", 0, true]]);
     state.failing = true;
     append(message("assistant", "toolUse"));
-    gjc.poll();
+    await gjc.poll();
     expect(told).toHaveLength(1);
     state.failing = false;
-    gjc.poll();
+    await gjc.poll();
     expect(told).toHaveLength(2);
     const stop = message("assistant", "stop", "2026-10-02T00:02:00.000Z");
     files[FILE] += stop.slice(0, 60);
-    gjc.poll();
+    await gjc.poll();
     expect(told).toHaveLength(2);
     files[FILE] += stop.slice(60) + "\n";
-    gjc.poll();
+    await gjc.poll();
     expect(told.at(-1)).toEqual(["gjc", "idle", 0, true]);
   });
 
@@ -409,18 +409,18 @@ describe("a GJC pane's status in place of herdr's provider-child status", () => 
     const raw = herdr();
     await gjc.refresh(raw.panes);
     append(ask);
-    gjc.poll();
+    await gjc.poll();
     expect(told.at(-1)).toEqual(["gjc", "blocked", 0, true]);
     expect(statuses(gjc.apply(raw))["gjc"]).toBe("gjc/blocked");
     append(message("assistant", "toolUse", "2026-10-02T00:00:35.000Z", "thinking"));
-    gjc.poll();
+    await gjc.poll();
     expect(told).toHaveLength(2);
     expect(statuses(gjc.apply(raw))["gjc"]).toBe("gjc/blocked");
     append(answer);
-    gjc.poll();
+    await gjc.poll();
     expect(told.at(-1)).toEqual(["gjc", "working", 0, true]);
     append(message("assistant", "stop"));
-    gjc.poll();
+    await gjc.poll();
     expect(told.at(-1)).toEqual(["gjc", "idle", 0, true]);
     const resumed = setup(lines(ask));
     await resumed.gjc.refresh(raw.panes);
@@ -429,7 +429,7 @@ describe("a GJC pane's status in place of herdr's provider-child status", () => 
     await resumed.gjc.refresh(raw.panes);
     expect(resumed.told.at(-1)).toEqual(["gjc", "idle", 0, true, "failed"]);
     resumed.append(message("user", undefined, "2026-10-02T00:06:00Z"));
-    resumed.gjc.poll();
+    await resumed.gjc.poll();
     expect(statuses(resumed.gjc.apply(raw))["gjc"]).toBe("gjc/working");
   });
 
@@ -452,7 +452,7 @@ describe("a GJC pane's status in place of herdr's provider-child status", () => 
     expect(statuses(gjc.apply(raw))["gjc"]).toBe("gjc/working");
     expect(told).toEqual([]);
     append(message("user"), message("assistant", "stop"));
-    gjc.poll();
+    await gjc.poll();
     expect(told).toEqual([["gjc", "idle", 0, true]]);
     expect(completions.observe("gjc", "idle", "gjc")).toBe("done");
   });
@@ -464,24 +464,24 @@ describe("a GJC pane's status in place of herdr's provider-child status", () => 
     expect(gjc.tracks("gjc")).toBe(true);
     expect(statuses(gjc.apply(raw))["gjc"]).toBe("gjc/idle");
     delete files[FILE];
-    gjc.poll();
+    await gjc.poll();
     expect(gjc.tracks("gjc")).toBe(false);
     expect(statuses(gjc.apply(raw))["gjc"]).toBe("gjc/working");
     const prompt = message("user", undefined, "2026-10-02T00:03:00.000Z") + "\n";
     files[FILE] = lines(message("user"), message("assistant", "stop")) + prompt.slice(0, 50);
     state.failing = true;
-    gjc.poll();
+    await gjc.poll();
     expect(gjc.tracks("gjc")).toBe(false);
     expect(statuses(gjc.apply(raw))["gjc"]).toBe("gjc/working");
     state.failing = false;
-    gjc.poll();
+    await gjc.poll();
     expect(gjc.tracks("gjc")).toBe(false);
     files[FILE] += prompt.slice(50);
-    gjc.poll();
+    await gjc.poll();
     expect(told).toEqual([["gjc", "working", 0, true]]);
     expect(gjc.tracks("gjc")).toBe(true);
     append(message("assistant", "stop", "2026-10-02T00:04:00.000Z"));
-    gjc.poll();
+    await gjc.poll();
     expect(told.at(-1)).toEqual(["gjc", "idle", 0, true]);
     expect(statuses(gjc.apply(raw))["gjc"]).toBe("gjc/idle");
   });
@@ -516,7 +516,7 @@ describe("a GJC pane's status in place of herdr's provider-child status", () => 
     await gjc.refresh(raw.panes);
     expect(statuses(gjc.apply(raw))["gjc"]).toBe("gjc/working");
     appendFileSync(path, lines(message("toolResult"), asyncResult(true), message("assistant", "stop", "2026-10-02T00:02:00.000Z")));
-    gjc.poll();
+    await gjc.poll();
     expect(told).toEqual([["gjc", "working"], ["gjc", "idle"]]);
     expect(statuses(gjc.apply(raw))["gjc"]).toBe("gjc/idle");
   });
@@ -630,7 +630,7 @@ describe("native OmO ownership alongside GJC", () => {
     expect(f.adopted).toEqual(["standalone", "wrapped"]);
     expect(shown.panes.find((pane) => pane.pane_id === "wrapped")).toMatchObject({ agent: "gjc", agent_status: "idle" });
     appendFileSync(f.gjcPath, lines(message("user")));
-    f.gjc.poll();
+    await f.gjc.poll();
     expect(f.turns).toContainEqual(["wrapped", "working"]);
   });
 
@@ -641,7 +641,7 @@ describe("native OmO ownership alongside GJC", () => {
     f.state.clock += 10_000;
     await f.served();
     appendFileSync(f.gjcPath, lines(message("user")));
-    f.gjc.poll();
+    await f.gjc.poll();
     if (reconcileProviderStatus(f.omo, f.gjc, { pane_id: "wrapped", agent: "gjc" })) f.completions.forget("wrapped");
     expect(f.gjc.tracks("wrapped")).toBe(true);
     expect(f.completions.current("wrapped")).toBe("working");
@@ -665,9 +665,9 @@ describe("native OmO ownership alongside GJC", () => {
     f.state.clock += 10_000;
     await f.omo.refresh(f.raw.panes);
     appendFileSync(f.omoPath, lines(message("assistant", "stop")));
-    f.omo.poll();
+    await f.omo.poll();
     appendFileSync(f.gjcPath, lines(message("user")));
-    f.gjc.poll();
+    await f.gjc.poll();
     expect(f.turns).toEqual([["standalone", "working"]]);
     expect(f.completions.current("wrapped")).toBe("done");
     expect(f.omo.backgroundOf("wrapped")).toBe(3);
@@ -680,7 +680,7 @@ describe("native OmO ownership alongside GJC", () => {
     f.state.clock += 10_000;
     await f.omo.refresh(f.raw.panes);
     appendFileSync(f.omoPath, lines(message("assistant", "stop")));
-    f.omo.poll();
+    await f.omo.poll();
     if (reconcileProviderStatus(f.omo, f.gjc, { pane_id: "wrapped", agent })) f.completions.forget("wrapped");
     expect(f.omo.runs("wrapped")).toBe(true);
     expect(f.gjc.runs("wrapped")).toBe(false);

@@ -9,8 +9,8 @@ import { MachineManager } from "./machines.ts";
 import type { PushService } from "./push.ts";
 import { SshConnection } from "./ssh.ts";
 
-const cleanups: (() => void)[] = [];
-afterEach(() => { while (cleanups.length) cleanups.pop()!(); });
+const cleanups: (() => void | Promise<void>)[] = [];
+afterEach(async () => { while (cleanups.length) await cleanups.pop()!(); });
 
 it("logs local roster failures and one recovery without copying the UI error into the log", async () => {
   const root = mkdtempSync(join(tmpdir(), "herdr-machine-diagnostic-"));
@@ -23,7 +23,7 @@ it("logs local roster failures and one recovery without copying the UI error int
     if (failing) throw new HerdrError("timeout", "private-host/private-socket private-token");
     return snapshot;
   });
-  cleanups.push(() => { manager.stop(); warn.mockRestore(); rmSync(root, { recursive: true, force: true }); });
+  cleanups.push(async () => { await manager.stop(); warn.mockRestore(); rmSync(root, { recursive: true, force: true }); });
   const deadline = Date.now() + 1000;
   while (manager.list()[0]?.state !== "connected") {
     if (Date.now() > deadline) throw new Error("initial local snapshot did not finish");
@@ -57,7 +57,7 @@ async function setupFixture(registered = false) {
   const snapshot = { protocol: 22, version: "fixture", panes: [], workspaces: [], tabs: [], layouts: [], agents: [] } as SessionSnapshot;
   const push = { seed() {}, async onStatus() {}, async onEnded() {} } as unknown as PushService;
   const manager = new MachineManager(root, push, new CompletionTracker(null), async () => snapshot);
-  cleanups.push(() => { manager.stop(); start.mockRestore(); close.mockRestore(); warn.mockRestore(); rmSync(root, { recursive: true, force: true }); });
+  cleanups.push(async () => { await manager.stop(); start.mockRestore(); close.mockRestore(); warn.mockRestore(); rmSync(root, { recursive: true, force: true }); });
   type Runtime = { machine: { enabled: boolean }; retry?: ReturnType<typeof setTimeout>; endpoint?: { url: string; token: string }; ssh?: { close(): void } };
   const drive = manager as unknown as { jobs: Map<string, { finished: Promise<void> }>; machines: Map<string, Runtime>; observe(runtime: Runtime): Promise<void> };
   if (registered) drive.machines.get(id)!.machine.enabled = true;

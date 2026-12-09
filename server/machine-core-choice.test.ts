@@ -363,7 +363,7 @@ it.each(["connect", "default bridge", "default herdr", "default herdr chosen", "
     }
   } finally {
     for (const own of [descriptor, bridge, workBridge]) retired.add(own.token);
-    manager.stop(); retries.mockRestore(); mocks.forEach((mock) => mock.mockRestore()); relays.forEach((relay) => relay.stop(true)); herdr?.stop(true); tui?.stop(true); adapter.stop(true); rmSync(dir, { recursive: true, force: true });
+    await manager.stop(); retries.mockRestore(); mocks.forEach((mock) => mock.mockRestore()); for (const relay of relays) await relay.stop(true); herdr?.stop(true); tui?.stop(true); adapter.stop(true); rmSync(dir, { recursive: true, force: true });
   }
 });
 
@@ -396,7 +396,7 @@ it.each(["registration removed", "process stopped"])("retries a saved PC whose c
     expect(starts).toBe(0);
     expect(manager.list().find((pc) => pc.id === id)).toMatchObject({ error: "Start Ovis on that PC, or start a new herdr here", action_required: null, target: { own_ovis: socket } });
   } finally {
-    clearTimeout(timeout); off(); manager.stop(); retries.mockRestore(); mocks.forEach((mock) => mock.mockRestore()); rmSync(dir, { recursive: true, force: true });
+    clearTimeout(timeout); off(); await manager.stop(); retries.mockRestore(); mocks.forEach((mock) => mock.mockRestore()); rmSync(dir, { recursive: true, force: true });
   }
 });
 
@@ -432,7 +432,7 @@ it.each(["connection dropped", "discovery unavailable"])("tells why the choice c
       expect(job.found_herdr_sessions).toBeUndefined();
     } else expect(job).toMatchObject({ action_required: "choose_herdr", error: "Start Ovis on that PC, or start a new herdr here", found_herdr_sessions: [] });
   } finally {
-    manager.stop(); mocks.forEach((mock) => mock.mockRestore()); rmSync(dir, { recursive: true, force: true });
+    await manager.stop(); mocks.forEach((mock) => mock.mockRestore()); rmSync(dir, { recursive: true, force: true });
   }
 });
 
@@ -459,7 +459,7 @@ it("asks for a new choice instead of retrying when a saved Windows PC is set to 
     expect(manager.list().find((pc) => pc.id === id)).toMatchObject({ state: "error", action_required: "setup" });
     expect(retries).not.toHaveBeenCalled();
   } finally {
-    clearTimeout(timeout); off(); manager.stop(); retries.mockRestore(); mocks.forEach((mock) => mock.mockRestore()); rmSync(dir, { recursive: true, force: true });
+    clearTimeout(timeout); off(); await manager.stop(); retries.mockRestore(); mocks.forEach((mock) => mock.mockRestore()); rmSync(dir, { recursive: true, force: true });
   }
 });
 
@@ -502,6 +502,6 @@ it.each([
     await expect(tunnel(ssh, { ...valid, ...change })).rejects.toThrow("Invalid bridge credentials");
     expect(forwards).toEqual([valid.port]);
   } finally {
-    manager.stop(); rmSync(dir, { recursive: true, force: true });
+    await manager.stop(); rmSync(dir, { recursive: true, force: true });
   }
 });

@@ -76,7 +76,7 @@ describe("approved bridge replacement", () => {
           }, websocket: { message() {} },
         });
         relays.push(relay);
-        return { listening: () => relay.port !== undefined, close: async () => { relay.stop(true); } };
+        return { listening: () => relay.port !== undefined, close: async () => { await relay.stop(true); } };
       };
       const first = await request("", { destination: "fixture-only" });
       if (options.onlyFirst) {
@@ -103,10 +103,10 @@ describe("approved bridge replacement", () => {
       }
       return { result, operations: [...operations], registered: manager.list().filter((machine) => machine.kind === "ssh").length };
     } finally {
-      manager.stop();
+      await manager.stop();
       Object.assign(SshConnection.prototype, real);
       install.mockRestore();
-      for (const relay of relays) relay.stop(true);
+      for (const relay of relays) await relay.stop(true);
       rmSync(dir, { recursive: true, force: true });
     }
   }

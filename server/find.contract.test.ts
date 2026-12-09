@@ -36,7 +36,7 @@ describe("POST /api/pane/find", () => {
   }, 15000);
 
   afterAll(async () => {
-    server?.stop();
+    await server?.stop();
     if (workspaceId) await workspaceClose(workspaceId);
     if (stateDir) rmSync(stateDir, { recursive: true, force: true });
   });

@@ -109,9 +109,10 @@ describe("slow structural roster refreshes", () => {
         pending.resolve(pending.snapshot);
         await loading;
       } finally {
-        manager?.stop();
+        const stopping = manager?.stop();
         if (pending) pending.resolve(pending.snapshot);
-        bridge?.stop(true);
+        await stopping;
+        await bridge?.stop(true);
         await workspaceClose(workspace.workspace.workspace_id);
         rmSync(root, { recursive: true, force: true });
       }
@@ -157,8 +158,8 @@ it("cancels a deferred remote question when a refresh sees it answered without a
     await push.settled();
     expect(device.received).toHaveLength(0);
   } finally {
-    manager.stop();
-    bridge.stop(true);
+    await manager.stop();
+    await bridge.stop(true);
     device.stop();
     await workspaceClose(workspace.workspace.workspace_id);
     rmSync(root, { recursive: true, force: true });
@@ -213,8 +214,8 @@ describe("workspace order evidence across a real bridge", () => {
       expect(JSON.stringify(body)).not.toContain(token);
       expect(body.machines.find((machine) => machine.id === "remote")?.snapshot).toMatchObject({ order_epoch: sourceBoot });
     } finally {
-      manager.stop();
-      bridge.stop();
+      await manager.stop();
+      await bridge.stop();
       if (managedBoot === undefined) delete process.env["OVIS_BOOT_ID"]; else process.env["OVIS_BOOT_ID"] = managedBoot;
       await workspaceClose(first.workspace.workspace_id).catch(() => {});
       await workspaceClose(second.workspace.workspace_id).catch(() => {});

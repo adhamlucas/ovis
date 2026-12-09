@@ -15,8 +15,8 @@ import { loadRelayIdentity } from "./relay/identity.ts";
 import { RelayService } from "./relay/service.ts";
 import { bounded, deferred, relayFixture } from "./relay/test-helpers.ts";
 
-const ends: (() => void)[] = [];
-afterEach(() => { jest.useRealTimers(); for (const end of ends.splice(0).reverse()) end(); });
+const ends: (() => void | Promise<void>)[] = [];
+afterEach(async () => { jest.useRealTimers(); for (const end of ends.splice(0).reverse()) await end(); });
 
 /** A relay that assigns the connection at once and never brings a PC: what a PC that does not answer looks like. */
 class SilentRelay {
@@ -39,7 +39,7 @@ it("waits as long for another PC of the account to answer as a device does, befo
     queueMicrotask(() => { socket.onopen?.(new Event("open")); socket.onmessage?.(new MessageEvent("message", { data: JSON.stringify({ type: "assigned", connection_id: "ef".repeat(16) }) })); assigned = true; });
     return socket as unknown as RelaySocket;
   } });
-  ends.push(() => { manager.stop(); rmSync(dir, { recursive: true, force: true }); });
+  ends.push(async () => { await manager.stop(); rmSync(dir, { recursive: true, force: true }); });
   const key = generateKeyPair().publicKey;
   const pc = { server_id: deriveServerId(importPublicKey(exportPublicKey(key))), server_public_key: exportPublicKey(key), relay: "wss://relay.example", name: "Desk" };
   jest.useFakeTimers();
@@ -95,11 +95,11 @@ for (const action of ["status check after one second", "manual Add immediately"]
         return socket;
       },
     });
-    ends.push(() => {
-      manager.stop();
-      service.shutdown();
+    ends.push(async () => {
+      await manager.stop();
+      await service.shutdown();
       fixture.close();
-      relay.stop();
+      await relay.stop();
       rmSync(source, { recursive: true, force: true });
     });
 
@@ -139,7 +139,7 @@ it("coalesces concurrent checks across tabs, reuses cached states within a minut
       return socket as unknown as RelaySocket;
     },
   });
-  ends.push(() => { manager.stop(); rmSync(dir, { recursive: true, force: true }); });
+  ends.push(async () => { await manager.stop(); rmSync(dir, { recursive: true, force: true }); });
   const makePc = (index: number) => {
     const key = generateKeyPair().publicKey;
     return { server_id: deriveServerId(importPublicKey(exportPublicKey(key))), server_public_key: exportPublicKey(key), relay: "wss://relay.example", name: `PC ${index}` };
@@ -195,7 +195,7 @@ it("keeps the probe budget and in-flight coalescing across window signer changes
       return socket as unknown as RelaySocket;
     },
   });
-  ends.push(() => { manager.stop(); rmSync(dir, { recursive: true, force: true }); });
+  ends.push(async () => { await manager.stop(); rmSync(dir, { recursive: true, force: true }); });
   const makePc = (index: number) => {
     const key = generateKeyPair().publicKey;
     return { server_id: deriveServerId(importPublicKey(exportPublicKey(key))), server_public_key: exportPublicKey(key), relay: "wss://relay.example", name: `PC ${index}` };

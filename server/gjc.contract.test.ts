@@ -173,7 +173,7 @@ async function apiConversation(paneId: string): Promise<{ status: number; body: 
     const response = await fetch(`http://127.0.0.1:${app.port}/api/pane/conversation?pane_id=${encodeURIComponent(paneId)}`);
     return { status: response.status, body: await response.json() as Record<string, unknown> };
   } finally {
-    app.stop();
+    await app.stop();
     rmSync(stateDir, { recursive: true, force: true });
   }
 }

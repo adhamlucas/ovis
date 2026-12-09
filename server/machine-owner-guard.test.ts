@@ -47,14 +47,14 @@ const ROUTES: [string, string, unknown][] = [
   ["DELETE", "install/no-such-job", undefined],
 ];
 
-const cleanups: (() => void)[] = [];
-afterEach(() => { for (const cleanup of cleanups.splice(0).reverse()) cleanup(); });
+const cleanups: (() => void | Promise<void>)[] = [];
+afterEach(async () => { for (const cleanup of cleanups.splice(0).reverse()) await cleanup(); });
 function manager() {
   const dir = mkdtempSync(join(tmpdir(), "ovis-owner-guard-"));
   const reconnect = spyOn(MachineManager.prototype as unknown as { reconnect(): Promise<void> }, "reconnect").mockImplementation(async () => {});
   const ssh = spyOn(SshConnection.prototype, "start").mockImplementation(async () => { throw new Error("isolated: no SSH"); });
   const made = new MachineManager(dir, {} as PushService, {} as CompletionTracker, async () => { throw new Error("isolated local offline"); });
-  cleanups.push(() => { made.stop(); reconnect.mockRestore(); ssh.mockRestore(); rmSync(dir, { recursive: true, force: true }); });
+  cleanups.push(async () => { await made.stop(); reconnect.mockRestore(); ssh.mockRestore(); rmSync(dir, { recursive: true, force: true }); });
   return made;
 }
 
@@ -79,7 +79,7 @@ describe("this PC's own update routes", () => {
   it("take the same rule: an open-LAN visitor is refused, a sign-in on this PC is let through (install, check, herdr)", async () => {
     const state = mkdtempSync(join(tmpdir(), "ovis-owner-guard-server-"));
     const open = createServer({ port: 0, hostname: "127.0.0.1", stateDir: state, token: "", tailscaleOwner: null, sidecar: false, registerBridge: false });
-    cleanups.push(() => { open.stop(); rmSync(state, { recursive: true, force: true }); });
+    cleanups.push(async () => { await open.stop(); rmSync(state, { recursive: true, force: true }); });
     // a check installs too where OVIS_AUTO_UPDATE=1, so it takes the same rule
     for (const [path, body] of [["/api/updates/install", { expected_revision: "a".repeat(40) }], ["/api/herdr/update", undefined], ["/api/updates/check", undefined]] as const) {
       const post = (headers: Record<string, string>) => fetch(`http://127.0.0.1:${open.port}${path}`, { method: "POST", headers: { "x-herdr-update": "1", "content-type": "application/json", ...headers }, ...(body ? { body: JSON.stringify(body) } : {}) });

@@ -15,7 +15,7 @@ import { SLEEP } from "../scripts/fixtures/sleep.ts";
 interface RunningServer {
   port: number;
   hostname: string;
-  stop: () => void;
+  stop: () => Promise<void>;
 }
 
 const root = mkdtempSync(join(tmpdir(), "ovis-hermes-contract-"));
@@ -75,7 +75,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  server?.stop();
+  await server?.stop();
   forgetTranscriptState();
   if (originalHermesHome === undefined) delete process.env["HERMES_HOME"];
   else process.env["HERMES_HOME"] = originalHermesHome;
@@ -272,7 +272,7 @@ it("falls back to scrollback when the Hermes database is corrupt or incompatible
     const toolResp = await fetch(`http://127.0.0.1:${corruptServer.port}/api/pane/conversation/tool-output?${toolQuery}`);
     expect(toolResp.status).toBe(404);
   } finally {
-    corruptServer.stop();
+    await corruptServer.stop();
   }
 });
 
@@ -438,7 +438,7 @@ it.skipIf(process.platform !== "linux" && process.platform !== "darwin")("select
     expect(fromBreadcrumb.source).toBe("hermes-transcript");
     expect(JSON.stringify(fromBreadcrumb.turns)).toContain("Answer from the process profile");
   } finally {
-    for (const running of servers) running.stop();
+    for (const running of servers) await running.stop();
     forgetTranscriptState();
     for (const workspace of workspaces) await workspaceClose(workspace);
   }

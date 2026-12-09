@@ -117,12 +117,12 @@ describe("lanHttpsCertificate", () => {
 describe("the LAN HTTPS listener", () => {
   const base = { hostname: "127.0.0.1", port: 0, token: "", tailscaleOwner: null, machines: false, sidecar: false } as const;
 
-  it("is not opened unless asked for", () => {
+  it("is not opened unless asked for", async () => {
     const app = createServer({ ...base, stateDir: tempDir() });
     try {
       expect(app.lanHttps).toBeNull();
     } finally {
-      app.stop();
+      await app.stop();
     }
   });
 
@@ -140,7 +140,7 @@ describe("the LAN HTTPS listener", () => {
       const response = await fetch(`https://127.0.0.1:${listener.port}/api/health`, { tls: { ca: cert } });
       expect(response.status).toBe(403);
     } finally {
-      app.stop();
+      await app.stop();
     }
   });
 
@@ -159,7 +159,7 @@ describe("the LAN HTTPS listener", () => {
       expect(answer.status).toBe(200);
       expect(((await answer.json()) as { port: number }).port).toBe(app.port);
     } finally {
-      app.stop();
+      await app.stop();
     }
   });
 
@@ -173,13 +173,13 @@ describe("the LAN HTTPS listener", () => {
       expect(error.mock.calls.flat().join(" ")).toContain("LAN HTTPS");
       expect((await fetch(`http://127.0.0.1:${app.port}/api/devices`)).status).toBe(200);
     } finally {
-      app.stop();
+      await app.stop();
       error.mockRestore();
       taken.close();
     }
   });
 
-  it("leaves the main listener running when the certificate does not load", () => {
+  it("leaves the main listener running when the certificate does not load", async () => {
     const dir = tempDir();
     writeFileSync(join(dir, "c.pem"), "nope");
     writeFileSync(join(dir, "k.pem"), "nope");
@@ -190,7 +190,7 @@ describe("the LAN HTTPS listener", () => {
       expect(app.lanHttps).toBeNull();
       expect(error.mock.calls.flat().join(" ")).toContain("LAN HTTPS");
     } finally {
-      app.stop();
+      await app.stop();
       error.mockRestore();
     }
   });
@@ -207,7 +207,7 @@ describe("the LAN HTTPS listener", () => {
       expect(await devices(false)).toMatchObject({ status: 200 });
       expect(await devices(true)).toEqual({ status: 401, body: { error: { code: "unauthorized", message: "pair this device, or use the token" } } });
     } finally {
-      app.stop();
+      await app.stop();
     }
   });
 
@@ -225,7 +225,7 @@ describe("the LAN HTTPS listener", () => {
       expect(list!.status).toBe(200);
       expect(((await list!.json()) as { devices: Array<{ label: string }> }).devices.map((device) => device.label)).toContain("Phone");
     } finally {
-      app.stop();
+      await app.stop();
     }
   });
 
@@ -241,7 +241,7 @@ describe("the LAN HTTPS listener", () => {
       for (const guess of [code, "000000", "111111", "222222", "333333", "444444"]) expect((await handleRequest(pairRequest(guess), lanContext(app)))!.status).toBe(401);
       expect(store.activePairing()?.code).toBe(code);
     } finally {
-      app.stop();
+      await app.stop();
     }
   });
 
@@ -256,7 +256,7 @@ describe("the LAN HTTPS listener", () => {
       expect(store.activePairing()?.code).toBe(code);
       expect(store.pair(code, "Phone elsewhere", "drive")).not.toBeNull();
     } finally {
-      app.stop();
+      await app.stop();
     }
   });
 
@@ -272,7 +272,7 @@ describe("the LAN HTTPS listener", () => {
       expect(store.activePairing()?.code).toBe(code);
       expect(() => store.assertRelayPairing()).not.toThrow();
     } finally {
-      app.stop();
+      await app.stop();
     }
   });
 
@@ -286,7 +286,7 @@ describe("the LAN HTTPS listener", () => {
       expect((await handleRequest(new Request(`${origin}/api/devices`, { headers }), lanContext(app)))!.status).toBe(401);
       expect((await handleRequest(new Request(`${origin}/api/devices`, { headers }), { ...lanContext(app), lanHttps: false }))!.status).toBe(200);
     } finally {
-      app.stop();
+      await app.stop();
       proof.mockRestore();
     }
   });
@@ -297,7 +297,7 @@ describe("the LAN HTTPS listener", () => {
       const request = () => new Request(`${origin}/api/bridge`, { headers: { host: "192.168.1.10:7318", authorization: "Bearer bridge-token" } });
       expect((await handleRequest(request(), lanContext(app)))!.status).toBe(401);
     } finally {
-      app.stop();
+      await app.stop();
     }
   });
 
@@ -310,7 +310,7 @@ describe("the LAN HTTPS listener", () => {
       // the same addresses on the main listener each keep their own budget
       expect((await guess("192.168.3.1", false))!.status).toBe(401);
     } finally {
-      app.stop();
+      await app.stop();
     }
   });
 });

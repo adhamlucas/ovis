@@ -108,7 +108,7 @@ describe("MachineRelay receipt isolation", () => {
         expect(received.every((message) => message.receipt_resume_id !== withResume.receipt_resume_id)).toBe(true);
       } finally {
         relay.close();
-        upstream.stop(true);
+        await upstream.stop(true);
       }
     });
   }
@@ -123,7 +123,7 @@ describe("MachineRelay stall timer", () => {
       websocket: { message() {} },
     });
   });
-  afterAll(() => { upstream.stop(true); });
+  afterAll(async () => { await upstream.stop(true); });
 
   async function relayWithQueue(buffered: number) {
     const manager = {
@@ -181,7 +181,7 @@ describe("MachineRelay stall timer behind a large frame (#2573)", () => {
       expect(closes).toEqual([OUTPUT_STALLED_CLOSE_CODE]);
     } finally {
       relay.close();
-      upstream.stop(true);
+      await upstream.stop(true);
     }
   });
 
@@ -210,7 +210,7 @@ describe("MachineRelay stall timer behind a large frame (#2573)", () => {
         }
       }
     } finally {
-      upstream.stop(true);
+      await upstream.stop(true);
     }
   });
 });
@@ -243,7 +243,7 @@ describe("MachineRelay snapshot frames", () => {
     } finally {
       clearTimeout(deadline);
       relay.close();
-      upstream.stop(true);
+      await upstream.stop(true);
     }
   });
   test("keeps every connection from a PC's agent tabs from before the browser's removal: not told of them, nor let take one", async () => {
@@ -281,7 +281,7 @@ describe("MachineRelay snapshot frames", () => {
     } finally {
       clearTimeout(deadline);
       relay.close();
-      upstream.stop(true);
+      await upstream.stop(true);
     }
   });
 });

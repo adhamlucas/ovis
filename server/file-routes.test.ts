@@ -27,8 +27,8 @@ describe("file routes", () => {
     writeFileSync(join(folder, "public", "favicon.ico"), new Uint8Array([0, 0, 1, 0, 1, 0, 16, 16]));
     server = createServer({ port: 0, hostname: "127.0.0.1", stateDir, token: "", machines: false, sidecar: false });
   });
-  afterAll(() => {
-    server.stop();
+  afterAll(async () => {
+    await server.stop();
     rmSync(stateDir, { recursive: true, force: true });
   });
 

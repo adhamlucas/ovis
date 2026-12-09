@@ -69,9 +69,9 @@ it.each(["socket success", "socket failure", "session success", "session failure
     expect(oldClosed).toBe(outcome.endsWith("success"));
     if (!outcome.endsWith("success")) { expect(manager.endpoint(id)).toEqual(endpoint); expect(pc?.snapshot).toEqual(previous); }
   } finally {
-    release.resolve(); await moving?.catch(() => {}); manager.stop();
+    release.resolve(); await moving?.catch(() => {}); await manager.stop();
     for (const mock of mocks) mock.mockRestore();
-    for (const relay of relays) relay.stop(true);
+    for (const relay of relays) await relay.stop(true);
     rmSync(dir, { recursive: true, force: true });
   }
 });
@@ -133,7 +133,7 @@ it.each(["manual", "catalog socket", "catalog new", "manual default", "catalog d
     bridged = kind === "catalog default";
     if (catalog) { manager.syncHerdrProfiles([profile]); expect(manager.list().find((pc) => pc.id === id)?.target).toEqual(saved); }
     else { expect(JSON.parse(readFileSync(join(dir, "machines.json"), "utf8"))[0].target).toEqual(saved); manager.patch(id, { enabled: false }); }
-    manager.stop();
+    await manager.stop();
     const restored = new MachineManager(dir, { seed() {} } as unknown as PushService, new CompletionTracker(null), async () => { throw new Error("isolated"); });
     try {
       if (catalog) {
@@ -156,11 +156,11 @@ it.each(["manual", "catalog socket", "catalog new", "manual default", "catalog d
         expect(started).toBe(true);
       }
     }
-    finally { restored.stop(); }
+    finally { await restored.stop(); }
   } finally {
-    manager.stop();
+    await manager.stop();
     for (const mock of mocks) mock.mockRestore();
-    for (const relay of relays) relay.stop(true);
+    for (const relay of relays) await relay.stop(true);
     rmSync(dir, { recursive: true, force: true });
   }
 });
@@ -197,7 +197,7 @@ it.each([true, false])("puts a startup the PC stopped on the card as a choice, a
     expect(pc).toMatchObject({ action_required: "choose_herdr", found_herdr_sessions: [] });
     expect(retries).not.toHaveBeenCalled();
     expect(starts).toBe(1);
-  } finally { manager.stop(); retries.mockRestore(); for (const mock of mocks) mock.mockRestore(); rmSync(dir, { recursive: true, force: true }); }
+  } finally { await manager.stop(); retries.mockRestore(); for (const mock of mocks) mock.mockRestore(); rmSync(dir, { recursive: true, force: true }); }
 });
 
 it.each(["refused", "gone", "usable"] as const)("reuses a live bridge for a chosen socket only once the PC verifies that socket (%s)", async (status) => {
@@ -243,5 +243,5 @@ it.each(["refused", "gone", "usable"] as const)("reuses a live bridge for a chos
       expect(starts).toBe(1);
       expect(settled).toMatchObject({ phase: "failed", action_required: "choose_herdr" });
     }
-  } finally { manager.stop(); for (const mock of mocks) mock.mockRestore(); for (const relay of relays) relay.stop(true); rmSync(dir, { recursive: true, force: true }); }
+  } finally { await manager.stop(); for (const mock of mocks) mock.mockRestore(); for (const relay of relays) await relay.stop(true); rmSync(dir, { recursive: true, force: true }); }
 });

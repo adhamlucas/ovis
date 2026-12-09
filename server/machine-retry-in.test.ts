@@ -12,15 +12,15 @@ import type { PushService } from "./push.ts";
 type Runtime = { machine: Machine; attempts: number; retry?: ReturnType<typeof setTimeout> };
 type Internals = { runtime(machine: Machine): Runtime; machines: Map<string, Runtime>; retryLater(runtime: Runtime): void; reconnect(runtime: Runtime): Promise<void>; lost(runtime: Runtime, generation: number, error: unknown): void };
 
-const cleanups: (() => void)[] = [];
-afterEach(() => { for (const cleanup of cleanups.splice(0).reverse()) cleanup(); });
+const cleanups: (() => void | Promise<void>)[] = [];
+afterEach(async () => { for (const cleanup of cleanups.splice(0).reverse()) await cleanup(); });
 
 it("tells how long until it tries a PC again on its own only while that try waits", () => {
   const dir = mkdtempSync(join(tmpdir(), "ovis-retry-at-"));
   const manager = new MachineManager(dir, {} as PushService, {} as CompletionTracker, async () => { throw new Error("fixture local offline"); });
   const internals = manager as unknown as Internals;
   const reconnect = spyOn(internals, "reconnect").mockImplementation(async () => {});
-  cleanups.push(() => { reconnect.mockRestore(); manager.stop(); rmSync(dir, { recursive: true, force: true }); });
+  cleanups.push(async () => { reconnect.mockRestore(); await manager.stop(); rmSync(dir, { recursive: true, force: true }); });
   const runtime = internals.runtime({ id: "pc", kind: "ssh", name: "PC", target: { destination: "pc" }, enabled: true, state: "reconnecting", snapshot: null, error: "ssh: connect to host pc port 22: Connection refused" });
   internals.machines.set("pc", runtime);
   const listed = () => manager.list().find((machine) => machine.id === "pc")!;
@@ -46,7 +46,7 @@ it("tells how long tries have failed in a row since the PC was last up, never co
   const manager = new MachineManager(dir, {} as PushService, {} as CompletionTracker, async () => { throw new Error("fixture local offline"); });
   const internals = manager as unknown as Internals;
   const reconnect = spyOn(internals, "reconnect").mockImplementation(async () => {});
-  cleanups.push(() => { reconnect.mockRestore(); manager.stop(); rmSync(dir, { recursive: true, force: true }); });
+  cleanups.push(async () => { reconnect.mockRestore(); await manager.stop(); rmSync(dir, { recursive: true, force: true }); });
   const runtime = internals.runtime({ id: "pc", kind: "ssh", name: "PC", target: { destination: "pc" }, enabled: true, state: "connected", snapshot: null, error: null }) as Runtime & { generation: number };
   internals.machines.set("pc", runtime);
   const listed = () => manager.list().find((machine) => machine.id === "pc")!;
@@ -91,7 +91,7 @@ it("tells the time left in the machine events SSE and the socket send, read agai
   const reconnect = spyOn(internals, "reconnect").mockImplementation(async () => {});
   let clock = 1_000;
   const now = spyOn(performance, "now").mockImplementation(() => clock);
-  cleanups.push(() => { now.mockRestore(); reconnect.mockRestore(); manager.stop(); rmSync(dir, { recursive: true, force: true }); });
+  cleanups.push(async () => { now.mockRestore(); reconnect.mockRestore(); await manager.stop(); rmSync(dir, { recursive: true, force: true }); });
   const runtime = internals.runtime({ id: "pc", kind: "ssh", name: "PC", target: { destination: "pc" }, enabled: true, state: "reconnecting", snapshot: null, error: "ssh: connect to host pc port 22: Connection refused" });
   internals.machines.set("pc", runtime);
   runtime.attempts = 3;

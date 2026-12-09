@@ -57,9 +57,9 @@ describe.skipIf(process.platform !== "linux")("editing a text file (#771)", () =
     delete textSaveHooks.platform;
     paneCwd = folder;
   });
-  afterAll(() => {
+  afterAll(async () => {
     setFilePoolOptions();
-    server.stop();
+    await server.stop();
     paneGet.mockRestore();
     rmSync(stateDir, { recursive: true, force: true });
   });

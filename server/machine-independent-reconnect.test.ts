@@ -22,8 +22,8 @@ type Internals = {
   disconnect(runtime: Runtime): void;
   observe(runtime: Runtime): Promise<void>;
 };
-const cleanups: (() => void)[] = [];
-afterEach(() => { for (const cleanup of cleanups.splice(0).reverse()) cleanup(); });
+const cleanups: (() => void | Promise<void>)[] = [];
+afterEach(async () => { for (const cleanup of cleanups.splice(0).reverse()) await cleanup(); });
 
 function fixture() {
   const dir = mkdtempSync(join(tmpdir(), "ovis-independent-reconnect-"));
@@ -55,7 +55,7 @@ function fixture() {
     identity: { ...descriptor(), managed_remote: remote.managed, socket_id: "fixture-socket", herdr: { version: "0.9.5", protocol: 22 } },
   }));
   runtime.ssh = new SshConnection(target, dir);
-  cleanups.push(() => { manager.stop(); verify.mockRestore(); close.mockRestore(); start.mockRestore(); run.mockRestore(); rmSync(dir, { recursive: true, force: true }); });
+  cleanups.push(async () => { await manager.stop(); verify.mockRestore(); close.mockRestore(); start.mockRestore(); run.mockRestore(); rmSync(dir, { recursive: true, force: true }); });
   return { manager, internals, runtime, remote, commands, verify, run, inspection, dir };
 }
 

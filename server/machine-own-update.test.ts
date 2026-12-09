@@ -38,8 +38,8 @@ interface Remote {
 const managedOffer = (patch: Partial<UpdateStatus> = {}): UpdateStatus => ({ ...unmanagedUpdateStatus(), managed: true, blocked_reason: null, available: true,
   current_version: "0.4.16", latest_version: "0.4.18", current_revision: "c".repeat(40), latest_revision: OFFERED, revision_bound_install: true, ...patch });
 
-const cleanups: (() => void)[] = [];
-afterEach(() => { for (const cleanup of cleanups.splice(0).reverse()) cleanup(); });
+const cleanups: (() => void | Promise<void>)[] = [];
+afterEach(async () => { for (const cleanup of cleanups.splice(0).reverse()) await cleanup(); });
 
 function pc(remote: Remote, options: { registered?: boolean; autoUpdate?: boolean; now?: () => number; ownUpdate?: { pollMs?: number; startMs?: number; checkMs?: number }; previewProfile?: boolean } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "ovis-own-update-"));
@@ -58,10 +58,10 @@ function pc(remote: Remote, options: { registered?: boolean; autoUpdate?: boolea
   const relays: ReturnType<typeof Bun.serve>[] = [];
   const real = { start: SshConnection.prototype.start, run: SshConnection.prototype.run, close: SshConnection.prototype.close, forward: SshConnection.prototype.forward, connected: SshConnection.prototype.connected };
   const bundle = spyOn(posixHost, "installBundle").mockImplementation(async () => { operations.push("install-bundle"); });
-  cleanups.push(() => {
+  cleanups.push(async () => {
     Object.assign(SshConnection.prototype, real);
     bundle.mockRestore();
-    for (const relay of relays) relay.stop(true);
+    for (const relay of relays) await relay.stop(true);
     rmSync(dir, { recursive: true, force: true });
   });
   SshConnection.prototype.start = async () => {};
@@ -136,7 +136,7 @@ function pc(remote: Remote, options: { registered?: boolean; autoUpdate?: boolea
       return new Response("not found", { status: 404 });
     }, websocket: { open(ws) { if (away) ws.close(); else sockets.add(ws); }, close(ws) { sockets.delete(ws); }, message() {} } });
     relays.push(relay);
-    return { listening: () => relay.port !== undefined, close: async () => { relay.stop(true); } };
+    return { listening: () => relay.port !== undefined, close: async () => { await relay.stop(true); } };
   };
   const ovis = {
     stop(how: "removed" | "stale") { away = how; for (const socket of sockets) socket.close(); },
@@ -196,8 +196,8 @@ function pc(remote: Remote, options: { registered?: boolean; autoUpdate?: boolea
     rmSync(path, { force: true }); mkdirSync(path);
     return () => { rmSync(path, { recursive: true, force: true }); if (held) writeFileSync(path, held, { mode: 0o600 }); };
   };
-  const reopen = () => {
-    manager.stop();
+  const reopen = async () => {
+    await manager.stop();
     const next = new MachineManager(dir, { seed() {} } as unknown as PushService, new CompletionTracker(null), async () => { throw new Error("local offline"); }, options.now ? { now: options.now } : {});
     cleanups.push(() => next.stop());
     return { manager: next, until: watch(next), now: () => next.list().find((machine) => machine.id === MACHINE_ID)! };
@@ -361,7 +361,7 @@ describe("a PC whose own Ovis is away (#2047)", () => {
       expect(manager.finishEnded(MACHINE_ID, "run@other@second.invalid")).toBe(false);
       remote.elsewhere = "stale-bridge";
       destinations.length = 0;
-      const after = reopen();
+      const after = await reopen();
       expect(after.now().target).toEqual({ destination: "fixture@pc.invalid" });
       await after.until((machine) => machine.state === "connected");
       expect(new Set(destinations)).toEqual(new Set(["fixture@pc.invalid"]));
@@ -562,7 +562,7 @@ describe("a PC whose own Ovis is older than this app", () => {
     const { manager, requests, until } = pc({ status: managedOffer({ install_cancellable: true }), afterInstall: { statuses: [{ phase: "building", step: "build" }] } }, { ownUpdate: { pollMs: 5 } });
     await until((machine) => /updating itself/.test(machine.updating?.step ?? ""));
     const jobs = (manager as unknown as { jobs: Map<string, { cancelling?: Promise<void> }> }).jobs;
-    manager.stop();
+    await manager.stop();
     expect([...jobs.values()].some((job) => job.cancelling !== undefined)).toBe(false);
     expect(requests).not.toContain("POST /api/updates/cancel");
   });

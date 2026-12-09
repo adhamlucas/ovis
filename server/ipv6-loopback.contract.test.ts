@@ -5,9 +5,9 @@ import { join } from "node:path";
 import { createServer } from "./index.ts";
 
 /** a host or container with no IPv6 loopback cannot run the opt-in listener; any other bind error still fails */
-const ipv6Available = (() => {
+const ipv6Available = await (async () => {
   try {
-    Bun.serve({ hostname: "::1", port: 0, fetch: () => new Response("ok") }).stop(true);
+    await Bun.serve({ hostname: "::1", port: 0, fetch: () => new Response("ok") }).stop(true);
     return true;
   } catch (error) {
     const { code } = error as { code?: string };
@@ -42,16 +42,16 @@ test.skipIf(!ipv6Available)("IPv4, IPv6 and localhost share one server without r
         expect(socket.readyState).toBe(WebSocket.OPEN);
       } finally { socket.close(); }
     }
-  } finally { app?.stop(); rmSync(stateDir, { recursive: true, force: true }); }
+  } finally { await app?.stop(); rmSync(stateDir, { recursive: true, force: true }); }
   const replacement = Bun.serve({ hostname: "::1", port: app!.port, fetch: () => new Response("ok") });
-  replacement.stop(true);
+  await replacement.stop(true);
 });
 
-test.skipIf(!ipv6Available)("a taken ::1 port fails the start and frees the IPv4 port", () => {
+test.skipIf(!ipv6Available)("a taken ::1 port fails the start and frees the IPv4 port", async () => {
   const stateDir = mkdtempSync(join(tmpdir(), "ovis-ipv6-loopback-"));
   const taken = Bun.serve({ hostname: "::1", port: 0, fetch: () => new Response("taken") });
   try {
     expect(() => createServer({ hostname: "127.0.0.1", port: taken.port, stateDir, ipv6Loopback: true })).toThrow();
-    Bun.serve({ hostname: "127.0.0.1", port: taken.port, fetch: () => new Response("ok") }).stop(true);
-  } finally { taken.stop(true); rmSync(stateDir, { recursive: true, force: true }); }
+    await Bun.serve({ hostname: "127.0.0.1", port: taken.port, fetch: () => new Response("ok") }).stop(true);
+  } finally { await taken.stop(true); rmSync(stateDir, { recursive: true, force: true }); }
 });

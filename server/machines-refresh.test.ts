@@ -11,8 +11,8 @@ import { privateStateFs } from "./private-state.ts";
 import type { PushService } from "./push.ts";
 import { REMOTE_LIMITS, RemoteResponseTooLarge } from "./remote-json.ts";
 
-const cleanups: (() => void)[] = [];
-afterEach(() => { while (cleanups.length) cleanups.pop()!(); });
+const cleanups: (() => void | Promise<void>)[] = [];
+afterEach(async () => { while (cleanups.length) await cleanups.pop()!(); });
 
 async function until(check: () => boolean): Promise<void> {
   for (let attempt = 0; attempt < 100; attempt++) {
@@ -83,8 +83,10 @@ async function fixture(options: { bootId?: string; now?: () => number; serverId?
   const completions = new CompletionTracker(null);
   // A process-wide socket override would also send a neighboring test server's pending reads here.
   const manager = new MachineManager(join(root, "state"), push, completions, () => completions.readSnapshot(local.read), options);
-  cleanups.push(() => {
-    manager.stop(); local.finish();
+  cleanups.push(async () => {
+    const stopping = manager.stop();
+    local.finish();
+    await stopping;
     rmSync(root, { recursive: true, force: true });
   });
   await until(() => manager.list()[0]?.state === "connected");
@@ -171,7 +173,7 @@ async function remoteFixture(options: { bootId?: string; now?: () => number; ser
     },
     websocket: { open(ws) { observer = ws; }, message(_ws, data) { observing = JSON.parse(String(data)).mode === "observe"; if (observing) observedNext?.(); } },
   });
-  cleanups.push(() => { remote.finish(); bridge.stop(true); });
+  cleanups.push(async () => { remote.finish(); await bridge.stop(true); });
   const runtime = local.drive.runtime({ id: "remote", name: "Fixture PC", kind: "ssh", enabled: true, state: "connecting", error: null, snapshot: null });
   runtime.endpoint = { url: `http://127.0.0.1:${bridge.port}`, token: "fixture-token" };
   runtime.ssh = { close() { sshCloses++; } };
@@ -594,8 +596,9 @@ describe("machine snapshot refresh races", () => {
     await until(() => remote.waiting() === 1);
     send({ type: "pane-status", pane_id: "fixture:p1", agent_status: "blocked" });
     await until(() => runtime.machine.snapshot?.panes[0]?.agent_status === "blocked");
-    manager.stop();
+    const stopping = manager.stop();
     remote.answer();
+    await stopping;
     await until(() => !runtime.refreshing);
     expect(remote.calls()).toBe(2);
     expect(runtime.machine.state).toBe("disconnected");
@@ -686,9 +689,10 @@ describe("machine snapshot refresh races", () => {
     const loading = manager.refreshLocal();
     await until(() => local.waiting() === 1);
     manager.localMessage({ type: "pane-status", pane_id: "fixture:p1", agent_status: "blocked" });
-    manager.stop();
+    const stopping = manager.stop();
     rosters.length = 0;
     local.answer();
+    await stopping;
     await loading;
     expect(local.calls()).toBe(2);
     expect(manager.list()[0]?.snapshot?.panes[0]?.agent_status).toBe("blocked");
@@ -965,7 +969,7 @@ describe("workspace order evidence through the manager", () => {
     const id = "0f0f0f0f-0000-4000-8000-000000000001", theirs = "cd".repeat(16);
     writeFileSync(join(dir, "machines.json"), JSON.stringify([{ id, name: "Office", enabled: false, target: { destination: "office" }, server_id: theirs, snapshot: null }]));
     const manager = new MachineManager(dir, { seed() {} } as unknown as PushService, new CompletionTracker(null));
-    cleanups.push(() => { manager.stop(); rmSync(dir, { recursive: true, force: true }); });
+    cleanups.push(async () => { await manager.stop(); rmSync(dir, { recursive: true, force: true }); });
     expect(manager.list().find((machine) => machine.id === id)?.server_id).toBe(theirs);
     manager.patch(id, { name: "Office 2" });
     expect(JSON.parse(readFileSync(join(dir, "machines.json"), "utf8"))[0].server_id).toBe(theirs);

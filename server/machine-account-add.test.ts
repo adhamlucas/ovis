@@ -140,7 +140,7 @@ function fixture(remote: { descriptor: "own" | "managed" | "none"; recoverSocket
     if (challenge?.kind === "host_key") manager.action(job.public.id, { action: "answer", challenge_id: challenge.id, answer: remote.hostKey === "confirm" ? "yes" : "no" });
     return asked;
   }));
-  cleanups.push(() => { manager.stop(); for (const mock of mocks) mock.mockRestore(); rmSync(dir, { recursive: true, force: true }); });
+  cleanups.push(async () => { await manager.stop(); for (const mock of mocks) mock.mockRestore(); rmSync(dir, { recursive: true, force: true }); });
   const settled = (request: SetupRequest) => new Promise<SetupJob>((resolve, reject) => {
     let job: SetupJob | undefined;
     const timeout = setTimeout(() => { off(); reject(new Error(`setup did not settle: ${JSON.stringify(job)}`)); }, 5000);

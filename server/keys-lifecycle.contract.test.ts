@@ -112,7 +112,7 @@ async function queuedKeys(leave: "none" | "detach" | "replace" | "reattach" | "r
   } finally {
     release();
     for (const socket of sockets) socket.close();
-    server.stop();
+    await server.stop();
     spy.mockRestore();
     textSpy.mockRestore();
     writeSpy.mockRestore();
@@ -183,7 +183,7 @@ it("cancels a pending attach continuation when detach and reattach installs a ne
   } finally {
     release();
     socket?.close();
-    server.stop();
+    await server.stop();
     spy.mockRestore();
     if (workspace) await herdr.workspaceClose(workspace).catch(() => undefined);
     rmSync(root, { recursive: true, force: true });
@@ -242,7 +242,7 @@ it("refuses a chord sent while its attach is still being looked up, instead of s
   } finally {
     release();
     socket?.close();
-    server.stop();
+    await server.stop();
     snapshotSpy.mockRestore();
     keysSpy.mockRestore();
     if (workspace) await herdr.workspaceClose(workspace).catch(() => undefined);

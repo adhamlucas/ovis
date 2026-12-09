@@ -46,14 +46,14 @@ async function within(event: Promise<void>, what = "the remote answer was not ca
 }
 
 describe("machine settings recovery", () => {
-  it.skipIf(process.platform === "win32" || process.getuid?.() === 0)("logs the cause when settings are unreadable", () => {
+  it.skipIf(process.platform === "win32" || process.getuid?.() === 0)("logs the cause when settings are unreadable", async () => {
     const dir = mkdtempSync(join(tmpdir(), "herdr-machine-settings-"));
     const path = join(dir, "machine-settings.json");
     writeFileSync(path, "{}", { mode: 0o000 });
     const errors = spyOn(console, "error").mockImplementation(() => {});
     try {
       const manager = new MachineManager(dir, {} as PushService, {} as CompletionTracker, async () => { throw new Error("local offline"); });
-      manager.stop();
+      await manager.stop();
       expect(errors.mock.calls).toEqual([[expect.any(String), "EACCES"]]);
     } finally {
       errors.mockRestore();
@@ -62,7 +62,7 @@ describe("machine settings recovery", () => {
     }
   });
 
-  it("logs damaged settings but stays quiet for valid or missing settings", () => {
+  it("logs damaged settings but stays quiet for valid or missing settings", async () => {
     const dir = mkdtempSync(join(tmpdir(), "herdr-machine-settings-"));
     const originalError = console.error;
     const errors: unknown[][] = [];
@@ -70,13 +70,13 @@ describe("machine settings recovery", () => {
     const createManager = () => new MachineManager(dir, {} as PushService, {} as CompletionTracker, async () => { throw new Error("local offline"); });
     try {
       const valid = createManager();
-      valid.stop();
+      await valid.stop();
       expect(errors).toEqual([]);
 
       const secret = "GATE_SECRET_1731";
       writeFileSync(join(dir, "machine-settings.json"), `{"token":${secret}}`);
       const damaged = createManager();
-      damaged.stop();
+      await damaged.stop();
       expect(errors).toHaveLength(1);
       expect(errors[0]?.[1]).toBe("not valid JSON");
       expect(errors.flat().map(String).join(" ")).not.toContain(secret);
@@ -84,7 +84,7 @@ describe("machine settings recovery", () => {
       errors.length = 0;
       writeFileSync(join(dir, "machine-settings.json"), JSON.stringify({ auto_update_bridges: true }));
       const repaired = createManager();
-      repaired.stop();
+      await repaired.stop();
       expect(errors).toEqual([]);
     } finally {
       console.error = originalError;
@@ -130,7 +130,7 @@ describe("independently managed bridge updates", () => {
       await expect(prepare(runtime)).rejects.toMatchObject({ action: "update_bridge" });
       expect(asked.every((request) => request.startsWith("GET "))).toBe(true);
       expect(commands.every(script => script.includes("uname") || script.includes("socket=") || script.includes("--version") || script.includes("kill -0"))).toBe(true);
-    } finally { manager.stop(); for (const tunnel of tunnels) tunnel.stop(true); rmSync(dir, { recursive: true, force: true }); }
+    } finally { await manager.stop(); for (const tunnel of tunnels) await tunnel.stop(true); rmSync(dir, { recursive: true, force: true }); }
   });
 });
 
@@ -149,7 +149,7 @@ describe("machine boundaries", () => {
       expect((await answer(other, false)).status).toBe(200);
       expect((await answer(card, true)).status).toBe(200);
       expect(received).toEqual([other, card]);
-    } finally { endpoint.mockRestore(); bridge.stop(true); manager.stop(); rmSync(dir, { recursive: true, force: true }); }
+    } finally { endpoint.mockRestore(); await bridge.stop(true); await manager.stop(); rmSync(dir, { recursive: true, force: true }); }
   });
 
   for (const older of [false, true]) it(`strips command previews for observers while preserving ${older ? "older" : "current"} bridge responses`, async () => {
@@ -174,7 +174,7 @@ describe("machine boundaries", () => {
         expect(owner.outcomes?.[0]?.preview).toBe(answer.outcomes?.[0]?.preview);
         expect(owner.outcomes?.[0]?.result_text).toBe(answer.outcomes?.[0]?.result_text);
       }
-    } finally { endpoint.mockRestore(); bridge.stop(true); manager.stop(); rmSync(dir, { recursive: true, force: true }); }
+    } finally { endpoint.mockRestore(); await bridge.stop(true); await manager.stop(); rmSync(dir, { recursive: true, force: true }); }
   });
   it("redacts watched prompt after bounded read", async () => {
     const dir = mkdtempSync(join(tmpdir(), "herdr-watched-prompt-cap-"));
@@ -222,7 +222,7 @@ describe("machine boundaries", () => {
         expect(text).not.toContain(url);
       }
       expect(tracked).toBe(0);
-    } finally { error.mockRestore(); track.mockRestore(); endpoint.mockRestore(); bridge.stop(true); manager.stop(); rmSync(dir, { recursive: true, force: true }); }
+    } finally { error.mockRestore(); track.mockRestore(); endpoint.mockRestore(); await bridge.stop(true); await manager.stop(); rmSync(dir, { recursive: true, force: true }); }
   });
   it("caps a buffered proxy answer and recovers on the next one", async () => {
     const dir = mkdtempSync(join(tmpdir(), "herdr-proxy-cap-"));
@@ -250,7 +250,7 @@ describe("machine boundaries", () => {
       const before = hits;
       expect((await ask()).status).toBe(503);
       expect(hits).toBe(before);
-    } finally { error.mockRestore(); endpoint.mockRestore(); bridge.stop(true); manager.stop(); rmSync(dir, { recursive: true, force: true }); }
+    } finally { error.mockRestore(); endpoint.mockRestore(); await bridge.stop(true); await manager.stop(); rmSync(dir, { recursive: true, force: true }); }
   });
   it("tries again on a PC's read only while it waits to reconnect: a connected PC is read, a removed one left alone", async () => {
     const dir = mkdtempSync(join(tmpdir(), "herdr-proxy-retry-"));
@@ -274,7 +274,7 @@ describe("machine boundaries", () => {
       expect(reconnect.mock.calls.map(([runtime]) => runtime)).toEqual([off]);
       expect((await ask("off")).status).toBe(503);
       expect(reconnect).toHaveBeenCalledTimes(1);
-    } finally { reconnect.mockRestore(); bridge.stop(true); manager.stop(); rmSync(dir, { recursive: true, force: true }); }
+    } finally { reconnect.mockRestore(); await bridge.stop(true); await manager.stop(); rmSync(dir, { recursive: true, force: true }); }
   });
   it("keeps file streaming and 304 bodyless", async () => {
     const dir = mkdtempSync(join(tmpdir(), "herdr-proxy-stream-"));
@@ -312,7 +312,7 @@ describe("machine boundaries", () => {
       expect(unchanged.status).toBe(304);
       expect(unchanged.headers.get("etag")).toBe('"v1"');
       expect(await unchanged.text()).toBe("");
-    } finally { rest.resolve(); endpoint.mockRestore(); bridge.stop(true); manager.stop(); rmSync(dir, { recursive: true, force: true }); }
+    } finally { rest.resolve(); endpoint.mockRestore(); await bridge.stop(true); await manager.stop(); rmSync(dir, { recursive: true, force: true }); }
   });
   it("refuses a watching connection's writes to another PC before anything reaches that PC", async () => {
     const dir = mkdtempSync(join(tmpdir(), "herdr-watch-proxy-"));
@@ -336,7 +336,7 @@ describe("machine boundaries", () => {
       expect(hits).toEqual(["GET /api/pane/read", "OPTIONS /api/pane/input"]);
       expect((await ask("POST", "pane/input", false)).status).toBe(200);
       expect(hits).toEqual(["GET /api/pane/read", "OPTIONS /api/pane/input", "POST /api/pane/input"]);
-    } finally { endpoint.mockRestore(); bridge.stop(true); manager.stop(); rmSync(dir, { recursive: true, force: true }); }
+    } finally { endpoint.mockRestore(); await bridge.stop(true); await manager.stop(); rmSync(dir, { recursive: true, force: true }); }
   });
   it("refuses a watching connection another PC's folder commands before anything reaches that PC", async () => {
     const dir = mkdtempSync(join(tmpdir(), "herdr-watch-proxy-"));
@@ -356,7 +356,7 @@ describe("machine boundaries", () => {
       expect(hits).toEqual([]);
       expect((await ask("GET", "agent/commands?agent=claude", false)).status).toBe(200);
       expect(hits).toEqual(["GET /api/agent/commands"]);
-    } finally { endpoint.mockRestore(); bridge.stop(true); manager.stop(); rmSync(dir, { recursive: true, force: true }); }
+    } finally { endpoint.mockRestore(); await bridge.stop(true); await manager.stop(); rmSync(dir, { recursive: true, force: true }); }
   });
   it("separates equal pane IDs while preserving historical local storage", () => {
     expect(paneStorageId("local", "p:1")).toBe("p:1");
@@ -400,8 +400,8 @@ type TestJob = { public: SetupJob; abort: AbortController; timer: ReturnType<typ
 describe("setup job labels", () => {
   const dirs: string[] = [];
   const managers: MachineManager[] = [];
-  afterEach(() => {
-    for (const manager of managers.splice(0)) manager.stop();
+  afterEach(async () => {
+    for (const manager of managers.splice(0)) await manager.stop();
     for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
   });
   function fixture(phase: SetupJob["phase"], step: string, challenge: SetupJob["challenge"] = null) {
@@ -562,7 +562,7 @@ describe("setup job labels", () => {
       spyOn(windowsHost, "startupNotice").mockResolvedValue("Waiting for Windows sign-in on this PC."),
       spyOn(Bun, "sleep").mockResolvedValue(undefined),
     ];
-    return { manager, runtime, approval, waiting, resume, close: () => { manager.stop(); resume.resolve(); for (const mock of mocks) mock.mockRestore(); } };
+    return { manager, runtime, approval, waiting, resume, close: async () => { const stopping = manager.stop(); resume.resolve(); await stopping; for (const mock of mocks) mock.mockRestore(); } };
   }
 
   for (const phase of ["approval", "starting"] as const) it(`resumes a saved Windows retry when startup review is cancelled during ${phase}`, async () => {
@@ -580,7 +580,7 @@ describe("setup job labels", () => {
       expect(f.runtime.machine.state).toBe("reconnecting");
       expect(f.runtime.retry).toBeDefined();
       expect(f.manager["jobs"].get(job.id)?.headlessStart).toBe(false);
-    } finally { f.close(); }
+    } finally { await f.close(); }
   });
 
   for (const bundleReady of [true, false]) it(`resumes a saved Windows retry when sign-in expires ${bundleReady ? "without installation" : "after installation clears the setup deadline"}`, async () => {
@@ -613,7 +613,7 @@ describe("setup job labels", () => {
       expect(f.runtime.machine.state).toBe("reconnecting");
       expect(f.runtime.retry).toBeDefined();
       expect(f.runtime.updateCancelled).not.toBe(true);
-    } finally { timer.mockRestore(); cleared.mockRestore(); f.close(); }
+    } finally { timer.mockRestore(); cleared.mockRestore(); await f.close(); }
   });
 
   it("releases the automatic update queue when Windows needs sign-in", async () => {
@@ -638,7 +638,7 @@ describe("setup job labels", () => {
       expect(started).toEqual(["windows", "linux"]);
       expect(f.runtime.machine).toMatchObject({ action_required: "windows_login", state: "reconnecting" });
       expect(f.runtime.retry).toBeDefined();
-    } finally { updates.mockRestore(); f.close(); }
+    } finally { updates.mockRestore(); await f.close(); }
   }, 10_000);
 
   for (const automatic of [false, true]) for (const refused of [false, true]) it(`waits for delayed Windows startup status during ${automatic ? "automatic update" : "initial setup"} (${refused ? "scheduler failure" : "sign-in"})`, async () => {
@@ -663,7 +663,7 @@ describe("setup job labels", () => {
         if (refused) expect(f.runtime.retry).toBeUndefined();
         else expect(f.runtime.retry).toBeDefined();
       } else expect(job.phase).toBe("starting");
-    } finally { sleep.mockRestore(); notice.mockRestore(); f.close(); }
+    } finally { sleep.mockRestore(); notice.mockRestore(); await f.close(); }
   });
 
   for (const headless of [false, true]) it(`restores saved Windows retries when ${headless ? "headless startup fails" : "SSH drops during sign-in waiting"}`, async () => {
@@ -686,7 +686,7 @@ describe("setup job labels", () => {
         expect(f.runtime.machine).toMatchObject({ state: "reconnecting", error: failure, action_required: null });
         expect(f.runtime.retry).toBeDefined();
       } finally { failed.mockRestore(); }
-    } finally { f.close(); }
+    } finally { await f.close(); }
   });
 
   for (const automatic of [false, true]) it(`stops retrying scheduler failures during ${automatic ? "automatic update" : "background reconnection"}`, async () => {
@@ -703,7 +703,7 @@ describe("setup job labels", () => {
       } else await f.manager["reconnect"](f.runtime);
       expect(f.runtime.machine).toMatchObject({ state: "error", action_required: "windows_start_failed", error: failure });
       expect(f.runtime.retry).toBeUndefined();
-    } finally { reader.mockRestore(); f.close(); }
+    } finally { reader.mockRestore(); await f.close(); }
   });
 
   it("offers one-time headless consent when the Windows scheduler refuses startup", async () => {
@@ -731,7 +731,7 @@ describe("setup job labels", () => {
       await f.manager["jobs"].get(job.id)?.finished;
       expect(starts).toEqual([false, true]);
       expect(f.manager["jobs"].get(job.id)?.headlessStart).toBe(false);
-    } finally { start.mockRestore(); statusReader.mockRestore(); f.close(); }
+    } finally { start.mockRestore(); statusReader.mockRestore(); await f.close(); }
   }, 10_000);
 
   it("labels the first start of a bridge as its own step, not as a restart", () => {
@@ -761,8 +761,8 @@ describe("setup job labels", () => {
 });
 
 describe("SSH output during setup", () => {
-  const cleanups: (() => void)[] = [];
-  afterEach(() => { while (cleanups.length) cleanups.pop()!(); });
+  const cleanups: (() => void | Promise<void>)[] = [];
+  afterEach(async () => { while (cleanups.length) await cleanups.pop()!(); });
 
   /** A PC whose ssh prints a line and then waits for the user, like Tailscale SSH's browser check. */
   function waitingSsh(script: string): MachineManager {
@@ -774,7 +774,7 @@ describe("SSH output during setup", () => {
     const path = process.env["PATH"];
     process.env["PATH"] = `${bin}:${path}`;
     const manager = new MachineManager(join(root, "state"), {} as PushService, new CompletionTracker(null));
-    cleanups.push(() => { manager.stop(); process.env["PATH"] = path; rmSync(root, { recursive: true, force: true }); });
+    cleanups.push(async () => { await manager.stop(); process.env["PATH"] = path; rmSync(root, { recursive: true, force: true }); });
     return manager;
   }
   async function until<T>(read: () => T | undefined | null | false): Promise<T> {
@@ -835,7 +835,7 @@ describe("a first connect that finds a bridge of another version", () => {
       expect(response.status).toBe(200);
       expect(await response.json()).toMatchObject({ phase: "failed", action_required: "update_bridge" });
       expect(manager.list().map((machine) => machine.kind)).toEqual(["local"]);
-    } finally { manager.stop(); rmSync(dir, { recursive: true, force: true }); }
+    } finally { await manager.stop(); rmSync(dir, { recursive: true, force: true }); }
   });
 
   it("tells this app to update itself when an independently managed web server is newer", async () => {
@@ -860,7 +860,7 @@ describe("a first connect that finds a bridge of another version", () => {
       expect(job.error).toContain(`(v${newer})`);
       expect(job.error).toContain("Update this app");
       expect(job.error).not.toContain("its own Settings");
-    } finally { manager.stop(); rmSync(dir, { recursive: true, force: true }); }
+    } finally { await manager.stop(); rmSync(dir, { recursive: true, force: true }); }
   });
 });
 
@@ -889,7 +889,7 @@ describe("a bridge update on a PC that cannot be reached", () => {
       const started = manager.updateBridge(id);
       for (let i = 0; i < 100 && manager.job(started.id)?.phase !== "failed"; i += 1) await Bun.sleep(25);
       return structuredClone({ job: manager.job(started.id)!, machine: manager.list().find((machine) => machine.id === id)! });
-    } finally { manager.stop(); rmSync(dir, { recursive: true, force: true }); }
+    } finally { await manager.stop(); rmSync(dir, { recursive: true, force: true }); }
   }
 
   it("waits as offline when SSH cannot reach the PC", async () => {
@@ -955,7 +955,7 @@ describe("a bridge update on a PC that cannot be reached", () => {
       Object.assign(runtime.machine, { state: "error", action_required: "update_bridge" });
       await internals.jobs.get(manager.updateBridge(id).id)!.finished;
       expect(runtime.updateCancelled).toBe(false);
-    } finally { manager.stop(); rmSync(dir, { recursive: true, force: true }); }
+    } finally { await manager.stop(); rmSync(dir, { recursive: true, force: true }); }
   });
 
   it("reconnects after a cancelled update, and asks again only once the PC answers", async () => {
@@ -987,7 +987,7 @@ describe("a bridge update on a PC that cannot be reached", () => {
       expect(view()).toMatchObject({ state: "error", action_required: "update_bridge", updating: null });
       await Bun.sleep(50);
       expect(internals.jobs.size).toBe(1);
-    } finally { manager.stop(); rmSync(dir, { recursive: true, force: true }); }
+    } finally { await manager.stop(); rmSync(dir, { recursive: true, force: true }); }
   });
 
   it("tries a waiting PC again when a chat asks for it, at most once per interval", async () => {
@@ -1026,7 +1026,7 @@ describe("a bridge update on a PC that cannot be reached", () => {
       clock += 5000;
       await conversation();
       expect(starts).toBe(3);
-    } finally { manager.stop(); rmSync(dir, { recursive: true, force: true }); }
+    } finally { await manager.stop(); rmSync(dir, { recursive: true, force: true }); }
   });
 });
 
@@ -1140,10 +1140,10 @@ describe("bridge verification failures", () => {
   const TOKEN = "a".repeat(64);
   const GENERIC = (status: number) => `Bridge verification failed (${status}). Reconnect after checking the remote bridge.`;
   const socketBefore = process.env["HERDR_SOCKET"];
-  const stops: (() => void)[] = [];
+  const stops: (() => void | Promise<void>)[] = [];
   const dirs: string[] = [];
-  afterEach(() => {
-    for (const stop of stops.splice(0)) stop();
+  afterEach(async () => {
+    for (const stop of stops.splice(0)) await stop();
     for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
     if (socketBefore === undefined) delete process.env["HERDR_SOCKET"]; else process.env["HERDR_SOCKET"] = socketBefore;
   });
@@ -1337,7 +1337,7 @@ describe("saved PCs that cannot be read", () => {
   afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
   const directory = () => { const dir = mkdtempSync(join(tmpdir(), "herdr-machines-state-")); dirs.push(dir); return dir; };
 
-  it("sets a file of NULs aside and starts without the PCs it held", () => {
+  it("sets a file of NULs aside and starts without the PCs it held", async () => {
     const dir = directory();
     const zeros = Buffer.alloc(353);
     writeFileSync(join(dir, "machines.json"), zeros);
@@ -1355,10 +1355,10 @@ describe("saved PCs that cannot be read", () => {
       expect(String(error.mock.calls[0]?.[0])).toContain(aside[0]!);
       (manager as unknown as { persist(): void }).persist();
       expect(JSON.parse(readFileSync(join(dir, "machines.json"), "utf8"))).toEqual([]);
-    } finally { manager?.stop(); error.mockRestore(); }
+    } finally { await manager?.stop(); error.mockRestore(); }
   });
 
-  it("sets aside herdr's approvals that are not JSON, and says so with the PCs' settings", () => {
+  it("sets aside herdr's approvals that are not JSON, and says so with the PCs' settings", async () => {
     const dir = directory();
     writeFileSync(join(dir, "herdr-profile-state.json"), Buffer.alloc(120));
     const error = spyOn(console, "error").mockImplementation(() => {});
@@ -1366,10 +1366,10 @@ describe("saved PCs that cannot be read", () => {
     try {
       manager = new MachineManager(dir, {} as PushService, new CompletionTracker(null), offline);
       expect(manager.settings().set_aside).toEqual([expect.stringMatching(/^herdr-profile-state\.json\.corrupt-/)]);
-    } finally { manager?.stop(); error.mockRestore(); }
+    } finally { await manager?.stop(); error.mockRestore(); }
   });
 
-  it("writes an unchanged list again when its file was deleted or replaced on disk", () => {
+  it("writes an unchanged list again when its file was deleted or replaced on disk", async () => {
     const dir = directory(), path = join(dir, "machines.json");
     writeFileSync(path, JSON.stringify([{ id: "11111111-1111-1111-1111-111111111111", name: "Saved PC", target: { destination: "BuildBox" }, enabled: false, snapshot: null }]));
     const manager = new MachineManager(dir, {} as PushService, new CompletionTracker(null), offline);
@@ -1386,7 +1386,7 @@ describe("saved PCs that cannot be read", () => {
       writeFileSync(path, saved.replace("Saved PC", "Other PC"));
       persist();
       expect(readFileSync(path, "utf8")).toBe(saved);
-    } finally { manager.stop(); }
+    } finally { await manager.stop(); }
   });
 
   it("still refuses to start on JSON that is not a list of PCs, leaving it in place", () => {
@@ -1438,7 +1438,7 @@ describe("a Windows startup retried after a scheduler failure", () => {
       expect(outcome).toBe("connected");
       expect(job.public.action_required).not.toBe("windows_start_failed");
     } finally {
-      manager.stop(); clearTimeout(job.timer);
+      await manager.stop(); clearTimeout(job.timer);
       for (const mock of mocks) mock.mockRestore();
       rmSync(dir, { recursive: true, force: true });
     }
@@ -1478,7 +1478,7 @@ describe("remote refresh coalescing", () => {
       expect(runtime.machine.snapshot).not.toBeNull();
     } finally {
       globalThis.fetch = realFetch;
-      manager.stop();
+      await manager.stop();
       rmSync(dir, { recursive: true, force: true });
     }
   });

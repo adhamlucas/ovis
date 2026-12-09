@@ -24,7 +24,7 @@ const workspaces: string[] = [];
 
 afterAll(async () => {
   for (const socket of sockets) socket.close();
-  server.stop();
+  await server.stop();
   for (const workspace of workspaces) await herdrRpc("workspace.close", { workspace_id: workspace });
   rmSync(root, { recursive: true, force: true });
 });

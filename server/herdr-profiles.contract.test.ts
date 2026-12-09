@@ -31,7 +31,7 @@ it("publishes inherited rows on the existing authenticated roster and refuses co
     const first = new TextDecoder().decode((await reader.read()).value);
     expect(first).toContain('"herdr_profile_id":"catalog-test"');
     await reader.cancel();
-  } finally { server.stop(); rmSync(stateDir, { recursive: true, force: true }); }
+  } finally { await server.stop(); rmSync(stateDir, { recursive: true, force: true }); }
 });
 
 it("remote bridges do not discover another catalog", async () => {
@@ -41,5 +41,5 @@ it("remote bridges do not discover another catalog", async () => {
   try {
     expect((await fetch(`http://127.0.0.1:${server.port}/api/machines`)).status).toBe(404);
     expect(calls).toBe(0);
-  } finally { server.stop(); rmSync(stateDir, { recursive: true, force: true }); }
+  } finally { await server.stop(); rmSync(stateDir, { recursive: true, force: true }); }
 });

@@ -72,7 +72,7 @@ it("words a Tailscale-held SSH PC for a client that names no actions as the reco
       ws: pick(await wsRoster(base, { type: "machine-events", enabled: true, compact_agents: true, actions: MACHINE_ACTIONS })),
     };
     expect(current).toEqual({ get: NEW_SHAPE, sse: NEW_SHAPE, ws: NEW_SHAPE });
-  } finally { abort.abort(); server.stop(); rmSync(stateDir, { recursive: true, force: true }); }
+  } finally { abort.abort(); await server.stop(); rmSync(stateDir, { recursive: true, force: true }); }
 });
 
 it("words the PC row a POST answers with (address, relay, tailnet) as the body's actions name, as the roster reads do", async () => {
@@ -95,5 +95,5 @@ it("words the PC row a POST answers with (address, relay, tailnet) as the body's
     }
     const expected = { old: OLD_SHAPE, empty: OLD_SHAPE, ours: NEW_SHAPE };
     expect(answers).toEqual(Object.fromEntries(routes.map(([path]) => [path, expected])));
-  } finally { server.stop(); rmSync(stateDir, { recursive: true, force: true }); }
+  } finally { await server.stop(); rmSync(stateDir, { recursive: true, force: true }); }
 });

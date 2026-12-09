@@ -95,7 +95,7 @@ it("returns results and bounded RPC errors after sequential reads exceed HTTP in
     expect(calls.filter((call) => call === "worktree.open:fixture-parent")).toHaveLength(2);
     expect(unexpected).toEqual([]);
   } finally {
-    app?.stop();
+    await app?.stop();
     for (const timer of timers) clearTimeout(timer);
     for (const socket of sockets) socket.destroy();
     await new Promise<void>((resolve) => daemon.close(() => resolve()));

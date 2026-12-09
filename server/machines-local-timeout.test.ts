@@ -8,8 +8,8 @@ import { HerdrError } from "./herdr/client.ts";
 import { MachineManager } from "./machines.ts";
 import type { PushService } from "./push.ts";
 
-const cleanups: (() => void)[] = [];
-afterEach(() => { while (cleanups.length) cleanups.pop()?.(); });
+const cleanups: (() => void | Promise<void>)[] = [];
+afterEach(async () => { while (cleanups.length) await cleanups.pop()?.(); });
 
 async function fixture(initialFailure = false) {
   const root = mkdtempSync(join(tmpdir(), "ovis-local-timeout-"));
@@ -24,7 +24,7 @@ async function fixture(initialFailure = false) {
     return snapshot;
   });
   const unsubscribe = manager.subscribe(() => published.resolve());
-  cleanups.push(() => { unsubscribe(); manager.stop(); rmSync(root, { recursive: true, force: true }); });
+  cleanups.push(async () => { unsubscribe(); await manager.stop(); rmSync(root, { recursive: true, force: true }); });
   first.resolve();
   await published.promise;
   return { manager, snapshot, fail(code = "timeout") { failure = new HerdrError(code, `fixture ${code}`); }, recover() { failure = null; } };

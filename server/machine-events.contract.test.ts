@@ -78,7 +78,7 @@ it("negotiates compact agents over HTTP, SSE and WS without changing legacy resp
     client.socket.send(JSON.stringify({ type: "machine-events", enabled: true })); await client.fence();
     const full = client.frames.slice(before).find((frame) => frame.type === "machine-event" && frame.event.type === "machines");
     expect(full?.type === "machine-event" && full.event).toEqual({ type: "machines", machines: legacy });
-  } finally { abort.abort(); client?.socket.close(); server.stop(); rmSync(stateDir, { recursive: true, force: true }); }
+  } finally { abort.abort(); client?.socket.close(); await server.stop(); rmSync(stateDir, { recursive: true, force: true }); }
 });
 
 it("multiplexes initial documents and live updates onto the existing authenticated socket", async () => {
@@ -111,7 +111,7 @@ it("multiplexes initial documents and live updates onto the existing authenticat
     expect(client.frames.filter((frame) => frame.type === "machine-event")).toHaveLength(before);
     client.socket.send(JSON.stringify({ type: "machine-events", enabled: "yes" }));
     await client.wait((frame) => frame.type === "error" && frame.code === "invalid_subscription");
-  } finally { client.socket.close(); server.stop(); rmSync(stateDir, { recursive: true, force: true }); }
+  } finally { client.socket.close(); await server.stop(); rmSync(stateDir, { recursive: true, force: true }); }
 });
 
 it("tells a client that asks for notice the roster's revision in place of the roster, which its roster read answers", async () => {
@@ -133,7 +133,7 @@ it("tells a client that asks for notice the roster's revision in place of the ro
     expect(read.status).toBe(200);
     const legacy = (await (await fetch(base + "/api/machines", { headers: { authorization: "Bearer test-token" } })).json()).machines as Machine[];
     expect(((await read.json()) as { machines: WireMachine[] }).machines.map(expandMachine)).toEqual(legacy);
-  } finally { client?.socket.close(); server.stop(); rmSync(stateDir, { recursive: true, force: true }); }
+  } finally { client?.socket.close(); await server.stop(); rmSync(stateDir, { recursive: true, force: true }); }
 });
 
 it("pushes the roster whole, and offers no notice, while the notice switch is off", async () => {
@@ -153,7 +153,7 @@ it("pushes the roster whole, and offers no notice, while the notice switch is of
     await client.fence();
     expect(client.frames.some((frame) => frame.type === "machines-changed")).toBe(false);
   } finally {
-    client?.socket.close(); server.stop(); rmSync(stateDir, { recursive: true, force: true });
+    client?.socket.close(); await server.stop(); rmSync(stateDir, { recursive: true, force: true });
     if (before === undefined) delete process.env["OVIS_MACHINE_EVENTS_NOTIFY"]; else process.env["OVIS_MACHINE_EVENTS_NOTIFY"] = before;
   }
 });
@@ -175,7 +175,7 @@ it("keeps SSE available when the server's transport rollback switch disables the
       expect(new TextDecoder().decode((await response.body!.getReader().read()).value)).toContain('"type":"machines"');
     } finally { abort.abort(); }
   } finally {
-    client?.socket.close(); server.stop(); rmSync(stateDir, { recursive: true, force: true });
+    client?.socket.close(); await server.stop(); rmSync(stateDir, { recursive: true, force: true });
     if (before === undefined) delete process.env["OVIS_MACHINE_EVENTS_WS"]; else process.env["OVIS_MACHINE_EVENTS_WS"] = before;
   }
 });
@@ -197,7 +197,7 @@ it("keeps watch-device authority and closes its machine document when the device
     const closed = new Promise<number>((resolve) => { client.socket.onclose = (event) => resolve(event.code); });
     expect(devices.revoke(paired.device.id)).toBe(true);
     expect(await closed).toBe(1008);
-  } finally { client.socket.close(); server.stop(); rmSync(stateDir, { recursive: true, force: true }); }
+  } finally { client.socket.close(); await server.stop(); rmSync(stateDir, { recursive: true, force: true }); }
 });
 
 it("gives another server's bridge no machine document, even when it asks for one", async () => {
@@ -211,7 +211,7 @@ it("gives another server's bridge no machine document, even when it asks for one
     client.socket.send(JSON.stringify({ type: "machine-events", enabled: true }));
     await client.fence();
     expect(client.frames.filter((frame) => frame.type === "machine-event")).toEqual([]);
-  } finally { client?.socket.close(); server.stop(); rmSync(stateDir, { recursive: true, force: true }); }
+  } finally { client?.socket.close(); await server.stop(); rmSync(stateDir, { recursive: true, force: true }); }
 });
 
 it("tells a pairing to every machine-event socket but the asking browser's and one that came in through the open LAN, as SSE does", async () => {
@@ -241,7 +241,7 @@ it("tells a pairing to every machine-event socket but the asking browser's and o
     expect(pairings(asking.frames)).toEqual([]);
     if (lan.socket.readyState === WebSocket.OPEN) await lan.fence().catch(() => {});
     expect(pairings(lan.frames)).toEqual([]);
-  } finally { for (const client of clients) client.socket.close(); server.stop(); rmSync(stateDir, { recursive: true, force: true }); }
+  } finally { for (const client of clients) client.socket.close(); await server.stop(); rmSync(stateDir, { recursive: true, force: true }); }
 });
 
 it("tells relay pairings waiting for approval to a driving machine-event socket, as SSE does", async () => {
@@ -260,7 +260,7 @@ it("tells relay pairings waiting for approval to a driving machine-event socket,
     await client.wait((frame) => client.frames.indexOf(frame) >= frames && waiting(0)(frame));
   } finally {
     client.socket.close();
-    server.stop();
+    await server.stop();
     rmSync(stateDir, { recursive: true, force: true });
   }
 });
@@ -279,7 +279,7 @@ it("tells a watch device's machine-event socket that no relay pairing waits for 
   } finally {
     asked?.withdraw();
     client.socket.close();
-    server.stop();
+    await server.stop();
     rmSync(stateDir, { recursive: true, force: true });
   }
 });
