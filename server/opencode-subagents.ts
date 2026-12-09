@@ -549,17 +549,6 @@ function childDetail(db: Database, sessionId: string, childId: string): ReturnTy
 const nextTurn = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 const STEP_TRIES = 50;
 
-export function readSubagents(db: Database, sessionId: string, live: boolean, now: number, serviceStart: number | null, detail: boolean, parentEnds = false): OpencodeSubagentState {
-  const scan = newScan(sessionId, now, live, serviceStart, detail, NO_LOG, parentEnds);
-  while (!scan.finished) scanStep(db, scan);
-  return scanResult(scan);
-}
-
-export function opencodeSubagentState(path: string, sessionId: string, live: boolean, now = Date.now(), serviceStart: number | null = null, detail = true, parentEnds = false): OpencodeSubagentState | null {
-  try { return withStore(path, (db) => readSubagents(db, sessionId, live, now, serviceStart, detail, parentEnds)); }
-  catch { return null; }
-}
-
 export async function pagedState(path: string, sessionId: string, live: boolean, now = Date.now(), serviceStart: number | null = null, detail = true, open: typeof withStore = withStore, log: ParentLog | null = null): Promise<OpencodeSubagentState | null> {
   const scan = newScan(sessionId, now, live, serviceStart, detail, log ?? NO_LOG, log !== null);
   try {

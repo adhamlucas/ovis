@@ -12,7 +12,7 @@ import * as darwinKernel from "./darwin-process.ts";
 import * as served from "./runtime/capabilities.ts";
 import { HERDR, HERDR_CORE } from "./runtime/capabilities.ts";
 import { terminalBreadcrumb } from "./gjc-runtime.ts";
-import { isOmpHelper, isOmpProcess, ompAgentDir, ompHeldOpen, ompLaunch, ompLaunchDir, ompLoadsIntegration, ompPaneRoute, ompRouteTranscript, ompStoreLayout, readOmpHeldFilesSetting } from "./omp.ts";
+import { isOmpHelper, isOmpProcess, ompConfigDir, ompHeldOpen, ompLaunch, ompLaunchDir, ompLoadsIntegration, ompPaneRoute, ompRouteTranscript, ompStoreLayout, readOmpHeldFilesSetting } from "./omp.ts";
 import layouts from "./fixtures/omp-18.8.7-store-layouts.json";
 import * as ompProbe from "./omp-process.ts";
 import * as omo from "./omo.ts";
@@ -36,21 +36,19 @@ it("recognizes native and interpreter-launched omp, not look-alikes", () => {
 
 it("keeps a process's sessions where its profile puts them, and nowhere it cannot tell", () => {
   const home = "/home/u";
-  expect(ompAgentDir(["omp", "--continue"], null, home)).toBe("/home/u/.omp/agent");
-  expect(ompAgentDir(["omp", "--profile", "personal", "--resume"], null, home)).toBe("/home/u/.omp/profiles/personal/agent");
-  expect(ompAgentDir(["omp", "--profile=work"], null, home)).toBe("/home/u/.omp/profiles/work/agent");
-  expect(ompAgentDir(["omp"], ["PATH=/bin", "OMP_PROFILE=personal"], home)).toBe("/home/u/.omp/profiles/personal/agent");
-  expect(ompAgentDir(["omp", "--profile", "work"], ["OMP_PROFILE=personal"], home)).toBe("/home/u/.omp/profiles/work/agent");
-  expect(ompAgentDir(["omp"], ["OMP_PROFILE="], home)).toBe("/home/u/.omp/agent");
-  // a store moved anywhere, or a name that leaves the profiles folder, is not trusted
-  expect(ompAgentDir(["omp", "--session-dir", "/tmp/s"], null, home)).toBeNull();
-  expect(ompAgentDir(["omp", "--session-dir=/tmp/s"], null, home)).toBeNull();
-  expect(ompAgentDir(["omp", "--profile", ".."], null, home)).toBeNull();
-  expect(ompAgentDir(["omp", "--profile", "a/../../x"], null, home)).toBeNull();
-  expect(ompAgentDir(["omp", "--profile"], null, home)).toBeNull();
+  expect(ompConfigDir(["omp", "--continue"], null, home)).toBe("/home/u/.omp/agent");
+  expect(ompConfigDir(["omp", "--profile", "personal", "--resume"], null, home)).toBe("/home/u/.omp/profiles/personal/agent");
+  expect(ompConfigDir(["omp", "--profile=work"], null, home)).toBe("/home/u/.omp/profiles/work/agent");
+  expect(ompConfigDir(["omp"], ["PATH=/bin", "OMP_PROFILE=personal"], home)).toBe("/home/u/.omp/profiles/personal/agent");
+  expect(ompConfigDir(["omp", "--profile", "work"], ["OMP_PROFILE=personal"], home)).toBe("/home/u/.omp/profiles/work/agent");
+  expect(ompConfigDir(["omp"], ["OMP_PROFILE="], home)).toBe("/home/u/.omp/agent");
+  // a name that leaves the profiles folder is not trusted
+  expect(ompConfigDir(["omp", "--profile", ".."], null, home)).toBeNull();
+  expect(ompConfigDir(["omp", "--profile", "a/../../x"], null, home)).toBeNull();
+  expect(ompConfigDir(["omp", "--profile"], null, home)).toBeNull();
   // omp ignores a cwd option without its value, so it says nothing about the store
-  expect(ompAgentDir(["omp", "--cwd"], null, home)).toBe("/home/u/.omp/agent");
-  expect(ompAgentDir(["omp", "--cwd", "--profile", "work"], null, home)).toBe("/home/u/.omp/agent");
+  expect(ompConfigDir(["omp", "--cwd"], null, home)).toBe("/home/u/.omp/agent");
+  expect(ompConfigDir(["omp", "--cwd", "--profile", "work"], null, home)).toBe("/home/u/.omp/agent");
 });
 
 it("sees herdr's omp integration wherever omp loads extensions from, and only there", () => {
@@ -452,10 +450,9 @@ describe("an omp pane's chat", () => {
     mkdirSync(target);
     const launched = await standIn(["--cwd", target], [storeTranscript(target)], { moveTo: target });
     let helperArgv: string[] = [];
-    const wsl = spyOn(ompProbe, "isWsl").mockReturnValue(true);
     const probe = spyOn(ompProbe, "ompProcessMemory").mockImplementation(async (pid: number) =>
       ({ argv: pid === install.pid ? helperArgv : launched.argv, environ: [`HOME=${home}`] }));
-    restores.push(() => wsl.mockRestore(), () => probe.mockRestore());
+    restores.push(() => probe.mockRestore());
     for (const argv of [[binary, "add", "--cwd", env, "--ignore-scripts", "lodash"], [binary, "__omp_worker_tts"]]) {
       helperArgv = argv;
       // herdr leaves out the argv of a process it takes for an agent, so the helper is read back
@@ -985,7 +982,6 @@ describe("an omp pane's chat", () => {
   it.skipIf(process.platform !== "linux")("a native Linux pane whose argv herdr supplies reads its environment through the bounded helper", async () => {
     const path = storeTranscript(pane.cwd!);
     const omp = await standIn([], [path]);
-    const wsl = spyOn(ompProbe, "isWsl").mockReturnValue(false);
     const probe = spyOn(ompProbe, "ompProcessMemory");
     const environ = spyOn(omo, "processEnviron").mockImplementation(() => { throw new Error("unsafe synchronous read"); });
     const read = fs.readFileSync;
@@ -993,7 +989,7 @@ describe("an omp pane's chat", () => {
       if (String(file).endsWith("/environ")) throw new Error(`unsafe synchronous read of ${String(file)}`);
       return read(file, options as never);
     }) as typeof fs.readFileSync);
-    restores.push(() => wsl.mockRestore(), () => probe.mockRestore(), () => environ.mockRestore(), () => files.mockRestore());
+    restores.push(() => probe.mockRestore(), () => environ.mockRestore(), () => files.mockRestore());
     processes = [{ pid: omp.pid, name: "omp", argv: omp.argv }];
     expect(await ompHeldTranscript(pane.pane_id, pane.cwd!)).toBe(path);
     expect(probe).toHaveBeenCalledWith(omp.pid, false);

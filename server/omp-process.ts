@@ -67,15 +67,6 @@ export function processStartTicks(pid: number): string | null {
   } catch { return null; }
 }
 
-let wsl: boolean | undefined;
-/** WSL's kernel names itself in osrelease; read once, it cannot change while we run. */
-export function isWsl(): boolean {
-  if (wsl === undefined) {
-    try { wsl = /microsoft/i.test(readFileSync("/proc/sys/kernel/osrelease", "utf8")); } catch { wsl = false; }
-  }
-  return wsl;
-}
-
 /**
  * A successful answer is kept per pid and start time, so polling one process spawns one helper and
  * a reused pid misses; a failed one is never kept, so the next poll tries again.

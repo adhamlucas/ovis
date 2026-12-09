@@ -1,6 +1,6 @@
 import type { ClientMessage, ClientRole, PendingMessage, ServerFeature, ServerMessage } from "../../shared/protocol.ts";
 import { receiptResumeId } from "./receiptResume.ts";
-import { ACCOUNT_OPENS_ALL_CAPABILITY, type NoticeAnswer, type NoticeSeen } from "../../shared/account-devices-api.ts";
+import { ACCOUNT_OPENS_ALL_CAPABILITY } from "../../shared/account-devices-api.ts";
 import { OUTPUT_STALLED_CLOSE_CODE } from "../../shared/terminal-flow.ts";
 import { promptSet } from "../../shared/secret-prompt.ts";
 import { opensZstdStream, TERMINAL_ZSTD, zstdStream } from "../../shared/terminal-zstd.ts";
@@ -1132,13 +1132,6 @@ export class HerdrSocket {
     return this.accountOpensAllSaid === false;
   }
 
-  /** Device table T57: says what was seen, or answers one notice; only to a PC that offers it. True when sent. */
-  sendNotice(message: NoticeSeen | NoticeAnswer): boolean {
-    if (!this.accountOpensAll()) return false;
-    this.rawSend(message);
-    return true;
-  }
-
   hasTerminalHistory(): boolean {
     return this.terminalHistory;
   }
@@ -1225,11 +1218,6 @@ export class HerdrSocket {
     state.keepSize = true;
     state.releaseSizeOwed = false;
     if (drove && this.mode === "interact") this.send({ type: "release-size", pane_id: paneId });
-  }
-
-  holdsSize(paneId: string): boolean {
-    const state = this.attached.get(paneId);
-    return state !== undefined && !state.keepSize;
   }
 
   offersWindowsFit(paneId: string): boolean { return this.attached.get(paneId)?.fitOffered === true; }
@@ -1425,10 +1413,6 @@ export class HerdrSocket {
       return this.submitRequest({ type: "pending-action", id: this.nextSubmit++, pane_id: paneId, pending_id: pendingId, action,
         ...(generation !== undefined ? { resend_generation: generation } : {}), launch_ended: true, ...(withdrawalOnly ? { withdrawal_only: true as const } : {}) }, onSent);
     })();
-  }
-
-  canInsert(): boolean {
-    return this.connected && this.mode === "interact" && this.features.has("terminal-insert");
   }
 
   /**

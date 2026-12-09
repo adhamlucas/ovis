@@ -363,10 +363,6 @@ export async function kimiTranscriptForPane(
   return found === null ? null : { path: found, owner: kimiWireOwner(pane.pane_id) };
 }
 
-export async function kimiTranscriptPathForPane(pane: HerdrPane, home = homedir(), options: { fresh?: boolean; freshAfter?: number } = {}): Promise<string | null> {
-  return (await kimiTranscriptForPane(pane, home, options))?.path ?? null;
-}
-
 export async function resolveKimiTasks(pane: HerdrPane) {
   const found = await kimiTranscriptForPane(pane, undefined, { fresh: false });
   const proof = proven.get(pane.pane_id);

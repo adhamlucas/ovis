@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import {
   canReadClipboardFiles,
   canReadClipboardText,
-  clipboardPlatform,
   clipboardReadRefusal,
   copyText,
   readClipboardContent,
@@ -86,20 +85,6 @@ afterEach(() => {
   else Reflect.deleteProperty(navigator, "userActivation");
   if (savedPermissions) Object.defineProperty(navigator, "permissions", savedPermissions);
   else Reflect.deleteProperty(navigator, "permissions");
-});
-
-describe("clipboardPlatform", () => {
-  it("distinguishes iOS/Android native apps and iOS/Android/desktop browsers", () => {
-    expect(clipboardPlatform({ userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)", maxTouchPoints: 5 })).toBe("ios-web");
-    expect(clipboardPlatform({ userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", maxTouchPoints: 5 })).toBe("ios-web");
-    expect(clipboardPlatform({ userAgent: "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36", maxTouchPoints: 5 })).toBe("android-web");
-    expect(clipboardPlatform({ userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", maxTouchPoints: 0 })).toBe("desktop-web");
-
-    installNativeClipboard("ios", async () => ({}));
-    expect(clipboardPlatform()).toBe("ios-app");
-    installNativeClipboard("android", async () => ({}));
-    expect(clipboardPlatform()).toBe("android-app");
-  });
 });
 
 describe("copyText", () => {

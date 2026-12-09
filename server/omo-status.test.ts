@@ -11,7 +11,7 @@ import { createServer } from "./index.ts";
 import { paneAfterStatus } from "./machines.ts";
 import { earliestStart, holderStartedAt } from "./omo.ts";
 import { projectStateKey } from "./omo-state-dir.ts";
-import { noTurn, OMO_ALIASES, omoBackgroundTasks, omoSessionId, OmoStatus, omoTurnAfter, omoTurnStatus, readLines, type OmoLine, type OmoPane } from "./omo-status.ts";
+import { noTurn, OMO_ALIASES, omoBackgroundTasks, omoSessionId, OmoStatus, omoTurnAfter, readLines, type OmoLine, type OmoPane } from "./omo-status.ts";
 
 const root = mkdtempSync(join(tmpdir(), "herdr-omo-status-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -27,24 +27,25 @@ const result = (id: string, details: Record<string, unknown> = {}, isError = fal
 const acceptedResult = (id: string) => result(id, { accepted: true, status: "pending" });
 const settled = (id: string) => JSON.stringify({ type: "custom", customType: "ask-user:settlement", data: { requestId: id, status: "answered" } });
 const openAsks = (...entries: string[]) => entries.reduce((turn, entry) => omoTurnAfter(turn, { text: entry }), noTurn()).asks.map((call) => call.id);
+const turnStatus = (...entries: string[]) => entries.reduce((turn, entry) => omoTurnAfter(turn, { text: entry }), noTurn()).status;
 
 describe("an OmO turn, read from its session file", () => {
   it("runs from a prompt through its tool calls, and is over at an answer that stopped for good", () => {
-    expect(omoTurnStatus(lines(message("user")))).toBe("working");
-    expect(omoTurnStatus(lines(message("user"), bookkeeping("claude-sdk-oauth-binding"), message("assistant", "toolUse")))).toBe("working");
-    expect(omoTurnStatus(lines(message("user"), message("assistant", "toolUse"), message("toolResult")))).toBe("working");
-    expect(omoTurnStatus(lines(message("user"), message("assistant", "toolUse"), message("toolResult"), message("assistant", "stop")))).toBe("idle");
-    expect(omoTurnStatus(lines(message("user"), message("assistant", "aborted")))).toBe("idle");
+    expect(turnStatus(message("user"))).toBe("working");
+    expect(turnStatus(message("user"), bookkeeping("claude-sdk-oauth-binding"), message("assistant", "toolUse"))).toBe("working");
+    expect(turnStatus(message("user"), message("assistant", "toolUse"), message("toolResult"))).toBe("working");
+    expect(turnStatus(message("user"), message("assistant", "toolUse"), message("toolResult"), message("assistant", "stop"))).toBe("idle");
+    expect(turnStatus(message("user"), message("assistant", "aborted"))).toBe("idle");
   });
 
   it("is over at an answer that ended in an error, and runs again when a retry answers", () => {
     // seen in real files: an error, OmO's stop record 2 ms later, then a retry 2 to 16 s later all the same
-    expect(omoTurnStatus(lines(message("user"), message("assistant", "error")))).toBe("idle");
-    expect(omoTurnStatus(lines(message("user"), message("assistant", "error"), bookkeeping("senpi.hooks.stop-state"), message("assistant", "error")))).toBe("idle");
-    expect(omoTurnStatus(lines(message("user"), message("assistant", "error"), message("assistant", "toolUse")))).toBe("working");
-    expect(omoTurnStatus(lines(message("user"), message("assistant", "error"), bookkeeping("senpi.hooks.stop-state"), runtime("goal-continuation")))).toBe("working");
+    expect(turnStatus(message("user"), message("assistant", "error"))).toBe("idle");
+    expect(turnStatus(message("user"), message("assistant", "error"), bookkeeping("senpi.hooks.stop-state"), message("assistant", "error"))).toBe("idle");
+    expect(turnStatus(message("user"), message("assistant", "error"), message("assistant", "toolUse"))).toBe("working");
+    expect(turnStatus(message("user"), message("assistant", "error"), bookkeeping("senpi.hooks.stop-state"), runtime("goal-continuation"))).toBe("working");
     // OmO's stop record says nothing of the turn: it is held back while a background task runs
-    expect(omoTurnStatus(lines(message("user"), message("assistant", "toolUse"), bookkeeping("senpi.hooks.stop-state")))).toBe("working");
+    expect(turnStatus(message("user"), message("assistant", "toolUse"), bookkeeping("senpi.hooks.stop-state"))).toBe("working");
   });
 
   it("holds a question for the user open until it has its answer", () => {
@@ -63,11 +64,11 @@ describe("an OmO turn, read from its session file", () => {
   it("starts with one of the runtime's own messages, nobody typing", () => {
     const rested = [message("user"), message("assistant", "stop"), bookkeeping("senpi.hooks.stop-state")];
     for (const start of ["omo-senpi:wake", "senpi-monitor:notification", "senpi-terminal:notification", "goal-continuation", "senpi.todo-owed", "senpi-codemode:notification", "omo-init-deep-advisor:run", "omo-onboarding:bootstrap", "ttsr-injection"]) {
-      expect(omoTurnStatus(lines(...rested, runtime(start)))).toBe("working");
+      expect(turnStatus(...rested, runtime(start))).toBe("working");
     }
-    for (const note of ["omo-memory:notice", "omo-kibitzer:recall", "senpi-task.usage", "environment-context"]) expect(omoTurnStatus(lines(...rested, runtime(note)))).toBe("idle");
-    expect(omoTurnStatus(lines(...rested, bookkeeping("goal-cache-warmup"), bookkeeping("omo-memory:accepted-turns")))).toBe("idle");
-    expect(omoTurnStatus(lines(bookkeeping("pi-rules.scan"), "not json"))).toBeNull();
+    for (const note of ["omo-memory:notice", "omo-kibitzer:recall", "senpi-task.usage", "environment-context"]) expect(turnStatus(...rested, runtime(note))).toBe("idle");
+    expect(turnStatus(...rested, bookkeeping("goal-cache-warmup"), bookkeeping("omo-memory:accepted-turns"))).toBe("idle");
+    expect(turnStatus(bookkeeping("pi-rules.scan"), "not json")).toBeNull();
   });
 
   it("reads a record of any size by its ends, and only whole lines", () => {

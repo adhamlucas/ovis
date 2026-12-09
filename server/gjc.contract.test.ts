@@ -6,9 +6,9 @@ import { join } from "node:path";
 
 import { GJC_NATIVE_DIRECTORY, GJC_NATIVE_LEASE_MS, type GjcNativeBinding } from "../shared/gjc-native.ts";
 import { processStartedAt } from "./process-start.ts";
-import { ConversationUnavailable, gjcTranscriptPath, paneConversation } from "./conversation.ts";
+import { ConversationUnavailable, paneConversation } from "./conversation.ts";
 import { herdrRpc, herdrSocketPath, paneRead, sessionSnapshot, workspaceClose, workspaceCreate } from "./herdr/client.ts";
-import { isGjcProcess } from "./gjc-runtime.ts";
+import { gjcTranscriptForPane, isGjcProcess } from "./gjc-runtime.ts";
 import { startShellAgent } from "./shell-agent.ts";
 import { createServer } from "./index.ts";
 
@@ -210,7 +210,7 @@ it("binds the visible neighboring answer to the exact native process record with
   writeBinding(record);
 
   expect(JSON.parse(readFileSync(join(identityDir, `${process.pid}.json`), "utf8"))).toEqual(record);
-  expect(await gjcTranscriptPath(paneId, home, home)).toBe(target.path);
+  expect(await gjcTranscriptForPane(paneId, home, home)).toBe(target.path);
   await expectConversation(paneId, "OK");
   expectSdkNotInvoked();
 }));
@@ -233,8 +233,8 @@ it("binds same-cwd panes independently by native PID despite identical screen te
   writeBinding(binding(firstProcess, { id: first.id, path: first.path, cwd: home }));
   writeBinding(binding(secondProcess, { id: second.id, path: second.path, cwd: home }));
 
-  expect(await gjcTranscriptPath(firstPane, home, home)).toBe(first.path);
-  expect(await gjcTranscriptPath(secondPane, home, home)).toBe(second.path);
+  expect(await gjcTranscriptForPane(firstPane, home, home)).toBe(first.path);
+  expect(await gjcTranscriptForPane(secondPane, home, home)).toBe(second.path);
   await expectConversation(firstPane, "same answer");
   await expectConversation(secondPane, "same answer");
   expectSdkNotInvoked();
@@ -250,11 +250,11 @@ it("follows a same-PID /new or resume session change when visible text is unchan
   const process = await gjcProcess(paneId);
   const instanceId = "single-extension-instance";
   writeBinding(binding(process, { id: first.id, path: first.path, cwd: home }, 1, instanceId));
-  expect(await gjcTranscriptPath(paneId, home, home)).toBe(first.path);
+  expect(await gjcTranscriptForPane(paneId, home, home)).toBe(first.path);
 
   writeBinding(binding(process, { id: next.id, path: next.path, cwd: home }, 2, instanceId));
   expect((await paneRead({ paneId, source: "visible", format: "text" }, socketPath)).text).toContain(visible);
-  expect(await gjcTranscriptPath(paneId, home, home)).toBe(next.path);
+  expect(await gjcTranscriptForPane(paneId, home, home)).toBe(next.path);
   await expectConversation(paneId, "replacement answer");
   expectSdkNotInvoked();
 }));
@@ -322,7 +322,7 @@ it("uses the GJC process foreground cwd rather than its pane shell cwd", async (
   expect(metadata.foreground_cwd).toBe(cwd);
   writeBinding(binding(process, { id: target.id, path: target.path, cwd }));
 
-  expect(await gjcTranscriptPath(paneId, cwd, home)).toBe(target.path);
+  expect(await gjcTranscriptForPane(paneId, cwd, home)).toBe(target.path);
   await expectConversation(paneId, "foreground cwd answer");
   expectSdkNotInvoked();
 }));

@@ -6,7 +6,7 @@ import { basename, dirname, join } from "node:path";
 
 import type { HerdrPane, OmoTask } from "../shared/protocol.ts";
 import { BackgroundWait, WAIT_LIMIT_MS } from "./background-wait.ts";
-import { ClaudeSubagentStatus, DETAIL_LIMITS, LOOP_HOLD_MS, backgroundAgentDetail, backgroundCommand, claudeSubagentState, detailIo, claudeSubagents, forgetSubagents, lineNotifications, plain, readLines, remember, subagentDetails, taskNotification, validDetailId, wholeClaudeSubagents, within } from "./claude-subagents.ts";
+import { ClaudeSubagentStatus, DETAIL_LIMITS, LOOP_HOLD_MS, backgroundAgentDetail, backgroundCommand, claudeSubagentState, detailIo, forgetSubagents, lineNotifications, plain, readLines, remember, subagentDetails, taskNotification, validDetailId, wholeClaudeSubagents, within } from "./claude-subagents.ts";
 import { scanClaudeTasks } from "./claude-task-scan.ts";
 import { commandHistory, commandHistorySize, holdCommandHistory, waitCommandHistory, watchCommandHistory } from "./claude-command-history.ts";
 import { runFileTask } from "./file-tasks.ts";
@@ -64,13 +64,13 @@ function session() {
   };
 }
 
-const ids = (path: string, live = true) => claudeSubagents(path, live, NOW).map((task) => `${task.id}:${task.status}`);
+const ids = (path: string, live = true) => claudeSubagentState(path, live, NOW).tasks.map((task) => `${task.id}:${task.status}`);
 
-describe("claudeSubagents", () => {
+describe("claudeSubagentState", () => {
   it("lists a subagent nothing has ended as running, with what its transcript says", () => {
     const s = session();
     s.agent("a1", { description: "Review the parser", type: "reviewer", steps: [[1, 10], [2, 30]] });
-    expect(claudeSubagents(s.path, true, NOW)).toEqual([{
+    expect(claudeSubagentState(s.path, true, NOW).tasks).toEqual([{
       id: "a1", title: "Review the parser", category: "reviewer", model: "claude-opus-5", status: "running",
       started_at: at(1), ended_at: null, turns: 2, tool_calls: 2,
       tokens: 137,
@@ -82,7 +82,7 @@ describe("claudeSubagents", () => {
     const s = session();
     s.agent("a1");
     s.notify("a1", 3);
-    expect(claudeSubagents(s.path, true, NOW)).toMatchObject([{ id: "a1", status: "completed", ended_at: at(3) }]);
+    expect(claudeSubagentState(s.path, true, NOW).tasks).toMatchObject([{ id: "a1", status: "completed", ended_at: at(3) }]);
   });
 
   it("reads the status a notification gives: failed, and stopped as cancelled", () => {
@@ -109,7 +109,7 @@ describe("claudeSubagents", () => {
     s.work("a1", 5, 40);
     expect(ids(s.path)).toEqual(["a1:running"]);
     s.notify("a1", 6, { toolUseId: "toolu_resume" });
-    expect(claudeSubagents(s.path, true, NOW)).toMatchObject([{ id: "a1", status: "completed", ended_at: at(6), turns: 3 }]);
+    expect(claudeSubagentState(s.path, true, NOW).tasks).toMatchObject([{ id: "a1", status: "completed", ended_at: at(6), turns: 3 }]);
   });
 
   it("ends a synchronous call by its tool_result, and not a background one", () => {
@@ -123,7 +123,7 @@ describe("claudeSubagents", () => {
     expect(ids(s.path).sort()).toEqual(["bad:running", "bg:running", "sync:running"]);
     s.parent({ type: "user", timestamp: at(4), message: { role: "user", content: [{ type: "tool_result", tool_use_id: "toolu_sync", content: "answer" }] } });
     s.parent({ type: "user", timestamp: at(5), message: { role: "user", content: [{ type: "tool_result", tool_use_id: "toolu_bad", content: "boom", is_error: true }] } });
-    expect(claudeSubagents(s.path, true, NOW).map((task) => `${task.id}:${task.status}:${task.ended_at}`).sort()).toEqual([`bad:failed:${at(5)}`, "bg:running:null", `sync:completed:${at(4)}`].sort());
+    expect(claudeSubagentState(s.path, true, NOW).tasks.map((task) => `${task.id}:${task.status}:${task.ended_at}`).sort()).toEqual([`bad:failed:${at(5)}`, "bg:running:null", `sync:completed:${at(4)}`].sort());
   });
 
   it("reads what is running as lost once the pane no longer runs Claude on the session", () => {
@@ -131,7 +131,7 @@ describe("claudeSubagents", () => {
     s.agent("a1", { steps: [[1, 10], [7, 10]] });
     s.agent("a2");
     s.notify("a2", 3);
-    expect(claudeSubagents(s.path, false, NOW).map((task) => [task.id, task.status, task.ended_at])).toEqual([["a1", "lost", at(7)], ["a2", "completed", at(3)]]);
+    expect(claudeSubagentState(s.path, false, NOW).tasks.map((task) => [task.id, task.status, task.ended_at])).toEqual([["a1", "lost", at(7)], ["a2", "completed", at(3)]]);
   });
 
   it("lists running first and at most ten that ended in the last day, newest first", () => {
@@ -158,14 +158,14 @@ describe("claudeSubagents", () => {
   it("reads only what a file gained, and nothing of one that did not change", () => {
     const s = session();
     const file = s.agent("a1");
-    expect(claudeSubagents(s.path, true, NOW)[0]?.turns).toBe(2);
+    expect(claudeSubagentState(s.path, true, NOW).tasks[0]?.turns).toBe(2);
     appendFileSync(file, '{"type":"assistant","timestamp":"');
-    expect(claudeSubagents(s.path, true, NOW)[0]?.turns).toBe(2);
+    expect(claudeSubagentState(s.path, true, NOW).tasks[0]?.turns).toBe(2);
     appendFileSync(file, `${at(9)}","message":{"id":"m9","content":[]}}\n`);
-    expect(claudeSubagents(s.path, true, NOW)[0]?.turns).toBe(3);
-    const warm = claudeSubagents(s.path, true, NOW);
+    expect(claudeSubagentState(s.path, true, NOW).tasks[0]?.turns).toBe(3);
+    const warm = claudeSubagentState(s.path, true, NOW).tasks;
     forgetSubagents();
-    expect(claudeSubagents(s.path, true, NOW)).toEqual(warm);
+    expect(claudeSubagentState(s.path, true, NOW).tasks).toEqual(warm);
   });
 
   it("reads a large subagent file over several calls, a budget at a time", () => {
@@ -174,9 +174,9 @@ describe("claudeSubagents", () => {
     const line = json({ type: "assistant", timestamp: at(1), message: { id: "x", content: [], padding: "p".repeat(1000) } });
     const turn = (n: number) => line.replace('"id":"x"', `"id":"m${n}"`);
     writeFileSync(file, Array.from({ length: 10_000 }, (_, n) => turn(n)).join(""));
-    const first = claudeSubagents(s.path, true, NOW)[0]!.turns;
+    const first = claudeSubagentState(s.path, true, NOW).tasks[0]!.turns;
     expect(first).toBeNull();
-    expect(claudeSubagents(s.path, true, NOW)[0]!.turns).toBe(10_000);
+    expect(claudeSubagentState(s.path, true, NOW).tasks[0]!.turns).toBe(10_000);
   });
 
   it("reads a subagent file past one read's budget whole on a file thread, so its first answer has the counts", () => {
@@ -281,7 +281,7 @@ describe("backgroundAgentDetail", () => {
       truncated: false, incomplete: false, limits: DETAIL_LIMITS,
     });
     s.bash("b1", 4, { description: "Run the suite" });
-    expect(claudeSubagents(s.path, true, NOW).map((task) => [task.id, task.detail_kind])).toEqual([["a1", "claude-subagent"], ["b1", null]]);
+    expect(claudeSubagentState(s.path, true, NOW).tasks.map((task) => [task.id, task.detail_kind])).toEqual([["a1", "claude-subagent"], ["b1", null]]);
     s.agent("a2", { steps: [] });
     expect(detailOf(s.path, "a2")).toMatchObject({ prompt: null, events: [], truncated: false, incomplete: false });
   });
@@ -825,7 +825,7 @@ describe("backgroundAgentDetail", () => {
     expect(detail.events.length).toBeGreaterThan(0);
     // the chat's card and the list keep what they had: no prompt, no event, no argument
     expect([...subagentDetails(s.path, ["a1"])]).toEqual(before);
-    expect(Object.keys(claudeSubagents(s.path, true, NOW)[0]!).sort()).toEqual(["category", "detail_kind", "ended_at", "id", "model", "started_at", "status", "title", "tokens", "tool_calls", "turns"]);
+    expect(Object.keys(claudeSubagentState(s.path, true, NOW).tasks[0]!).sort()).toEqual(["category", "detail_kind", "ended_at", "id", "model", "started_at", "status", "title", "tokens", "tool_calls", "turns"]);
   });
 });
 
@@ -1032,7 +1032,7 @@ describe("ClaudeSubagentStatus", () => {
     now++;
     status.poll();
     expect(status.countOf("p1")).toBe(1);
-    expect(claudeSubagents(s.path, true, now).map((task) => task.id)).toEqual(["new"]);
+    expect(claudeSubagentState(s.path, true, now).tasks.map((task) => task.id)).toEqual(["new"]);
   });
 
   it("counts a Claude pane's running subagents and says only when the count changes", async () => {
@@ -2151,7 +2151,7 @@ describe("ClaudeSubagentStatus", () => {
   });
 });
 
-describe("claudeSubagents reading", () => {
+describe("claudeSubagentState reading", () => {
   const assistant = (id: string, pad = "") => json({ type: "assistant", timestamp: at(1), message: { id, model: "claude-opus-5", content: [], pad } });
 
   it("keeps a failed open or read unfinished instead of reporting the end of the file", () => {
@@ -2169,18 +2169,18 @@ describe("claudeSubagents reading", () => {
     writeFileSync(big, Array.from({ length: 7_900 }, (_, n) => assistant(`b${n}`, "p".repeat(1000))).join(""));
     writeFileSync(next, assistant("n1", "q".repeat(400_000)));
     utimesSync(big, new Date(Date.now() + 60_000), new Date(Date.now() + 60_000));
-    const turns = () => claudeSubagents(s.path, true, NOW).find((task) => task.id === "next")?.turns;
+    const turns = () => claudeSubagentState(s.path, true, NOW).tasks.find((task) => task.id === "next")?.turns;
     expect(turns()).toBeUndefined();
     expect(turns()).toBe(1);
-    expect(claudeSubagents(s.path, true, NOW).find((task) => task.id === "next")?.model).toBe("claude-opus-5");
+    expect(claudeSubagentState(s.path, true, NOW).tasks.find((task) => task.id === "next")?.model).toBe("claude-opus-5");
   });
 
   it("skips a line longer than the whole budget, and not what follows it", () => {
     const s = session();
     const file = s.agent("a1", { steps: [] });
     writeFileSync(file, assistant("m0", "x".repeat(9 * 1024 * 1024)) + assistant("m1"));
-    claudeSubagents(s.path, true, NOW);
-    expect(claudeSubagents(s.path, true, NOW)[0]?.turns).toBe(1);
+    claudeSubagentState(s.path, true, NOW).tasks;
+    expect(claudeSubagentState(s.path, true, NOW).tasks[0]?.turns).toBe(1);
     // the same of the parent: an 9 MB entry (an image) does not swallow the notice after it
     s.parent({ type: "user", timestamp: at(2), message: { role: "user", content: "i".repeat(9 * 1024 * 1024) } });
     s.notify("a1", 3);
@@ -2211,17 +2211,17 @@ describe("claudeSubagents reading", () => {
     s.work("sync", 6, 5);
     expect(ids(s.path).sort()).toEqual(["noshape:running", "sync:running"]);
     s.notify("sync", 8, { toolUseId: "toolu_resumed" });
-    expect(claudeSubagents(s.path, true, NOW).find((task) => task.id === "sync")).toMatchObject({ status: "completed", ended_at: at(8) });
+    expect(claudeSubagentState(s.path, true, NOW).tasks.find((task) => task.id === "sync")).toMatchObject({ status: "completed", ended_at: at(8) });
   });
 
   it("reads an agent last written before the Claude process now in the pane started as lost", () => {
     const s = session();
     s.agent("old", { steps: [[1, 1], [7, 1]] });
     s.agent("new", { steps: [[1, 1], [12, 1]] });
-    const states = (since: number | null) => claudeSubagents(s.path, true, NOW, since).map((task) => `${task.id}:${task.status}`).sort();
+    const states = (since: number | null) => claudeSubagentState(s.path, true, NOW, since).tasks.map((task) => `${task.id}:${task.status}`).sort();
     expect(states(null)).toEqual(["new:running", "old:running"]);
     expect(states(Date.parse(at(10)))).toEqual(["new:running", "old:lost"]);
-    expect(claudeSubagents(s.path, true, NOW, Date.parse(at(10))).find((task) => task.id === "old")?.ended_at).toBe(at(7));
+    expect(claudeSubagentState(s.path, true, NOW, Date.parse(at(10))).tasks.find((task) => task.id === "old")?.ended_at).toBe(at(7));
   });
 
   it("never turns an id from a transcript into a path outside the folder", () => {
@@ -2419,7 +2419,7 @@ describe("remember", () => {
   });
 });
 
-describe("claudeSubagents reading, upkeep", () => {
+describe("claudeSubagentState reading, upkeep", () => {
   const assistant = (id: string, pad = "") => json({ type: "assistant", timestamp: at(1), message: { id, model: "claude-opus-5", content: [], pad } });
 
   it("reads the line after a skipped over-budget line from its start", () => {
@@ -2441,7 +2441,7 @@ describe("claudeSubagents reading, upkeep", () => {
     writeFileSync(big, Array.from({ length: 20_000 }, (_, n) => assistant(`b${n}`, "p".repeat(1000))).join(""));
     writeFileSync(next, assistant("n1", "q".repeat(400_000)));
     utimesSync(big, new Date(Date.now() + 60_000), new Date(Date.now() + 60_000));
-    const turns = () => claudeSubagents(s.path, true, NOW).find((task) => task.id === "next")?.turns;
+    const turns = () => claudeSubagentState(s.path, true, NOW).tasks.find((task) => task.id === "next")?.turns;
     expect(turns()).toBeUndefined();
     expect(turns()).toBe(1);
   });
@@ -2472,7 +2472,7 @@ describe("claudeSubagents reading, upkeep", () => {
   it("calls an agent lost by the process start only when it was quiet a minute before it", () => {
     const s = session();
     s.agent("a1", { steps: [[1, 1], [7, 1]] });
-    const state = (since: number) => claudeSubagents(s.path, true, NOW, since)[0]?.status;
+    const state = (since: number) => claudeSubagentState(s.path, true, NOW, since).tasks[0]?.status;
     expect(state(Date.parse(at(7)) + 30_000)).toBe("running");
     expect(state(Date.parse(at(7)) + 90_000)).toBe("lost");
   });
@@ -2547,7 +2547,7 @@ describe("ClaudeSubagentStatus process", () => {
   });
 });
 
-describe("claudeSubagents, an agent's own turn", () => {
+describe("claudeSubagentState, an agent's own turn", () => {
   const entry = (file: string, value: unknown) => appendFileSync(file, json({ isSidechain: true, ...(value as object) }));
   const assistant = (file: string, minute: number, stop: string | null, kind = "text") => entry(file, { type: "assistant", timestamp: at(minute), message: { id: `m${minute}${kind}`, model: "claude-haiku-4-5", stop_reason: stop, content: [{ type: kind, text: "x" }] } });
   const teammate = (s: ReturnType<typeof session>, id: string) => {
@@ -2569,7 +2569,7 @@ describe("claudeSubagents, an agent's own turn", () => {
     assistant(file, 2, null, "thinking");
     assistant(file, 3, "end_turn");
     entry(file, { type: "attachment", timestamp: at(4), attachment: { type: "queued_command" } });
-    expect(claudeSubagents(s.path, true, NOW)).toMatchObject([{ id: "alocal-harness-map-f7b05717a4a23081", title: "local-harness-map", category: "local-harness-map", status: "completed", ended_at: at(3) }]);
+    expect(claudeSubagentState(s.path, true, NOW).tasks).toMatchObject([{ id: "alocal-harness-map-f7b05717a4a23081", title: "local-harness-map", category: "local-harness-map", status: "completed", ended_at: at(3) }]);
   });
 
   it("reads one still streaming or calling a tool as running, and one sent a message after its end as running again", () => {
@@ -2584,7 +2584,7 @@ describe("claudeSubagents, an agent's own turn", () => {
     entry(woken, { type: "user", timestamp: at(5), message: { role: "user", content: "one more thing" } });
     expect(ids(s.path).sort()).toEqual(["calling:running", "streaming:running", "woken:running"]);
     assistant(woken, 6, "end_turn");
-    expect(claudeSubagents(s.path, true, NOW).find((task) => task.id === "woken")).toMatchObject({ status: "completed", ended_at: at(6) });
+    expect(claudeSubagentState(s.path, true, NOW).tasks.find((task) => task.id === "woken")).toMatchObject({ status: "completed", ended_at: at(6) });
   });
 
   it("reads a teammate that approved its lead's shutdown request as completed, at that answer's time", () => {
@@ -2592,7 +2592,7 @@ describe("claudeSubagents, an agent's own turn", () => {
     const file = teammate(s, "draft-t1");
     assistant(file, 3, "end_turn");
     shutdown(file, { success: true, message: "Shutdown approved. Sent confirmation to team-lead. Agent draft-t1 is now exiting.", request_id: "shutdown-1791642615398@draft-t1" });
-    expect(claudeSubagents(s.path, true, NOW)).toMatchObject([{ id: "draft-t1", status: "completed", ended_at: at(7) }]);
+    expect(claudeSubagentState(s.path, true, NOW).tasks).toMatchObject([{ id: "draft-t1", status: "completed", ended_at: at(7) }]);
   });
 
   const stop = (s: ReturnType<typeof session>, minute: number, asked: string, answered: string) => {
@@ -2606,7 +2606,7 @@ describe("claudeSubagents, an agent's own turn", () => {
     s.bash("bsh", 2, { description: "Run the IME probe", file });
     assistant(file, 3, "tool_use", "tool_use");
     stop(s, 4, "local-harness-map", "t9glutltm");
-    expect(claudeSubagents(s.path, true, NOW).map((task) => `${task.id}:${task.status}:${task.ended_at?.slice(14, 16) ?? "-"}`)).toEqual([
+    expect(claudeSubagentState(s.path, true, NOW).tasks.map((task) => `${task.id}:${task.status}:${task.ended_at?.slice(14, 16) ?? "-"}`)).toEqual([
       "alocal-harness-map-f7b05717a4a23081:cancelled:04", "bsh:cancelled:04",
     ]);
   });
@@ -2630,7 +2630,7 @@ describe("claudeSubagents, an agent's own turn", () => {
     stop(s, 3, "restopped", "t1");
     entry(file, { type: "user", timestamp: at(5), message: { role: "user", content: "go on" } });
     stop(s, 6, "local-harness-map", "t2");
-    expect(claudeSubagents(s.path, true, NOW).map((task) => `${task.id}:${task.status}:${task.ended_at?.slice(14, 16) ?? "-"}`)).toEqual(["restopped:cancelled:06"]);
+    expect(claudeSubagentState(s.path, true, NOW).tasks.map((task) => `${task.id}:${task.status}:${task.ended_at?.slice(14, 16) ?? "-"}`)).toEqual(["restopped:cancelled:06"]);
   });
 
   it("does not stop a teammate by a failed TaskStop", () => {
@@ -2673,9 +2673,9 @@ describe("claudeSubagents, an agent's own turn", () => {
     const s = session();
     const file = s.agent("bg", { steps: [[1, 1]] });
     assistant(file, 2, "end_turn");
-    expect(claudeSubagents(s.path, true, NOW)).toMatchObject([{ id: "bg", status: "completed", ended_at: at(2) }]);
+    expect(claudeSubagentState(s.path, true, NOW).tasks).toMatchObject([{ id: "bg", status: "completed", ended_at: at(2) }]);
     s.notify("bg", 3, { status: "failed" });
-    expect(claudeSubagents(s.path, true, NOW)).toMatchObject([{ id: "bg", status: "failed", ended_at: at(3) }]);
+    expect(claudeSubagentState(s.path, true, NOW).tasks).toMatchObject([{ id: "bg", status: "failed", ended_at: at(3) }]);
   });
 
   it("titles by description, then name, then agent type, then id", () => {
@@ -2686,11 +2686,11 @@ describe("claudeSubagents, an agent's own turn", () => {
       writeFileSync(join(dir, `agent-${id}.meta.json`), JSON.stringify(meta));
       writeFileSync(join(dir, `agent-${id}.jsonl`), json({ type: "user", timestamp: at(1), message: { role: "user", content: "x" } }));
     }
-    expect(Object.fromEntries(claudeSubagents(s.path, true, NOW).map((task) => [task.id, task.title]))).toEqual({ d: "D", n: "N", t: "T", i: "i" });
+    expect(Object.fromEntries(claudeSubagentState(s.path, true, NOW).tasks.map((task) => [task.id, task.title]))).toEqual({ d: "D", n: "N", t: "T", i: "i" });
   });
 });
 
-describe("claudeSubagents, background commands", () => {
+describe("claudeSubagentState, background commands", () => {
   const command = (summary: string) => ({ summary: `Background command "${summary}`, carriers: ["queue" as const] });
 
   it("counts a resumed subagent for the new prompt without changing its original start", () => {
@@ -2731,7 +2731,7 @@ describe("claudeSubagents, background commands", () => {
     s.parent({ type: "assistant", timestamp: at(3), message: { role: "assistant", stop_reason: "end_turn", content: [{ type: "text", text: "OK" }] } });
     s.parent({ type: "system", subtype: "turn_duration", isSidechain: false, timestamp: at(3) });
     expect(claudeSubagentState(s.path, true, NOW)).toMatchObject({ running: 1, resting: true });
-    expect(claudeSubagents(s.path, true, NOW)[0]).toMatchObject({ status: "running", title: "sweep" });
+    expect(claudeSubagentState(s.path, true, NOW).tasks[0]).toMatchObject({ status: "running", title: "sweep" });
     s.notify("wm1", 4, { summary: 'Background workflow "sweep" (run wf_1) completed' });
     expect(claudeSubagentState(s.path, true, NOW).running).toBe(0);
   });
@@ -2805,7 +2805,7 @@ describe("claudeSubagents, background commands", () => {
     rmSync(join(s.path, "..", "11111111-1111-4111-8111-111111111111"), { recursive: true });
     s.bash("b1", 2, { description: "Run the full suite", command: "bun run test" });
     s.bash("b2", 3, { command: "sleep 30" });
-    expect(claudeSubagents(s.path, true, NOW)).toEqual([
+    expect(claudeSubagentState(s.path, true, NOW).tasks).toEqual([
       { id: "b1", title: "Run the full suite", category: "shell", model: null, status: "running", started_at: at(2), ended_at: null, turns: null, tool_calls: null, tokens: null, detail_kind: null },
       { id: "b2", title: "sleep 30", category: "shell", model: null, status: "running", started_at: at(3), ended_at: null, turns: null, tool_calls: null, tokens: null, detail_kind: null },
     ]);
@@ -2817,7 +2817,7 @@ describe("claudeSubagents, background commands", () => {
     s.parent({ type: "user", timestamp: at(2), message: { role: "user", content: [{ type: "tool_result", tool_use_id: "toolu_m1", content: "Monitor started (task m1)" }] }, toolUseResult: { taskId: "m1", timeoutMs: 600_000, persistent: false } });
     s.parent({ type: "assistant", timestamp: at(3), message: { role: "assistant", content: [{ type: "tool_use", id: "toolu_w1", name: "Workflow", input: { script: "export const meta = {}" } }] } });
     s.parent({ type: "user", timestamp: at(3), message: { role: "user", content: [{ type: "tool_result", tool_use_id: "toolu_w1", content: "Workflow launched in background. Task ID: w1" }] }, toolUseResult: { status: "async_launched", taskId: "w1", taskType: "local_workflow", workflowName: "site-editions" } });
-    expect(claudeSubagents(s.path, true, NOW).map((task) => `${task.id}:${task.title}:${task.status}`)).toEqual(["m1:Watch the deploy:running", "w1:site-editions:running"]);
+    expect(claudeSubagentState(s.path, true, NOW).tasks.map((task) => `${task.id}:${task.title}:${task.status}`)).toEqual(["m1:Watch the deploy:running", "w1:site-editions:running"]);
     s.notify("m1", 4, { summary: 'Monitor "Watch the deploy" stream ended' });
     s.notify("w1", 5, { summary: 'Dynamic workflow "site-editions" completed' });
     expect(ids(s.path)).toEqual(["w1:completed", "m1:completed"]);
@@ -2830,7 +2830,7 @@ describe("claudeSubagents, background commands", () => {
       s.parent({ type: "user", timestamp: at(minute), message: { role: "user", content: [{ type: "tool_result", tool_use_id: id, content: "Next wakeup scheduled" }] }, toolUseResult: { scheduledFor, clampedDelaySeconds: 1200, wasClamped: false } });
     };
     wakeup("toolu_w1", 2, Date.parse(at(22)));
-    expect(claudeSubagents(s.path, true, NOW).map((task) => `${task.id}:${task.title}:${task.status}`)).toEqual(["toolu_w1:Watch the CI run:running"]);
+    expect(claudeSubagentState(s.path, true, NOW).tasks.map((task) => `${task.id}:${task.title}:${task.status}`)).toEqual(["toolu_w1:Watch the CI run:running"]);
     s.parent({ type: "system", subtype: "scheduled_task_fire", timestamp: at(22), taskKind: "loop", taskId: "591b6f5a" });
     wakeup("toolu_w2", 23, Date.parse(at(43)));
     wakeup("toolu_w3", 24, Date.parse(at(44)));
@@ -2847,7 +2847,7 @@ describe("claudeSubagents, background commands", () => {
     s.notify("killed", 5, { status: "killed", ...command('x" was stopped after reaching its background time limit') });
     s.parent({ type: "user", timestamp: at(6), message: { role: "user", content: [{ type: "tool_result", tool_use_id: "toolu_stop", content: "{}" }] }, toolUseResult: { message: "Successfully stopped task: stopped (sleep)", task_id: "stopped", task_type: "local_bash", command: "sleep" } });
     s.parent({ type: "user", timestamp: at(7), message: { role: "user", content: [{ type: "tool_result", tool_use_id: "toolu_kill", content: "{}" }] }, toolUseResult: { message: "Successfully killed shell: shell", shell_id: "shell" } });
-    expect(claudeSubagents(s.path, true, NOW).map((task) => `${task.id}:${task.status}:${task.ended_at === null ? "-" : task.ended_at.slice(14, 16)}`)).toEqual([
+    expect(claudeSubagentState(s.path, true, NOW).tasks.map((task) => `${task.id}:${task.status}:${task.ended_at === null ? "-" : task.ended_at.slice(14, 16)}`)).toEqual([
       "shell:cancelled:07", "stopped:cancelled:06", "killed:cancelled:05", "bad:failed:04", "ok:completed:03",
     ]);
   });
@@ -2869,7 +2869,7 @@ describe("claudeSubagents, background commands", () => {
     s.bash("old", 2);
     s.bash("new", 50);
     expect(ids(s.path, false)).toEqual(["new:lost", "old:lost"]);
-    expect(claudeSubagents(s.path, true, NOW, Date.parse(at(40))).map((task) => `${task.id}:${task.status}`)).toEqual(["new:running", "old:lost"]);
+    expect(claudeSubagentState(s.path, true, NOW, Date.parse(at(40))).tasks.map((task) => `${task.id}:${task.status}`)).toEqual(["new:running", "old:lost"]);
   });
 
   it("counts what still runs of the turn: what started since the last prompt the person gave, a notice's turn going on", () => {
@@ -2941,7 +2941,7 @@ describe("claudeSubagents, background commands", () => {
   });
 });
 
-describe("claudeSubagents, before the files are read through", () => {
+describe("claudeSubagentState, before the files are read through", () => {
   const body = (id: string, minute: number, stop: string | null) => json({ type: "assistant", timestamp: at(minute), message: { id, model: "claude-haiku-4-5", stop_reason: stop, usage: { output_tokens: 7 }, content: [{ type: "text", text: "x" }], pad: "p".repeat(1000) } });
   const pastParentWindow = (path: string) => {
     // Many ordinary records, each below the line limit: the old notice is before the 16 MiB cold window.
@@ -3277,14 +3277,14 @@ describe("claudeSubagents, before the files are read through", () => {
     }
     const busy = s.agent("busy", { steps: [] });
     writeFileSync(busy, json({ type: "user", timestamp: at(1), message: { role: "user", content: "go" } }) + Array.from({ length: 1500 }, (_, i) => body(`b${i}`, 2, null)).join(""));
-    const first = claudeSubagents(s.path, true, NOW);
+    const first = claudeSubagentState(s.path, true, NOW).tasks;
     expect(first.filter((task) => task.status === "running").map((task) => task.id)).toEqual(["busy"]);
     expect(first).toHaveLength(9);
     expect(first.every((task) => task.started_at === at(1))).toBe(true);
     expect(first.some((task) => task.turns === null)).toBe(true);
     expect(first.find((task) => task.id === "idle0")).toMatchObject({ status: "completed", ended_at: at(3) });
-    for (let call = 0; call < 3; call++) claudeSubagents(s.path, true, NOW);
-    const done = claudeSubagents(s.path, true, NOW);
+    for (let call = 0; call < 3; call++) claudeSubagentState(s.path, true, NOW).tasks;
+    const done = claudeSubagentState(s.path, true, NOW).tasks;
     expect(done.every((task) => task.turns !== null)).toBe(true);
     expect(done.find((task) => task.id === "idle0")?.turns).toBe(1501);
     expect(done.filter((task) => task.status === "running")).toHaveLength(1);
@@ -3300,7 +3300,7 @@ describe("claudeSubagents, before the files are read through", () => {
   });
 });
 
-describe("claudeSubagents, a long-lived session's old history (#2510)", () => {
+describe("claudeSubagentState, a long-lived session's old history (#2510)", () => {
   const DAY = 24 * 60 * 60 * 1000;
   const age = (file: string, at: number) => utimesSync(file, at / 1000, at / 1000);
   const pane = { pane_id: "p1", agent: "claude", agent_session: { agent: "claude", kind: "id", source: "hook", value: "s1" }, cwd: "/work", agent_status: "idle", focused: false, revision: 1 } as HerdrPane;
@@ -3315,11 +3315,11 @@ describe("claudeSubagents, a long-lived session's old history (#2510)", () => {
     try {
       s.work("old7", 50, 5);
       writeFileSync(join(dirname(files[0]!), "agent-late.meta.json"), JSON.stringify({ agentType: "reviewer", description: "task late" }));
-      claudeSubagents(s.path, true, NOW + 1000);
+      claudeSubagentState(s.path, true, NOW + 1000).tasks;
       s.work("late", 51, 5);
-      expect(claudeSubagents(s.path, true, NOW + 2000).map((task) => task.id)).toEqual(expect.arrayContaining(["late", "new1"]));
+      expect(claudeSubagentState(s.path, true, NOW + 2000).tasks.map((task) => task.id)).toEqual(expect.arrayContaining(["late", "new1"]));
       expect(stats.mock.calls.filter(([path]) => basename(String(path)).startsWith("agent-old"))).toEqual([]);
-      expect(claudeSubagents(s.path, true, NOW + 60_000).map((task) => `${task.id}:${task.status}`)).toContain("old7:running");
+      expect(claudeSubagentState(s.path, true, NOW + 60_000).tasks.map((task) => `${task.id}:${task.status}`)).toContain("old7:running");
     } finally { stats.mockRestore(); }
   });
 

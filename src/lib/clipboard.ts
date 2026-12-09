@@ -1,4 +1,4 @@
-import { CLIPBOARD_PLUGIN, callNative, hasNativeMethod, inAndroidApp, inIosApp, onIos } from "./nativeApp.ts";
+import { CLIPBOARD_PLUGIN, callNative, hasNativeMethod } from "./nativeApp.ts";
 import type { Osc52Reservation } from "./osc52Clipboard.ts";
 import type { Translate } from "./i18n.ts";
 import { getTransport } from "./transport.ts";
@@ -9,22 +9,9 @@ import { getTransport } from "./transport.ts";
  * browsers and older app builds without the plugin fall back to the Web Clipboard API and
  * DOM copy command.
  */
-export type ClipboardPlatform = "ios-app" | "android-app" | "ios-web" | "android-web" | "desktop-web";
-
 const MAX_CLIPBOARD_TEXT_UNITS = 2 * 1024 * 1024;
 
 export type ClipboardContent = { text: string } | { image: Blob };
-
-export function clipboardPlatform(env?: { userAgent: string; maxTouchPoints: number }): ClipboardPlatform {
-  if (inIosApp()) return "ios-app";
-  if (inAndroidApp()) return "android-app";
-  const probe = env ?? (typeof navigator !== "undefined"
-    ? { userAgent: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints ?? 0 }
-    : { userAgent: "", maxTouchPoints: 0 });
-  if (onIos(probe)) return "ios-web";
-  if (/Android/i.test(probe.userAgent)) return "android-web";
-  return "desktop-web";
-}
 
 export function hasNativeClipboardWrite(): boolean {
   return hasNativeMethod(CLIPBOARD_PLUGIN, "writeText");

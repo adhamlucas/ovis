@@ -36,11 +36,6 @@ export function inDesktopApp(): boolean {
   return typeof navigator !== "undefined" && /\bElectron\//.test(navigator.userAgent);
 }
 
-/** Whether this page runs inside the iOS app. */
-export function inIosApp(): boolean {
-  return inNativeApp() && bridge()?.getPlatform?.() === "ios";
-}
-
 /** Whether this page runs inside the Android app, whose WebView draws no menu of its own for a long-pressed link. */
 export function inAndroidApp(): boolean {
   return inNativeApp() && bridge()?.getPlatform?.() === "android";

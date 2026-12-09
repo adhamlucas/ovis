@@ -1,19 +1,17 @@
 import { expect, test } from "bun:test";
 import type { OmoRun, OmoTask } from "../../shared/protocol.ts";
-import { clockOffsetMs, endedSummary, formatElapsed, runGoing, taskCallItems, taskElapsedMs, taskResultMarkdown } from "./omoTasks.ts";
+import { clockOffsetMs, endedSummary, formatElapsed, runGoing, spanMs, taskCallItems, taskResultMarkdown } from "./omoTasks.ts";
 
 const task = (over: Partial<OmoTask>): OmoTask => ({ id: "st_1", title: "t", category: null, model: null, status: "running", started_at: "2026-10-02T05:00:00Z", ended_at: null, turns: null, tool_calls: null, tokens: null, ...over });
-const at = Date.parse("2026-10-02T05:04:12Z");
 
-test("a running task counts to now, an ended one to its end", () => {
-  expect(taskElapsedMs(task({}), at)).toBe(252_000);
-  expect(taskElapsedMs(task({ status: "completed", ended_at: "2026-10-02T05:01:00Z" }), at)).toBe(60_000);
+test("an ended task counts to its end", () => {
+  expect(spanMs("2026-10-02T05:00:00Z", "2026-10-02T05:01:00Z", false, 0)).toBe(60_000);
 });
 
 test("no start, no end, or an end before the start: unknown", () => {
-  expect(taskElapsedMs(task({ started_at: null }), at)).toBeNull();
-  expect(taskElapsedMs(task({ status: "lost" }), at)).toBeNull();
-  expect(taskElapsedMs(task({ status: "completed", ended_at: "2026-10-02T04:00:00Z" }), at)).toBeNull();
+  expect(spanMs(null, "2026-10-02T05:01:00Z", false, 0)).toBeNull();
+  expect(spanMs("2026-10-02T05:00:00Z", null, false, 0)).toBeNull();
+  expect(spanMs("2026-10-02T05:00:00Z", "2026-10-02T04:00:00Z", false, 0)).toBeNull();
 });
 
 test("the folded line counts what ended, and what of it went wrong", () => {
@@ -70,8 +68,6 @@ test("a PC whose clock runs an hour ahead: its offset puts a running task's time
   const browser = Date.parse("2026-10-02T04:04:12Z");
   const offset = clockOffsetMs("2026-10-02T05:04:12Z", browser);
   expect(offset).toBe(3_600_000);
-  expect(taskElapsedMs(task({}), browser)).toBeNull();
-  expect(taskElapsedMs(task({}), browser + offset)).toBe(252_000);
   expect(clockOffsetMs(null, browser)).toBe(0);
   expect(clockOffsetMs("not a time", browser)).toBe(0);
 });

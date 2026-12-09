@@ -309,8 +309,6 @@ export class ApprovalHub {
   private stopped = false;
   private readonly launches = new Map<string, Launch>();
   private readonly pending = new Map<string, Pending[]>();
-  /** the pane a held request moved to with its terminal (rebind), where it is no longer under the one it was held for */
-  private readonly paneOf = new Map<Pending, string>();
   /** each pane's agent's permission mode, as its hook last told */
   private readonly modes = new Map<string, ToldMode>();
   /** each pane's agent's session, as its hook last told, with the launch whose hook told it */
@@ -798,13 +796,11 @@ export class ApprovalHub {
       settle: (decision, answered) => {
         if (done) return;
         done = true;
-        const pane = this.paneOf.get(entry) ?? paneId;
-        this.paneOf.delete(entry);
-        const left = (this.pending.get(pane) ?? []).filter((other) => other !== entry);
-        if (left.length) this.pending.set(pane, left);
-        else this.pending.delete(pane);
+        const left = (this.pending.get(paneId) ?? []).filter((other) => other !== entry);
+        if (left.length) this.pending.set(paneId, left);
+        else this.pending.delete(paneId);
         reply(decision, answered);
-        this.options.onSettled?.(pane);
+        this.options.onSettled?.(paneId);
       },
     };
     this.pending.set(paneId, [...this.pending.get(paneId) ?? [], entry]);

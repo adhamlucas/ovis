@@ -620,10 +620,6 @@ export async function hintedClaudeSource(processes: readonly { pid?: number | nu
   return { ...first.read, pids: reads.map(({ pid }) => pid) };
 }
 
-export async function hintedClaudeConfigDir(processes: readonly { pid?: number | null }[], proc = "/proc"): Promise<string | null> {
-  return (await hintedClaudeSource(processes, { proc }))?.legacy ?? null;
-}
-
 /** Only an absent path is a miss: an unreadable store is an error to report, not an empty one. */
 function absent(error: unknown): boolean {
   const code = (error as { code?: unknown } | null)?.code;

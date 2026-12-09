@@ -6,10 +6,6 @@ export function spanMs(startedAt: string | null, endedAt: string | null, running
   return Number.isFinite(started) && Number.isFinite(ended) && ended >= started ? ended - started : null;
 }
 
-export function taskElapsedMs(task: OmoTask, now: number): number | null {
-  return spanMs(task.started_at, task.ended_at, task.status === "running", now);
-}
-
 export function runGoing(run: OmoRun): boolean {
   return run.status === "running" || run.status === "pending" || run.status === "paused";
 }

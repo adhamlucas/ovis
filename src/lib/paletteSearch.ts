@@ -159,7 +159,3 @@ export function scorePanes(query: string, panes: readonly HerdrPane[], workspace
     .sort((a, b) => b.score - a.score || a.index - b.index)
     .map(({ pane, score }) => ({ pane, score }));
 }
-
-export function rankPanes(query: string, panes: readonly HerdrPane[], workspaces: readonly WorkspaceInfo[], context: PaletteSearchContext = {}): HerdrPane[] {
-  return scorePanes(query, panes, workspaces, context).map(({ pane }) => pane);
-}

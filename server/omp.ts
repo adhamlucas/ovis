@@ -104,17 +104,6 @@ export function ompLaunch(argv: readonly string[]): OmpLaunch | null {
   return { profile, sessionDir, cwd: cwd || null, sessionDirValue, extensions, noExtensions };
 }
 
-/**
- * The agent directory one omp process keeps its sessions and terminal breadcrumbs in:
- * ~/.omp/agent, or ~/.omp/profiles/<name>/agent under `--profile <name>` or OMP_PROFILE (the flag
- * wins). null when `--session-dir` moved its sessions anywhere at all, the profile name could
- * leave ~/.omp/profiles, or omp would not start with this argv.
- */
-export function ompAgentDir(argv: readonly string[], environ: readonly string[] | null, home: string): string | null {
-  if (ompLaunch(argv)?.sessionDir) return null;
-  return ompConfigDir(argv, environ, home);
-}
-
 /** The agent directory omp loads extensions from: moving sessions does not move its configuration. */
 export function ompConfigDir(argv: readonly string[], environ: readonly string[] | null, home: string): string | null {
   const launch = ompLaunch(argv);

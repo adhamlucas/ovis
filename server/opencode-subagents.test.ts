@@ -6,7 +6,7 @@ import { join } from "node:path";
 
 import type { HerdrPane } from "../shared/protocol.ts";
 import { handleTasksRequest } from "./tasks-routes.ts";
-import { opencodeSubagentState, OpencodeSubagentStatus, pagedState, readSubagents, RUNNING_LIMIT, SUBAGENT_PAGE } from "./opencode-subagents.ts";
+import { OpencodeSubagentStatus, pagedState, RUNNING_LIMIT, SUBAGENT_PAGE, type ParentLog } from "./opencode-subagents.ts";
 import { withStore } from "./opencode.ts";
 
 const root = mkdtempSync(join(tmpdir(), "herdr-opencode-subagents-"));
@@ -29,6 +29,7 @@ CREATE INDEX session_v2_parent_idx ON session_v2 (parent_id);
 `;
 
 const NOW = Date.parse("2026-10-24T12:00:00Z");
+const noLog = (): ParentLog => ({ after: -1, rows: 0, since: 0, told: new Map() });
 const MIN = 60_000;
 let stores = 0;
 let rows = 0;
@@ -95,7 +96,7 @@ function store(parent = "ses_parent", ids: "plain" | "opencode" = "plain") {
 }
 
 describe("an OpenCode session's subagents are its child sessions", () => {
-  it("lists running ones first, oldest first, then the newest that ended, with what each did", () => {
+  it("lists running ones first, oldest first, then the newest that ended, with what each did", async () => {
     const s = store();
     s.prompt(s.parent, NOW - 30 * MIN);
     s.session("ses_working", NOW - 20 * MIN, { title: "index the repo" });
@@ -126,7 +127,7 @@ describe("an OpenCode session's subagents are its child sessions", () => {
     s.session("ses_elsewhere", NOW - 15 * MIN, { parent: "ses_other" });
     s.prompt("ses_elsewhere", NOW - 15 * MIN);
 
-    const state = opencodeSubagentState(s.path, s.parent, true, NOW)!;
+    const state = (await pagedState(s.path, s.parent, true, NOW))!;
     expect(state.tasks.map((task) => [task.id, task.status])).toEqual([
       ["ses_continued", "running"], ["ses_working", "running"],
       ["ses_stopped", "cancelled"], ["ses_failed", "failed"], ["ses_done", "completed"],
@@ -144,7 +145,7 @@ describe("an OpenCode session's subagents are its child sessions", () => {
     expect(state.tasks.find((task) => task.id === "ses_continued")!.ended_at).toBeNull();
   });
 
-  it("lists the session's background commands with its subagents, as Claude's are listed", () => {
+  it("lists the session's background commands with its subagents, as Claude's are listed", async () => {
     const s = store();
     s.prompt(s.parent, NOW - 30 * MIN);
     s.session("ses_working", NOW - 20 * MIN, { title: "index the repo" });
@@ -162,7 +163,7 @@ describe("an OpenCode session's subagents are its child sessions", () => {
     shell(NOW - 4 * MIN, { command: "ls", status: "exited", exit: 0, time: { created: NOW - 4 * MIN } });
     shell(NOW - 3 * MIN, { metadata: { background: false }, shellID: "sh_fg", command: "echo hi", status: "exited", exit: 0, output: null, time: { created: NOW - 3 * MIN } });
 
-    const state = opencodeSubagentState(s.path, s.parent, true, NOW)!;
+    const state = (await pagedState(s.path, s.parent, true, NOW))!;
     expect(state.tasks.map((task) => [task.id, task.status])).toEqual([
       ["ses_working", "running"], ["sh_run", "running"],
       ["sh_ok", "completed"], ["sh_bad", "failed"], ["ses_done", "completed"],
@@ -177,27 +178,27 @@ describe("an OpenCode session's subagents are its child sessions", () => {
     expect(state.tasks.find((task) => task.id === "sh_ok")!.ended_at).toBe(new Date(NOW - 8 * MIN).toISOString());
   });
 
-  it("counts an older background command behind more than a thousand ended commands", () => {
+  it("counts an older background command behind more than a thousand ended commands", async () => {
     const s = store();
     s.add(s.parent, "shell", NOW - 50 * MIN, { metadata: { background: true }, shellID: "sh_early", status: "running" });
     for (let n = 0; n < 1010; n++) {
       s.add(s.parent, "shell", NOW - 30 * MIN + n, { metadata: { background: true }, shellID: `sh_done${n}`, status: "exited", exit: 0 });
     }
 
-    const state = opencodeSubagentState(s.path, s.parent, true, NOW);
+    const state = await pagedState(s.path, s.parent, true, NOW);
 
     expect(state?.running).toBe(1);
     expect(state?.unlisted).toBe(0);
     expect(state?.tasks.map((task) => task.id)).toEqual(["sh_early", ...Array.from({ length: 10 }, (_, n) => `sh_done${1009 - n}`)]);
   });
 
-  it("counts every running background command beyond the display limit", () => {
+  it("counts every running background command beyond the display limit", async () => {
     const s = store();
     for (let n = 0; n < 1015; n++) {
       s.add(s.parent, "shell", NOW - 30 * MIN + n, { metadata: { background: true }, shellID: `sh_run${n}`, status: "running" });
     }
 
-    const state = opencodeSubagentState(s.path, s.parent, true, NOW);
+    const state = await pagedState(s.path, s.parent, true, NOW);
 
     expect(state?.running).toBe(1015);
     expect(state?.unlisted).toBe(15);
@@ -206,7 +207,7 @@ describe("an OpenCode session's subagents are its child sessions", () => {
     expect(state?.tasks.map((task) => task.id)).toEqual(Array.from({ length: 1000 }, (_, n) => `sh_run${n + 15}`));
   });
 
-  it.each([true, false])("bounds materialized running shell rows with detail %s while counting every command", (detail) => {
+  it.each([true, false])("bounds materialized running shell rows with detail %s while counting every command", async (detail) => {
     const s = store();
     for (let n = 0; n < 1015; n++) {
       s.add(s.parent, "shell", NOW - MIN + n, { metadata: { background: true }, shellID: `sh_run${n}`, status: "running" });
@@ -228,7 +229,8 @@ describe("an OpenCode session's subagents are its child sessions", () => {
       return statement;
     }));
     try {
-      const state = readSubagents(s.db, s.parent, true, NOW, null, detail);
+      const onDb: typeof withStore = (_path, read) => read(s.db);
+      const state = (await pagedState(s.path, s.parent, true, NOW, null, detail, onDb))!;
 
       expect(state.running).toBe(1015);
       expect(state.unlisted).toBe(15);
@@ -239,59 +241,59 @@ describe("an OpenCode session's subagents are its child sessions", () => {
     }
   });
 
-  it.each([null, NOW])("keeps an overflow of stale running commands bounded with service start %s", (serviceStart) => {
+  it.each([null, NOW])("keeps an overflow of stale running commands bounded with service start %s", async (serviceStart) => {
     const s = store();
     for (let n = 0; n < 1015; n++) {
       s.add(s.parent, "shell", NOW - MIN + n, { metadata: { background: true }, shellID: `sh_lost${n}`, status: "running" });
     }
 
-    const state = readSubagents(s.db, s.parent, serviceStart !== null, NOW, serviceStart, false);
+    const state = (await pagedState(s.path, s.parent, serviceStart !== null, NOW, serviceStart, false))!;
 
     expect(state.running).toBe(0);
     expect(state.unlisted).toBe(0);
     expect(state.tasks.map((task) => [task.id, task.status])).toEqual(Array.from({ length: 10 }, (_, n) => [`sh_lost${1014 - n}`, "lost"]));
   });
 
-  it.each([null, undefined])("marks an exited background command with exit %s as failed", (exit) => {
+  it.each([null, undefined])("marks an exited background command with exit %s as failed", async (exit) => {
     const s = store();
     s.add(s.parent, "shell", NOW - MIN, { metadata: { background: true }, shellID: "sh_unknown", status: "exited", exit });
 
-    const state = opencodeSubagentState(s.path, s.parent, true, NOW);
+    const state = await pagedState(s.path, s.parent, true, NOW);
 
     expect(state?.tasks.map((task) => [task.id, task.status])).toEqual([["sh_unknown", "failed"]]);
   });
 
-  it("leaves a running background command lost once its session is left, and lists only the recently ended", () => {
+  it("leaves a running background command lost once its session is left, and lists only the recently ended", async () => {
     const s = store();
     const shell = (at: number, data: Record<string, unknown>) => s.add(s.parent, "shell", at, data);
     shell(NOW - 6 * MIN, { metadata: { background: true }, shellID: "sh_run", command: "sleep 60", status: "running", exit: null, output: null, time: { created: NOW - 6 * MIN } });
     shell(NOW - 2 * MIN, { metadata: { background: true }, shellID: "sh_new", command: "make build", status: "exited", exit: 0, output: null, time: { created: NOW - 5 * MIN } });
     shell(NOW - 26 * 60 * MIN, { metadata: { background: true }, shellID: "sh_old", command: "make old", status: "exited", exit: 0, output: null, time: { created: NOW - 30 * 60 * MIN } });
 
-    const live = opencodeSubagentState(s.path, s.parent, true, NOW)!;
+    const live = (await pagedState(s.path, s.parent, true, NOW))!;
     expect(live.tasks.map((task) => [task.id, task.status])).toEqual([
       ["sh_run", "running"], ["sh_new", "completed"],
     ]);
     expect(live.running).toBe(1);
-    const gone = opencodeSubagentState(s.path, s.parent, false, NOW)!;
+    const gone = (await pagedState(s.path, s.parent, false, NOW))!;
     expect(gone.tasks.map((task) => [task.id, task.status])).toEqual([
       ["sh_new", "completed"], ["sh_run", "lost"],
     ]);
     expect(gone.running).toBe(0);
   });
 
-  it("counts for the turn only what that turn started, and reads nothing for the list when only counting", () => {    const s = store();
+  it("counts for the turn only what that turn started, and reads nothing for the list when only counting", async () => {    const s = store();
     s.session("ses_before", NOW - 20 * MIN);
     s.prompt("ses_before", NOW - 20 * MIN);
     s.prompt(s.parent, NOW - 10 * MIN);
     s.session("ses_after", NOW - 5 * MIN);
     s.prompt("ses_after", NOW - 5 * MIN);
-    const state = opencodeSubagentState(s.path, s.parent, true, NOW, null, false)!;
+    const state = (await pagedState(s.path, s.parent, true, NOW, null, false))!;
     expect([state.running, state.turnRunning, state.promptAt]).toEqual([2, 1, NOW - 10 * MIN]);
     expect(state.tasks.map((task) => [task.turns, task.tool_calls, task.tokens])).toEqual([[null, null, null], [null, null, null]]);
   });
 
-  it("leaves what ran as lost once the pane no longer runs the session, ended when last heard of", () => {
+  it("leaves what ran as lost once the pane no longer runs the session, ended when last heard of", async () => {
     const s = store();
     s.session("ses_working", NOW - 20 * MIN);
     s.prompt("ses_working", NOW - 20 * MIN);
@@ -299,7 +301,7 @@ describe("an OpenCode session's subagents are its child sessions", () => {
     s.session("ses_done", NOW - 30 * MIN);
     s.prompt("ses_done", NOW - 30 * MIN);
     s.idle("ses_done", NOW - 29 * MIN);
-    const state = opencodeSubagentState(s.path, s.parent, false, NOW)!;
+    const state = (await pagedState(s.path, s.parent, false, NOW))!;
     expect(state.tasks.map((task) => [task.id, task.status, task.ended_at])).toEqual([
       ["ses_working", "lost", new Date(NOW - 19 * MIN + 1000).toISOString()],
       ["ses_done", "completed", new Date(NOW - 29 * MIN).toISOString()],
@@ -307,7 +309,7 @@ describe("an OpenCode session's subagents are its child sessions", () => {
     expect(state.running).toBe(0);
   });
 
-  it("ends a run OpenCode 1.x recorded, which has no idle row, at its answered, failed or stopped step", () => {
+  it("ends a run OpenCode 1.x recorded, which has no idle row, at its answered, failed or stopped step", async () => {
     const s = store();
     for (const [id, extra] of [
       ["ses_answered", { finish: "stop" }],
@@ -319,25 +321,25 @@ describe("an OpenCode session's subagents are its child sessions", () => {
       s.prompt(id, NOW - 10 * MIN);
       s.step(id, NOW - 9 * MIN, extra);
     }
-    expect(opencodeSubagentState(s.path, s.parent, true, NOW)!.tasks.map((task) => [task.id, task.status])).toEqual([
+    expect((await pagedState(s.path, s.parent, true, NOW))!.tasks.map((task) => [task.id, task.status])).toEqual([
       ["ses_calling", "running"], ["ses_answered", "completed"], ["ses_errored", "failed"], ["ses_aborted", "cancelled"],
     ]);
   });
 
-  it("leaves a run from before OpenCode's service started as lost: that service took it along", () => {
+  it("leaves a run from before OpenCode's service started as lost: that service took it along", async () => {
     const s = store();
     s.session("ses_orphan", NOW - 20 * MIN);
     s.prompt("ses_orphan", NOW - 20 * MIN);
     s.step("ses_orphan", NOW - 19 * MIN);
     s.session("ses_fresh", NOW - 2 * MIN);
     s.prompt("ses_fresh", NOW - 2 * MIN);
-    const state = opencodeSubagentState(s.path, s.parent, true, NOW, NOW - 5 * MIN)!;
+    const state = (await pagedState(s.path, s.parent, true, NOW, NOW - 5 * MIN))!;
     expect(state.tasks.map((task) => [task.id, task.status])).toEqual([["ses_fresh", "running"], ["ses_orphan", "lost"]]);
     expect(state.running).toBe(1);
-    expect(opencodeSubagentState(s.path, s.parent, true, NOW, NOW - 19 * MIN + 1000 + 3000)!.running).toBe(2);
+    expect((await pagedState(s.path, s.parent, true, NOW, NOW - 19 * MIN + 1000 + 3000))!.running).toBe(2);
   });
 
-  it("counts a run however many newer children ended since, and lists only the newest ten that did", () => {
+  it("counts a run however many newer children ended since, and lists only the newest ten that did", async () => {
     const s = store();
     s.session("ses_early", NOW - 50 * MIN);
     s.prompt("ses_early", NOW - 50 * MIN);
@@ -347,11 +349,11 @@ describe("an OpenCode session's subagents are its child sessions", () => {
       s.prompt(`ses_done${n}`, NOW - 40 * MIN + n * 1000);
       s.idle(`ses_done${n}`, NOW - 30 * MIN + n * 1000);
     }
-    const state = opencodeSubagentState(s.path, s.parent, true, NOW, null, false)!;
+    const state = (await pagedState(s.path, s.parent, true, NOW, null, false))!;
     expect(state.running).toBe(1);
     expect(state.tasks.map((task) => task.id)).toEqual(["ses_early", ...Array.from({ length: 10 }, (_, n) => `ses_done${ended - 1 - n}`)]);
     s.idle("ses_early", NOW - MIN);
-    const after = opencodeSubagentState(s.path, s.parent, true, NOW, null, false)!;
+    const after = (await pagedState(s.path, s.parent, true, NOW, null, false))!;
     expect(after.running).toBe(0);
     expect(after.tasks.map((task) => [task.id, task.status]).slice(0, 2)).toEqual([["ses_early", "completed"], [`ses_done${ended - 1}`, "completed"]]);
   });
@@ -375,17 +377,17 @@ describe("an OpenCode session's subagents are its child sessions", () => {
     expect(changes).toEqual([["w1:p1", 1, 1, NOW - 10 * MIN, false]]);
   });
 
-  it("reads every other child when one's newest row is not JSON", () => {
+  it("reads every other child when one's newest row is not JSON", async () => {
     const s = store();
     s.session("ses_broken", NOW - 10 * MIN);
     s.add("ses_broken", "user", NOW - 10 * MIN, {});
     s.db.query("UPDATE session_message SET data = '{not json' WHERE session_id = 'ses_broken'").run();
     s.session("ses_working", NOW - 5 * MIN);
     s.prompt("ses_working", NOW - 5 * MIN);
-    expect(opencodeSubagentState(s.path, s.parent, true, NOW, null, false)?.tasks.map((task) => [task.id, task.status])).toEqual([["ses_broken", "running"], ["ses_working", "running"]]);
+    expect((await pagedState(s.path, s.parent, true, NOW, null, false))?.tasks.map((task) => [task.id, task.status])).toEqual([["ses_broken", "running"], ["ses_working", "running"]]);
   });
 
-  it("keeps a subagent running while its parent waits on it, though the child went idle (anomalyco/opencode#57418)", () => {
+  it("keeps a subagent running while its parent waits on it, though the child went idle (anomalyco/opencode#57418)", async () => {
     const s = store();
     s.prompt(s.parent, NOW - 30 * MIN);
     s.session("ses_fg", NOW - 20 * MIN);
@@ -398,14 +400,14 @@ describe("an OpenCode session's subagents are its child sessions", () => {
     s.prompt("ses_bg", NOW - 15 * MIN);
     s.idle("ses_bg", NOW - 14 * MIN);
 
-    const state = opencodeSubagentState(s.path, s.parent, true, NOW, null, true, true)!;
+    const state = (await pagedState(s.path, s.parent, true, NOW, null, true, withStore, noLog()))!;
 
     expect(state.tasks.map((task) => [task.id, task.status])).toEqual([["ses_fg", "running"], ["ses_bg", "running"]]);
     expect([state.running, state.turnRunning]).toEqual([2, 2]);
-    expect(opencodeSubagentState(s.path, s.parent, true, NOW)!.running).toBe(0);
+    expect((await pagedState(s.path, s.parent, true, NOW))!.running).toBe(0);
   });
 
-  it("ends a subagent where its parent's record says it ended, however its child's rows read", () => {
+  it("ends a subagent where its parent's record says it ended, however its child's rows read", async () => {
     const s = store();
     s.prompt(s.parent, NOW - 60 * MIN);
     for (const [id, state, at] of [["ses_done", "completed", 40], ["ses_failed", "error", 38], ["ses_stopped", "aborted", 36], ["ses_job_cancelled", "cancelled", 34]] as const) {
@@ -423,7 +425,7 @@ describe("an OpenCode session's subagents are its child sessions", () => {
       s.notice(id, NOW - at * MIN, state);
     }
 
-    const state = opencodeSubagentState(s.path, s.parent, true, NOW, null, true, true)!;
+    const state = (await pagedState(s.path, s.parent, true, NOW, null, true, withStore, noLog()))!;
 
     expect(state.tasks.map((task) => [task.id, task.status, task.ended_at])).toEqual([
       ["ses_bg_cancelled", "cancelled", new Date(NOW - 26 * MIN).toISOString()],
@@ -437,7 +439,7 @@ describe("an OpenCode session's subagents are its child sessions", () => {
     expect(state.running).toBe(0);
   });
 
-  it("runs a subagent again for a newer call that resumes it, or by its own rows once woken after its end", () => {
+  it("runs a subagent again for a newer call that resumes it, or by its own rows once woken after its end", async () => {
     const s = store();
     s.prompt(s.parent, NOW - 60 * MIN);
     s.session("ses_resumed", NOW - 50 * MIN);
@@ -458,20 +460,20 @@ describe("an OpenCode session's subagents are its child sessions", () => {
     s.prompt("ses_unnamed", NOW - 30 * MIN);
     s.idle("ses_unnamed", NOW - 29 * MIN);
 
-    const state = opencodeSubagentState(s.path, s.parent, true, NOW, null, true, true)!;
+    const state = (await pagedState(s.path, s.parent, true, NOW, null, true, withStore, noLog()))!;
     expect(state.tasks.map((task) => [task.id, task.status])).toEqual([
       ["ses_resumed", "running"], ["ses_woken", "running"], ["ses_unnamed", "completed"],
     ]);
     s.idle("ses_woken", NOW - 4 * MIN);
     s.call("ses_resumed", NOW - 3 * MIN, "completed");
-    expect(opencodeSubagentState(s.path, s.parent, true, NOW, null, true, true)!.tasks.map((task) => [task.id, task.status, task.ended_at])).toEqual([
+    expect((await pagedState(s.path, s.parent, true, NOW, null, true, withStore, noLog()))!.tasks.map((task) => [task.id, task.status, task.ended_at])).toEqual([
       ["ses_resumed", "completed", new Date(NOW - 3 * MIN + 500).toISOString()],
       ["ses_woken", "completed", new Date(NOW - 4 * MIN).toISOString()],
       ["ses_unnamed", "completed", new Date(NOW - 29 * MIN).toISOString()],
     ]);
   });
 
-  it("lets a child's own rows tell once its parent's run left a foreground call unanswered (a crash, a stop)", () => {
+  it("lets a child's own rows tell once its parent's run left a foreground call unanswered (a crash, a stop)", async () => {
     const s = store();
     s.prompt(s.parent, NOW - 30 * MIN);
     s.session("ses_left", NOW - 20 * MIN);
@@ -480,10 +482,10 @@ describe("an OpenCode session's subagents are its child sessions", () => {
     s.idle("ses_left", NOW - 19 * MIN);
     s.idle(s.parent, NOW - 18 * MIN, "interrupted");
 
-    expect(opencodeSubagentState(s.path, s.parent, true, NOW, null, true, true)!.tasks.map((task) => [task.id, task.status])).toEqual([["ses_left", "completed"]]);
+    expect((await pagedState(s.path, s.parent, true, NOW, null, true, withStore, noLog()))!.tasks.map((task) => [task.id, task.status])).toEqual([["ses_left", "completed"]]);
   });
 
-  it.each(["running", "background"] as const)("lets a child's own rows tell once the service that ran its %s call is gone, the restarted one having woken it", (call) => {
+  it.each(["running", "background"] as const)("lets a child's own rows tell once the service that ran its %s call is gone, the restarted one having woken it", async (call) => {
     const s = store();
     s.prompt(s.parent, NOW - 90_000);
     s.session("ses_child", NOW - 80_000);
@@ -493,24 +495,24 @@ describe("an OpenCode session's subagents are its child sessions", () => {
     s.add("ses_child", "synthetic", NOW - 20_000, { time: { created: NOW - 20_000 }, metadata: { source: "shell" } });
     s.idle("ses_child", NOW - 10_000);
 
-    expect(opencodeSubagentState(s.path, s.parent, true, NOW, NOW - 30_000, true, true)!.tasks.map((task) => [task.id, task.status])).toEqual([["ses_child", "completed"]]);
+    expect((await pagedState(s.path, s.parent, true, NOW, NOW - 30_000, true, withStore, noLog()))!.tasks.map((task) => [task.id, task.status])).toEqual([["ses_child", "completed"]]);
   });
 
-  it("takes nothing from a call a staged /undo hides, as the chat shows nothing of it", () => {
+  it("takes nothing from a call a staged /undo hides, as the chat shows nothing of it", async () => {
     const s = store();
     s.prompt(s.parent, NOW - 30 * MIN);
     s.session("ses_hidden", NOW - 20 * MIN);
     s.call("ses_hidden", NOW - 20 * MIN, "background");
     s.prompt("ses_hidden", NOW - 20 * MIN);
     s.idle("ses_hidden", NOW - 19 * MIN);
-    expect(opencodeSubagentState(s.path, s.parent, true, NOW, null, true, true)!.tasks.map((task) => task.status)).toEqual(["running"]);
+    expect((await pagedState(s.path, s.parent, true, NOW, null, true, withStore, noLog()))!.tasks.map((task) => task.status)).toEqual(["running"]);
     const call = s.db.query<{ id: string }, [string]>("SELECT id FROM session_message WHERE session_id = ? AND type = 'assistant'").get(s.parent)!;
     s.db.query("UPDATE session_v2 SET revert = ? WHERE id = ?").run(JSON.stringify({ messageID: call.id }), s.parent);
 
-    expect(opencodeSubagentState(s.path, s.parent, true, NOW, null, true, true)!.tasks.map((task) => [task.id, task.status])).toEqual([["ses_hidden", "completed"]]);
+    expect((await pagedState(s.path, s.parent, true, NOW, null, true, withStore, noLog()))!.tasks.map((task) => [task.id, task.status])).toEqual([["ses_hidden", "completed"]]);
   });
 
-  it("ends no newer call to a child with a background notice that answers an older one, landed late", () => {
+  it("ends no newer call to a child with a background notice that answers an older one, landed late", async () => {
     const s = store("ses_parent", "opencode");
     s.prompt(s.parent, NOW - 30 * MIN);
     s.session("ses_child", NOW - 20 * MIN);
@@ -521,13 +523,13 @@ describe("an OpenCode session's subagents are its child sessions", () => {
     s.prompt("ses_child", NOW - 10 * MIN);
     s.idle("ses_child", NOW - 9 * MIN);
     s.notice("ses_child", NOW - 8 * MIN, "completed", NOW - 20 * MIN);
-    const read = () => opencodeSubagentState(s.path, s.parent, true, NOW, null, true, true)!.tasks.map((task) => [task.id, task.status]);
-    expect(read()).toEqual([["ses_child", "running"]]);
+    const read = async () => (await pagedState(s.path, s.parent, true, NOW, null, true, withStore, noLog()))!.tasks.map((task) => [task.id, task.status]);
+    expect(await read()).toEqual([["ses_child", "running"]]);
     s.call("ses_child", NOW - 5 * MIN, "completed");
-    expect(read()).toEqual([["ses_child", "completed"]]);
+    expect(await read()).toEqual([["ses_child", "completed"]]);
   });
 
-  it("ends a newer call that joined a child's background job with that job's notice, named before it", () => {
+  it("ends a newer call that joined a child's background job with that job's notice, named before it", async () => {
     const s = store("ses_parent", "opencode");
     s.prompt(s.parent, NOW - 30 * MIN);
     s.session("ses_child", NOW - 20 * MIN);
@@ -539,10 +541,10 @@ describe("an OpenCode session's subagents are its child sessions", () => {
     s.idle("ses_child", NOW - 9 * MIN);
     s.notice("ses_child", NOW - 8 * MIN, "completed", NOW - 20 * MIN);
 
-    expect(opencodeSubagentState(s.path, s.parent, true, NOW, null, true, true)!.tasks.map((task) => [task.id, task.status])).toEqual([["ses_child", "completed"]]);
+    expect((await pagedState(s.path, s.parent, true, NOW, null, true, withStore, noLog()))!.tasks.map((task) => [task.id, task.status])).toEqual([["ses_child", "completed"]]);
   });
 
-  it("lets an older call tell once a staged /undo hides a newer one to the same child", () => {
+  it("lets an older call tell once a staged /undo hides a newer one to the same child", async () => {
     const s = store();
     s.prompt(s.parent, NOW - 30 * MIN);
     s.session("ses_child", NOW - 20 * MIN);
@@ -553,10 +555,10 @@ describe("an OpenCode session's subagents are its child sessions", () => {
     const hidden = s.db.query<{ id: string }, [string]>("SELECT id FROM session_message WHERE session_id = ? AND type = 'assistant' ORDER BY seq DESC LIMIT 1").get(s.parent)!;
     s.db.query("UPDATE session_v2 SET revert = ? WHERE id = ?").run(JSON.stringify({ messageID: hidden.id }), s.parent);
 
-    expect(opencodeSubagentState(s.path, s.parent, true, NOW, null, true, true)!.tasks.map((task) => [task.id, task.status])).toEqual([["ses_child", "running"]]);
+    expect((await pagedState(s.path, s.parent, true, NOW, null, true, withStore, noLog()))!.tasks.map((task) => [task.id, task.status])).toEqual([["ses_child", "running"]]);
   });
 
-  it("takes a child woken in the same millisecond its parent was told it ended as woken", () => {
+  it("takes a child woken in the same millisecond its parent was told it ended as woken", async () => {
     const s = store();
     s.prompt(s.parent, NOW - 30 * MIN);
     s.session("ses_child", NOW - 20 * MIN);
@@ -566,19 +568,19 @@ describe("an OpenCode session's subagents are its child sessions", () => {
     s.call("ses_child", NOW - 10 * MIN, "completed");
     s.add("ses_child", "synthetic", NOW - 10 * MIN + 500, { time: { created: NOW - 10 * MIN + 500 }, metadata: { source: "shell" }, text: "finished" });
 
-    expect(opencodeSubagentState(s.path, s.parent, true, NOW, null, true, true)!.tasks.map((task) => [task.id, task.status])).toEqual([["ses_child", "running"]]);
+    expect((await pagedState(s.path, s.parent, true, NOW, null, true, withStore, noLog()))!.tasks.map((task) => [task.id, task.status])).toEqual([["ses_child", "running"]]);
   });
 
-  it("finds no subagents in a store without child sessions, and says nothing of one it cannot read", () => {
+  it("finds no subagents in a store without child sessions, and says nothing of one it cannot read", async () => {
     const path = join(root, "v1.db");
     const v1 = new Database(path, { create: true });
     opened.push(v1);
     v1.exec("CREATE TABLE session (id text PRIMARY KEY, title text); CREATE TABLE message (id text PRIMARY KEY, session_id text, data text);");
-    expect(opencodeSubagentState(path, "ses_parent", true, NOW)).toEqual({ tasks: [], running: 0, turnRunning: 0, promptAt: null, unlisted: 0 });
+    expect(await pagedState(path, "ses_parent", true, NOW)).toEqual({ tasks: [], running: 0, turnRunning: 0, promptAt: null, unlisted: 0 });
     const garbage = join(root, "garbage.db");
     writeFileSync(garbage, "not a database at all, just text");
-    expect(opencodeSubagentState(garbage, "ses_parent", true, NOW)).toBeNull();
-    expect(opencodeSubagentState(join(root, "missing.db"), "ses_parent", true, NOW)).toBeNull();
+    expect(await pagedState(garbage, "ses_parent", true, NOW)).toBeNull();
+    expect(await pagedState(join(root, "missing.db"), "ses_parent", true, NOW)).toBeNull();
   });
 });
 
@@ -630,7 +632,7 @@ describe("the OpenCode subagent tracker", () => {
     expect(tracker.sessionOf("w1:p1")).toBeNull();
   });
 
-  it("drops another agent's wait when a pane first runs a session after it, never what the pane's own OpenCode turn was seen do", () => {
+  it("drops another agent's wait when a pane first runs a session after it, never what the pane's own OpenCode turn was seen do", async () => {
     const s = store();
     const resets: [string, boolean][] = [];
     const tracker = new OpencodeSubagentStatus({ store: () => s.path, now: () => NOW, onChange: () => undefined, onReset: (paneId, first) => resets.push([paneId, first]) });
@@ -662,7 +664,7 @@ describe("the OpenCode subagent tracker", () => {
       busy.session(`ses_run${n}`, NOW - 5 * MIN + n);
       busy.prompt(`ses_run${n}`, NOW - 5 * MIN + n);
     }
-    const all = opencodeSubagentState(busy.path, busy.parent, true, NOW, null, false)!;
+    const all = (await pagedState(busy.path, busy.parent, true, NOW, null, false))!;
     expect(all.running).toBe(SUBAGENT_PAGE + 5);
     expect(all.unlisted).toBe(SUBAGENT_PAGE + 5 - RUNNING_LIMIT);
     expect(all.tasks).toHaveLength(RUNNING_LIMIT);
@@ -752,7 +754,7 @@ describe("the OpenCode subagent tracker", () => {
     expect((await asked)?.tasks.map((task) => [task.id, task.status])).toEqual([["ses_other_child", "running"]]);
   });
 
-  it("never takes a read of a pane begun before one it already took", () => {
+  it("never takes a read of a pane begun before one it already took", async () => {
     const s = store();
     s.session("ses_working", NOW - 5 * MIN);
     s.prompt("ses_working", NOW - 5 * MIN);
@@ -769,7 +771,7 @@ describe("the OpenCode subagent tracker", () => {
     expect(resets).toEqual([]);
   });
 
-  it("holds a pane's count while its parent waits on a child that went idle, and drops it at the parent's answer", () => {
+  it("holds a pane's count while its parent waits on a child that went idle, and drops it at the parent's answer", async () => {
     const s = store();
     const changes: unknown[] = [];
     const tracker = new OpencodeSubagentStatus({ store: () => s.path, now: () => NOW, parentEnds: () => true, onChange: (...args) => changes.push(args) });
@@ -787,7 +789,7 @@ describe("the OpenCode subagent tracker", () => {
     expect(changes).toEqual([["w1:p1", 1, 1, NOW - 10 * MIN, false], ["w1:p1", 0, 0, NOW - 10 * MIN, false]]);
   });
 
-  it("reads a parent row taken out and another put at its seq, and does not keep what the old one said", () => {
+  it("reads a parent row taken out and another put at its seq, and does not keep what the old one said", async () => {
     const s = store();
     const tracker = new OpencodeSubagentStatus({ store: () => s.path, now: () => NOW, parentEnds: () => true, onChange: () => undefined });
     s.prompt(s.parent, NOW - 10 * MIN);
@@ -832,7 +834,7 @@ describe("the OpenCode subagent tracker", () => {
     expect(tracker.countOf("w1:p1")).toBe(1);
   });
 
-  it("reads again a call answered in place at an older time than the read before saw (a clock set back)", () => {
+  it("reads again a call answered in place at an older time than the read before saw (a clock set back)", async () => {
     const s = store();
     const tracker = new OpencodeSubagentStatus({ store: () => s.path, now: () => NOW, parentEnds: () => true, onChange: () => undefined });
     s.prompt(s.parent, NOW - 10 * MIN);
@@ -847,7 +849,7 @@ describe("the OpenCode subagent tracker", () => {
     expect(tracker.countOf("w1:p1")).toBe(0);
   });
 
-  it("says a count that fell only because Settings -> Read OpenCode subagent ends from their session was turned off ended nothing", () => {
+  it("says a count that fell only because Settings -> Read OpenCode subagent ends from their session was turned off ended nothing", async () => {
     const s = store();
     let parentEnds = true;
     const changes: unknown[] = [];
@@ -882,7 +884,7 @@ describe("the OpenCode subagent tracker", () => {
     expect(tracker.countOf("w1:p1")).toBe(0);
   });
 
-  it("keeps the count while the store cannot be read", () => {
+  it("keeps the count while the store cannot be read", async () => {
     const s = store();
     let path = s.path;
     const changes: unknown[] = [];

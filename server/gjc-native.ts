@@ -118,15 +118,6 @@ function readSessionHeader(path: string): { id: unknown; cwd: unknown; type: unk
   }
 }
 
-export function validateGjcNativeTranscript(
-  binding: GjcNativeBinding,
-  cwd: string,
-  home: string,
-  platform: string = process.platform,
-): string | null {
-  return validatedGjcNativeTranscript(binding, cwd, home, platform)?.path ?? null;
-}
-
 export function validatedGjcNativeTranscript(
   binding: GjcNativeBinding,
   cwd: string,

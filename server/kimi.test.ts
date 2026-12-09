@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import { forgetPaneTranscriptState, forgetTranscriptState, MAX_PAGE_PROMPTS, TRANSCRIPT_WINDOW_BYTES, transcriptPage, transcriptToolOutput } from "./conversation.ts";
 import { recentProcessTable } from "./gjc-runtime.ts";
 import * as herdr from "./herdr/client.ts";
-import { kimiTranscriptForPane, kimiTranscriptPathForPane, kimiWireForPane, kimiWireForWindowsProcesses, parseKimiTranscript } from "./kimi.ts";
+import { kimiTranscriptForPane, kimiWireForPane, kimiWireForWindowsProcesses, parseKimiTranscript } from "./kimi.ts";
 import { processStartedAt } from "./process-start.ts";
 import * as windowsProcesses from "./windows-processes.ts";
 import { tryWindowsProcessTable, windowsTableWatermark, type ProcessRow } from "./windows-processes.ts";
@@ -291,12 +291,12 @@ it("reads a Windows pane's Kimi below the shell herdr names, and keeps it while 
   Object.defineProperty(process, "platform", { value: "win32" });
   try {
     const pane = { pane_id: "win:route" } as HerdrPane;
-    expect(await kimiTranscriptPathForPane(pane, home)).toBe(wire("session_a"));
+    expect((await kimiTranscriptForPane(pane, home))?.path).toBe(wire("session_a"));
     rmSync(join(home, ".kimi-code", "locks", "sessions", "session_a.lock"));
     table = null;
-    expect(await kimiTranscriptPathForPane(pane, home)).toBeNull();
+    expect(await kimiTranscriptForPane(pane, home)).toBeNull();
     table = rows;
-    expect(await kimiTranscriptPathForPane(pane, home)).toBe(wire("session_a"));
+    expect((await kimiTranscriptForPane(pane, home))?.path).toBe(wire("session_a"));
     expect(probe).toHaveBeenCalledTimes(3);
   } finally {
     Object.defineProperty(process, "platform", platform);
@@ -316,16 +316,16 @@ it("coalesces concurrent Windows process table probes instead of spawning one pe
   const platform = Object.getOwnPropertyDescriptor(process, "platform")!;
   Object.defineProperty(process, "platform", { value: "win32" });
   try {
-    const calls = [1, 2, 3, 4].map((n) => kimiTranscriptPathForPane({ pane_id: `win:conc-${n}` } as HerdrPane, home));
+    const calls = [1, 2, 3, 4].map((n) => kimiTranscriptForPane({ pane_id: `win:conc-${n}` } as HerdrPane, home));
     await Promise.resolve();
     await Promise.resolve();
     release(rows);
-    const results = await Promise.all(calls);
+    const results = (await Promise.all(calls)).map((found) => found?.path);
     expect(results).toEqual([wire("session_a"), wire("session_a"), wire("session_a"), wire("session_a")]);
     expect(probe).toHaveBeenCalledTimes(1);
 
     // Discovery (fresh: false) reuses the recent snapshot populated by the probe above without spawning another PowerShell.
-    expect(await kimiTranscriptPathForPane({ pane_id: "win:conc-1" } as HerdrPane, home, { fresh: false })).toBe(wire("session_a"));
+    expect((await kimiTranscriptForPane({ pane_id: "win:conc-1" } as HerdrPane, home, { fresh: false }))?.path).toBe(wire("session_a"));
     expect(probe).toHaveBeenCalledTimes(1);
   } finally {
     Object.defineProperty(process, "platform", platform);

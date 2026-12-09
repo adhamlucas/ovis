@@ -118,11 +118,7 @@ export class MuseLogUnreadable extends Error {
   constructor() { super("Muse session log is unreadable"); this.name = "MuseLogUnreadable"; }
 }
 
-export function museSessionFor(data: string, owners: MuseOwner[], host = hostname(), now = Date.now()): string | null {
-  return sessionBinding(data, owners, host, now)?.path ?? null;
-}
-
-function sessionBinding(data: string, owners: readonly MuseOwner[], host = hostname(), now = Date.now()): MuseBinding | null {
+export function sessionBinding(data: string, owners: readonly MuseOwner[], host = hostname(), now = Date.now()): MuseBinding | null {
   const scan = `${owners.map((owner) => owner.pid).sort((a, b) => a - b).join(",")}\0${data}`;
   if ((missed.get(scan) ?? 0) > now) return null;
   const found = scanStore(data, owners, host);

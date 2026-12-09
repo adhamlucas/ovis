@@ -3,7 +3,7 @@ import { appendFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fc } from "../shared/property.test-helpers.ts";
-import { capturePiDeliveryAnchor, matchPiDeliveries, piRecordText } from "./pi-delivery.ts";
+import { capturePiDeliveryAnchorAttempt, matchPiDeliveries, piRecordText, type PiDeliveryAnchor } from "./pi-delivery.ts";
 
 const stamp = Date.UTC(2026, 9, 24);
 const session = "0b8e6f0e-8d3f-4c1a-9a53-6c2b7a1d9e42";
@@ -12,13 +12,13 @@ const entry = (id: string, parentId: string | null, role: string, text: string, 
   message: { role, content: [{ type: "text", text }], timestamp },
 }) + "\n";
 
-function withBranch(run: (path: string, anchor: NonNullable<ReturnType<typeof capturePiDeliveryAnchor>>) => void): void {
+function withBranch(run: (path: string, anchor: PiDeliveryAnchor) => void): void {
   const root = mkdtempSync(join(tmpdir(), "ovis-pi-parser-property-"));
   try {
     const path = join(root, "session.jsonl");
     writeFileSync(path, JSON.stringify({ type: "session", version: 3, id: session, timestamp: new Date(stamp).toISOString(), cwd: root }) + "\n"
       + entry("base", null, "assistant", "Working"));
-    const captured = capturePiDeliveryAnchor(path);
+    const captured = capturePiDeliveryAnchorAttempt(path).anchor;
     if (captured === null) throw new Error("Expected a readable Pi branch");
     run(path, { ...captured, at: stamp });
   } finally { rmSync(root, { recursive: true, force: true }); }

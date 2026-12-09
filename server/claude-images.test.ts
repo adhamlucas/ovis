@@ -3,7 +3,7 @@ import { appendFileSync, copyFileSync, mkdirSync, mkdtempSync, renameSync, rmSyn
 import * as fs from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
-import { forgetTranscriptState, pictureIndexForTests, transcriptImage, transcriptImageAsync, transcriptPage } from "./conversation.ts";
+import { forgetTranscriptState, pictureIndexForTests, transcriptImageAsync, transcriptPage } from "./conversation.ts";
 import { TranscriptReader, transcriptReader } from "./transcript-reader.ts";
 
 let leases: { mockRestore(): void } | undefined;
@@ -232,10 +232,8 @@ describe("cooperative Claude images", () => {
     } finally { watching.mockRestore(); }
     if (change === "rewrite" || change === "rewrite and grow") {
       exact(await transcriptImageAsync(path, ref));
-      exact(transcriptImage(path, ref));
     } else {
       expect(await transcriptImageAsync(path, ref)).toBeNull();
-      expect(transcriptImage(path, ref)).toBeNull();
     }
   });
 
@@ -492,7 +490,6 @@ describe.skipIf(process.platform === "win32")("a transcript reached through a li
     for (const linked of [file, join(store, basename(path))]) {
       exact(await transcriptImageAsync(linked, `${id(1)}:0`));
       exact(await transcriptImageAsync(linked, `${id(1)}:0`));
-      exact(transcriptImage(linked, `${id(1)}:0`));
     }
   });
 
@@ -528,9 +525,8 @@ describe("finding a picture's record", () => {
   }
   async function both(path: string, ref: string) {
     const bytes = (image: Awaited<ReturnType<typeof transcriptImageAsync>>) => image === null ? null : Buffer.from(image.bytes);
-    const [cooperative, sync] = [await transcriptImageAsync(path, ref), transcriptImage(path, ref)];
+    const cooperative = await transcriptImageAsync(path, ref);
     const searched = await asMain(path, ref);
-    expect(bytes(sync)).toEqual(bytes(cooperative));
     expect(bytes(cooperative)).toEqual(bytes(searched));
     return cooperative;
   }

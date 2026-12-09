@@ -32,7 +32,7 @@ import * as served from "./runtime/capabilities.ts";
 import { HERDR_CORE } from "./runtime/capabilities.ts";
 import { claudeProjectDir } from "./claude-store.ts";
 import { launchedAgents } from "./launched-agents.ts";
-import { agyTranscriptPage, claudePanePid, claudePaneSession, ConversationReadPending, ConversationUnavailable, devinSessionForPane, forgetPaneTranscriptState, forgetTranscriptState, gjcTranscriptPath, HistoryChanged, isDevinProcess, isOmoProcess, ompSessionStore, paneConversation, paneProcessRoots, paneRunsOmo, paneTranscript, parseClaudeTranscript, stoppedAgentJob, unwrapPastes, toolOutput, transcriptImage, transcriptImageAsync, transcriptPage, transcriptToolOutput, TRANSCRIPT_WINDOW_BYTES } from "./conversation.ts";
+import { agyTranscriptPage, claudePanePid, claudePaneSession, ConversationReadPending, ConversationUnavailable, devinSessionForPane, forgetPaneTranscriptState, forgetTranscriptState, HistoryChanged, isDevinProcess, isOmoProcess, ompSessionStore, paneConversation, paneProcessRoots, paneRunsOmo, paneTranscript, parseClaudeTranscript, stoppedAgentJob, unwrapPastes, toolOutput, transcriptImageAsync, transcriptPage, transcriptToolOutput, TRANSCRIPT_WINDOW_BYTES } from "./conversation.ts";
 
 it("sees an OmO below its own Windows pane shell, not below another pane's, with or without a supplied list", async () => {
   const platform = Object.getOwnPropertyDescriptor(process, "platform")!;
@@ -1776,7 +1776,7 @@ describe("gjc sessions", () => {
     const dir = join(home, ".gjc", "agent", "sessions", "v2-abc");
     session(dir, "only.jsonl", "/home/u/project", "2026-09-20T00:00:00.000Z");
     writeFileSync(join(dir, ".gjc-managed-session-scope.v2.json"), JSON.stringify({ canonicalPath: "/home/u/project" }));
-    await expect(gjcTranscriptPath("w9999:p9999", "/home/u/project", home)).rejects.toThrow(ConversationUnavailable);
+    expect(await gjcRuntime.gjcTranscriptForPane("w9999:p9999", "/home/u/project", home)).toBeNull();
   });
 
   it("carries each tool call's own id, so a rewind that calls the same tool again is no continuation", () => {
@@ -2846,8 +2846,8 @@ describe("images and compactions in a Claude transcript", () => {
   });
 });
 
-describe("transcriptImage", () => {
-  it("decodes the image a ref names, and nothing else", () => {
+describe("transcriptImageAsync", () => {
+  it("decodes the image a ref names, and nothing else", async () => {
     const dir = mkdtempSync(join(tmpdir(), "herdr-image-"));
     try {
       const path = join(dir, "session.jsonl");
@@ -2857,18 +2857,18 @@ describe("transcriptImage", () => {
         { type: "user", uuid: "99999999-2222-3333-4444-555555555555", message: { content: [{ type: "text", text: "x" }] } },
         { type: "user", uuid, message: { content: [{ type: "image", source: { type: "base64", media_type: "image/png", data: png.toString("base64") } }, { type: "text", text: "what?" }, { type: "image", source: { type: "base64", media_type: "image/svg+xml", data: "PHN2Zz4=" } }] } },
       ].map((entry) => JSON.stringify(entry)).join("\n"));
-      const image = transcriptImage(path, `${uuid}:0`);
+      const image = await transcriptImageAsync(path, `${uuid}:0`);
       expect(image?.mediaType).toBe("image/png");
       expect(Buffer.from(image!.bytes).equals(png)).toBe(true);
-      expect(transcriptImage(path, `${uuid}:1`)).toBeNull();
-      expect(transcriptImage(path, `${uuid}:2`)).toBeNull();
-      expect(transcriptImage(path, "99999999-2222-3333-4444-555555555555:0")).toBeNull();
-      expect(transcriptImage(path, "../../etc/passwd:0")).toBeNull();
-      expect(transcriptImage(join(dir, "missing.jsonl"), `${uuid}:0`)).toBeNull();
+      expect(await transcriptImageAsync(path, `${uuid}:1`)).toBeNull();
+      expect(await transcriptImageAsync(path, `${uuid}:2`)).toBeNull();
+      expect(await transcriptImageAsync(path, "99999999-2222-3333-4444-555555555555:0")).toBeNull();
+      expect(await transcriptImageAsync(path, "../../etc/passwd:0")).toBeNull();
+      expect(await transcriptImageAsync(join(dir, "missing.jsonl"), `${uuid}:0`)).toBeNull();
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
-  it("decodes a tool's picture by its place in the result, and only a picture the page would name", () => {
+  it("decodes a tool's picture by its place in the result, and only a picture the page would name", async () => {
     const dir = mkdtempSync(join(tmpdir(), "herdr-image-"));
     try {
       const path = join(dir, "session.jsonl");
@@ -2884,19 +2884,19 @@ describe("transcriptImage", () => {
         ] } },
       ];
       writeFileSync(path, records.map((entry) => JSON.stringify(entry)).join("\n"));
-      const read = transcriptImage(path, `${uuid}:1:1`);
+      const read = await transcriptImageAsync(path, `${uuid}:1:1`);
       expect(read?.mediaType).toBe("image/png");
       expect(Buffer.from(read!.bytes).equals(png)).toBe(true);
       const tool = parseClaudeTranscript(readFileSync(path, "utf8")).flatMap((turn) => turn.parts).find((part) => part.kind === "tool");
       expect(tool?.kind === "tool" ? tool.images : null).toEqual([{ media_type: "image/png", ref: `${uuid}:1:1` }]);
-      for (const ref of [`${uuid}:1:0`, `${uuid}:0:0`, `${uuid}:1:9`, `${uuid}:1`, `${uuid}:1:2`, `${uuid}:1:3`, `${uuid}:1:1:0`, `${uuid}:1:x`]) expect(transcriptImage(path, ref)).toBeNull();
+      for (const ref of [`${uuid}:1:0`, `${uuid}:0:0`, `${uuid}:1:9`, `${uuid}:1`, `${uuid}:1:2`, `${uuid}:1:3`, `${uuid}:1:1:0`, `${uuid}:1:x`]) expect(await transcriptImageAsync(path, ref)).toBeNull();
       // a /clear puts the pictures before it out of reach, as it does their page
       appendFileSync(path, `\n${JSON.stringify({ type: "user", message: { role: "user", content: "<command-name>/clear</command-name>" } })}\n`);
-      expect(transcriptImage(path, `${uuid}:1:1`)).toBeNull();
+      expect(await transcriptImageAsync(path, `${uuid}:1:1`)).toBeNull();
     } finally { rmSync(dir, { recursive: true, force: true }); forgetTranscriptState(); }
   });
 
-  it("serves only the pictures of the branch the page shows, from the entry it draws", () => {
+  it("serves only the pictures of the branch the page shows, from the entry it draws", async () => {
     const dir = mkdtempSync(join(tmpdir(), "herdr-image-"));
     try {
       const path = join(dir, "session.jsonl");
@@ -2916,13 +2916,13 @@ describe("transcriptImage", () => {
       ].map((entry) => JSON.stringify(entry)).join("\n") + "\n");
       const refs = transcriptPage("claude-transcript", path).turns.flatMap((turn) => turn.parts.flatMap((part) => part.kind === "image" ? [part.ref] : part.kind === "tool" ? (part.images ?? []).map((image) => image.ref) : []));
       expect(refs).toEqual([`${id(5)}:0`, `${id(7)}:0:1`]);
-      expect(transcriptImage(path, `${id(5)}:0`)?.mediaType).toBe("image/png");
-      expect(transcriptImage(path, `${id(7)}:0:1`)?.mediaType).toBe("image/png");
-      expect(transcriptImage(path, `${id(3)}:0:1`)).toBeNull();
+      expect((await transcriptImageAsync(path, `${id(5)}:0`))?.mediaType).toBe("image/png");
+      expect((await transcriptImageAsync(path, `${id(7)}:0:1`))?.mediaType).toBe("image/png");
+      expect(await transcriptImageAsync(path, `${id(3)}:0:1`)).toBeNull();
     } finally { rmSync(dir, { recursive: true, force: true }); forgetTranscriptState(); }
   });
 
-  it("serves a tool's picture only from a result the page draws, one that answers a call it shows", () => {
+  it("serves a tool's picture only from a result the page draws, one that answers a call it shows", async () => {
     const dir = mkdtempSync(join(tmpdir(), "herdr-image-"));
     try {
       const path = join(dir, "session.jsonl");
@@ -2942,12 +2942,12 @@ describe("transcriptImage", () => {
       ].map((entry) => JSON.stringify(entry)).join("\n") + "\n");
       const refs = transcriptPage("claude-transcript", path).turns.flatMap((turn) => turn.parts.flatMap((part) => part.kind === "tool" ? (part.images ?? []).map((image) => image.ref) : []));
       expect(refs).toEqual([`${id(3)}:0:1`]);
-      expect(transcriptImage(path, `${id(3)}:0:1`)?.mediaType).toBe("image/png");
-      for (const ref of [`${id(4)}:0:1`, `${id(5)}:0:1`, `${id(7)}:1:1`, `${id(9)}:0:1`]) expect(transcriptImage(path, ref)).toBeNull();
+      expect((await transcriptImageAsync(path, `${id(3)}:0:1`))?.mediaType).toBe("image/png");
+      for (const ref of [`${id(4)}:0:1`, `${id(5)}:0:1`, `${id(7)}:1:1`, `${id(9)}:0:1`]) expect(await transcriptImageAsync(path, ref)).toBeNull();
     } finally { rmSync(dir, { recursive: true, force: true }); forgetTranscriptState(); }
   });
 
-  it("judges a tool's picture by every record the page reads, whatever its size or its call's id", () => {
+  it("judges a tool's picture by every record the page reads, whatever its size or its call's id", async () => {
     const dir = mkdtempSync(join(tmpdir(), "herdr-image-"));
     try {
       const path = join(dir, "session.jsonl");
@@ -2972,12 +2972,12 @@ describe("transcriptImage", () => {
       expect(readFileSync(path, "utf8")).toContain('"id":"toolu_\\u0065"');
       const refs = transcriptPage("claude-transcript", path).turns.flatMap((turn) => turn.parts.flatMap((part) => part.kind === "image" ? [part.ref] : part.kind === "tool" ? (part.images ?? []).map((image) => image.ref) : []));
       expect(refs).toEqual([`${id(3)}:0:0`, `${id(3)}:0:1`, `${id(6)}:0:0`, `${id(8)}:0:0`, `${id(12)}:0:0`, `${id(13)}:0`]);
-      for (const ref of refs) expect(transcriptImage(path, ref)?.mediaType).toBe("image/png");
-      expect(transcriptImage(path, `${id(4)}:0:0`)).toBeNull();
+      for (const ref of refs) expect((await transcriptImageAsync(path, ref))?.mediaType).toBe("image/png");
+      expect(await transcriptImageAsync(path, `${id(4)}:0:0`)).toBeNull();
     } finally { rmSync(dir, { recursive: true, force: true }); forgetTranscriptState(); }
   });
 
-  it("reads a picture's record a window at a time, never the transcript whole", () => {
+  it("reads a picture's record a window at a time, never the transcript whole", async () => {
     const dir = mkdtempSync(join(tmpdir(), "herdr-image-"));
     const alloc = spyOn(Buffer, "alloc");
     try {
@@ -2999,14 +2999,14 @@ describe("transcriptImage", () => {
       expect((transcript.indexOf(id(3)) + id(3).length) % (1024 * 1024)).toBe(3);
       expect(transcript.length).toBeGreaterThan(TRANSCRIPT_WINDOW_BYTES + 1024 * 1024);
       alloc.mockClear();
-      const image = transcriptImage(path, `${id(3)}:0:1`);
+      const image = await transcriptImageAsync(path, `${id(3)}:0:1`);
       expect(image?.mediaType).toBe("image/png");
       expect(Buffer.from(image!.bytes).equals(png)).toBe(true);
       expect(Math.max(...alloc.mock.calls.map(([size]) => Number(size)))).toBeLessThan(transcript.length - 1024 * 1024);
     } finally { alloc.mockRestore(); rmSync(dir, { recursive: true, force: true }); forgetTranscriptState(); }
   });
 
-  it("reads a record's cut strings as JSON does: their escapes, their marks, their spelling", () => {
+  it("reads a record's cut strings as JSON does: their escapes, their marks, their spelling", async () => {
     const dir = mkdtempSync(join(tmpdir(), "herdr-image-"));
     try {
       const path = join(dir, "session.jsonl");
@@ -3036,14 +3036,14 @@ describe("transcriptImage", () => {
       ].join("\n") + "\n");
       const refs = transcriptPage("claude-transcript", path).turns.flatMap((turn) => turn.parts.flatMap((part) => part.kind === "image" ? [part.ref] : part.kind === "tool" ? (part.images ?? []).map((image) => image.ref) : []));
       expect(refs).toEqual([`${id(4)}:0:0`, `${id(6)}:0:0`, `${id(8)}:0:0`, `${id(10)}:0:0`, `${id(13)}:0:0`]);
-      for (const ref of refs) expect(transcriptImage(path, ref)?.mediaType).toBe("image/png");
-      expect(transcriptImage(path, `${id(15)}:0:0`)).toBeNull();
-      expect(Buffer.from(transcriptImage(path, `${id(6)}:0:0`)!.bytes).equals(escaped)).toBe(true);
-      expect(transcriptImage(path, `${id(2)}:0`)).toBeNull();
+      for (const ref of refs) expect((await transcriptImageAsync(path, ref))?.mediaType).toBe("image/png");
+      expect(await transcriptImageAsync(path, `${id(15)}:0:0`)).toBeNull();
+      expect(Buffer.from((await transcriptImageAsync(path, `${id(6)}:0:0`))!.bytes).equals(escaped)).toBe(true);
+      expect(await transcriptImageAsync(path, `${id(2)}:0`)).toBeNull();
     } finally { rmSync(dir, { recursive: true, force: true }); forgetTranscriptState(); }
   });
 
-  it("serves nothing a record it cannot hold could decide, rather than guess", () => {
+  it("serves nothing a record it cannot hold could decide, rather than guess", async () => {
     const dir = mkdtempSync(join(tmpdir(), "herdr-image-"));
     try {
       const path = join(dir, "session.jsonl");
@@ -3058,11 +3058,11 @@ describe("transcriptImage", () => {
       ].map((entry) => JSON.stringify(entry)).join("\n") + "\n");
       const refs = transcriptPage("claude-transcript", path).turns.flatMap((turn) => turn.parts.flatMap((part) => part.kind === "tool" ? (part.images ?? []).map((image) => image.ref) : []));
       expect(refs).toEqual([`${id(3)}:0:0`]);
-      expect(transcriptImage(path, `${id(4)}:0:0`)).toBeNull();
+      expect(await transcriptImageAsync(path, `${id(4)}:0:0`)).toBeNull();
     } finally { rmSync(dir, { recursive: true, force: true }); forgetTranscriptState(); }
   });
 
-  it("holds a window, a record's shape and the picture, never a record whole however large", () => {
+  it("holds a window, a record's shape and the picture, never a record whole however large", async () => {
     const dir = mkdtempSync(join(tmpdir(), "herdr-image-"));
     const alloc = spyOn(Buffer, "alloc");
     try {
@@ -3076,9 +3076,9 @@ describe("transcriptImage", () => {
         { type: "assistant", uuid: id(2), message: { content: [{ type: "tool_use", id: "toolu_a", name: "Read", input: { file_path: "a.png", pad } }], stop_reason: "tool_use" } },
         { type: "user", uuid: id(3), message: { role: "user", content: [{ type: "tool_result", tool_use_id: "toolu_a", content: [{ type: "text", text: pad }, { type: "image", source: { type: "base64", media_type: "image/png", data: png.toString("base64") } }] }] } },
       ].map((entry) => JSON.stringify(entry)).join("\n") + "\n");
-      expect(transcriptImage(path, `${id(3)}:0:1`)?.mediaType).toBe("image/png");
+      expect((await transcriptImageAsync(path, `${id(3)}:0:1`))?.mediaType).toBe("image/png");
       alloc.mockClear();
-      const image = transcriptImage(path, `${id(3)}:0:1`);
+      const image = await transcriptImageAsync(path, `${id(3)}:0:1`);
       expect(Buffer.from(image!.bytes).equals(png)).toBe(true);
       expect(Math.max(...alloc.mock.calls.map(([size]) => Number(size)))).toBeLessThanOrEqual(1024 * 1024);
     } finally { alloc.mockRestore(); rmSync(dir, { recursive: true, force: true }); forgetTranscriptState(); }

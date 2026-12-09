@@ -102,12 +102,6 @@ export function omoTurnAfter(turn: OmoTurn, line: OmoLine): OmoTurn {
   return role === "user" || role === "toolResult" ? { status: "working", at, asks, detached, jobs } : { ...turn, asks, detached, jobs };
 }
 
-export function omoTurnStatus(text: string): "working" | "idle" | null {
-  let turn = noTurn();
-  for (const line of text.split("\n")) turn = omoTurnAfter(turn, { text: line });
-  return turn.status;
-}
-
 export function omoSessionId(path: string): string | null {
   return basename(path).match(/_([A-Za-z0-9-]{8,128})\.jsonl$/)?.[1] ?? null;
 }

@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 import { accountServiceUrl } from "./account/mailbox.ts";
 import { pagePolicy } from "../shared/web-policy.ts";
-import { accountServiceOrigin, accountShell, appName, CONTENT_SECURITY_POLICY, contentSecurityPolicy, manifestBody, parseFrameAncestors, relateManifest, renameManifest, renameShell, requestOrigin, serveStatic, shellContentSecurityPolicy } from "./static.ts";
+import { accountServiceOrigin, accountShell, appName, CONTENT_SECURITY_POLICY, contentSecurityPolicy, manifestBody, parseFrameAncestors, renameManifest, renameShell, requestOrigin, serveStatic, shellContentSecurityPolicy } from "./static.ts";
 
 // The sources Vite builds from: public/ is copied into dist/ as it is, and the meta survives the build.
 const root = join(import.meta.dir, "..");
@@ -34,7 +34,8 @@ describe("OVIS_APP_NAME", () => {
   });
 
   it("relates the manifest to its own absolute id and keeps everything else", () => {
-    const related = JSON.parse(relateManifest(manifest, "http://127.0.0.1:7317")) as Record<string, unknown>;
+    delete process.env["OVIS_APP_NAME"];
+    const related = JSON.parse(manifestBody(manifest, "http://127.0.0.1:7317")) as Record<string, unknown>;
     const original = JSON.parse(manifest) as Record<string, unknown>;
     expect(related).toEqual({ ...original, related_applications: [{ platform: "webapp", id: "http://127.0.0.1:7317/" }] });
     expect(original["related_applications"]).toBeUndefined();

@@ -12,7 +12,7 @@ import { DEFAULT_KEY_BAR_ITEMS, KEY_BAR_FULL_ITEMS, KEY_BAR_LEAN_ITEMS, migrateK
 import { SHARED_SETTING_KEYS } from "../../shared/preferences.ts";
 import { TELEMETRY_SETTINGS_KEYS, TELEMETRY_THEME_SIDE_KEYS, telemetrySettings } from "../../shared/telemetry.ts";
 import { NOTICE_VERSION } from "../../shared/telemetry-notice.ts";
-import { SETTING_SCOPE, telemetrySettingsSnapshot, alertPrefs, CHAT_FONT_MAX, CHAT_FONT_MIN, CHAT_LANE_MAX_REM, CHAT_LANE_MIN, CHAT_WIDTHS, chatFontSize, chatLaneLength, chatLaneWidth, DEFAULT_SETTINGS, QUICK_REPLIES_MAX, QUICK_REPLY_MAX_CHARS, quickReplyButtons, sanitizeSettings, terminalTheme, forgetPaneViews, DICTATION_LANGUAGES, VOICE_BUTTONS, VOICE_ENGINES, wantsVoiceInput } from "./settings.ts";
+import { SETTING_SCOPE, telemetrySettingsSnapshot, alertPrefs, CHAT_FONT_MAX, CHAT_FONT_MIN, CHAT_LANE_MAX_REM, CHAT_LANE_MIN, CHAT_WIDTHS, chatFontSize, chatLaneLength, DEFAULT_SETTINGS, QUICK_REPLIES_MAX, QUICK_REPLY_MAX_CHARS, quickReplyButtons, sanitizeSettings, terminalTheme, forgetPaneViews, DICTATION_LANGUAGES, VOICE_BUTTONS, VOICE_ENGINES, wantsVoiceInput } from "./settings.ts";
 import { applyToDocument, KEY_BAR_REVISION_STORAGE_KEY, KEY_BAR_STORAGE_KEY, loadSettings, pcLoadOn, saveBootRows, saveSettings, secretFieldOn, TERMINAL_SECRET_FIELD_STORAGE_KEY, WORKING_STYLE_STORAGE_KEY, WORKING_STYLES } from "./settings.ts";
 import { customRow, NO_CUSTOM_THEMES, readThemeFile, withTheme } from "./customThemes.ts";
 import { CUSTOM_ROWS_STORAGE_KEY, CUSTOM_THEMES_STORAGE_KEY } from "./themeBoot.ts";
@@ -1179,7 +1179,6 @@ describe("chat width", () => {
     expect(css("components/PaneTerminal.tsx")).toContain("usePaneLane(stackRef)");
     expect(css("components/FileViewer.tsx")).toContain("useOpeningPaneLane(");
     for (const name of ["components/PaneTerminal.tsx", "components/FileViewer.tsx"]) expect(css(name)).not.toContain("chatLaneLength(");
-    expect(css("lib/chatLane.ts")).not.toContain("chatLaneWidth(");
     for (const file of ["components/SettingsDialog.css", "components/NewSessionDialog.css"]) {
       expect(css(file)).toContain("var(--content-w)");
       expect(css(file)).not.toContain("var(--chat-w)");
@@ -1188,59 +1187,47 @@ describe("chat width", () => {
 });
 
 describe("the default chat lane", () => {
+  // no percentage (each column would resolve it against its own box), and no root size baked in
+  // as px: the only px in it are the floor and the pane's share
+  const resolve = (length: string, root: number): number => {
+    const match = /^min\(max\((\d+)px, (\d+)rem\), (\d+)px\)$/.exec(length);
+    if (!match) throw new Error(`not the lane's form: ${length}`);
+    return Math.min(Math.max(Number(match[1]), Number(match[2]) * root), Number(match[3]));
+  };
+
   it("is 71.43% of the pane, never under 820px or over 60rem (960px at a 16px root)", () => {
     expect(CHAT_LANE_MIN).toBe(820);
     expect(CHAT_LANE_MAX_REM).toBe(60);
     // the pane beside a 320px sidebar in a 1280, 1440, 1680 and 1920 window
-    expect([960, 1120, 1360, 1600].map((pane) => chatLaneWidth(pane))).toEqual([820, 820, 960, 960]);
-    expect(chatLaneWidth(1148)).toBe(820);
-    expect(chatLaneWidth(1149)).toBe(821);
-    expect(chatLaneWidth(1200)).toBe(857);
-    expect(chatLaneWidth(1300)).toBe(929);
-    expect(chatLaneWidth(1343)).toBe(959);
-    expect(chatLaneWidth(1344)).toBe(960);
-  });
-
-  it("is the floor for a phone, an unmeasured pane or a width that is not a number", () => {
-    for (const width of [0, 390, 780, -1, Number.NaN, Number.POSITIVE_INFINITY]) expect(chatLaneWidth(width)).toBe(820);
+    expect([960, 1120, 1360, 1600].map((pane) => resolve(chatLaneLength(pane), 16))).toEqual([820, 820, 960, 960]);
+    expect(resolve(chatLaneLength(1148), 16)).toBe(820);
+    expect(resolve(chatLaneLength(1149), 16)).toBe(821);
+    expect(resolve(chatLaneLength(1200), 16)).toBe(857);
+    expect(resolve(chatLaneLength(1300), 16)).toBe(929);
+    expect(resolve(chatLaneLength(1343), 16)).toBe(959);
+    expect(resolve(chatLaneLength(1344), 16)).toBe(960);
   });
 
   it("has its ceiling in rem, so it is never wider than Wide's 72rem at a root font of 11.4px and up", () => {
     const wide = (root: number): number => 72 * root;
-    // 16px: the sizes above, whether the root is passed or not
-    expect([960, 1149, 1300, 1344, 1600, 4000].map((pane) => chatLaneWidth(pane, 16))).toEqual([820, 821, 929, 960, 960, 960]);
     // 20px: 60rem is 1200px, reached by a 1680px pane; Wide is 1440px
-    expect([1148, 1344, 1600, 1679, 1680, 4000].map((pane) => chatLaneWidth(pane, 20))).toEqual([820, 960, 1143, 1199, 1200, 1200]);
+    expect([1148, 1344, 1600, 1679, 1680, 4000].map((pane) => resolve(chatLaneLength(pane), 20))).toEqual([820, 960, 1143, 1199, 1200, 1200]);
     // 13px: 60rem is 780px, under the 820px floor. The floor wins: the lane is Narrow's at every
     // pane, and Wide (936px) is still the wider one. Before, a large pane got 960px here
-    expect([960, 1149, 1344, 1600, 4000].map((pane) => chatLaneWidth(pane, 13))).toEqual([820, 820, 820, 820, 820]);
-    // the two ends meet at 820 / 60 = 13.67px; a root just over it has a ceiling just over the floor
-    expect(chatLaneWidth(4000, 14)).toBe(840);
-    expect(chatLaneWidth(4000, 17.6)).toBe(1056);
+    expect([960, 1149, 1344, 1600, 4000].map((pane) => resolve(chatLaneLength(pane), 13))).toEqual([820, 820, 820, 820, 820]);
     for (const root of [13, 14, 16, 17.6, 20, 24]) {
       for (const pane of [0, 960, 1344, 1920, 4000]) {
-        const lane = chatLaneWidth(pane, root);
+        const lane = resolve(chatLaneLength(pane), root);
         expect(lane).toBeGreaterThanOrEqual(CHAT_LANE_MIN);
         expect(lane).toBeLessThanOrEqual(wide(root));
       }
     }
   });
 
-  it("resolves the ceiling at 16px when the root font size is not a usable number", () => {
-    for (const root of [0, -16, Number.NaN, Number.POSITIVE_INFINITY]) expect(chatLaneWidth(4000, root)).toBe(960);
-  });
-
   it("is written as one length with the ceiling left in rem, so it follows the root font size without being measured again", () => {
     expect(chatLaneLength(1600)).toBe("min(max(820px, 60rem), 1143px)");
     expect(chatLaneLength(4000)).toBe("min(max(820px, 60rem), 2857px)");
-    for (const pane of [0, 390, -1, Number.NaN, Number.POSITIVE_INFINITY]) expect(chatLaneLength(pane)).toBe("min(max(820px, 60rem), 820px)");
-    // no percentage (each column would resolve it against its own box), and no root size baked in
-    // as px: the only px in it are the floor and the pane's share
-    const resolve = (length: string, root: number): number => {
-      const match = /^min\(max\((\d+)px, (\d+)rem\), (\d+)px\)$/.exec(length);
-      if (!match) throw new Error(`not the lane's form: ${length}`);
-      return Math.min(Math.max(Number(match[1]), Number(match[2]) * root), Number(match[3]));
-    };
+    for (const pane of [0, 390, 780, -1, Number.NaN, Number.POSITIVE_INFINITY]) expect(chatLaneLength(pane)).toBe("min(max(820px, 60rem), 820px)");
     // one length, written once at a 16px root, is right at every other root: a font size changed
     // while the tab is open needs no new measurement. A px ceiling written at 16px stayed 960px
     // at 13px, wider than Wide's 936px, until the pane was next resized
@@ -1248,7 +1235,6 @@ describe("the default chat lane", () => {
     expect([13, 14, 16, 17.6, 20].map((root) => resolve(written, root))).toEqual([820, 840, 960, 1056, 1200]);
     for (const root of [13, 14, 16, 17.6, 20, 24]) {
       for (const pane of [0, 960, 1149, 1344, 1600, 1920, 4000]) {
-        expect(resolve(chatLaneLength(pane), root)).toBe(chatLaneWidth(pane, root));
         expect(resolve(chatLaneLength(pane), root)).toBeLessThanOrEqual(72 * root);
       }
     }

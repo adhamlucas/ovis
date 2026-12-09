@@ -584,7 +584,6 @@ export const CHAT_LANE_MIN = 820;
  *  820px floor wins and is itself wider than Wide (see chatLaneLength). */
 export const CHAT_LANE_MAX_REM = 60;
 export const CHAT_LANE_RATIO = 0.7143;
-export const ROOT_FONT_PX = 16;
 
 function chatLaneFollow(paneWidth: number): number {
   if (!Number.isFinite(paneWidth)) return CHAT_LANE_MIN;
@@ -604,11 +603,6 @@ function chatLaneFollow(paneWidth: number): number {
  */
 export function chatLaneLength(paneWidth: number): string {
   return `min(max(${CHAT_LANE_MIN}px, ${CHAT_LANE_MAX_REM}rem), ${chatLaneFollow(paneWidth)}px)`;
-}
-
-export function chatLaneWidth(paneWidth: number, rootFontPx: number = ROOT_FONT_PX): number {
-  const root = Number.isFinite(rootFontPx) && rootFontPx > 0 ? rootFontPx : ROOT_FONT_PX;
-  return Math.min(Math.max(CHAT_LANE_MIN, CHAT_LANE_MAX_REM * root), chatLaneFollow(paneWidth));
 }
 
 function sanitizeAgentSort(raw: unknown): AgentSort {

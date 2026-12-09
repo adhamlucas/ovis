@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 
 import type { HerdrPane, PluginActions, TabInfo, WorkspaceInfo } from "../../shared/protocol.ts";
 import { translate } from "./i18n.ts";
-import { filterPanesByStatus, offeredPluginActions, parseQuery, rankPanes, statusCounts } from "./paletteSearch.ts";
+import { filterPanesByStatus, offeredPluginActions, parseQuery, scorePanes, statusCounts } from "./paletteSearch.ts";
 
 function pane(paneId: string, fields: Partial<HerdrPane> = {}): HerdrPane {
   return {
@@ -34,29 +34,30 @@ const panes = [
 ];
 
 const ids = (list: readonly HerdrPane[]): string[] => list.map((item) => item.pane_id);
+const paneIds = (list: readonly { pane: HerdrPane }[]): string[] => list.map((item) => item.pane.pane_id);
 
-describe("rankPanes", () => {
+describe("scorePanes", () => {
   it("keeps session order for an empty query", () => {
-    expect(ids(rankPanes("  ", panes, workspaces))).toEqual(["alpha", "beta", "gamma"]);
+    expect(paneIds(scorePanes("  ", panes, workspaces))).toEqual(["alpha", "beta", "gamma"]);
   });
 
   it("searches title, cwd, workspace and agent metadata", () => {
-    expect(ids(rankPanes("migration", panes, workspaces))).toEqual(["beta"]);
-    expect(ids(rankPanes("server", panes, workspaces))).toEqual(["beta"]);
-    expect(ids(rankPanes("backend", panes, workspaces))).toEqual(["beta"]);
-    expect(ids(rankPanes("claude", panes, workspaces))).toEqual(["alpha"]);
+    expect(paneIds(scorePanes("migration", panes, workspaces))).toEqual(["beta"]);
+    expect(paneIds(scorePanes("server", panes, workspaces))).toEqual(["beta"]);
+    expect(paneIds(scorePanes("backend", panes, workspaces))).toEqual(["beta"]);
+    expect(paneIds(scorePanes("claude", panes, workspaces))).toEqual(["alpha"]);
   });
 
   it("supports ordered fuzzy characters and ranks a direct match first", () => {
-    expect(ids(rankPanes("dsh", panes, workspaces))).toEqual(["alpha"]);
-    expect(ids(rankPanes("front", panes, workspaces))).toEqual(["alpha", "gamma"]);
-    expect(rankPanes("zzq", panes, workspaces)).toEqual([]);
+    expect(paneIds(scorePanes("dsh", panes, workspaces))).toEqual(["alpha"]);
+    expect(paneIds(scorePanes("front", panes, workspaces))).toEqual(["alpha", "gamma"]);
+    expect(scorePanes("zzq", panes, workspaces)).toEqual([]);
   });
 
   it("finds a pane by its tab's label", () => {
-    expect(ids(rankPanes("reviewing", panes, workspaces, { tabs }))).toEqual(["beta"]);
-    expect(ids(rankPanes("editing", panes, workspaces, { tabs }))).toEqual(["alpha", "gamma"]);
-    expect(rankPanes("reviewing", panes, workspaces)).toEqual([]);
+    expect(paneIds(scorePanes("reviewing", panes, workspaces, { tabs }))).toEqual(["beta"]);
+    expect(paneIds(scorePanes("editing", panes, workspaces, { tabs }))).toEqual(["alpha", "gamma"]);
+    expect(scorePanes("reviewing", panes, workspaces)).toEqual([]);
   });
 
   it("finds a pane by the name the UI gives a tab herdr still numbers, in the user's language too", () => {
@@ -67,25 +68,25 @@ describe("rankPanes", () => {
       { ...tabs[1]!, label: "1" },
     ] satisfies TabInfo[];
     const roster = [...panes, pane("delta", { label: "Logs", tab_id: "t1b" })];
-    expect(ids(rankPanes("Tab 2", roster, workspaces, { tabs: numbered }))).toEqual(["delta"]);
-    expect(ids(rankPanes("탭 2", roster, workspaces, { tabs: numbered, t: (key, vars) => translate("ko", key, vars) }))).toEqual(["delta"]);
-    expect(ids(rankPanes("탭 2", roster, workspaces, { tabs: numbered }))).toEqual([]);
-    expect(ids(rankPanes("2", roster, workspaces, { tabs: numbered }))).toContain("delta");
-    expect(ids(rankPanes("Tab 2", roster, workspaces, { tabs }))).toEqual([]);
+    expect(paneIds(scorePanes("Tab 2", roster, workspaces, { tabs: numbered }))).toEqual(["delta"]);
+    expect(paneIds(scorePanes("탭 2", roster, workspaces, { tabs: numbered, t: (key, vars) => translate("ko", key, vars) }))).toEqual(["delta"]);
+    expect(paneIds(scorePanes("탭 2", roster, workspaces, { tabs: numbered }))).toEqual([]);
+    expect(paneIds(scorePanes("2", roster, workspaces, { tabs: numbered }))).toContain("delta");
+    expect(paneIds(scorePanes("Tab 2", roster, workspaces, { tabs }))).toEqual([]);
   });
 
   it("finds a pane by its workspace's branch", () => {
     const branches = new Map([["w2", { branch: "feat/palette-goto-filters" }], ["w1", { branch: null }]]);
-    expect(ids(rankPanes("goto-filters", panes, workspaces, { branches }))).toEqual(["beta"]);
-    expect(ids(rankPanes("feat/pal", panes, workspaces, { branches }))).toEqual(["beta"]);
-    expect(rankPanes("goto-filters", panes, workspaces)).toEqual([]);
+    expect(paneIds(scorePanes("goto-filters", panes, workspaces, { branches }))).toEqual(["beta"]);
+    expect(paneIds(scorePanes("feat/pal", panes, workspaces, { branches }))).toEqual(["beta"]);
+    expect(scorePanes("goto-filters", panes, workspaces)).toEqual([]);
   });
 
   it("finds a pane by any part of its path and by the agent kind herdr shows", () => {
     const shown = [...panes, pane("delta", { agent: "omo", display_agent: "OmO", foreground_cwd: "/home/me/repos/herdr-web-ui/server", workspace_id: "w2", tab_id: "t2" })];
-    expect(ids(rankPanes("/work/", shown, workspaces))).toEqual(["alpha", "beta", "gamma"]);
-    expect(ids(rankPanes("repos/herdr", shown, workspaces))).toEqual(["delta"]);
-    expect(ids(rankPanes("omo", shown, workspaces))).toEqual(["delta"]);
+    expect(paneIds(scorePanes("/work/", shown, workspaces))).toEqual(["alpha", "beta", "gamma"]);
+    expect(paneIds(scorePanes("repos/herdr", shown, workspaces))).toEqual(["delta"]);
+    expect(paneIds(scorePanes("omo", shown, workspaces))).toEqual(["delta"]);
   });
 });
 

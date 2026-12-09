@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 import { ConversationReadPending, forgetTranscriptState, HistoryChanged, transcriptPage, transcriptToolOutput } from "./conversation.ts";
 import { grokImage, grokToolOutput, grokProjection, GrokUnavailable, parseGrokTranscript } from "./grok.ts";
 import { darwinProcess } from "./claude-store.ts";
-import { grokActiveSession, grokHeldSessionsFromLsof, grokHeldTranscript, grokHomeFromEnvironment, grokLsofEvidence, grokPaneProcesses, grokTranscriptPath, isGrokExecutable, resolveGrokStore } from "./grok-store.ts";
+import { grokActiveSession, grokHeldSessionsFromLsof, grokHeldTranscript, grokHomeFromEnvironment, grokLsofEvidence, grokOwnerPid, grokTranscriptPath, isGrokExecutable, resolveGrokStore } from "./grok-store.ts";
 import * as herdr from "./herdr/client.ts";
 import type { ConversationPart, HerdrPane } from "../shared/protocol.ts";
 
@@ -329,8 +329,8 @@ describe("shared pager projection", () => {
 
 describe("exact store lookup", () => {
   test("discovery takes Grok's own executable from the foreground processes", () => {
-    expect(grokPaneProcesses({ foreground_processes: [{ pid: 11, argv: ["/usr/local/bin/grok"] }, { pid: 12, argv: ["/bin/sh"] }] }).map((p) => p.pid)).toEqual([11]);
-    expect(grokPaneProcesses({})).toEqual([]);
+    expect(grokOwnerPid({ foreground_processes: [{ pid: 11, argv: ["/usr/local/bin/grok"] }, { pid: 12, argv: ["/bin/sh"] }] }, "darwin")).toBe(11);
+    expect(grokOwnerPid({}, "darwin")).toBeNull();
   });
   test("discovery and the exe gate accept the same Grok names without a version pin", () => {
     const accepted = [
@@ -353,12 +353,12 @@ describe("exact store lookup", () => {
     ];
     for (const exe of accepted) {
       expect(isGrokExecutable(exe)).toBe(true);
-      expect(grokPaneProcesses({ foreground_processes: [{ pid: 11, argv: [exe] }] })).toHaveLength(1);
+      expect(grokOwnerPid({ foreground_processes: [{ pid: 11, argv: [exe] }] }, "darwin")).toBe(11);
     }
     const rejected = ["/bin/sleep", "sleep", "grokker", "notgrok", "grok_cli", "grok.bak", "/opt/grok/bin/sleep", ""];
     for (const exe of rejected) {
       expect(isGrokExecutable(exe)).toBe(false);
-      expect(grokPaneProcesses({ foreground_processes: [{ pid: 11, argv: [exe] }] })).toEqual([]);
+      expect(grokOwnerPid({ foreground_processes: [{ pid: 11, argv: [exe] }] }, "darwin")).toBeNull();
     }
   });
   // These resolver tests hold real descriptors in a real process: /proc on Linux, lsof and the
@@ -513,7 +513,7 @@ describe("exact store lookup", () => {
       { pid: 16, argv: ["node"] },
       { pid: 17, argv: null },
     ];
-    expect(grokPaneProcesses({ foreground_processes: processes }).map((p) => p.pid)).toEqual([11, 12, 13]);
+    expect(processes.filter((p) => grokOwnerPid({ foreground_processes: [p] }, "darwin") !== null).map((p) => p.pid)).toEqual([11, 12, 13]);
   });
   test("custom home and hashed cwd names need no newest-file guess", () => {
     const hashed = join(root, "sessions", "long-slug-abc123", session, "updates.jsonl");

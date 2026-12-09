@@ -1361,8 +1361,6 @@ export function claudeSubagentState(parentPath: string, live: boolean, now = Dat
   }
 }
 
-export const claudeSubagents = (parentPath: string, live: boolean, now = Date.now(), since: number | null = null): OmoTask[] => claudeSubagentState(parentPath, live, now, since).tasks;
-
 export function wholeClaudeSubagents(parentPath: string, live: boolean, now = Date.now(), since: number | null = null, until = Infinity, clock: () => number = Date.now, history?: HistoryEvidence | null): OmoTask[] {
   for (;;) {
     const from = parents.get(parentPath)?.offset;

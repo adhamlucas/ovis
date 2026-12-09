@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { GJC_NATIVE_DIRECTORY, GJC_NATIVE_LEASE_MS, type GjcNativeBinding } from "../shared/gjc-native.ts";
-import { GJC_NATIVE_MAX_BYTES, readGjcNativeBinding, validateGjcNativeTranscript } from "./gjc-native.ts";
+import { GJC_NATIVE_MAX_BYTES, readGjcNativeBinding, validatedGjcNativeTranscript } from "./gjc-native.ts";
 
 const tempDir = (prefix: string) => realpathSync(mkdtempSync(join(tmpdir(), prefix)));
 
@@ -98,27 +98,27 @@ it("validates the canonical main transcript's first-line session id and cwd", ()
   try {
     const good = f.sessionFile("session-a");
     const binding = f.record({ session: { id: "session-a", path: good, cwd: f.cwd } });
-    expect(validateGjcNativeTranscript(binding, f.cwd, f.home)).toBe(realpathSync(good));
+    expect(validatedGjcNativeTranscript(binding, f.cwd, f.home)?.path).toBe(realpathSync(good));
 
     const sibling = join(f.home, "sibling");
     mkdirSync(sibling);
     const wrongId = f.sessionFile("wrong-id", f.cwd, "wrong-id.jsonl");
-    expect(validateGjcNativeTranscript({ ...binding, session: { id: "session-a", path: wrongId, cwd: f.cwd } }, f.cwd, f.home)).toBeNull();
+    expect(validatedGjcNativeTranscript({ ...binding, session: { id: "session-a", path: wrongId, cwd: f.cwd } }, f.cwd, f.home)).toBeNull();
     const wrongCwd = f.sessionFile("session-a", sibling, "wrong-cwd.jsonl");
-    expect(validateGjcNativeTranscript({ ...binding, session: { id: "session-a", path: wrongCwd, cwd: f.cwd } }, f.cwd, f.home)).toBeNull();
+    expect(validatedGjcNativeTranscript({ ...binding, session: { id: "session-a", path: wrongCwd, cwd: f.cwd } }, f.cwd, f.home)).toBeNull();
 
     const outside = join(f.home, "outside.jsonl");
     writeFileSync(outside, `${JSON.stringify({ type: "session", id: "session-a", cwd: f.cwd })}\n`);
-    expect(validateGjcNativeTranscript({ ...binding, session: { id: "session-a", path: outside, cwd: f.cwd } }, f.cwd, f.home)).toBeNull();
+    expect(validatedGjcNativeTranscript({ ...binding, session: { id: "session-a", path: outside, cwd: f.cwd } }, f.cwd, f.home)).toBeNull();
     const outsideLink = join(f.sessions, "outside-link.jsonl");
     symlinkSync(outside, outsideLink);
-    expect(validateGjcNativeTranscript({ ...binding, session: { id: "session-a", path: outsideLink, cwd: f.cwd } }, f.cwd, f.home)).toBeNull();
+    expect(validatedGjcNativeTranscript({ ...binding, session: { id: "session-a", path: outsideLink, cwd: f.cwd } }, f.cwd, f.home)).toBeNull();
 
     const subagentDir = join(f.sessions, "session-a");
     mkdirSync(subagentDir);
     const subagent = join(subagentDir, "worker.jsonl");
     writeFileSync(subagent, `${JSON.stringify({ type: "session", id: "session-a", cwd: f.cwd })}\n`);
-    expect(validateGjcNativeTranscript({ ...binding, session: { id: "session-a", path: subagent, cwd: f.cwd } }, f.cwd, f.home)).toBeNull();
+    expect(validatedGjcNativeTranscript({ ...binding, session: { id: "session-a", path: subagent, cwd: f.cwd } }, f.cwd, f.home)).toBeNull();
   } finally { f.done(); }
 });
 
@@ -128,18 +128,18 @@ it("rejects malformed or overlong first-line transcript headers", () => {
     const binding = f.record();
     const malformed = join(f.sessions, "malformed.jsonl");
     writeFileSync(malformed, "{not-json}\n");
-    expect(validateGjcNativeTranscript({ ...binding, session: { id: "session-a", path: malformed, cwd: f.cwd } }, f.cwd, f.home)).toBeNull();
+    expect(validatedGjcNativeTranscript({ ...binding, session: { id: "session-a", path: malformed, cwd: f.cwd } }, f.cwd, f.home)).toBeNull();
 
     const noNewline = join(f.sessions, "no-newline.jsonl");
     writeFileSync(noNewline, JSON.stringify({ type: "session", id: "session-a", cwd: f.cwd }));
-    expect(validateGjcNativeTranscript({ ...binding, session: { id: "session-a", path: noNewline, cwd: f.cwd } }, f.cwd, f.home)).toBeNull();
+    expect(validatedGjcNativeTranscript({ ...binding, session: { id: "session-a", path: noNewline, cwd: f.cwd } }, f.cwd, f.home)).toBeNull();
 
     const longButValid = join(f.sessions, "long-but-valid.jsonl");
     writeFileSync(longButValid, `${JSON.stringify({ type: "session", id: "session-a", cwd: f.cwd, padding: "x".repeat(GJC_NATIVE_MAX_BYTES + 1024) })}\n`);
-    expect(validateGjcNativeTranscript({ ...binding, session: { id: "session-a", path: longButValid, cwd: f.cwd } }, f.cwd, f.home)).toBe(realpathSync(longButValid));
+    expect(validatedGjcNativeTranscript({ ...binding, session: { id: "session-a", path: longButValid, cwd: f.cwd } }, f.cwd, f.home)?.path).toBe(realpathSync(longButValid));
 
     const tooLong = join(f.sessions, "too-long.jsonl");
     writeFileSync(tooLong, `${JSON.stringify({ type: "session", id: "session-a", cwd: f.cwd, padding: "x".repeat(64 * 1024) })}\n`);
-    expect(validateGjcNativeTranscript({ ...binding, session: { id: "session-a", path: tooLong, cwd: f.cwd } }, f.cwd, f.home)).toBeNull();
+    expect(validatedGjcNativeTranscript({ ...binding, session: { id: "session-a", path: tooLong, cwd: f.cwd } }, f.cwd, f.home)).toBeNull();
   } finally { f.done(); }
 });

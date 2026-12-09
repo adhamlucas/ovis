@@ -127,10 +127,6 @@ export function renameManifest(manifest: string, name: string): string {
  * in the browser can find the installed copy of the same origin. The origin differs per PC and
  * per proxy, so it is added per request, never written into public/manifest.webmanifest.
  */
-export function relateManifest(text: string, origin: string): string {
-  return JSON.stringify({ ...JSON.parse(text), related_applications: [{ platform: "webapp", id: `${origin}/` }] }, null, 2);
-}
-
 export function manifestBody(text: string, origin: string): string {
   const name = appName();
   const parsed = JSON.parse(text) as Record<string, unknown>;

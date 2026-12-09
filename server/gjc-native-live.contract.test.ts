@@ -5,9 +5,9 @@ import { tmpdir } from "node:os";
 import { isAbsolute, join, relative, sep } from "node:path";
 
 import { GJC_NATIVE_DIRECTORY, type GjcNativeBinding } from "../shared/gjc-native.ts";
-import { ConversationUnavailable, forgetTranscriptState, gjcTranscriptPath, transcriptPage } from "./conversation.ts";
+import { forgetTranscriptState, transcriptPage } from "./conversation.ts";
 import { herdrRpc, herdrSocketPath, paneRead, workspaceClose, workspaceCreate } from "./herdr/client.ts";
-import { isGjcProcess } from "./gjc-runtime.ts";
+import { gjcTranscriptForPane, isGjcProcess } from "./gjc-runtime.ts";
 import { processStartedAt } from "./process-start.ts";
 
 const TEST_BIN = process.env["HERDR_GJC_NATIVE_TEST_BIN"];
@@ -278,9 +278,7 @@ it.skipIf(!TEST_BIN || !SUPPORTED_PLATFORM)(
       expect(relativeSessionPath.split(sep)).toHaveLength(2);
 
       const firstHeader = hasNativeHeader(firstSession.path, firstSession.id, cwd);
-      let firstResolved: string | null = null;
-      try { firstResolved = await gjcTranscriptPath(bootstrap.paneId, cwd, home); }
-      catch (error) { if (!(error instanceof ConversationUnavailable)) throw error; }
+      const firstResolved = await gjcTranscriptForPane(bootstrap.paneId, cwd, home);
       if (!hasNativeHeader(firstSession.path, firstSession.id, cwd)) expect(firstResolved).toBeNull();
       if (firstHeader) expect(firstResolved).toBe(firstSession.path);
 
@@ -305,10 +303,7 @@ it.skipIf(!TEST_BIN || !SUPPORTED_PLATFORM)(
       expect(resumed.binding.processStartedAt).toBe(resumed.processStartedAt);
       expect(await until(
         Date.now() + 10_000,
-        async () => {
-          try { return await gjcTranscriptPath(resumedPane.paneId, cwd, home); }
-          catch (error) { if (error instanceof ConversationUnavailable) return null; throw error; }
-        },
+        async () => gjcTranscriptForPane(resumedPane.paneId, cwd, home),
         (path) => path === fixturePath,
         "the resumed GJC process to finish startup",
       )).toBe(fixturePath);
@@ -361,9 +356,7 @@ it.skipIf(!TEST_BIN || !SUPPORTED_PLATFORM)(
       expect(nextSession.path).not.toBe(fixturePath);
       expect(nextSession.cwd).toBe(cwd);
 
-      let newPath: string | null = null;
-      try { newPath = await gjcTranscriptPath(resumedPane.paneId, cwd, home); }
-      catch (error) { if (!(error instanceof ConversationUnavailable)) throw error; }
+      const newPath = await gjcTranscriptForPane(resumedPane.paneId, cwd, home);
       const newHeaderReady = hasNativeHeader(nextSession.path, nextSession.id, cwd);
       if (!newHeaderReady) expect(newPath).toBeNull();
       if (newPath === null && !newHeaderReady) {
@@ -373,10 +366,7 @@ it.skipIf(!TEST_BIN || !SUPPORTED_PLATFORM)(
       expect(hasNativeHeader(nextSession.path, nextSession.id, cwd)).toBe(true);
       const resolvedNewPath = await until(
         Date.now() + 10_000,
-        async () => {
-          try { return await gjcTranscriptPath(resumedPane.paneId, cwd, home); }
-          catch (error) { if (error instanceof ConversationUnavailable) return null; throw error; }
-        },
+        async () => gjcTranscriptForPane(resumedPane.paneId, cwd, home),
         (path) => path === nextSession.path,
         "the new session binding after the GJC transition settles",
       ).catch(async (error) => {

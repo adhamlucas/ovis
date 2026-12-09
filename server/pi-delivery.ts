@@ -254,10 +254,6 @@ export function capturePiDeliveryAnchorAttempt(path: string, allowMissing = fals
   } finally { if (fd !== undefined) closeSync(fd); }
 }
 
-export function capturePiDeliveryAnchor(path: string, allowMissing = false, expectedSession?: string): PiDeliveryAnchor | null {
-  return capturePiDeliveryAnchorAttempt(path, allowMissing, expectedSession).anchor;
-}
-
 export async function capturePiDeliveryAnchorRetrying(path: string, allowMissing = false, expectedSession?: string,
   capture: typeof capturePiDeliveryAnchorAttempt = capturePiDeliveryAnchorAttempt,
   // fixed wait: bounded backoff lets an in-flight Pi append settle before retrying its snapshot

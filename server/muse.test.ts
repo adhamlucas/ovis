@@ -8,7 +8,7 @@ import { ConversationUnavailable } from "./conversation-shared.ts";
 import * as herdr from "./herdr/client.ts";
 import * as processStart from "./process-start.ts";
 import { museModel, musePrompt, museResult, museToolOutput, MuseUnavailable, parseMuseTranscript } from "./muse.ts";
-import { isMuseExecutable, museSessionFor, museSessionLive, parseMuseLock, resolveMuseBinding, resolveMuseSession } from "./muse-store.ts";
+import { isMuseExecutable, museSessionLive, parseMuseLock, resolveMuseBinding, resolveMuseSession, sessionBinding } from "./muse-store.ts";
 import type { ConversationPart, HerdrPane, SessionSnapshot } from "../shared/protocol.ts";
 
 type Tool = Extract<ConversationPart, { kind: "tool" }>;
@@ -389,7 +389,7 @@ describe("Muse session binding", () => {
     const live = session("22", id(1), "pid=4242\nhost=fiction\n");
     session("22", id(2), "pid=7\nhost=fiction\n");
     session("21", id(3), null);
-    expect(museSessionFor(root, owner, "fiction")).toBe(live);
+    expect(sessionBinding(root, owner, "fiction")?.path).toBe(live);
   });
 
   test("a lock from before the process started, another host's lock, an ended session and a lock without its log never bind", () => {
@@ -397,40 +397,40 @@ describe("Muse session binding", () => {
     session("22", id(2), "pid=4242\nhost=elsewhere\n");
     session("22", id(3), "pid=4242\nhost=fiction\n", ended);
     rmSync(session("22", id(5), "pid=4242\nhost=fiction\n"));
-    expect(museSessionFor(root, owner, "fiction")).toBeNull();
+    expect(sessionBinding(root, owner, "fiction")).toBeNull();
     // after an in-TUI switch, the session left behind ends and the one switched to is live
     const live = session("22", id(4), "pid=4242\nhost=fiction\n");
-    expect(museSessionFor(root, owner, "fiction", later())).toBe(live);
+    expect(sessionBinding(root, owner, "fiction", later())?.path).toBe(live);
   });
 
   test("a host name matches by its first label", () => {
     const live = session("22", id(1), "pid=4242\nhost=Fiction\n");
-    expect(museSessionFor(root, owner, "fiction.local")).toBe(live);
+    expect(sessionBinding(root, owner, "fiction.local")?.path).toBe(live);
   });
 
   test("two live sessions for one process bind neither, and an older lock without a host binds", () => {
     const old = session("22", id(1), "pid=4242\n");
     const other = session("22", id(2), "pid=4242\nhost=fiction\n");
-    expect(museSessionFor(root, owner, "fiction")).toBeNull();
+    expect(sessionBinding(root, owner, "fiction")).toBeNull();
     appendFileSync(other, END);
-    expect(museSessionFor(root, owner, "fiction", later())).toBe(old);
+    expect(sessionBinding(root, owner, "fiction", later())?.path).toBe(old);
   });
 
   test("every resolve scans again: a second live session leaves none, whatever was bound before", () => {
     const first = session("22", id(1), "pid=4242\nhost=fiction\n");
-    expect(museSessionFor(root, owner, "fiction")).toBe(first);
+    expect(sessionBinding(root, owner, "fiction")?.path).toBe(first);
     const second = session("22", id(2), "pid=4242\nhost=fiction\n");
-    expect(museSessionFor(root, owner, "fiction")).toBeNull();
+    expect(sessionBinding(root, owner, "fiction")).toBeNull();
     appendFileSync(first, END);
-    expect(museSessionFor(root, owner, "fiction", later())).toBe(second);
-    expect(museSessionFor(root, [{ pid: 4242, startedAt: start + 3_600_000 }], "fiction", later())).toBeNull();
+    expect(sessionBinding(root, owner, "fiction", later())?.path).toBe(second);
+    expect(sessionBinding(root, [{ pid: 4242, startedAt: start + 3_600_000 }], "fiction", later())).toBeNull();
   });
 
   test("only the start of a lock is read", () => {
     const live = session("22", id(1), `pid=4242\nhost=fiction\n${"#".repeat(1 << 20)}\n`);
-    expect(museSessionFor(root, owner, "fiction")).toBe(live);
+    expect(sessionBinding(root, owner, "fiction")?.path).toBe(live);
     session("22", id(1), `${"#".repeat(1024)}\npid=4242\nhost=fiction\n`);
-    expect(museSessionFor(root, owner, "fiction", later())).toBeNull();
+    expect(sessionBinding(root, owner, "fiction", later())).toBeNull();
   });
 
   test("a Muse pane's processes are asked for once per lookup", async () => {
@@ -450,29 +450,29 @@ describe("Muse session binding", () => {
 
   test("a launcher alive beside its muse-bin child binds the session the child holds", () => {
     const live = session("22", id(1), "pid=4242\nhost=fiction\n");
-    expect(museSessionFor(root, [{ pid: 4241, startedAt: start }, ...owner], "fiction")).toBe(live);
+    expect(sessionBinding(root, [{ pid: 4241, startedAt: start }, ...owner], "fiction")?.path).toBe(live);
   });
 
   test("a scan that binds nothing is not repeated for 2 s, except for other processes", () => {
     const now = Date.now();
-    expect(museSessionFor(root, owner, "fiction", now)).toBeNull();
+    expect(sessionBinding(root, owner, "fiction", now)).toBeNull();
     const live = session("22", id(1), "pid=4242\nhost=fiction\n");
-    expect(museSessionFor(root, owner, "fiction", now + 1999)).toBeNull();
-    expect(museSessionFor(root, owner, "fiction", now + 2000)).toBe(live);
+    expect(sessionBinding(root, owner, "fiction", now + 1999)).toBeNull();
+    expect(sessionBinding(root, owner, "fiction", now + 2000)?.path).toBe(live);
     const child = [{ pid: 4343, startedAt: start }];
-    expect(museSessionFor(root, child, "fiction", now)).toBeNull();
+    expect(sessionBinding(root, child, "fiction", now)).toBeNull();
     const other = session("22", id(2), "pid=4343\nhost=fiction\n");
-    expect(museSessionFor(root, [{ pid: 4342, startedAt: start }, ...child], "fiction", now)).toBe(other);
+    expect(sessionBinding(root, [{ pid: 4342, startedAt: start }, ...child], "fiction", now)?.path).toBe(other);
   });
 
   test("a store of more than 4096 sessions is not scanned", () => {
     const live = session("22", id(1), "pid=4242\nhost=fiction\n");
     for (let n = 2; n <= 4097; n++) mkdirSync(join(root, "sessions", "2026", "10", "23", id(n)), { recursive: true });
-    expect(museSessionFor(root, owner, "fiction")).toBeNull();
+    expect(sessionBinding(root, owner, "fiction")).toBeNull();
     rmSync(join(root, "sessions", "2026", "10", "23", id(4097)), { recursive: true });
-    expect(museSessionFor(root, owner, "fiction", later())).toBe(live);
+    expect(sessionBinding(root, owner, "fiction", later())?.path).toBe(live);
     for (const name of ["a", "b"]) writeFileSync(join(root, "sessions", "2026", "10", "23", name), "");
-    expect(museSessionFor(root, owner, "fiction", later())).toBeNull();
+    expect(sessionBinding(root, owner, "fiction", later())).toBeNull();
   });
 
   test("a subagent's nested session is never a candidate", () => {
@@ -481,7 +481,7 @@ describe("Muse session binding", () => {
     mkdirSync(nested, { recursive: true });
     writeFileSync(join(nested, ".session.lock"), "pid=4242\nhost=fiction\n");
     writeFileSync(join(nested, "session.jsonl"), fixture);
-    expect(museSessionFor(root, owner, "fiction")).toBe(live);
+    expect(sessionBinding(root, owner, "fiction")?.path).toBe(live);
   });
 
   test("reads locks, ends and executables as Muse writes them", () => {

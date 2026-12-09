@@ -1448,10 +1448,6 @@ function parseCursor(stream: TranscriptStream, cursor: string): number {
   return offset;
 }
 
-export async function gjcTranscriptPath(paneId: string, cwd: string, home?: string, known?: KnownProcesses): Promise<string> {
-  return (await gjcTranscriptFile(paneId, cwd, home, known)).path;
-}
-
 async function gjcTranscriptFile(paneId: string, cwd: string, home?: string, known?: KnownProcesses): Promise<{ path: string; identity: string }> {
   const found = known === undefined ? await gjcTranscriptFileForPane(paneId, cwd, home) : await gjcTranscriptFileForPane(paneId, cwd, home, { known });
   if (!found) throw new ConversationUnavailable("no_session_path");
@@ -3241,10 +3237,6 @@ function* answersDrawnCallForwardSteps(stream: TranscriptStream, id: string, bef
  * tool's picture only from a result the page draws.
  */
 type TranscriptPicture = { mediaType: string; bytes: Uint8Array<ArrayBuffer> };
-
-export function transcriptImage(path: string, ref: string): TranscriptPicture | null {
-  try { return finish(transcriptImageSteps(path, ref, false)); } catch { return null; }
-}
 
 export async function transcriptImageAsync(path: string, ref: string): Promise<TranscriptPicture | null> {
   const began = { began: performance.now(), wall: Date.now() };

@@ -17,12 +17,6 @@ export interface GrokProcessInfo { foreground_processes?: { pid: number; argv?: 
 function isGrokLauncher(argv: readonly string[]): boolean {
   return LAUNCHER.test(argv[0] ?? "") && isGrokExecutable(argv[1] ?? "");
 }
-export function grokPaneProcesses(info: GrokProcessInfo): { pid: number }[] {
-  return (info.foreground_processes ?? []).filter((p) => {
-    const argv = p.argv ?? [];
-    return isGrokExecutable(argv[0] ?? "") || isGrokLauncher(argv);
-  });
-}
 
 /** True when this path's file name is Grok: `grok`, or `grok-` plus anything else
  * (`grok-1.0.52-linux-x86_64`, `grok.exe`). The session is the one Herdr reported, when that
