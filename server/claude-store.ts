@@ -511,6 +511,7 @@ export async function claudeStoreOf(
     case "override": dir = chosen.dir || join(home, ".claude"); launch = { CLAUDE_CONFIG_DIR: chosen.dir }; how = chosen.dir === "" ? "empty" : "explicit"; break;
     case "absent": dir = join(home, ".claude"); launch = null; how = "implicit"; break;
     case "store": dir = chosen.dir; launch = null; how = "unknown"; break;
+    case "ambiguous": case "unreadable":
     default: return null;
   }
   let id: { dev: bigint; ino: bigint } | null = null;
