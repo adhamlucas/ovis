@@ -372,6 +372,7 @@ export function useShortcuts(actions: AppActions, enabled: boolean): void {
         case "settings":
           actions.openSettings();
           break;
+        case "hold-message": case "voice": break;
       }
     };
     // The retired Ovis for Mac wrapper's Settings… menu item: Settings opens whatever key it has, or none

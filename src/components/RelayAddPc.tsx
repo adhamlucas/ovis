@@ -110,6 +110,7 @@ export function openFailureText(t: Translate, url: URL, code: string | undefined
     // Android: no route to the host, or a network that cannot reach it (PCStore.failureKind)
     case "no-answer": return t("This phone has no way to {host} right now: the PC may be off, or this phone's network (mobile data, another Wi-Fi, or a VPN) does not reach it.", { host }) + tailscale;
     // a reason this page does not know, or none: the app's own words are not the person's language, so none of them
+    case undefined:
     default: return t("{host} could not be opened. Check the address, and that Ovis runs on that PC.", { host }) + tailscale;
   }
 }

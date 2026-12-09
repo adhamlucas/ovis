@@ -31,6 +31,7 @@ function freezeInline(nodes: readonly InlineNode[]): number {
       case "image":
         count += freezeInline(node.fallback);
         break;
+      case "code": case "math": case "text": break;
     }
     Object.freeze(node);
   }
@@ -73,6 +74,7 @@ function freezeBlocks(blocks: readonly MarkdownBlock[]): number {
         }
         Object.freeze(block.rows);
         break;
+      case "code": case "hr": case "math": case "visualization": break;
     }
     Object.freeze(block);
   }

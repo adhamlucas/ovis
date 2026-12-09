@@ -49,6 +49,10 @@ export function copyAction(mode: CopyMode, action: CopyAction, index: number | n
       { mode: { name: "copy", pane: mode.pane, phase: "hints" }, command: { kind: "hints" } };
     case "copy_label": return mode.phase === "hints" && index !== null
       ? { mode, command: { kind: "pick", digit: index } } : { mode };
+    case "copy_back": case "copy_char": case "copy_down": case "copy_end": case "copy_find": case "copy_half_down":
+    case "copy_half_up": case "copy_left": case "copy_line": case "copy_newer": case "copy_newest": case "copy_older":
+    case "copy_oldest": case "copy_right": case "copy_start": case "copy_up": case "copy_word": case "copy_yank":
+    break;
   }
   if (mode.phase !== "browse") return { mode };
   switch (action) {

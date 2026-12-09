@@ -192,6 +192,7 @@ export class Framer {
       case "csi": if (this.onCsi(byte)) return; break;
       case "ss3": if (this.onSs3(byte)) return; break;
       case "string": if (this.onString(byte, now)) return; break;
+      case "ground": case "paste": break;
     }
     this.onGround(byte, now);
   }

@@ -478,6 +478,7 @@ function addressFailureText(t: ReturnType<typeof useT>, error: unknown): string 
     case "not_ovis": return t("No Ovis that pairs devices answered at that address. Update Ovis there, or check the address.");
     case "added": return t("That PC is already added.");
     case "self": return t("That address is this PC's own Ovis.");
+    case undefined:
     default: return t("That PC could not be added. Try again.");
   }
 }

@@ -903,6 +903,8 @@ export class GhosttyTerminal {
       case "disableStdin":
         if (this.inputLayer) this.inputLayer.disableStdin = this.options.disableStdin || this.broken;
         break;
+      case "cursorBlink": case "cursorStyle": case "macOptionClickForcesSelection": case "secretUp":
+      case "wordSeparator": break;
     }
   }
 

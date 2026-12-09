@@ -30,6 +30,8 @@ export function addPcPhase(pc: MyPc, state: RelayShellState): AddPcPhase {
     case "compare": return state.wrong ? "wrong" : state.confirmed ? "approving" : "compare";
     case "ready": return state.server_id === pc.server_id ? "ready" : "start";
     case "failed": return "failed";
+    case "app-outdated": case "code-compare": case "code-entry": case "code-looking": case "empty": case "forged":
+    case "forgotten": case "list": case "outdated":
     default: return "start";
   }
 }

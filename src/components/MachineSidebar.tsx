@@ -451,6 +451,7 @@ function machineDotState(dot: StatusDotState, word: string): string {
     case "checking": return word === "reconnecting" ? "reconnecting" : "connecting";
     case "needs-you": return "setup";
     case "failed": return "error";
+    case "offline": case "updating":
     default: return "disconnected";
   }
 }

@@ -29,6 +29,7 @@ export function NodeGlyph({ kind, size = 14 }: { readonly kind: OrbitNodeKind; r
       return <Tablet x={half} y={half} width={size} height={size} aria-hidden="true" />;
     case "browser":
       return <Globe x={half} y={half} width={size} height={size} aria-hidden="true" />;
+    case "pc":
     default:
       return <Laptop x={half} y={half} width={size} height={size} aria-hidden="true" />;
   }

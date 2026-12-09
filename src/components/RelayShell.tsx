@@ -460,6 +460,8 @@ function pairingStep(state: RelayShellState): 1 | 2 | 3 | null | undefined {
     // a saved PC opening again connects, and fails, on the card: only a new pairing has steps
     case "connecting": return state.pairing ? (state.approved ? 3 : 2) : undefined;
     case "failed": return state.pairing ? null : undefined;
+    case "app-outdated": case "code-compare": case "code-entry": case "code-looking": case "empty": case "forged":
+    case "forgotten": case "list": case "outdated": case "ready":
     default: return undefined;
   }
 }

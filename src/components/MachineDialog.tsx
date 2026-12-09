@@ -35,6 +35,7 @@ function installStage(phase: PcInstallJob["phase"], t: ReturnType<typeof useT>):
     case "installing": return { stage: 3, label: t("Running the official installer…") };
     case "starting": return { stage: 4, label: t("Starting Ovis there…") };
     case "connecting_pc": return { stage: 5, label: t("Connecting to that PC's Ovis…") };
+    case "cancelled": case "connected": case "failed":
     default: return null;
   }
 }

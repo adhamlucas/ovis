@@ -11,6 +11,7 @@ export function codeFailureText(t: Translate, failure: TypedCodeFailure): string
     case "expired": return t("That code ran out. Show a new one on the PC.");
     case "busy": return t("Another device is trying this code, or it was tried too often. Wait a moment, or show a new code on the PC.");
     case "forged": return t("The answer did not come from a PC this app can pair with. Show a new code on the PC, or scan its QR code.");
+    case "unreachable":
     default: return t("The relay could not be reached. Check this device's connection, then try again.");
   }
 }

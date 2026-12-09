@@ -91,6 +91,7 @@ function keptBy(state: KeyBarEditState, edit: KeyBarEdit): readonly KeyBarItem[]
     case "layout":
       return edit.layout !== "custom" && keyBarLayoutOf(items) === "custom" ? [...items, ...state.keyBarCustomItems ?? []] : [];
     case "reset": return keyBarLayoutOf(items) === "custom" ? [...items, ...state.keyBarCustomItems ?? []] : items;
+    case "forget": case "shift":
     default: return [];
   }
 }

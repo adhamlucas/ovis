@@ -737,6 +737,7 @@ function imagesOutOfCode(blocks: MarkdownBlock[], held: ImageTokens): MarkdownBl
         : { ...node, children: run.nodes });
       case "strong": case "em": case "del": return [{ ...node, children: inline(node.children) }];
       case "image": return [{ ...node, fallback: inline(node.fallback) }];
+      case "text":
       default: return [node];
     }
   });
@@ -768,6 +769,7 @@ function imagesOutOfCode(blocks: MarkdownBlock[], held: ImageTokens): MarkdownBl
       case "list": return { ...block, items: block.items.map((item) => ({ ...item, content: inline(item.content), ...(item.blocks && { blocks: imagesOutOfCode(item.blocks, held) }) })) };
       case "blockquote": return { ...block, blocks: imagesOutOfCode(block.blocks, held) };
       case "table": return { ...block, header: block.header.map(inline), rows: block.rows.map((row) => row.map(inline)) };
+      case "code": case "hr": case "math": case "visualization":
       default: return block;
     }
   });
@@ -779,6 +781,7 @@ function withoutLinks(nodes: InlineNode[]): InlineNode[] {
       case "link": case "file": return withoutLinks(node.children);
       case "image": return node.alt === "" ? [] : [{ type: "text", value: node.alt }];
       case "strong": case "em": case "del": return [{ ...node, children: withoutLinks(node.children) }];
+      case "code": case "math": case "text":
       default: return [node];
     }
   });

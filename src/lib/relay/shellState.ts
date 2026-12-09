@@ -207,6 +207,7 @@ export function failureOf(error: unknown, attempt: { code: boolean; paired: bool
     case "account_unreachable": return "account-unreachable";
     case "account_readd_required": return "account-readd";
     case "resource_exhausted": return "relay-refused";
+    case "admission": case "flow_control_error": case "held": case "not_listed": case "protocol_error":
     default: return "relay-unreachable";
   }
 }

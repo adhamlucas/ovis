@@ -13,6 +13,7 @@ export function refusal(t: Translate, error: Error): Problem {
     case "pc_add_cap": return { text: t("This account has added as many PCs as it can today. Try again later."), signInAgain: false };
     // an account service from before 2026-11-23 still asks a used account's admit for two-step, which signing in again does not give
     case "two_step_required": return { text: t("This account has no two-step sign-in to add it here. Add it with the number on the PC's screen."), signInAgain: false };
+    case null:
     default: return { text: t("The PC could not be added. Try again."), signInAgain: false };
   }
 }

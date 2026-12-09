@@ -230,6 +230,7 @@ function failureWords(error: unknown, t: ReturnType<typeof useT>): string {
     case "account_pc_declined": case "account_pc_unanswered": return t("Not approved");
     case "account_pc_outdated": return t("Update Ovis on that PC");
     case "account_pc_offline": return t("Can't reach the PC");
+    case null:
     default: return t("That PC could not be added. Try again.");
   }
 }
