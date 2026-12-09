@@ -1,0 +1,15 @@
+{
+  "name": "@ovis/host",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "The Ovis server (the host each PC runs)",
+  "dependencies": {
+    "@ovis/protocol": "workspace:*",
+    "@ovis/crypto": "workspace:*",
+    "@ovis/mux": "workspace:*",
+    "@ovis/hc": "workspace:*",
+    "@ovis/fap-link": "workspace:*"
+  }
+}

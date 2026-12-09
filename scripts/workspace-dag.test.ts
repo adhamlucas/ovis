@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import ts from "typescript-api";
-import { fail, importClosure, read, repo } from "./source-scan.ts";
+import { fail, importClosure, isTestCode, read, repo, SOURCE_EXTENSIONS } from "./source-scan.ts";
 
 /**
  * The files each package of the workspace move (W0) takes from where they are today, one list the file mover reads too.
@@ -69,5 +69,213 @@ describe("packages/hc", () => {
       "server/herdr-core/b.ts:3: an import with a computed name",
       "server/herdr-core/b.ts:4: an import with a computed name",
     ]);
+  });
+});
+
+/**
+ * The workspace graph: each workspace's package.json lists the workspaces it may import ("@ovis/<name>": "workspace:*"),
+ * and scripts/ratchets/workspace-dag.json says which packages are leaves and which app-to-app imports the composition
+ * root may make. Packages never import apps, leaves import only leaves, apps import apps only through those paths, the
+ * graph has no cycle, every import into another workspace is declared, and every workspace is MIT.
+ */
+const DAG = "scripts/ratchets/workspace-dag.json";
+
+interface Workspace { dir: string; name: string; license: unknown; deps: string[] }
+interface Graph {
+  workspaces: Workspace[];
+  leaves: string[];
+  /** importer app -> imported app -> globs of the imported app's paths it may import */
+  appImports: Record<string, Record<string, string[]>>;
+  /** every import of a non-test file inside a workspace: the file, its line, and the repository path it names, or no path when its name is computed */
+  imports: WorkspaceImport[];
+}
+interface WorkspaceImport { file: string; line: number; target?: string }
+
+/**
+ * Each import of `file`, as the repository path it names: a relative specifier resolved against the file's folder, an
+ * `@ovis/<name>` specifier resolved to that workspace's folder, and no path for a name computed at run time.
+ */
+function workspaceImports(file: string, code: string, dirOf: ReadonlyMap<string, string>): WorkspaceImport[] {
+  const source = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true);
+  const found: WorkspaceImport[] = [];
+  const at = (node: ts.Node): number => source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
+  const name = (node: ts.Node, specifier: string): void => {
+    const pkg = /^(@ovis\/[^/]+)(\/.*)?$/.exec(specifier);
+    if (specifier.startsWith(".")) found.push({ file, line: at(node), target: posix.normalize(posix.join(posix.dirname(file), specifier.replace(/\?.*$/, ""))) });
+    else if (pkg && dirOf.has(pkg[1]!)) found.push({ file, line: at(node), target: dirOf.get(pkg[1]!)! + (pkg[2] ?? "") });
+  };
+  const literal = (node: ts.Node | undefined): node is ts.StringLiteral | ts.NoSubstitutionTemplateLiteral => node !== undefined && (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node));
+  const visit = (node: ts.Node): void => {
+    if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && literal(node.moduleSpecifier)) name(node, node.moduleSpecifier.text);
+    else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument) && literal(node.argument.literal)) name(node, node.argument.literal.text);
+    else if (ts.isCallExpression(node)) {
+      const callee = node.expression;
+      const loads = callee.kind === ts.SyntaxKind.ImportKeyword || (ts.isIdentifier(callee) && callee.text === "require")
+        || (ts.isPropertyAccessExpression(callee) && /^resolve(?:Sync)?$/.test(callee.name.text) && ts.isMetaProperty(callee.expression));
+      const argument = node.arguments[0];
+      if (loads && argument !== undefined) literal(argument) ? name(node, argument.text) : found.push({ file, line: at(node) });
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return found;
+}
+
+const isApp = (dir: string): boolean => dir.startsWith("apps/");
+
+function workspaceProblems(graph: Graph): string[] {
+  const problems: string[] = [];
+  const byDir = new Map(graph.workspaces.map((workspace) => [workspace.dir, workspace]));
+  const leaves = new Set(graph.leaves);
+  for (const workspace of graph.workspaces) {
+    if (workspace.license !== "MIT") problems.push(`${workspace.dir}/package.json declares license ${JSON.stringify(workspace.license)}: every workspace of Ovis is "MIT".`);
+    if (workspace.name !== `@ovis/${workspace.dir.split("/")[1]}`) problems.push(`${workspace.dir}/package.json is named ${workspace.name}: name it @ovis/${workspace.dir.split("/")[1]}.`);
+    for (const dep of workspace.deps) {
+      if (!byDir.has(dep)) problems.push(`${workspace.dir}/package.json depends on ${dep}, which is no workspace of the root package.json.`);
+      else if (!isApp(workspace.dir) && isApp(dep)) problems.push(`${workspace.dir} depends on ${dep}: a package never imports an app. Move what it needs into a package both can import.`);
+      else if (leaves.has(workspace.dir) && !leaves.has(dep)) problems.push(`${workspace.dir} is a leaf package and depends on ${dep}, which is not a leaf: a leaf imports only leaves (${DAG}). Move what it needs into a leaf, or make it no leaf if the overhaul plan says so.`);
+      else if (isApp(workspace.dir) && isApp(dep) && graph.appImports[workspace.dir]?.[dep] === undefined) problems.push(`${workspace.dir} depends on the app ${dep}: apps import packages, not each other; only the pairs in ${DAG} "appImports" may. Move the shared code into a package.`);
+    }
+  }
+  const state = new Map<string, "open" | "done">();
+  const visit = (dir: string, path: string[]): void => {
+    if (state.get(dir) === "done") return;
+    if (state.get(dir) === "open") { problems.push(`The workspaces depend on each other in a cycle: ${[...path.slice(path.indexOf(dir)), dir].join(" -> ")}.`); return; }
+    state.set(dir, "open");
+    for (const dep of byDir.get(dir)?.deps ?? []) visit(dep, [...path, dir]);
+    state.set(dir, "done");
+  };
+  for (const workspace of graph.workspaces) visit(workspace.dir, []);
+  // imports: the workspace a path lies in is the longest workspace folder it starts with
+  const dirs = [...byDir.keys()].sort((a, b) => b.length - a.length);
+  const workspaceOf = (path: string): string | undefined => dirs.find((dir) => path === dir || path.startsWith(`${dir}/`));
+  for (const { file, line, target } of graph.imports) {
+    const from = workspaceOf(file);
+    if (from !== undefined && target === undefined) {
+      problems.push(`${file}:${line} imports a module whose name is computed: write the path as one literal string, so the workspace graph can check where it leads.`);
+      continue;
+    }
+    if (target === undefined) continue;
+    const to = workspaceOf(target);
+    if (from === undefined || to === undefined || from === to) continue;
+    const importer = byDir.get(from)!;
+    if (!importer.deps.includes(to)) {
+      problems.push(`${file}:${line} imports ${target} from ${to}, which ${from}/package.json does not list: add "${byDir.get(to)!.name}": "workspace:*" there if the graph allows it (packages never import apps, leaves import only leaves), else move the code into a package ${from} may import.`);
+    } else if (isApp(from) && isApp(to)) {
+      const globs = graph.appImports[from]?.[to] ?? [];
+      const inside = target === to ? "" : target.slice(to.length + 1);
+      if (!globs.some((glob) => new Bun.Glob(glob).match(inside))) problems.push(`${file}:${line} imports ${target}, outside what ${from} may import from ${to} (${globs.join(", ")} in ${DAG}). Move the code into a package, or take it through a path the list allows.`);
+    }
+  }
+  return problems;
+}
+
+function realGraph(): Graph {
+  const root = JSON.parse(read("package.json")) as { workspaces: string[] };
+  const manifests = root.workspaces.map((dir) => ({ dir, json: JSON.parse(read(`${dir}/package.json`)) as { name: string; license?: unknown; dependencies?: Record<string, string> } }));
+  const dirOf = new Map(manifests.map(({ dir, json }) => [json.name, dir]));
+  const workspaces = manifests.map(({ dir, json }) => ({
+    dir, name: json.name, license: json.license,
+    deps: Object.keys(json.dependencies ?? {}).filter((dep) => dep.startsWith("@ovis/")).map((dep) => dirOf.get(dep) ?? dep),
+  }));
+  const extensions = SOURCE_EXTENSIONS.map((ext) => ext.slice(1)).join(",");
+  const code = root.workspaces.flatMap((dir) => [...new Bun.Glob(`${dir}/**/*.{${extensions}}`).scanSync({ cwd: repo })])
+    .filter((file) => !file.split("/").includes("node_modules") && !isTestCode(file)).sort();
+  const imports = code.flatMap((file) => workspaceImports(file, read(file), dirOf));
+  const dag = JSON.parse(read(DAG)) as Pick<Graph, "leaves" | "appImports">;
+  return { workspaces, imports, ...dag };
+}
+
+describe("the workspace graph", () => {
+  it("lists every workspace with a manifest", () => {
+    const root = JSON.parse(read("package.json")) as { workspaces: string[] };
+    expect(root.workspaces.filter((dir) => !existsSync(join(repo, dir, "package.json")))).toEqual([]);
+  });
+
+  it("holds on this tree", () => {
+    expect(workspaceProblems(realGraph())).toEqual([]);
+  });
+
+  describe("planted", () => {
+    const ws = (dir: string, deps: string[] = []): Workspace => ({ dir, name: `@ovis/${dir.split("/")[1]}`, license: "MIT", deps });
+    const clean = (): Graph => ({
+      workspaces: [ws("packages/crypto"), ws("packages/protocol", ["packages/crypto"]), ws("packages/mux", ["packages/protocol"]), ws("apps/host", ["packages/mux"]), ws("apps/web"), ws("apps/cli", ["apps/host", "apps/web"])],
+      leaves: ["packages/crypto"],
+      appImports: { "apps/cli": { "apps/host": ["**"], "apps/web": ["src/lib/account/**"] } },
+      imports: [
+        { file: "apps/host/a.ts", line: 1, target: "packages/mux/m.ts" },
+        { file: "apps/cli/main.ts", line: 2, target: "apps/web/src/lib/account/service.ts" },
+        { file: "packages/protocol/p.ts", line: 3, target: "packages/protocol/q.ts" },
+      ],
+    });
+
+    it("passes the clean graph it plants into", () => {
+      expect(workspaceProblems(clean())).toEqual([]);
+    });
+
+    it("refuses a package that imports an app", () => {
+      const graph = clean();
+      graph.imports.push({ file: "packages/protocol/p.ts", line: 4, target: "apps/host/routes.ts" });
+      expect(workspaceProblems(graph)).toEqual([
+        "packages/protocol/p.ts:4 imports apps/host/routes.ts from apps/host, which packages/protocol/package.json does not list: add \"@ovis/host\": \"workspace:*\" there if the graph allows it (packages never import apps, leaves import only leaves), else move the code into a package packages/protocol may import.",
+      ]);
+      graph.workspaces[1]!.deps.push("apps/host");
+      expect(workspaceProblems(graph)[0]).toBe("packages/protocol depends on apps/host: a package never imports an app. Move what it needs into a package both can import.");
+    });
+
+    it("refuses a leaf that imports a mid-tier package", () => {
+      const graph = clean();
+      graph.workspaces[0]!.deps.push("packages/mux");
+      graph.imports.push({ file: "packages/crypto/c.ts", line: 7, target: "packages/mux/m.ts" });
+      expect(workspaceProblems(graph)).toEqual([
+        "packages/crypto is a leaf package and depends on packages/mux, which is not a leaf: a leaf imports only leaves (scripts/ratchets/workspace-dag.json). Move what it needs into a leaf, or make it no leaf if the overhaul plan says so.",
+        "The workspaces depend on each other in a cycle: packages/crypto -> packages/mux -> packages/protocol -> packages/crypto.",
+      ]);
+    });
+
+    it("refuses an app that imports another app outside the composition root's paths", () => {
+      const graph = clean();
+      graph.imports.push({ file: "apps/cli/main.ts", line: 9, target: "apps/web/src/App.tsx" });
+      graph.workspaces[3]!.deps.push("apps/web");
+      expect(workspaceProblems(graph)).toEqual([
+        "apps/host depends on the app apps/web: apps import packages, not each other; only the pairs in scripts/ratchets/workspace-dag.json \"appImports\" may. Move the shared code into a package.",
+        "apps/cli/main.ts:9 imports apps/web/src/App.tsx, outside what apps/cli may import from apps/web (src/lib/account/** in scripts/ratchets/workspace-dag.json). Move the code into a package, or take it through a path the list allows.",
+      ]);
+    });
+
+    it("reads a directory import, a workspace-name import and a computed name from the source", () => {
+      // specifiers written out of literals, so the repository's own import rule does not read them as this file's imports
+      const web = "../web", account = "@ovis/web/src/lib/account/service.ts", app = "@ovis/web/src/App.tsx", half = "../web/src/";
+      const code = `import "${web}";\nimport "${account}";\nexport { App } from "${app}";\nexport const late = (name: string) => import("${half}" + name);\nimport "@other/pkg";\n`;
+      expect(workspaceImports("apps/cli/main.ts", code, new Map([["@ovis/web", "apps/web"]]))).toEqual([
+        { file: "apps/cli/main.ts", line: 1, target: "apps/web" },
+        { file: "apps/cli/main.ts", line: 2, target: "apps/web/src/lib/account/service.ts" },
+        { file: "apps/cli/main.ts", line: 3, target: "apps/web/src/App.tsx" },
+        { file: "apps/cli/main.ts", line: 4 },
+      ]);
+    });
+
+    it("refuses a directory import, a workspace-name import outside the allowed paths, and a computed name", () => {
+      const graph = clean();
+      graph.imports.push(
+        { file: "apps/host/a.ts", line: 5, target: "apps/web" },
+        { file: "apps/cli/main.ts", line: 6, target: "apps/web/src/App.tsx" },
+        { file: "apps/host/a.ts", line: 7 },
+      );
+      expect(workspaceProblems(graph)).toEqual([
+        "apps/host/a.ts:5 imports apps/web from apps/web, which apps/host/package.json does not list: add \"@ovis/web\": \"workspace:*\" there if the graph allows it (packages never import apps, leaves import only leaves), else move the code into a package apps/host may import.",
+        "apps/cli/main.ts:6 imports apps/web/src/App.tsx, outside what apps/cli may import from apps/web (src/lib/account/** in scripts/ratchets/workspace-dag.json). Move the code into a package, or take it through a path the list allows.",
+        "apps/host/a.ts:7 imports a module whose name is computed: write the path as one literal string, so the workspace graph can check where it leads.",
+      ]);
+    });
+
+    it("refuses a workspace that is not MIT or misnamed", () => {
+      const graph = clean();
+      graph.workspaces[1] = { ...graph.workspaces[1]!, license: "GPL-3.0-only", name: "protocol" };
+      expect(workspaceProblems(graph)).toEqual([
+        "packages/protocol/package.json declares license \"GPL-3.0-only\": every workspace of Ovis is \"MIT\".",
+        "packages/protocol/package.json is named protocol: name it @ovis/protocol.",
+      ]);
+    });
   });
 });

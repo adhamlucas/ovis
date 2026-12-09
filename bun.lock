@@ -43,6 +43,103 @@
         "vite": "^8.3.4",
       },
     },
+    "apps/cli": {
+      "name": "@ovis/cli",
+      "version": "0.0.0",
+      "dependencies": {
+        "@ovis/host": "workspace:*",
+        "@ovis/tui": "workspace:*",
+        "@ovis/web": "workspace:*",
+      },
+    },
+    "apps/host": {
+      "name": "@ovis/host",
+      "version": "0.0.0",
+      "dependencies": {
+        "@ovis/crypto": "workspace:*",
+        "@ovis/fap-link": "workspace:*",
+        "@ovis/hc": "workspace:*",
+        "@ovis/mux": "workspace:*",
+        "@ovis/protocol": "workspace:*",
+      },
+    },
+    "apps/push-relay": {
+      "name": "@ovis/push-relay",
+      "version": "0.0.0",
+      "dependencies": {
+        "@ovis/protocol": "workspace:*",
+      },
+    },
+    "apps/relay": {
+      "name": "@ovis/relay",
+      "version": "0.0.0",
+      "dependencies": {
+        "@ovis/crypto": "workspace:*",
+        "@ovis/mux": "workspace:*",
+        "@ovis/protocol": "workspace:*",
+      },
+    },
+    "apps/telemetry": {
+      "name": "@ovis/telemetry",
+      "version": "0.0.0",
+      "dependencies": {
+        "@ovis/protocol": "workspace:*",
+      },
+    },
+    "apps/tui": {
+      "name": "@ovis/tui",
+      "version": "0.0.0",
+      "dependencies": {
+        "@ovis/ghostty-wasm": "workspace:*",
+        "@ovis/hc": "workspace:*",
+        "@ovis/protocol": "workspace:*",
+      },
+    },
+    "apps/web": {
+      "name": "@ovis/web",
+      "version": "0.0.0",
+      "dependencies": {
+        "@ovis/crypto": "workspace:*",
+        "@ovis/fap-link": "workspace:*",
+        "@ovis/ghostty-wasm": "workspace:*",
+        "@ovis/mux": "workspace:*",
+        "@ovis/protocol": "workspace:*",
+      },
+    },
+    "packages/crypto": {
+      "name": "@ovis/crypto",
+      "version": "0.0.0",
+    },
+    "packages/fap-link": {
+      "name": "@ovis/fap-link",
+      "version": "0.0.0",
+    },
+    "packages/ghostty-wasm": {
+      "name": "@ovis/ghostty-wasm",
+      "version": "0.0.0",
+    },
+    "packages/hc": {
+      "name": "@ovis/hc",
+      "version": "0.0.0",
+      "dependencies": {
+        "@ovis/protocol": "workspace:*",
+      },
+    },
+    "packages/mux": {
+      "name": "@ovis/mux",
+      "version": "0.0.0",
+      "dependencies": {
+        "@ovis/crypto": "workspace:*",
+        "@ovis/protocol": "workspace:*",
+      },
+    },
+    "packages/protocol": {
+      "name": "@ovis/protocol",
+      "version": "0.0.0",
+      "dependencies": {
+        "@ovis/crypto": "workspace:*",
+      },
+    },
   },
   "patchedDependencies": {
     "@tanstack/highlight@1.0.0": "patches/@tanstack%2Fhighlight@1.0.0.patch",
@@ -105,6 +202,32 @@
     "@noble/curves": ["@noble/curves@2.4.0", "", { "dependencies": { "@noble/hashes": "2.4.0" } }, "sha512-P4/62zrgfH33CneE3Dn4WhJVA22YUU0eR51wKIan4NVRvwsA0YnPTwWGpNbpuacSujmSFLvyzpyuR30+fbq2Ew=="],
 
     "@noble/hashes": ["@noble/hashes@2.4.0", "", {}, "sha512-X5XaVWZIBCT7HHZGm5I7ZQXDwLG+bGXuSrMQAW+7Zvl87h1kmc1ZB1VSRJcpUfoUrGQp4Fkoxm5kZ+Ms+aW+eA=="],
+
+    "@ovis/cli": ["@ovis/cli@workspace:apps/cli"],
+
+    "@ovis/crypto": ["@ovis/crypto@workspace:packages/crypto"],
+
+    "@ovis/fap-link": ["@ovis/fap-link@workspace:packages/fap-link"],
+
+    "@ovis/ghostty-wasm": ["@ovis/ghostty-wasm@workspace:packages/ghostty-wasm"],
+
+    "@ovis/hc": ["@ovis/hc@workspace:packages/hc"],
+
+    "@ovis/host": ["@ovis/host@workspace:apps/host"],
+
+    "@ovis/mux": ["@ovis/mux@workspace:packages/mux"],
+
+    "@ovis/protocol": ["@ovis/protocol@workspace:packages/protocol"],
+
+    "@ovis/push-relay": ["@ovis/push-relay@workspace:apps/push-relay"],
+
+    "@ovis/relay": ["@ovis/relay@workspace:apps/relay"],
+
+    "@ovis/telemetry": ["@ovis/telemetry@workspace:apps/telemetry"],
+
+    "@ovis/tui": ["@ovis/tui@workspace:apps/tui"],
+
+    "@ovis/web": ["@ovis/web@workspace:apps/web"],
 
     "@oxc-project/types": ["@oxc-project/types@0.153.0", "", {}, "sha512-jSNrRIyvPVLL5E1z/tS5zLAprosGz/FuI1PWwEOz59j3E4TTTzSpqKb/RDGqJhhW0QHYISGXxq582wGx6T11Tw=="],
 

@@ -1,0 +1,13 @@
+{
+  "name": "@ovis/tui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "ovis tui: the terminal screen",
+  "dependencies": {
+    "@ovis/hc": "workspace:*",
+    "@ovis/ghostty-wasm": "workspace:*",
+    "@ovis/protocol": "workspace:*"
+  }
+}

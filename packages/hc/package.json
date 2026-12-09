@@ -1,0 +1,11 @@
+{
+  "name": "@ovis/hc",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "The herdr-core (hc) wire client",
+  "dependencies": {
+    "@ovis/protocol": "workspace:*"
+  }
+}

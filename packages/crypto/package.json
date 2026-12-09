@@ -1,0 +1,8 @@
+{
+  "name": "@ovis/crypto",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Noise channel, pairing codes and signed account records (vendored paseo-e2ee inside)"
+}

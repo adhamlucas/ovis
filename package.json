@@ -9,6 +9,21 @@
     "type": "git",
     "url": "git+https://github.com/ovis-sh/ovis.git"
   },
+  "workspaces": [
+    "apps/cli",
+    "apps/host",
+    "apps/push-relay",
+    "apps/relay",
+    "apps/telemetry",
+    "apps/tui",
+    "apps/web",
+    "packages/crypto",
+    "packages/fap-link",
+    "packages/ghostty-wasm",
+    "packages/hc",
+    "packages/mux",
+    "packages/protocol"
+  ],
   "scripts": {
     "dev": "bun --bun vite",
     "build": "bun scripts/build-cache.ts",

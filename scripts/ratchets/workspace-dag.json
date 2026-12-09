@@ -1,0 +1,20 @@
+{
+  "leaves": [
+    "packages/crypto",
+    "packages/fap-link",
+    "packages/ghostty-wasm"
+  ],
+  "appImports": {
+    "apps/cli": {
+      "apps/host": [
+        "**"
+      ],
+      "apps/tui": [
+        "**"
+      ],
+      "apps/web": [
+        "src/lib/account/**"
+      ]
+    }
+  }
+}

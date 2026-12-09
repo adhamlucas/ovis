@@ -1,0 +1,8 @@
+{
+  "name": "@ovis/fap-link",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "The four-function Link contract for the out-of-process agent bridge (types only)"
+}

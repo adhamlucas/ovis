@@ -1,0 +1,11 @@
+{
+  "name": "@ovis/protocol",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Wire types and pure helpers shared by every app",
+  "dependencies": {
+    "@ovis/crypto": "workspace:*"
+  }
+}

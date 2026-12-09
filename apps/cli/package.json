@@ -1,0 +1,13 @@
+{
+  "name": "@ovis/cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "The ovis binary: server, plugin and screen in one entry",
+  "dependencies": {
+    "@ovis/host": "workspace:*",
+    "@ovis/tui": "workspace:*",
+    "@ovis/web": "workspace:*"
+  }
+}
