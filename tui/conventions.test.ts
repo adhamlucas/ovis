@@ -30,8 +30,10 @@ describe("import closure of tui/main.ts", () => {
   ]);
   const allowed = (path: string) => path.startsWith("tui/") || path.startsWith("shared/") || OUTSIDE_ALLOWED.has(path);
 
+  const snapshot = "server/herdr-core/snapshot.ts";
+  const job = "server/foreground-job.ts";
   const closure = (entry: string, source: (path: string) => string | undefined) =>
-    importClosure(entry, source, allowed, (from, to, expression) => !expression && from === "server/herdr-core/snapshot.ts" && to === "server/foreground-job.ts");
+    importClosure(entry, source, allowed, (from, to, expression) => !expression && from === snapshot && to === job);
 
   it("stays inside tui/, shared/ and the listed server files", () => {
     const { reached, offenders } = closure("tui/main.ts", (path) => existsSync(join(repo, path)) ? read(path) : undefined);
@@ -52,48 +54,49 @@ describe("import closure of tui/main.ts", () => {
       "tui/main.ts": "import { a } from \"./model/a.ts\";\nimport { version } from \"../package.json\";",
       "tui/model/a.ts": "export * from \"../../shared/x.ts\";\nimport \"../../server/herdr-core/not-written-yet.ts\";",
       "shared/x.ts": "import { snapshot } from \"../server/herdr-core/snapshot.ts\";\nimport { ops } from \"../server/herdr-core/layout-ops.ts\";",
-      "server/herdr-core/snapshot.ts": "import { w } from \"./worktrees.ts\";\nimport { id } from \"../agent-identity.ts\";\n// import \"../herdr/commented.ts\";\nimport { call } from \"../herdr/client.ts\";",
+      "server/herdr-core/snapshot.ts": "import { w } from \"./worktrees.ts\";\nimport { info } from \"../herdr/worktree-info.ts\";\n// import \"../herdr/commented.ts\";\nimport { call } from \"../herdr/client.ts\";",
       "server/herdr-core/worktrees.ts": "",
-      "server/agent-identity.ts": "import \"../src/lib/status.ts\";",
+      "server/herdr/worktree-info.ts": "import \"../../src/lib/status.ts\";",
     };
     const { reached, offenders } = closure("tui/main.ts", (path) => graph[path]);
-    expect(reached).toEqual(expect.arrayContaining(["server/agent-identity.ts", "server/herdr-core/layout-ops.ts"]));
+    expect(reached).toEqual(expect.arrayContaining(["server/herdr/worktree-info.ts", "server/herdr-core/layout-ops.ts"]));
     expect(offenders).toEqual([
       "tui/model/a.ts:2: ../../server/herdr-core/not-written-yet.ts (server/herdr-core/not-written-yet.ts)",
       "server/herdr-core/snapshot.ts:4: ../herdr/client.ts (server/herdr/client.ts)",
-      "server/agent-identity.ts:1: ../src/lib/status.ts (src/lib/status.ts)",
+      "server/herdr/worktree-info.ts:1: ../../src/lib/status.ts (src/lib/status.ts)",
     ]);
   });
 
-  const snapshot = "server/herdr-core/snapshot.ts";
+  /** foreground-job.ts as a file of server/herdr-core/ names it */
+  const jobFromCore = posix.relative(posix.dirname(snapshot), job);
   const scanSnapshot = (source: string) => closure("tui/main.ts", (path) =>
     path === "tui/main.ts" ? 'import "../server/herdr-core/snapshot.ts";' : path === snapshot ? source : undefined);
 
   it("allows snapshot's foreground-job type without allowing a runtime import", () => {
-    const types = scanSnapshot('import type { JobProcess } from "../foreground-job.ts";');
+    const types = scanSnapshot(`import type { JobProcess } from "${jobFromCore}";`);
     expect(types.reached).toContain(snapshot);
-    expect(types.reached).not.toContain("server/foreground-job.ts");
+    expect(types.reached).not.toContain(job);
     expect(types.offenders).toEqual([]);
-    expect(scanSnapshot('import { jobProcessesBelow } from "../foreground-job.ts";').offenders).toEqual([
-      "server/herdr-core/snapshot.ts:1: ../foreground-job.ts (server/foreground-job.ts)",
+    expect(scanSnapshot(`import { jobProcessesBelow } from "${jobFromCore}";`).offenders).toEqual([
+      `server/herdr-core/snapshot.ts:1: ${jobFromCore} (${job})`,
     ]);
   });
 
   it("rejects an import type expression naming foreground-job", () => {
-    expect(scanSnapshot('type Job = import("../foreground-job.ts").JobProcess;').offenders).toEqual([
-      "server/herdr-core/snapshot.ts:1: ../foreground-job.ts (server/foreground-job.ts)",
+    expect(scanSnapshot(`type Job = import("${jobFromCore}").JobProcess;`).offenders).toEqual([
+      `server/herdr-core/snapshot.ts:1: ${jobFromCore} (${job})`,
     ]);
   });
 
   it("rejects foreground-job type imports outside snapshot and other server types inside it", () => {
     const graph: Record<string, string> = {
       "tui/main.ts": 'import "../server/herdr-core/snapshot.ts";\nimport "../server/herdr-core/core-model.ts";',
-      [snapshot]: 'import type { Conversation } from "../conversation.ts";',
-      "server/herdr-core/core-model.ts": 'import type { JobProcess } from "../foreground-job.ts";',
+      [snapshot]: 'import type { HerdrPane } from "../herdr/client.ts";',
+      "server/herdr-core/core-model.ts": `import type { JobProcess } from "${jobFromCore}";`,
     };
     expect(closure("tui/main.ts", (path) => graph[path]).offenders).toEqual([
-      "server/herdr-core/snapshot.ts:1: ../conversation.ts (server/conversation.ts)",
-      "server/herdr-core/core-model.ts:1: ../foreground-job.ts (server/foreground-job.ts)",
+      "server/herdr-core/snapshot.ts:1: ../herdr/client.ts (server/herdr/client.ts)",
+      `server/herdr-core/core-model.ts:1: ${jobFromCore} (${job})`,
     ]);
   });
 });

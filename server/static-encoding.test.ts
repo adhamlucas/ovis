@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { brotliCompressSync, brotliDecompressSync, gzipSync, gunzipSync } from "node:zlib";
 import { compressResponse } from "./compress.ts";
 
@@ -10,10 +10,13 @@ const WASM = Buffer.concat([Buffer.from([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x0
 
 async function fixture(check: (serve: (path: string, encoding?: string | null) => Promise<Response>, distDir: string) => Promise<void>) {
   const root = mkdtempSync(join(tmpdir(), "herdr-static-encoding-"));
-  mkdirSync(join(root, "server")); mkdirSync(join(root, "shared")); mkdirSync(join(root, "dist", "assets"), { recursive: true });
+  // each copy sits where it sits in the repository, so the imports between them hold
+  for (const file of ["server/static.ts", "server/entries.ts", "shared/web-policy.ts", "shared/render-host.ts"]) {
+    mkdirSync(dirname(join(root, file)), { recursive: true });
+    writeFileSync(join(root, file), readFileSync(join(import.meta.dir, "..", file)));
+  }
+  mkdirSync(join(root, "dist", "assets"), { recursive: true });
   const body = 'console.log("synthetic static file");\n';
-  for (const file of ["static.ts", "entries.ts"]) writeFileSync(join(root, "server", file), readFileSync(join(import.meta.dir, file)));
-  for (const file of ["web-policy.ts", "render-host.ts"]) writeFileSync(join(root, "shared", file), readFileSync(join(import.meta.dir, "..", "shared", file)));
   writeFileSync(join(root, "dist", "index.html"), "<html>fixture shell</html>");
   writeFileSync(join(root, "dist", "sw.js"), body);
   writeFileSync(join(root, "dist", "assets", "legacy.js"), body);
@@ -30,7 +33,7 @@ async function fixture(check: (serve: (path: string, encoding?: string | null) =
   writeFileSync(`${gzipOnly}.gz`, gzipSync(body));
   const exported = process.env["OVIS_ASSETS"];
   delete process.env["OVIS_ASSETS"];
-  try { await check((await import(join(root, "server", "static.ts"))).serveStatic, join(root, "dist")); }
+  try { await check((await import(join(root, "server/static.ts"))).serveStatic, join(root, "dist")); }
   finally {
     if (exported !== undefined) process.env["OVIS_ASSETS"] = exported;
     rmSync(root, { recursive: true, force: true });

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { buildIntegration } from "./install-gjc-integration.ts";
 import { binaryName, type ServerPlatform } from "./server-manifest.ts";
 
@@ -19,7 +19,7 @@ const sha256 = (bytes: Uint8Array): string => createHash("sha256").update(bytes)
  * model may write files, and a preload there could answer for the hook.
  */
 export async function buildBinary(platform: ServerPlatform, outfile: string, entry = "server/main.ts"): Promise<void> {
-  const statusline = Object.fromEntries(["statusline-context.ts", "statusline-capture.ts"].map((name) => [name, readFileSync(join(root, "server", name), "utf8")]));
+  const statusline = Object.fromEntries(["server/statusline-context.ts", "server/statusline-capture.ts"].map((file) => [basename(file), readFileSync(join(root, file), "utf8")]));
   const build = Bun.spawn([
     process.execPath, "build", "--compile", "--minify", "--bytecode", "--format=esm", `--target=bun-${platform}`,
     "--no-compile-autoload-bunfig", "--no-compile-autoload-dotenv",

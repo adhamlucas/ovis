@@ -1,0 +1,20 @@
+{
+  "server/account/account-move.ts": 1,
+  "server/account/one-press.ts": 1,
+  "server/alert-webhook.ts": 1,
+  "server/build-version.ts": 1,
+  "server/codex-turn-ends.ts": 1,
+  "server/commands.ts": 1,
+  "server/connection-diagnostics.ts": 1,
+  "server/dispatch.ts": 1,
+  "server/file-pool.ts": 1,
+  "server/herdr-core/adapter.ts": 2,
+  "server/herdr-core/discovery.ts": 1,
+  "server/herdr-core/runtime.ts": 3,
+  "server/herdr-core/terminal-env.ts": 1,
+  "server/http.ts": 1,
+  "server/machines.ts": 1,
+  "server/omo-status.ts": 1,
+  "server/pane-context.ts": 1,
+  "server/private-state.ts": 1
+}

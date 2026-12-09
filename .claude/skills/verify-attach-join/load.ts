@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { posix } from "node:path";
 import ts from "typescript-api";
 import { processFile, registryFile, variant, type Mutation } from "./mutants.ts";
 import * as connections from "../../../server/core/connections.ts";
@@ -44,30 +45,31 @@ export function compile(mutation?: Mutation) {
     return new Function("require", "exports", "setTimeout", "clearTimeout", "Date", "Bun", "console", `${js}\n//# sourceURL=attach-check/${file}`);
   });
   return (clock: Clock, edges: Record<string, object>) => {
+    // by repository path: what each loaded module's specifier names from its own folder
     const imports: Record<string, object> = {
-      "./connections.ts": connections, "../output-window.ts": flow, "../attach-output.ts": output,
-      "../output-zstd.ts": compression, "../../shared/terminal-zstd.ts": negotiation,
-      "../herdr-core/attach-session.ts": core, "../../shared/receipt-resume.ts": receipts,
-      "../input-guard.ts": {}, "../mirror.ts": {}, "../windows-control.ts": {},
-      "../conversation-monitor.ts": { ConversationMonitor: class { unwatch() {} } },
+      "server/core/connections.ts": connections, "server/output-window.ts": flow, "server/attach-output.ts": output,
+      "server/output-zstd.ts": compression, "shared/terminal-zstd.ts": negotiation,
+      "server/herdr-core/attach-session.ts": core, "shared/receipt-resume.ts": receipts,
+      "server/input-guard.ts": {}, "server/mirror.ts": {}, "server/windows-control.ts": {},
+      "server/conversation-monitor.ts": { ConversationMonitor: class { unwatch() {} } },
       ...edges,
     };
-    const requireEdge = (key: string) => {
+    const requireFrom = (file: string) => (specifier: string) => {
+      const key = posix.join(posix.dirname(file), specifier);
       if (!Object.hasOwn(imports, key)) throw new Error(`unexpected terminal dependency: ${key}`);
       return imports[key];
     };
-    const modules = ["./attach-batch.ts", "./terminal-process.ts", "./terminals.ts"];
     for (const [i, fn] of compiled.entries()) {
       const exports = {};
-      fn(requireEdge, exports, clock.set, clock.clear, { now: () => clock.now },
+      fn(requireFrom(files[i]!), exports, clock.set, clock.clear, { now: () => clock.now },
         { which: () => "/fixture/terminal", stripANSI: Bun.stripANSI }, {
           error(message: string) {
             if (message !== "terminal attach for pane p failed to start: fixture spawn failure") throw new Error(message);
           },
         });
-      imports[modules[i]!] = exports;
+      imports[files[i]!] = exports;
     }
-    const loaded = imports["./terminals.ts"];
+    const loaded = imports[registryFile];
     if (!loaded || !("createTerminalRegistry" in loaded) || typeof loaded.createTerminalRegistry !== "function")
       throw new Error("terminal registry export missing");
     return loaded.createTerminalRegistry as typeof createTerminalRegistry;

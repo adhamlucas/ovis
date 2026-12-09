@@ -3,6 +3,7 @@
  * binary (scripts/build-server.ts) all of them are one file, `ovis-server <name>` (server/main.ts).
  */
 import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
 
 // Each entry's file only: what runs it is in server/main.ts, so a module that starts an entry (the supervisor, which an
 // update copies and runs by what it imports) does not import every entry's code with this table
@@ -29,6 +30,14 @@ export function serverRoot(compiled = COMPILED): string {
   return compiled ? dirname(process.execPath) : join(import.meta.dir, "..");
 }
 export const ROOT = serverRoot();
+
+/**
+ * Where a thread starts, by its file at server/'s top. In the compiled binary every module's import.meta.url is the
+ * one bundled file, and a thread's entry is bundled beside it (scripts/server-artifact.ts); from source it is the file.
+ */
+export function threadEntry(file: string, compiled = COMPILED): URL {
+  return compiled ? new URL(file, import.meta.url) : pathToFileURL(join(ROOT, "server", file));
+}
 
 export function assetsRoot(env: Record<string, string | undefined> = process.env, root = ROOT): string {
   return env["OVIS_ASSETS"] || root;

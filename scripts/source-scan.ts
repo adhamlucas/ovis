@@ -16,6 +16,21 @@ export function files(pattern: string): string[] {
 /** Test code, which the structure rules leave out: tests, fakes, fixtures, test helpers and the folders that hold them. */
 export const isTestCode = (file: string): boolean => /\.test\.tsx?$|[./-](?:fake|fixture|test-helpers|test-support)\.tsx?$|\/(?:fixtures|testing)\//.test(file);
 
+/** What a source file may end in: Bun loads each of them. */
+export const SOURCE_EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"] as const;
+
+/**
+ * The file among `known` that a relative import of `target` (a repository path, normalized) loads, as Bun resolves it:
+ * the path itself, then `./b.js`, `./b.mjs` or `./b` as `b.ts`, `b.tsx`, `b.mts`…, then `./dir` as its index file.
+ */
+export function resolveSource(target: string, known: ReadonlySet<string>): string | undefined {
+  const bare = target.replace(/\.[cm]?jsx?$/, "");
+  if (known.has(target)) return target;
+  for (const ext of SOURCE_EXTENSIONS) if (known.has(bare + ext)) return bare + ext;
+  for (const ext of SOURCE_EXTENSIONS) if (known.has(`${target}/index${ext}`)) return `${target}/index${ext}`;
+  return undefined;
+}
+
 export function fail(offenders: string[], instruction: string): void {
   if (offenders.length) throw new Error(`${instruction}\n  ${offenders.join("\n  ")}`);
 }

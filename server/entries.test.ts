@@ -3,7 +3,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { createServer as listen, type AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { assetsRoot, COMPILED, ENTRIES, entryCommand, ROOT, serverRoot, type EntryName } from "./entries.ts";
+import { pathToFileURL } from "node:url";
+import { assetsRoot, COMPILED, ENTRIES, entryCommand, ROOT, serverRoot, threadEntry, type EntryName } from "./entries.ts";
 import { launcherAction } from "./windows-herdr-start.ts";
 import { withTempDir } from "../shared/fs-test-helpers.ts";
 
@@ -138,6 +139,12 @@ describe("server entries", () => {
     expect(assetsRoot({}, "/server")).toBe("/server");
     expect(assetsRoot({ OVIS_ASSETS: "/assets" }, "/server")).toBe("/assets");
     expect(assetsRoot({ OVIS_ASSETS: "" }, "/server")).toBe("/server");
+  });
+
+  it("starts a thread from its file at server/'s top from source, and from beside the one bundled module when compiled", () => {
+    expect(threadEntry("file-worker.ts", false).href).toBe(pathToFileURL(join(root, "server", "file-worker.ts")).href);
+    expect(existsSync(threadEntry("file-worker.ts", false))).toBe(true);
+    expect(threadEntry("file-worker.ts", true).href).toBe(new URL("file-worker.ts", pathToFileURL(join(import.meta.dir, "entries.ts"))).href);
   });
 
   it("serves dist/ from OVIS_ASSETS when it is set", async () => withTempDir("ovis-assets-", async (assets) => {

@@ -3,7 +3,7 @@
 // description of the callers and of herdr; the comments below name the code each step stands for.
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 
 export const ROOT = resolve(import.meta.dir, "../../..");
 const SOURCE = join(ROOT, "server/pending-input.ts");
@@ -171,7 +171,7 @@ export async function loadClass(variant?: string): Promise<InstClass> {
   if (source.split(edit.find).length !== 2) throw new Error(`variant ${variant}: its text is not in server/pending-input.ts exactly once. The code changed: bring the variant up to date (README.md beside this file, "When you change the covered code on purpose")`);
   if (scratch === null) { mkdirSync(tmpdir(), { recursive: true }); scratch = mkdtempSync(join(tmpdir(), "verify-turn-gate-")); }
   const file = join(scratch, `${variant}.ts`);
-  writeFileSync(file, source.replace(edit.find, edit.put).replace(/from "\.\.\/shared\/([^"]*)"/g, (_all, rest: string) => `from ${JSON.stringify(join(ROOT, "shared", rest))}`));
+  writeFileSync(file, source.replace(edit.find, edit.put).replace(/from "(\.\.?\/[^"]+)"/g, (_all, path: string) => `from ${JSON.stringify(resolve(dirname(SOURCE), path))}`));
   return ((await import(file)) as { PendingInputs: InstClass }).PendingInputs;
 }
 

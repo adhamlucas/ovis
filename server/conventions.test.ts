@@ -383,14 +383,25 @@ describe("process.env writes", () => {
       ts.isPropertyAccessExpression(node) && node.name.text === "env" && ts.isIdentifier(node.expression) && /^(?:process|Bun)$/.test(node.expression.text);
     const inEnv = (node: ts.Node): boolean =>
       isEnv(node) || ((ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) && isEnv(node.expression));
-    // a destructuring target writes each env key it names: ({ X: process.env.X } = v), [process.env.Y] = w
-    const writesEnv = (target: ts.Node): boolean => inEnv(target)
-      || ((ts.isObjectLiteralExpression(target) || ts.isArrayLiteralExpression(target)) && (ts.forEachChild(target, function holds(node): boolean | undefined {
-        return inEnv(node) || ts.forEachChild(node, holds);
-      }) ?? false));
+    /** `x = default` elements of the destructuring targets read so far: the target they sit in reports them. */
+    const defaults = new Set<ts.Node>();
+    // a destructuring target writes each env key it assigns to, ({ X: process.env.X } = v), [process.env.Y] = w, and
+    // only those: a default value and a computed key are read
+    const writesEnv = (target: ts.Expression): boolean => {
+      if (ts.isParenthesizedExpression(target)) return writesEnv(target.expression);
+      if (ts.isBinaryExpression(target) && target.operatorToken.kind === ts.SyntaxKind.EqualsToken) {
+        defaults.add(target);
+        return writesEnv(target.left);
+      }
+      const destinations = ts.isObjectLiteralExpression(target)
+        ? target.properties.flatMap((property) => ts.isPropertyAssignment(property) ? [property.initializer] : ts.isSpreadAssignment(property) ? [property.expression] : [])
+        : ts.isArrayLiteralExpression(target) ? target.elements.map((element) => ts.isSpreadElement(element) ? element.expression : element) : null;
+      // every destination, so that each default in the target is known before the walk reaches it
+      return destinations === null ? inEnv(target) : destinations.map(writesEnv).includes(true);
+    };
     const found: string[] = [];
     const visit = (node: ts.Node): void => {
-      if ((ts.isBinaryExpression(node) && node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && node.operatorToken.kind <= ts.SyntaxKind.LastAssignment && writesEnv(node.left))
+      if ((ts.isBinaryExpression(node) && node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && node.operatorToken.kind <= ts.SyntaxKind.LastAssignment && !defaults.has(node) && writesEnv(node.left))
         || (ts.isDeleteExpression(node) && inEnv(node.expression))
         || (ts.isCallExpression(node) && WRITE_CALL.test(node.expression.getText(source)) && node.arguments[0] !== undefined && isEnv(node.arguments[0]))) {
         found.push(`${file}:${source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1}: ${node.getText(source).slice(0, 120)}`);
@@ -418,8 +429,11 @@ describe("process.env writes", () => {
       "process.env.A = \"1\";", "process.env[\"B\"] ??= \"2\";", "delete process.env.C;", "Object.assign(process.env, { D: \"4\" });", "Bun.env.E = \"5\";",
       "const f = process.env.F;", "const g = Object.entries(process.env);", "spawn(cmd, { env: { ...process.env, H: \"8\" } });",
       "({ I: process.env.I } = v);", "[process.env.J] = w;", "const { K } = process.env;",
+      "({ value = process.env.L } = options);", "({ [process.env.M]: m } = v);", "[n = process.env.N] = w;",
+      "({ o: process.env.O = \"15\" } = v);", "[...process.env.P] = w;", "({ q: { r: process.env.R } } = v);",
+      "({ s = (process.env.S = \"18\") } = v);",
     ].join("\n");
-    expect(envWrites("server/x.ts", code).map((write) => write.split(":")[1])).toEqual(["1", "2", "3", "4", "5", "9", "10"]);
+    expect(envWrites("server/x.ts", code).map((write) => write.split(":")[1])).toEqual(["1", "2", "3", "4", "5", "9", "10", "15", "16", "17", "18"]);
   });
 });
 

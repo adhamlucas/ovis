@@ -76,16 +76,16 @@ export function fixture(load: ReturnType<typeof compile>, backend: Backend, watc
     },
   };
   const registry = load(clock, {
-    "../herdr/client.ts": {
+    "server/herdr/client.ts": {
       sessionSnapshot: async () => {
         await lookup.promise;
         return { panes: [{ pane_id: pane, terminal_id: "term", grid: { cols: 90, rows: 25 } }], layouts: [] };
       },
       checkedHerdrSocket: () => "/fixture/never-opened", herdrSocketPath: () => "/fixture/never-opened",
     },
-    "../herdr-core/runtime.ts": { hcBin: () => "/fixture/hc", coreConnection: () => hc },
-    "../runtime/capabilities.ts": { capabilities: () => ({ attach: backend }) },
-    "../pty/session.ts": { PtySession: Pty },
+    "server/herdr-core/runtime.ts": { hcBin: () => "/fixture/hc", coreConnection: () => hc },
+    "server/runtime/capabilities.ts": { capabilities: () => ({ attach: backend }) },
+    "server/pty/session.ts": { PtySession: Pty },
   })({
     options: {}, clients: new Set(Object.values(viewers)), stopped: () => false, terminalAttach: async () => true,
     holdFor: 100, heldRetry: 3000, retryFor: 20000, relookupFor: 5000,

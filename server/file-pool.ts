@@ -1,5 +1,6 @@
 import { closeSync } from "node:fs";
 
+import { threadEntry } from "./entries.ts";
 import type { FileTask, FileTaskResult } from "./file-tasks.ts";
 
 /**
@@ -58,7 +59,7 @@ const DEFAULTS: PoolOptions = {
   scanDeadlineMs: FILE_SCAN_DEADLINE_MS,
   scans: 2,
   taskScans: 1,
-  worker: new URL("./file-worker.ts", import.meta.url),
+  worker: threadEntry("file-worker.ts"),
   inline: null,
 };
 let options = DEFAULTS;
