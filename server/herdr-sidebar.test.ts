@@ -5,7 +5,8 @@ import { join } from "node:path";
 
 import type { Machine, MachineEvent } from "../shared/machines.ts";
 import { paneTokenValues, type AgentRowTokens } from "../shared/pane-tokens.ts";
-import { agentRowTokens, decidedRowTokens, HerdrSidebarConfig, herdrConfigPath, reportedTokenValues, withoutHiddenTokens } from "./herdr-sidebar.ts";
+import { herdrConfigPath } from "./herdr-core/config-file.ts";
+import { agentRowTokens, decidedRowTokens, HerdrSidebarConfig, reportedTokenValues, withoutHiddenTokens } from "./herdr-sidebar.ts";
 import { handleMachineRequest } from "./machine-api.ts";
 import type { MachineManager } from "./machines.ts";
 

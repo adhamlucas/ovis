@@ -6,7 +6,7 @@
  * Bun.connect takes as it takes a socket file (pipe.ts).
  */
 
-import { liveSessionsRefused } from "../herdr/test-session.ts";
+import { liveSessionsRefused } from "./test-session.ts";
 import { HcError, type HcTransport } from "./connection.ts";
 import { coreSocket, userCore } from "./core-socket.ts";
 

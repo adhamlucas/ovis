@@ -6,7 +6,6 @@ import { clampRatio, type Grouping, type LayoutNode, LAYOUT_AREA, parseOvisLayou
 import { worktreeOfLabels } from "./worktrees.ts";
 import { paneAgent, type ProgramPlatform, reportedAgent, reportedStatus } from "../agent-identity.ts";
 import { AGENT_CATALOG, catalogPlatform, type CatalogPlatform } from "../../shared/agent-catalog.ts";
-import type { JobProcess } from "../foreground-job.ts";
 import { shownStatusOfWord } from "../../shared/attention.ts";
 
 /**
@@ -553,7 +552,7 @@ export function runsCommandString(foreground: HcForeground | null | undefined): 
  * processes below the one in front, in its job (foreground-job.ts), named after it as herdr names
  * every process of the job; the adapter reads them only for a shell running a command string.
  */
-export function processInfoOf(terminal: HcTerminal, job: readonly JobProcess[] | null = null): PaneProcessInfo {
+export function processInfoOf(terminal: HcTerminal, job: readonly { pid: number; name: string; argv: string[] }[] | null = null): PaneProcessInfo {
   const foreground = terminal.foreground;
   return {
     pane_id: terminal.address,

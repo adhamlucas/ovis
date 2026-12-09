@@ -28,14 +28,14 @@ if (args.kind === "bad") {
 
 const env = process.env;
 const { coreSocket } = await import("../server/herdr-core/core-socket.ts");
-const { sameSocket } = await import("../server/herdr/test-session.ts");
+const { sameSocket } = await import("../server/herdr-core/test-session.ts");
 const target = coreSocket({ env: targetEnv(env, args.session) });
 if (insideOwnCore(env, target.path, coreSocket({ env }).path, sameSocket)) {
   say("inside_own_core", `this runs inside a pane of herdr-core session ${target.session}; open the screen from a terminal outside it, or join another session with --session NAME`);
   process.exit(EXIT_FAILED);
 }
 
-const { herdrConfigPath, readHerdrConfig } = await import("../server/herdr-sidebar.ts");
+const { herdrConfigPath, readHerdrConfig } = await import("../server/herdr-core/config-file.ts");
 const { userHome } = await import("../server/user-home.ts");
 const { createUnixHost } = await import("./host/unix.ts");
 const { startLoop } = await import("./loop.ts");

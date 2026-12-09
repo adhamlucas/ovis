@@ -20,7 +20,7 @@
  *   token and any overrides are read from `env` and `.env` in HERDR_PLUGIN_CONFIG_DIR.
  */
 
-import { sameSocket } from "../server/herdr/test-session.ts";
+import { sameSocket } from "../server/herdr-core/test-session.ts";
 import { acquireOwnerDirectory, guardPath, type OwnerLease } from "../server/owner-guard.ts";
 import { parseBirth, readProcessBirth } from "../server/process-owner.ts";
 import { writeStateDocument } from "../server/state-document.ts";

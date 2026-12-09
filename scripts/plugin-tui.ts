@@ -40,7 +40,7 @@ const OVIS_OWN = /^(?:OVIS_|HERDR_WEB_)/;
 
 /**
  * The Ovis names the screen reads itself: where it keeps its state (tui/start.ts), and the switch of the guard that
- * keeps a test off the user's own core (server/herdr/test-session.ts). The folder and the hold file it is handed are
+ * keeps a test off the user's own core (server/herdr-core/test-session.ts). The folder and the hold file it is handed are
  * the launcher's to name, never the caller's.
  */
 const SCREEN_READS: ReadonlySet<string> = new Set(["OVIS_TUI_STATE_DIR", "OVIS_ALLOW_LIVE_HERDR"]);

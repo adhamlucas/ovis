@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 import { statSync } from "node:fs";
 import { delimiter, dirname, join } from "node:path";
 import type { HerdrCoreFacts, HerdrRuntimeFacts, RuntimeLock, RuntimeSource } from "../../shared/machines.ts";
-import { herdrConfigPath } from "../herdr-sidebar.ts";
+import { herdrConfigPath } from "./config-file.ts";
 import { userHome } from "../user-home.ts";
 import { coreSocket } from "./core-socket.ts";
 import { discoverHc, type FoundHc } from "./discovery.ts";
@@ -51,7 +51,7 @@ export function runtimeTraces(options: TraceOptions = {}): RuntimeTraces {
   const named = env["OVIS_HERDR_BIN"];
   // a bare name is looked up on PATH, as the spawn does (server/core/terminal-process.ts)
   const namedFound = named !== undefined && named !== "" && (/[\\/]/.test(named) ? isFile(named) : Bun.which(named, { PATH: path }) !== null);
-  // HERDR_CONFIG_PATH names herdr's config wherever it is kept (herdrConfigPath in server/herdr-sidebar.ts)
+  // HERDR_CONFIG_PATH names herdr's config wherever it is kept (herdrConfigPath in server/herdr-core/config-file.ts)
   const configPath = env["HERDR_CONFIG_PATH"];
   const tuiInstalled = herdrOnPath || namedFound || isFile(join(installDir, `herdr${exe}`)) || herdrDirs.some((dir) => isFile(join(dir, "config.toml")))
     || (configPath !== undefined && configPath !== "" && isFile(configPath));

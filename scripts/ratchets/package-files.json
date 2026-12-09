@@ -1,0 +1,25 @@
+{
+  "packages/hc": [
+    "server/agent-identity.ts",
+    "server/herdr-core/config-file.ts",
+    "server/herdr-core/connection.ts",
+    "server/herdr-core/core-model.ts",
+    "server/herdr-core/core-socket.ts",
+    "server/herdr-core/core.fake.ts",
+    "server/herdr-core/errors.ts",
+    "server/herdr-core/event-stream.ts",
+    "server/herdr-core/hc-api.generated.ts",
+    "server/herdr-core/layout-doc.ts",
+    "server/herdr-core/layout-ops.ts",
+    "server/herdr-core/line-reader.ts",
+    "server/herdr-core/seen-label.ts",
+    "server/herdr-core/snapshot.ts",
+    "server/herdr-core/socket-transport.ts",
+    "server/herdr-core/test-session.ts",
+    "server/herdr-core/worktree-info.ts",
+    "server/herdr-core/worktrees.ts"
+  ],
+  "packages/protocol": [
+    "server/user-home.ts"
+  ]
+}

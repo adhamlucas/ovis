@@ -7,8 +7,8 @@
 import { statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { readHerdrConfig } from "../herdr-sidebar.ts";
-import { sameSocket } from "../herdr/test-session.ts";
+import { readHerdrConfig } from "./config-file.ts";
+import { sameSocket } from "./test-session.ts";
 import { userHome } from "../user-home.ts";
 
 type Env = Record<string, string | undefined>;

@@ -7,7 +7,7 @@
 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { liveSessionsRefused } from "../herdr/test-session.ts";
+import { liveSessionsRefused } from "./test-session.ts";
 import { startInteractiveWindowsHerdr, windowsSessionId } from "../windows-herdr-start.ts";
 import { HcError, type HcTransport } from "./connection.ts";
 import { userCore } from "./core-socket.ts";

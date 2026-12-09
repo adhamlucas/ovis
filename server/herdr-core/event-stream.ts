@@ -4,7 +4,7 @@
  * subscription; the terminal screen reads the core afresh).
  */
 
-import { makeLineReader } from "../herdr/line-reader.ts";
+import { makeLineReader } from "./line-reader.ts";
 import type { HcConnection } from "./connection.ts";
 import type { HcEvent } from "./core-model.ts";
 import { isRecord } from "./snapshot.ts";
