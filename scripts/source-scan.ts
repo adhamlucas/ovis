@@ -13,6 +13,9 @@ export function files(pattern: string): string[] {
   return found;
 }
 
+/** Test code, which the structure rules leave out: tests, fakes, fixtures, test helpers and the folders that hold them. */
+export const isTestCode = (file: string): boolean => /\.test\.tsx?$|[./-](?:fake|fixture|test-helpers|test-support)\.tsx?$|\/(?:fixtures|testing)\//.test(file);
+
 export function fail(offenders: string[], instruction: string): void {
   if (offenders.length) throw new Error(`${instruction}\n  ${offenders.join("\n  ")}`);
 }
@@ -73,7 +76,7 @@ export function relativeImports(file: string, code: string): { target: string; l
     } else if (ts.isExportDeclaration(node)) {
       module = node.moduleSpecifier;
       typeOnly = node.isTypeOnly;
-    } else if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
+    } else if (ts.isCallExpression(node) && (node.expression.kind === ts.SyntaxKind.ImportKeyword || (ts.isIdentifier(node.expression) && node.expression.text === "require"))) {
       module = node.arguments[0];
     } else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) {
       module = node.argument.literal;

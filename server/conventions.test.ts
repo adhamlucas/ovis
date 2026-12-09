@@ -1,7 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import { existsSync } from "node:fs";
 import { join, posix } from "node:path";
-import { fail, files, importClosure, lineOf, read, repo, stripComments } from "../scripts/source-scan.ts";
+import ts from "typescript-api";
+import { fail, files, importClosure, isTestCode, lineOf, read, relativeImports, repo, stripComments } from "../scripts/source-scan.ts";
 
 const serverCode = (): string[] => files("server/**/*.{ts,mjs,js}").filter((file) => !/\.test\.ts$|\.fake\.ts$/.test(file));
 
@@ -343,6 +344,82 @@ describe("server entries", () => {
   it("knows a start by path from other uses of process.execPath", () => {
     expect(START_BY_PATH.test("Bun.spawn([process.execPath, \"server/index.ts\"], {")).toBe(true);
     expect(START_BY_PATH.test("Bun.spawn(entryCommand(\"machine\"), {")).toBe(false);
+  });
+});
+
+describe("server/core/", () => {
+  // server/core/index.ts is the one way in, so what stands behind it can move or split without its callers changing.
+  const pastTheDoor = (file: string, code: string): string[] => relativeImports(file, code)
+    .filter(({ target }) => target.startsWith("server/core/") && target !== "server/core/index.ts").map(({ line, specifier }) => `${file}:${line}: ${specifier}`);
+
+  it("is imported from outside only through server/core/index.ts", () => {
+    const outside = files("{server,src,shared,scripts,site,telemetry,integrations,tui}/**/*.{ts,tsx,mjs,js}").filter((file) => !file.startsWith("server/core/") && !isTestCode(file));
+    fail(outside.flatMap((file) => {
+      const code = read(file);
+      return code.includes("/core/") ? pastTheDoor(file, code) : [];
+    }), "Import server/core/ through server/core/index.ts: export what you need there (`export { … } from \"./status.ts\"`) and import it from \"…/core/index.ts\", never from a file behind it. A type counts as well.");
+  });
+
+  it("tells an import through server/core/index.ts from one past it", () => {
+    expect(pastTheDoor("server/x/y.ts", "import { a } from \"../core/index.ts\";\nimport type { B } from \"../core/status.ts\";\nimport { c } from \"../herdr-core/core.ts\";\nconst d = require(\"../core/pending.ts\");")).toEqual(["server/x/y.ts:2: ../core/status.ts", "server/x/y.ts:4: ../core/pending.ts"]);
+  });
+});
+
+describe("process.env writes", () => {
+  // A write changes what every later read in the process sees: only these starts and the modules they run first make one.
+  const WRITERS: Record<string, string> = {
+    "server/index.ts": "the server's start: points HERDR_SOCKET at no socket for a machine without herdr, and keeps the window's secret from what it starts",
+    "server/remote-entry.ts": "a remote PC's start: sets OVIS_REMOTE, HOME on Windows, PATH to the bundle's bin, and HERDR_SOCKET to the chosen session",
+    "server/supervisor.ts": "the supervisor's start: keeps OVIS_TS_LAUNCHER from the update chain it starts",
+    "server/launcher-channel.ts": "imported first by the server: keeps the Rust launcher's channel and token from what it starts",
+    "server/machine-profile.ts": "picks the herdr socket a machine serves (HERDR_SOCKET) while the server starts",
+    "server/herdr-core/runtime.ts": "points HERDR_SOCKET at herdr-core's adapter, for the herdr client and what the server starts",
+  };
+  const WRITE_CALL = /^(?:Object\.(?:assign|defineProperty|defineProperties)|Reflect\.(?:set|deleteProperty|defineProperty))$/;
+  /** Each assignment to process.env (or Bun.env) or one of its keys, delete of a key, and Object.assign or Reflect write to it. */
+  function envWrites(file: string, code: string): string[] {
+    const source = ts.createSourceFile(file, code, ts.ScriptTarget.Latest);
+    const isEnv = (node: ts.Node): boolean =>
+      ts.isPropertyAccessExpression(node) && node.name.text === "env" && ts.isIdentifier(node.expression) && /^(?:process|Bun)$/.test(node.expression.text);
+    const inEnv = (node: ts.Node): boolean =>
+      isEnv(node) || ((ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) && isEnv(node.expression));
+    // a destructuring target writes each env key it names: ({ X: process.env.X } = v), [process.env.Y] = w
+    const writesEnv = (target: ts.Node): boolean => inEnv(target)
+      || ((ts.isObjectLiteralExpression(target) || ts.isArrayLiteralExpression(target)) && (ts.forEachChild(target, function holds(node): boolean | undefined {
+        return inEnv(node) || ts.forEachChild(node, holds);
+      }) ?? false));
+    const found: string[] = [];
+    const visit = (node: ts.Node): void => {
+      if ((ts.isBinaryExpression(node) && node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && node.operatorToken.kind <= ts.SyntaxKind.LastAssignment && writesEnv(node.left))
+        || (ts.isDeleteExpression(node) && inEnv(node.expression))
+        || (ts.isCallExpression(node) && WRITE_CALL.test(node.expression.getText(source)) && node.arguments[0] !== undefined && isEnv(node.arguments[0]))) {
+        found.push(`${file}:${source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1}: ${node.getText(source).slice(0, 120)}`);
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(source);
+    return found;
+  }
+
+  it("happen only in the listed starts", () => {
+    const product = files("{server,shared}/**/*.{ts,tsx,mjs,js}").filter((file) => !isTestCode(file));
+    const writes = product.flatMap((file) => {
+      const code = read(file);
+      return /\b(?:process|Bun)\.env\b/.test(code) ? envWrites(file, code) : [];
+    });
+    fail(writes.filter((write) => !(write.slice(0, write.indexOf(":")) in WRITERS)),
+      "Read process.env, do not write it: pass the value to what needs it (an option, an argument, the env of the child you spawn: `Bun.spawn(cmd, { env: { ...process.env, X: value } })`). Only the starts in WRITERS (server/conventions.test.ts) write it.");
+    fail(Object.keys(WRITERS).filter((file) => !writes.some((write) => write.startsWith(`${file}:`))),
+      "These files no longer write process.env: take them out of WRITERS in server/conventions.test.ts.");
+  });
+
+  it("tells a write from a read", () => {
+    const code = [
+      "process.env.A = \"1\";", "process.env[\"B\"] ??= \"2\";", "delete process.env.C;", "Object.assign(process.env, { D: \"4\" });", "Bun.env.E = \"5\";",
+      "const f = process.env.F;", "const g = Object.entries(process.env);", "spawn(cmd, { env: { ...process.env, H: \"8\" } });",
+      "({ I: process.env.I } = v);", "[process.env.J] = w;", "const { K } = process.env;",
+    ].join("\n");
+    expect(envWrites("server/x.ts", code).map((write) => write.split(":")[1])).toEqual(["1", "2", "3", "4", "5", "9", "10"]);
   });
 });
 

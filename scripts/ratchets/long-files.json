@@ -1,0 +1,27 @@
+{
+  "limit": 1500,
+  "files": {
+    "server/claude-store.ts": 1675,
+    "server/claude-subagents.ts": 1814,
+    "server/codex.ts": 3972,
+    "server/conversation.ts": 3934,
+    "server/core/pending.ts": 1954,
+    "server/core/status.ts": 1518,
+    "server/devices.ts": 3442,
+    "server/herdr-core/adapter.ts": 1507,
+    "server/machines.ts": 3286,
+    "server/prompt.ts": 2956,
+    "server/usage.ts": 1949,
+    "shared/ghostty/engine.ts": 2001,
+    "shared/protocol.ts": 1678,
+    "src/components/AccountSection.tsx": 1623,
+    "src/components/ChatView.tsx": 2156,
+    "src/components/Composer.tsx": 2134,
+    "src/components/ConnectPhoneDialog.tsx": 1817,
+    "src/components/PaneTerminal.tsx": 1680,
+    "src/lib/api.ts": 1738,
+    "src/lib/relay/shell.tsx": 1839,
+    "src/lib/useTerminalMount.ts": 3156,
+    "src/lib/ws.ts": 1626
+  }
+}

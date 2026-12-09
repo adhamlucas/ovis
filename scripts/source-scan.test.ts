@@ -1,5 +1,13 @@
 import { describe, expect, it } from "bun:test";
-import { files } from "./source-scan.ts";
+import { files, isTestCode } from "./source-scan.ts";
+
+describe("isTestCode", () => {
+  it("tells tests, fakes, fixtures and test helpers from the code they test", () => {
+    const test = ["server/a.test.ts", "src/b.live.test.tsx", "server/core/status.fake.ts", "shared/account-service-fake.ts", "src/lib/settings.legacy-fixture.ts", "server/relay/test-helpers.ts", "src/lib/x/fixture.test-support.ts", "server/fixtures/launcher.ts", "tui/testing/pty.ts"];
+    expect(test.filter((file) => !isTestCode(file))).toEqual([]);
+    expect(["server/a.ts", "src/testing.tsx", "server/test-session.ts", "src/lib/fixtureRows.ts"].filter(isTestCode)).toEqual([]);
+  });
+});
 
 describe("files", () => {
   it("lists the files a pattern matches", () => {

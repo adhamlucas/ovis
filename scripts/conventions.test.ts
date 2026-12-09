@@ -6,7 +6,7 @@ import { join, posix, relative } from "node:path";
 import { demoLaunchCounts, demoLaunches, directContextCounts, directContexts } from "./direct-contexts.ts";
 import { fixedSleepCounts, fixedSleeps, markedWaitCounts, markedWaits, turnWaitCounts, turnWaitFiles, turnWaits } from "./fixed-sleeps.ts";
 import { pcRowOffenders, pcSurfaces } from "./pc-row-convention.ts";
-import { fail, files, importClosure, lineOf, read, repo, stripComments } from "./source-scan.ts";
+import { fail, files, importClosure, isTestCode, lineOf, read, repo, stripComments } from "./source-scan.ts";
 
 const SOURCES = [...files("{src,server,shared,scripts,site,telemetry,integrations,tui}/**/*.{ts,tsx,mjs,js}"), "vite.config.ts"];
 
@@ -394,6 +394,168 @@ describe("demo launches", () => {
 
   it("does not count a launch left to the demo harness", () => {
     expect(found("import { withDemoBrowser } from \"./demo-browser.ts\";\nawait withDemoBrowser({ tempPrefix: \"x-\" }, async ({ newContext }) => { await newContext(); });")).toBe(0);
+  });
+});
+
+describe("long files", () => {
+  // A file has its entry as its ceiling, or the limit when it has none. The limit sits in the JSON so that the
+  // check against the base reads the base's limit: a file the next lower limit takes in may be listed.
+  const LONG_FILES = "scripts/ratchets/long-files.json";
+  type LongFiles = { limit: number; files: Record<string, number> };
+  const record = JSON.parse(read(LONG_FILES)) as LongFiles;
+  const ceiling = (at: LongFiles, file: string): number => at.files[file] ?? at.limit;
+  /** The entries and limit of `now` above those of `base`, a renamed file's taken from its old path. */
+  const raised = (now: LongFiles, base: LongFiles, renames: ReadonlyMap<string, string>): string[] => [
+    ...now.limit > base.limit ? [`limit: ${now.limit}, the base has ${base.limit}`] : [],
+    ...Object.entries(now.files).filter(([file, lines]) => lines > ceiling(base, renames.get(file) ?? file))
+      .map(([file, lines]) => `${file}: ${lines}, the base allows ${ceiling(base, renames.get(file) ?? file)}`),
+  ];
+
+  it(`holds every file to its entry in ${LONG_FILES} or the limit, and lists only files over the limit`, () => {
+    const lengths = new Map(files("{src,server,shared,tui}/**/*.{ts,tsx}").filter((file) => !isTestCode(file)).map((file) => {
+      const text = read(file);
+      return [file, text.split("\n").length - (text.endsWith("\n") ? 1 : 0)];
+    }));
+    fail([...lengths].filter(([file, lines]) => lines > ceiling(record, file)).map(([file, lines]) => `${file}: ${lines} lines, ${file in record.files ? "its entry" : "the limit"} ${ceiling(record, file)}`),
+      `Split these files: move a part that does one job into a module of its own, in a subfolder, until the file is back within its entry in ${LONG_FILES}, or within the limit of ${record.limit} lines for a file with none. Never raise an entry or add one; a file renamed with git mv takes its entry along.`);
+    fail(Object.keys(record.files).filter((file) => (lengths.get(file) ?? 0) <= record.limit).map((file) => `${file}: ${lengths.get(file) ?? "gone"}`),
+      `Take these entries out of ${LONG_FILES}: the files have ${record.limit} lines or fewer now (or are gone), so the limit holds them from here on.`);
+  });
+
+  it(`never raises ${LONG_FILES} above the one at the ratchets' base`, () => {
+    const base = ratchetBase();
+    const text = base === null ? null : atBase(base, LONG_FILES);
+    if (base === null || text === null) return;
+    fail(raised(record, JSON.parse(text) as LongFiles, renamesSince(base)),
+      `${LONG_FILES} may only shrink: split the file instead of raising its entry. A file renamed with git mv takes its entry along with the same count.`);
+  });
+
+  it("lets a lower limit list the files it takes in, and nothing past the base's ceilings", () => {
+    const base: LongFiles = { limit: 1500, files: { "server/a.ts": 2000 } };
+    expect(raised({ limit: 1000, files: { "server/moved.ts": 2000, "server/b.ts": 1200 } }, base, new Map([["server/moved.ts", "server/a.ts"]]))).toEqual([]);
+    expect(raised({ limit: 1500, files: { "server/a.ts": 2001, "server/b.ts": 1600 } }, base, new Map())).toEqual(["server/a.ts: 2001, the base allows 2000", "server/b.ts: 1600, the base allows 1500"]);
+  });
+});
+
+describe("files at server/'s top", () => {
+  it("are no more than at the ratchets' base", () => {
+    const base = ratchetBase();
+    if (base === null) return;
+    const before = gitIn(repo, "ls-tree", "-z", base, "server/").stdout.split("\0").filter((entry) => entry.split(" ")[1] === "blob")
+      .map((entry) => entry.slice(entry.indexOf("\t") + 1)).filter((file) => !isTestCode(file));
+    const now = files("server/*").filter((file) => !isTestCode(file));
+    if (now.length > before.length) fail(now.filter((file) => !before.includes(file)),
+      `server/ holds ${now.length} files directly, ${before.length} at the ratchets' base (${base.slice(0, 10)}): put a new file in the subfolder of the part it belongs to (server/account/, server/herdr-core/ …) or in a new one, not at server/'s top. These are new there:`);
+  });
+});
+
+/**
+ * Each file's relative imports among `sources` that load the file they name, read by Bun's parser: `import type`,
+ * an import of `type` names only and `import("./x.ts").T` load nothing, a dynamic import() does.
+ */
+function valueImports(sources: readonly string[], source: (file: string) => string): Map<string, string[]> {
+  const known = new Set(sources);
+  const parsers = { ts: new Bun.Transpiler({ loader: "ts" }), tsx: new Bun.Transpiler({ loader: "tsx" }) };
+  return new Map(sources.map((file) => [file, parsers[file.endsWith(".tsx") ? "tsx" : "ts"].scanImports(source(file))
+    .filter(({ path, kind }) => path.startsWith(".") && kind !== "require-resolve")
+    .map(({ path }) => posix.normalize(posix.join(posix.dirname(file), path.replace(/\?.*$/, ""))))
+    // as Bun and the bundler resolve it: `./b.js` and `./b` name `b.ts` or `b.tsx`, `./dir` its index.ts
+    .map((target) => [target, ...[".ts", ".tsx"].map((ext) => target.replace(/\.js$/, ext)), `${target}.ts`, `${target}.tsx`, `${target}/index.ts`]
+      .find((candidate) => known.has(candidate)))
+    .filter((target): target is string => target !== undefined)]));
+}
+
+/** The groups of two files or more that reach each other through `graph` (its strongly connected components), each sorted. */
+function importCycles(graph: ReadonlyMap<string, readonly string[]>): string[][] {
+  const order = new Map<string, number>();
+  const low = new Map<string, number>();
+  const stack: string[] = [];
+  const open = new Set<string>();
+  const cycles: string[][] = [];
+  const visit = (file: string): void => {
+    order.set(file, order.size);
+    low.set(file, order.get(file)!);
+    stack.push(file);
+    open.add(file);
+    for (const next of graph.get(file) ?? []) {
+      if (!order.has(next)) visit(next);
+      if (open.has(next)) low.set(file, Math.min(low.get(file)!, low.get(next)!));
+    }
+    if (low.get(file) !== order.get(file)) return;
+    const cycle = stack.splice(stack.indexOf(file)).sort();
+    for (const member of cycle) open.delete(member);
+    if (cycle.length > 1) cycles.push(cycle);
+  };
+  for (const file of graph.keys()) if (!order.has(file)) visit(file);
+  return cycles;
+}
+
+/** The shortest chain of imports in `graph` from `file` back to it through `members`. */
+function loopThrough(file: string, graph: ReadonlyMap<string, readonly string[]>, members: readonly string[]): string[] {
+  const cameFrom = new Map<string, string>();
+  for (const queue = [file]; queue.length;) {
+    const at = queue.shift()!;
+    for (const next of graph.get(at) ?? []) {
+      if (next === file) {
+        const chain = [at];
+        while (chain[0] !== file) chain.unshift(cameFrom.get(chain[0]!)!);
+        return [...chain, file];
+      }
+      if (members.includes(next) && !cameFrom.has(next)) {
+        cameFrom.set(next, at);
+        queue.push(next);
+      }
+    }
+  }
+  return [];
+}
+
+describe("import cycles", () => {
+  // A cycle is told by its sorted list of files. One that splits, or loses a file, is written anew as what is left.
+  const CYCLES = "scripts/ratchets/import-cycles.json";
+  const recorded = JSON.parse(read(CYCLES)) as string[][];
+  const within = (cycle: readonly string[], record: readonly (readonly string[])[]): boolean =>
+    record.some((known) => cycle.every((file) => known.includes(file)));
+
+  it(`adds no cycle of value imports among server/, src/ and shared/, and records each as it is in ${CYCLES}`, () => {
+    const graph = valueImports(files("{server,src,shared}/**/*.{ts,tsx}").filter((file) => !isTestCode(file)), read);
+    const cycles = importCycles(graph);
+    fail(cycles.filter((cycle) => !within(cycle, recorded)).map((cycle) => {
+      const known = recorded.filter((old) => old.some((file) => cycle.includes(file))).flat();
+      const joined = cycle.filter((file) => !known.includes(file));
+      const what = joined.length === cycle.length ? "a new cycle" : joined.length ? `joined by ${joined.join(", ")}` : "recorded cycles joined into one";
+      return `${cycle.length} files, ${what}: ${loopThrough(joined[0] ?? cycle[0]!, graph, cycle).join(" → ")}`;
+    }), `These files now import each other in a loop that ${CYCLES} does not record. Cut the loop: move what both sides need into a module that imports neither, or import only types (\`import type\`). Never add to the record; a file of a recorded cycle renamed with git mv takes its place there under the new name.`);
+    const key = (cycle: readonly string[]) => cycle.join(" ");
+    const now = new Set(cycles.map(key));
+    const was = new Set(recorded.map(key));
+    fail([...recorded.filter((cycle) => !now.has(key(cycle))).map((cycle) => `- ${JSON.stringify(cycle)}`), ...cycles.filter((cycle) => !was.has(key(cycle))).map((cycle) => `+ ${JSON.stringify(cycle)}`)],
+      `A recorded cycle was cut or lost files: in ${CYCLES}, take out each - entry and write each + entry, so the record holds the cycles as they are now.`);
+  });
+
+  it(`records no cycle or file that ${CYCLES} at the ratchets' base lacks`, () => {
+    const base = ratchetBase();
+    const text = base === null ? null : atBase(base, CYCLES);
+    if (base === null || text === null) return;
+    const before = JSON.parse(text) as string[][];
+    const renames = renamesSince(base);
+    fail(recorded.filter((cycle) => !within(cycle.map((file) => renames.get(file) ?? file), before)).map((cycle) => JSON.stringify(cycle)),
+      `${CYCLES} may only lose cycles and files: cut the loop instead of recording it. A file renamed with git mv takes its place in the record under the new name.`);
+  });
+
+  it("finds a loop of value imports, a dynamic one included, and none through types alone", () => {
+    const code: Record<string, string> = {
+      "server/a.ts": "import { b } from \"./b.ts\";\nexport const a = b;",
+      "server/b.ts": "export const b = 1;\nexport const later = () => import(\"./a.ts\");",
+      "server/c.ts": "import type { D } from \"./d.ts\";\nimport { type E } from \"./e.ts\";\nexport type C = D | E | import(\"./e.ts\").E;",
+      "server/d.ts": "import { c } from \"./c.ts\";\nexport type D = typeof c;",
+      "server/e.ts": "export { type C } from \"./c.ts\";\nexport type E = 1;",
+      "server/f.ts": "import { g } from \"./g.js\";\nexport const f = g;",
+      "server/g.ts": "import { f } from \"./f\";\nexport const g = () => f;",
+    };
+    const graph = valueImports(Object.keys(code), (file) => code[file]!);
+    expect(importCycles(graph)).toEqual([["server/a.ts", "server/b.ts"], ["server/f.ts", "server/g.ts"]]);
+    expect(loopThrough("server/b.ts", graph, ["server/a.ts", "server/b.ts"])).toEqual(["server/b.ts", "server/a.ts", "server/b.ts"]);
   });
 });
 
