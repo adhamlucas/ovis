@@ -200,6 +200,9 @@ async function setup(label: string, agent = "claude", screen = "› Message\n", 
   }
   const server = createServer({ ...options, port: 0, stateDir: join(root, `state-${id}`) });
   entry.stop = server.stop;
+  // the collector hears every status report from here on. On a busy PC the test's first report could otherwise reach herdr
+  // before the collector's first snapshot: that snapshot would already hold it, and no pane-status would ever be sent
+  await server.statusReady;
   const socket = new Socket(server.port); entry.sockets.push(socket);
   await socket.attach(pane);
   const bytes = () => readFileSync(log, "utf8").split("\n").slice(0, -1).filter(Boolean).map((line) => JSON.parse(line) as string).join("");
