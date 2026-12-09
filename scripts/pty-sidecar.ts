@@ -23,6 +23,7 @@
 import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { ciToken, releaseAsset, ReleaseAssetMissing } from "./release-asset.ts";
 
 const root = resolve(import.meta.dir, "..");
 const RELEASES = "https://github.com/ovis-sh/ovis/releases/download";
@@ -181,12 +182,6 @@ function manifest(dir: string): void {
 /** the whole install, both downloads and the checks, stays inside the updater's 120 s for the step */
 const INSTALL_DEADLINE_MS = 90_000;
 
-async function download(url: string, signal: AbortSignal): Promise<Uint8Array> {
-  const response = await fetch(url, { signal });
-  if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
-  return new Uint8Array(await response.arrayBuffer());
-}
-
 const message = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -207,22 +202,25 @@ function verifiedFor(target: string, crate: string): boolean {
   }
 }
 
+/** `downloadFailed`: a download refused in a CI job even through the job's token, which fails the job */
+type InstallResult = { ok: boolean; message: string; elsewhere?: boolean; downloadFailed?: boolean };
+
 /**
  * When it fails, a host already in place stays only when it is the one verified
  * for these very sources; any other is removed, so the server never runs a host it would not install.
  */
-export async function install(options: { releases?: string; target?: string; platform?: string; part?: Part } = {}): Promise<{ ok: boolean; message: string }> {
+export async function install(options: { releases?: string; target?: string; platform?: string; part?: Part } = {}): Promise<InstallResult> {
   const part = options.part ?? PTY_HOST;
   const target = options.target ?? join(root, "bin", `${part.name}${process.platform === "win32" ? ".exe" : ""}`);
   let sources: ReturnType<typeof crateTree> = { error: "the crate sources could not be read" };
-  let result: { ok: boolean; message: string; elsewhere?: boolean };
+  let result: InstallResult;
   try {
     sources = crateTree(root, part.crate);
     if ("error" in sources) result = { ok: false, message: sources.error };
     else {
       const releases = (options.releases ?? RELEASES).replace(/\/$/, "");
       const version = packageVersion();
-      const local = { ...options, part };
+      const local = { ...options, part, token: options.releases === undefined ? ciToken() ?? "" : "" };
       result = await attempt(sources.tree, target, local, { base: `${releases}/v${version}`, name: `release v${version}`, version });
       if (!result.ok && result.elsewhere) {
         // a beta's prerelease names every part's tree; older ones named only the parts there were then
@@ -263,8 +261,8 @@ export const TREE_RELEASE = "pty-sidecar-";
  * One place a host may come from: a release (`version`: its manifest must be that version's) or the
  * prerelease of a crate tree (any version: the crate check is what ties it to these sources).
  */
-async function attempt(crate: string, target: string, options: { platform?: string; part: Part }, source: { base: string; name: string; version?: string }): Promise<{ ok: boolean; message: string; elsewhere?: boolean }> {
-  const { part } = options;
+async function attempt(crate: string, target: string, options: { platform?: string; part: Part; token: string }, source: { base: string; name: string; version?: string }): Promise<InstallResult> {
+  const { part, token } = options;
   const platform = options.platform ?? `${process.platform}-${process.arch}`;
   const asset = PLATFORM_ASSET[platform];
   if (!asset || !part.assets.includes(asset)) return { ok: false, message: `no ${part.label} for ${platform}` };
@@ -273,8 +271,11 @@ async function attempt(crate: string, target: string, options: { platform?: stri
   const signal = AbortSignal.timeout(INSTALL_DEADLINE_MS);
   let found: unknown;
   try {
-    found = JSON.parse(new TextDecoder().decode(await download(`${base}/${manifestOf(part)}`, signal)));
+    found = await (await releaseAsset(`${base}/${manifestOf(part)}`, { signal, token })).json();
   } catch (error) {
+    if (token && !(error instanceof ReleaseAssetMissing)) {
+      return { ok: false, message: `could not download ${name}'s ${manifestOf(part)} (${message(error)})`, downloadFailed: true };
+    }
     return { ok: false, message: `${name} has no ${part.label} (${message(error)})`, elsewhere: true };
   }
   if (!isObject(found) || (source.version !== undefined && found["version"] !== source.version) || typeof found["crate"] !== "string" || !isObject(found["assets"])) {
@@ -290,9 +291,9 @@ async function attempt(crate: string, target: string, options: { platform?: stri
   if (verifiedFor(target, crate) && sha256(readFileSync(target)) === expected && runsHere(target, part)) return { ok: true, message: `${part.label} of ${name} already installed at ${target}` };
   let bytes: Uint8Array;
   try {
-    bytes = await download(`${base}/${file}`, signal);
+    bytes = new Uint8Array(await (await releaseAsset(`${base}/${file}`, { signal, token })).arrayBuffer());
   } catch (error) {
-    return { ok: false, message: `could not download ${file} (${message(error)})` };
+    return { ok: false, message: `could not download ${file} (${message(error)})`, downloadFailed: Boolean(token) };
   }
   const digest = sha256(bytes);
   if (digest !== expected) return { ok: false, message: `${file} does not match its SHA-256 in ${name}'s manifest (got ${digest}); nothing was installed` };
@@ -319,7 +320,7 @@ if (import.meta.main) {
   else if (verb === "install" && (rest.length === 0 || (rest.length === 1 && rest[0] === "--strict"))) {
     const results = await Promise.all(PARTS.map((part) => install({ part })));
     PARTS.forEach((part, i) => console.log(`Ovis: ${results[i]!.message}${results[i]!.ok ? "" : `; ${part.without}`}`));
-    if (results.some((result) => !result.ok) && rest[0] === "--strict") process.exit(1);
+    if (results.some((result) => result.downloadFailed || (!result.ok && rest[0] === "--strict"))) process.exit(1);
   } else {
     console.error("Usage: bun scripts/pty-sidecar.ts build <linux-x64|linux-arm64|darwin-universal|windows-x64> <dir> | manifest <dir> | install [--strict]");
     process.exit(2);

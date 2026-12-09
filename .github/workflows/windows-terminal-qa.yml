@@ -58,10 +58,12 @@ jobs:
       # herdr's own installer takes its newest release; CI tests against 0.9.3 everywhere else
       - name: Install checksum-pinned herdr 0.9.3
         shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           $zip = Join-Path $env:RUNNER_TEMP 'herdr-windows-x86_64.zip'
           $dir = Join-Path $env:RUNNER_TEMP 'herdr-bin'
-          curl.exe --fail --location --retry 3 https://github.com/herdrdev/herdr/releases/download/v0.9.3/herdr-windows-x86_64.zip -o $zip
+          bun ./scripts/release-asset.ts https://github.com/herdrdev/herdr/releases/download/v0.9.3/herdr-windows-x86_64.zip $zip
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $hash = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLowerInvariant()
           if ($hash -ne 'c75b1fa49f7a3ba4b8b11789912a6147e4214a3b6fd3556d0f80076c8887d795') {

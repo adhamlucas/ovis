@@ -7,6 +7,7 @@ on:
   pull_request:
     paths:
       - 'scripts/build-remote-bundle.ts'
+      - 'scripts/release-asset.ts'
       - 'scripts/server-artifact.ts'
       - 'scripts/install-*-integration.ts'
       - 'integrations/**'
@@ -52,4 +53,6 @@ jobs:
       - run: bun run typecheck && bun run build
       - run: bun scripts/pty-sidecar.ts build ${{ matrix.pty }} pty-sidecar
       - run: bun run scripts/build-remote-bundle.ts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - run: bun run scripts/remote-bundle-smoke.ts

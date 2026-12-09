@@ -10,6 +10,7 @@ import { chmodSync, existsSync, readFileSync, renameSync, rmSync, writeFileSync 
 import { join, resolve } from "node:path";
 import { REMOTE_BUNDLE_VERSION } from "../shared/machines.ts";
 import { architectures, runsHere } from "./pty-sidecar.ts";
+import { releaseAsset } from "./release-asset.ts";
 import { binaryName, stageServerArtifact } from "./server-artifact.ts";
 import type { ServerPlatform } from "./server-manifest.ts";
 
@@ -36,8 +37,7 @@ const stage = join(output, `stage-${platform}`);
 rmSync(stage, { recursive: true, force: true });
 const digest = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 async function download(url: string, sha256: string): Promise<Uint8Array> {
-  const response = await fetch(url, { signal: AbortSignal.timeout(120_000) });
-  if (!response.ok) throw new Error(`Runtime download failed (${response.status}): ${url}`);
+  const response = await releaseAsset(url, { signal: AbortSignal.timeout(120_000) });
   const bytes = new Uint8Array(await response.arrayBuffer());
   if (digest(bytes) !== sha256) throw new Error(`Runtime checksum mismatch: ${url}`);
   return bytes;

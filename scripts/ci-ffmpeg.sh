@@ -28,8 +28,8 @@ binary="$dir/ffmpeg"
 if [ ! -x "$binary" ] || ! reports_pinned "$binary"; then
   mkdir -p "$dir"
   printf '%s\n' "[setup] Fetching ffmpeg $version (ffmpeg-static $release)..." >&2
-  curl --fail --location --silent --show-error --retry 3 \
-    "https://github.com/eugeneware/ffmpeg-static/releases/download/$release/ffmpeg-linux-x64.gz" -o "$dir/ffmpeg.gz"
+  bun "$script_dir/release-asset.ts" \
+    "https://github.com/eugeneware/ffmpeg-static/releases/download/$release/ffmpeg-linux-x64.gz" "$dir/ffmpeg.gz"
   echo "$sha256  $dir/ffmpeg.gz" | sha256sum --check --quiet
   gunzip --force "$dir/ffmpeg.gz"
   chmod +x "$binary"
