@@ -292,6 +292,9 @@ jobs:
         run: |
           echo "Draft PR detected, skipping the Rust PTY host checks"
           exit 0
+      - name: Rust PTY host formatting
+        if: needs.changes.outputs.draft != 'true'
+        run: cargo fmt --check --manifest-path crates/pty-sidecar/Cargo.toml
       - name: Build the Rust PTY host
         if: needs.changes.outputs.draft != 'true'
         run: |
