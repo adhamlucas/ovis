@@ -124,6 +124,8 @@ const adapter = extensionApprovals("omp", (version) => meetsMinVersion(version, 
 
 export const ompApprovals = {
   ...adapter,
+  // omp shows one dialog at a time, and the extension asks for the next once the one before is answered
+  asksOneAtATime: true as const,
   launchArgs: (...launch: Parameters<typeof adapter.launchArgs>) => refusesExtensions(launch[0]) ? null : adapter.launchArgs(...launch),
   decision,
   context: contextUsage,

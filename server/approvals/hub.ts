@@ -137,6 +137,12 @@ export interface ApprovalAdapter {
   readonly toldOnly?: true;
   /** The CLI cannot draw its own prompt while its hook waits. No connected client means pass. */
   readonly chatWaitMs?: number;
+  /**
+   * its agent shows one approval dialog at a time and asks the hub for the next only once the one before is answered
+   * (omp): a launch's newer request lets go of its older ones, which the agent's own dialog answered before the hub saw
+   * their relay close, so that the cards are never two
+   */
+  readonly asksOneAtATime?: true;
   /** whether this version of the agent takes the hook as launchArgs adds it; an unknown version gets none */
   supports(version: string): boolean;
   /**
@@ -209,6 +215,8 @@ interface Pending extends ApprovalRequest {
   at: number;
   /** released only by whoever holds it (hold), never by a read of the screen */
   pinned: boolean;
+  /** the launch whose hook asked it, for a request a launch's hook sent */
+  launch?: Launch;
   settle: (decision: ApprovalDecision | null, answered?: QuestionAnswer) => void;
 }
 
@@ -802,10 +810,14 @@ export class ApprovalHub {
     const wait = launch.adapter.chatWaitMs;
     if (wait !== undefined && !this.options.chatConnected?.(launch.paneId)) { reply(null); return null; }
     const card = launch.adapter.toCard(parsed);
+    // the agent asks for the next only once it answered the one before: what this launch still holds is answered already
+    if (card !== null && launch.adapter.asksOneAtATime) {
+      for (const older of this.pending.get(launch.paneId) ?? []) if (older.launch === launch) older.settle(null);
+    }
     // an event the adapter does not take, or a command the card could not show whole or as it is, is the terminal's: a
     // Yes allows only what the card showed
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const entry = card === null ? null : this.add(launch.paneId, card, launch.adapter, wait !== undefined, (decision, answered) => { clearTimeout(timer); reply(decision, answered); });
+    const entry = card === null ? null : this.add(launch.paneId, card, launch.adapter, wait !== undefined, (decision, answered) => { clearTimeout(timer); reply(decision, answered); }, launch);
     if (entry === null) { reply(null); return null; }
     timer = setTimeout(() => entry.settle(null), this.options.heldMs ?? wait ?? HELD_MS);
     // the agent ended its hook (answered in the terminal, or timed out)
@@ -819,13 +831,13 @@ export class ApprovalHub {
   }
 
   /** A held request of `paneId`, or null for a card that could not show it whole or as it is. */
-  private add(paneId: string, card: ApprovalRequest, adapter: ApprovalSource, pinned: boolean, reply: (decision: ApprovalDecision | null, answered?: QuestionAnswer) => void): Pending | null {
+  private add(paneId: string, card: ApprovalRequest, adapter: ApprovalSource, pinned: boolean, reply: (decision: ApprovalDecision | null, answered?: QuestionAnswer) => void, launch?: Launch): Pending | null {
     const body = heldBody(card);
     if (body.length > CARD_BODY_MAX || !showable(body)) return null;
     if (card.question !== undefined && !card.question.options.every((label) => label.length <= CARD_BODY_MAX && showable(label))) return null;
     let done = false;
     const entry: Pending = {
-      ...card, adapter, pinned, nonce: randomBytes(16).toString("hex"), at: this.now(),
+      ...card, adapter, pinned, ...(launch === undefined ? {} : { launch }), nonce: randomBytes(16).toString("hex"), at: this.now(),
       settle: (decision, answered) => {
         if (done) return;
         done = true;
