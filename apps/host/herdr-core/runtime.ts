@@ -7,7 +7,8 @@ import { HcConnection, HcReplyError } from "../../../packages/hc/connection.ts";
 import { spawnHcConnect } from "./hc-connect.ts";
 import { MachineScopedConnection } from "./machine-scope.ts";
 import { SeenMarker } from "../../../packages/hc/seen-label.ts";
-import { hcConfigPath, restoreScreenSupported, writeRestoreScreen } from "./restore-screen.ts";
+import { editHcConfig, hcConfigPath, withHistoryMb } from "./hc-config.ts";
+import { restoreScreenSupported, writeRestoreScreen } from "./restore-screen.ts";
 import { answeredTerminalEnv, coreEnvironment, coreStartEnv, fixCoreEnvironment, terminalEnvFor, userTerminalEnv } from "./terminal-env.ts";
 import { existsSync } from "node:fs";
 import { createConnection } from "node:net";
@@ -175,6 +176,15 @@ export async function coreRestoreScreen(on: boolean): Promise<void> {
   if (runtime() !== "herdr-core" || connection === null || hcMachine() !== null || (process.platform !== "linux" && process.platform !== "darwin")) return;
   if (!restoreScreenSupported((await connection.hello()).version)) return;
   writeRestoreScreen(hcConfigPath(hcEnv() ?? process.env), on);
+}
+
+/**
+ * Writes hc's `history_mb` (hc-config.ts withHistoryMb) where this PC's own core's settings file names none, as
+ * coreRestoreScreen writes its key. hc starts the terminals that come after with it; a running hc is not restarted.
+ */
+export function coreHistoryBudget(): void {
+  if (runtime() !== "herdr-core" || connection === null || hcMachine() !== null || (process.platform !== "linux" && process.platform !== "darwin")) return;
+  editHcConfig(hcConfigPath(hcEnv() ?? process.env), withHistoryMb);
 }
 
 /** A herdr-core this server serves: the address its calls name (HERDR_SOCKET), and its stop, which may first let the labels it is writing finish. */

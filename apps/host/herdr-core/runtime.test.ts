@@ -3,7 +3,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { findHc } from "./discovery.ts";
-import { coreConnection, HC_MOVED, hcBin, hcRecovery, startRuntime } from "./runtime.ts";
+import { coreConnection, coreHistoryBudget, HC_MOVED, hcBin, hcRecovery, startRuntime } from "./runtime.ts";
 import { capabilities, HERDR, HERDR_CORE } from "../runtime/capabilities.ts";
 import { socketAddress } from "../herdr/client.ts";
 import { finishHerdrIdentity } from "../panes/finishes.ts";
@@ -295,6 +295,33 @@ it.skipIf(platform === "win32")("runs hc connect with HERDR_SOCKET as it was bef
     await coreConnection().hello().catch(() => null);
     const env = readFileSync(out, "utf8").split("\n");
     expect(env.filter((line) => line.startsWith("HERDR_SOCKET="))).toEqual([`HERDR_SOCKET=${join(dir, "herdr.sock")}`]);
+  } finally {
+    await adapter.stop();
+  }
+});
+
+it.skipIf(platform === "win32")("writes history_mb into the own core's settings file where it names none, and leaves one the person set", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "ovis-hc-history-"));
+  const previous = { HC_SOCKET: process.env["HC_SOCKET"], OVIS_HC_ENV: process.env["OVIS_HC_ENV"] };
+  cleanup = () => {
+    for (const [name, value] of Object.entries(previous)) if (value === undefined) delete process.env[name]; else process.env[name] = value;
+    rmSync(dir, { recursive: true, force: true });
+  };
+  const bin = join(dir, "herdr-core");
+  writeFileSync(bin, "#!/bin/sh\necho 'hc 0.1.17'\n", { mode: 0o755 });
+  process.env["OVIS_RUNTIME"] = "herdr-core";
+  process.env["HC_SOCKET"] = join(dir, "hc.sock");
+  process.env["OVIS_HC_ENV"] = JSON.stringify({ XDG_CONFIG_HOME: join(dir, "config") });
+  const config = join(dir, "config", "herdr-core", "config.toml");
+  const adapter = await startRuntime(join(dir, "state"), async () => ({ bin, version: "0.1.17" }), noLogin);
+  if (!adapter) throw new Error("runtime did not start");
+  try {
+    coreHistoryBudget();
+    expect(readFileSync(config, "utf8")).toBe("history_mb = 10\n");
+    const theirs = "# mine\nhistory_mb = 3\n\n[machines.box]\n";
+    writeFileSync(config, theirs);
+    coreHistoryBudget();
+    expect(readFileSync(config, "utf8")).toBe(theirs);
   } finally {
     await adapter.stop();
   }

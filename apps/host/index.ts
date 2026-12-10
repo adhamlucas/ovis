@@ -44,7 +44,7 @@ import { AGENT_CATALOG, catalogPlatform } from "../../packages/protocol/agent-ca
 import { AgentInstaller } from "./panes/agent-catalog-install.ts";
 import { type BackgroundAgentDeps } from "./panes/background-agent.ts";
 import { herdrSocketPath, ping } from "./herdr/client.ts";
-import { coreConnection, coreRestoreScreen, coreSeenMarker, hcBin, hcMachine, NoHerdrCoreError, runtime, setRuntime, startRuntime } from "./herdr-core/runtime.ts";
+import { coreConnection, coreHistoryBudget, coreRestoreScreen, coreSeenMarker, hcBin, hcMachine, NoHerdrCoreError, runtime, setRuntime, startRuntime } from "./herdr-core/runtime.ts";
 import { capabilities } from "./runtime/capabilities.ts";
 import { chooseRuntime, runtimeService, type RuntimeChoice, type RuntimeService } from "./herdr-core/runtime-choice.ts";
 import { moveService, type HcInstaller } from "./services/machines/runtime-move-service.ts";
@@ -376,7 +376,10 @@ export function createServer(
   if (options.profile === "machine") devices.closeGate();
   const preferences = new PreferenceStore(stateDir);
   readOmpHeldFilesSetting(() => preferences.get().settings.ompHeldFiles === true);
-  // hc's settings file is the person's own too: it takes only the choice they made here, never a default
+  // hc's settings file is the person's own too: it takes only the choice they made here, and the one amount it names
+  // where they named none, the history hc keeps for each terminal (as much as a browser keeps; coreHistoryBudget)
+  try { coreHistoryBudget(); }
+  catch (error) { console.warn(`herdr-core: history_mb could not be written: ${error instanceof Error ? error.message : String(error)}`); }
   let restoreLostScreen = preferences.get().settings.restoreLostScreen;
   const writeRestoreScreen = (on: unknown): void => {
     if (typeof on === "boolean") coreRestoreScreen(on).catch((error: unknown) => console.warn(`herdr-core: restore_screen could not be written: ${error instanceof Error ? error.message : String(error)}`));
