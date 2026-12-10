@@ -1,8 +1,9 @@
 import { describe, expect, it } from "bun:test";
 import { existsSync } from "node:fs";
-import { join, posix } from "node:path";
+import { join } from "node:path";
 import ts from "typescript-api";
 import { fail, importClosure, isTestCode, read, repo, SOURCE_EXTENSIONS } from "./source-scan.ts";
+import { scanWorkspaceFiles, workspaceImports, type WorkspaceImport } from "./workspace-imports.ts";
 
 /**
  * The files each package of the workspace move (W0) takes from where they are today, one list the file mover reads too.
@@ -12,9 +13,19 @@ const DAG = "scripts/ratchets/workspace-dag.json";
 const policy = JSON.parse(read(DAG)) as Pick<Graph, "leaves" | "appImports" | "computedImports"> & { hcDependencies: string[]; bundled: string[] };
 const ROWS = "scripts/ratchets/package-files.json";
 const rows = JSON.parse(read(ROWS)) as Record<string, string[]>;
+const hc = new Set(rows["packages/hc"]);
+const hcTrees = new Map<string, ts.SourceFile>();
+function hcSource(file: string): ts.SourceFile | undefined {
+  const cached = hcTrees.get(file);
+  if (cached) return cached;
+  if (!existsSync(join(repo, file))) return undefined;
+  const source = ts.createSourceFile(file, read(file), ts.ScriptTarget.Latest);
+  hcTrees.set(file, source);
+  return source;
+}
+
 /** Each `import(x)`, `require(x)` or `import.meta.resolve(x)` whose argument is not one literal string: the walk cannot read where it leads. */
-function computedImports(file: string, code: string): string[] {
-  const source = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true);
+function computedImports(file: string, source: ts.SourceFile): string[] {
   const found: string[] = [];
   const visit = (node: ts.Node): void => {
     if (ts.isCallExpression(node)) {
@@ -33,16 +44,17 @@ function computedImports(file: string, code: string): string[] {
 }
 
 /** Each import of an hc file that leaves hc and protocol, and each import the walk cannot read. */
-function hcLeaks(hc: ReadonlySet<string>, source: (path: string) => string | undefined): string[] {
+function hcLeaks(hc: ReadonlySet<string>, source: (path: string) => ts.SourceFile | undefined): string[] {
   // only hc files are read, so the walk stops at protocol and does not follow what protocol imports
   const { offenders } = importClosure([...hc], (path) => hc.has(path) ? source(path) : undefined, (path) => hc.has(path) || policy.hcDependencies.some((dir) => path.startsWith(`${dir}/`)));
-  const computed = [...hc].flatMap((file) => computedImports(file, source(file) ?? ""));
+  const computed = [...hc].flatMap((file) => {
+    const tree = source(file);
+    return tree ? computedImports(file, tree) : [];
+  });
   return [...offenders, ...computed];
 }
 
 describe("packages/hc", () => {
-  const hc = new Set(rows["packages/hc"]);
-
   it("lists only files that exist", () => {
     fail([...hc, ...rows["packages/protocol"]!].filter((file) => !existsSync(join(repo, file))), `Take these rows out of ${ROWS}: the files are gone or were renamed.`);
   });
@@ -50,7 +62,7 @@ describe("packages/hc", () => {
   it("imports only its own files and protocol", () => {
     const extensions = SOURCE_EXTENSIONS.map((ext) => ext.slice(1)).join(",");
     const sources = new Set([...hc, ...new Bun.Glob(`packages/hc/**/*.{${extensions}}`).scanSync({ cwd: repo })].filter((file) => !file.split("/").includes("node_modules") && (!isTestCode(file) || hc.has(file))));
-    fail(hcLeaks(sources, (path) => existsSync(join(repo, path)) ? read(path) : undefined),
+    fail(hcLeaks(sources, hcSource),
       `These files belong to packages/hc, which the terminal screen imports, so they may import only each other and protocol (packages/protocol/). For each line: move the function or type the hc file needs into an hc file and import it from there on both sides, or, when the whole file belongs to hc, add its row to ${ROWS}. A type-only import counts. Never import the server's own code from an hc file.`);
   });
 
@@ -60,7 +72,9 @@ describe("packages/hc", () => {
       "packages/hc/b.ts": 'export const b = () => import("../../apps/host/index.ts");\nexport const c = (name: string) => import(name);\nexport const d = (name: string) => import("../" + name + ".ts");\nexport const e = (name: string) => import(`../${name}.ts`);\nexport const f = () => import(`./a.ts`);',
       "packages/protocol/protocol.ts": 'import "../crypto/account-records.ts";',
     };
-    expect(hcLeaks(new Set(["packages/hc/a.ts", "packages/hc/b.ts"]), (path) => graph[path])).toEqual([
+    const entries = new Set(["packages/hc/a.ts", "packages/hc/b.ts"]);
+    const trees = new Map([...entries].map((file) => [file, ts.createSourceFile(file, graph[file] ?? "", ts.ScriptTarget.Latest)]));
+    expect(hcLeaks(entries, (path) => trees.get(path))).toEqual([
       "packages/hc/a.ts:2: ../../apps/host/panes/conversation.ts (apps/host/panes/conversation.ts)",
       "packages/hc/a.ts:4: ../mux/relay-mux.ts (packages/mux/relay-mux.ts)",
       "packages/hc/b.ts:1: ../../apps/host/index.ts (apps/host/index.ts)",
@@ -88,7 +102,6 @@ interface Graph {
   /** every import of a non-test file inside a workspace: the file, its line, and the repository path it names, or no path when its name is computed */
   imports: WorkspaceImport[];
 }
-interface WorkspaceImport { file: string; line: number; target?: string }
 interface Manifest { name: string; license?: unknown; dependencies?: Record<string, string>; devDependencies?: Record<string, string> }
 
 /**
@@ -99,36 +112,6 @@ interface Manifest { name: string; license?: unknown; dependencies?: Record<stri
 function declaredWorkspaces(dir: string, json: Manifest, bundled: readonly string[]): string[] {
   const declared = { ...json.dependencies, ...(bundled.includes(dir) ? json.devDependencies : {}) };
   return Object.keys(declared).filter((dep) => dep.startsWith("@ovis/"));
-}
-
-/**
- * Each import of `file`, as the repository path it names: a relative specifier resolved against the file's folder, an
- * `@ovis/<name>` specifier resolved to that workspace's folder, and no path for a name computed at run time.
- */
-function workspaceImports(file: string, code: string, dirOf: ReadonlyMap<string, string>): WorkspaceImport[] {
-  const source = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true);
-  const found: WorkspaceImport[] = [];
-  const at = (node: ts.Node): number => source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
-  const name = (node: ts.Node, specifier: string): void => {
-    const pkg = /^(@ovis\/[^/]+)(\/.*)?$/.exec(specifier);
-    if (specifier.startsWith(".")) found.push({ file, line: at(node), target: posix.normalize(posix.join(posix.dirname(file), specifier.replace(/\?.*$/, ""))) });
-    else if (pkg && dirOf.has(pkg[1]!)) found.push({ file, line: at(node), target: dirOf.get(pkg[1]!)! + (pkg[2] ?? "") });
-  };
-  const literal = (node: ts.Node | undefined): node is ts.StringLiteral | ts.NoSubstitutionTemplateLiteral => node !== undefined && (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node));
-  const visit = (node: ts.Node): void => {
-    if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && literal(node.moduleSpecifier)) name(node, node.moduleSpecifier.text);
-    else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument) && literal(node.argument.literal)) name(node, node.argument.literal.text);
-    else if (ts.isCallExpression(node)) {
-      const callee = node.expression;
-      const loads = callee.kind === ts.SyntaxKind.ImportKeyword || (ts.isIdentifier(callee) && callee.text === "require")
-        || (ts.isPropertyAccessExpression(callee) && /^resolve(?:Sync)?$/.test(callee.name.text) && ts.isMetaProperty(callee.expression));
-      const argument = node.arguments[0];
-      if (loads && argument !== undefined) literal(argument) ? name(node, argument.text) : found.push({ file, line: at(node) });
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(source);
-  return found;
 }
 
 const isApp = (dir: string): boolean => dir.startsWith("apps/");
@@ -188,9 +171,12 @@ function workspaceProblems(graph: Graph): string[] {
   return problems;
 }
 
-function realGraph(): Graph {
-  const root = JSON.parse(read("package.json")) as { workspaces: string[] };
-  const manifests = root.workspaces.map((dir) => ({ dir, json: JSON.parse(read(`${dir}/package.json`)) as Manifest }));
+let workspaceDirs: readonly string[] | undefined;
+const realWorkspaceDirs = (): readonly string[] => workspaceDirs ??= (JSON.parse(read("package.json")) as { workspaces: string[] }).workspaces;
+
+async function realGraph(): Promise<Graph> {
+  const dirs = realWorkspaceDirs();
+  const manifests = dirs.map((dir) => ({ dir, json: JSON.parse(read(`${dir}/package.json`)) as Manifest }));
   const dirOf = new Map(manifests.map(({ dir, json }) => [json.name, dir]));
   const workspaces = manifests.map(({ dir, json }) => ({
     dir, name: json.name, license: json.license,
@@ -198,23 +184,23 @@ function realGraph(): Graph {
   }));
   // the files git keeps or would keep: a workspace's ignored build output (the phone shell's www/ and the pages copied
   // into its native projects, the desktop bundle in out/) is no source of its own
-  const git = Bun.spawnSync(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ...root.workspaces], { cwd: repo });
+  const git = Bun.spawnSync(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ...dirs], { cwd: repo });
   if (git.exitCode !== 0) throw new Error(`git ls-files could not list the workspaces' files: ${git.stderr.toString()}`);
   const listed = git.stdout.toString().split("\0");
   const code = listed.filter((file) => SOURCE_EXTENSIONS.some((ext) => file.endsWith(ext)) && existsSync(join(repo, file)))
     .filter((file) => !file.split("/").includes("node_modules") && !isTestCode(file)).sort();
-  const imports = code.flatMap((file) => workspaceImports(file, read(file), dirOf));
+  // Keep hc on this thread so both checks can use the same parsed tree, in either test order.
+  const imports = await scanWorkspaceFiles(code, dirOf, (file) => hc.has(file) || file.startsWith("packages/hc/") ? hcSource(file) : undefined);
   return { workspaces, imports, ...policy };
 }
 
 describe("the workspace graph", () => {
   it("lists every workspace with a manifest", () => {
-    const root = JSON.parse(read("package.json")) as { workspaces: string[] };
-    expect(root.workspaces.filter((dir) => !existsSync(join(repo, dir, "package.json")))).toEqual([]);
+    expect(realWorkspaceDirs().filter((dir) => !existsSync(join(repo, dir, "package.json")))).toEqual([]);
   });
 
-  it("holds on this tree", () => {
-    const graph = realGraph();
+  it("holds on this tree", async () => {
+    const graph = await realGraph();
     expect(workspaceProblems(graph)).toEqual([]);
     expect(graph.workspaces.find(({ dir }) => dir === "packages/hc")?.deps,
       `The hc manifest may declare only its reviewed dependencies in ${DAG}.`).toEqual(policy.hcDependencies);
@@ -272,7 +258,8 @@ describe("the workspace graph", () => {
       // specifiers written out of literals, so the repository's own import rule does not read them as this file's imports
       const web = "../web", account = "@ovis/web/src/lib/account/service.ts", app = "@ovis/web/src/App.tsx", half = "../web/src/";
       const code = `import "${web}";\nimport "${account}";\nexport { App } from "${app}";\nexport const late = (name: string) => import("${half}" + name);\nimport "@other/pkg";\n`;
-      expect(workspaceImports("apps/cli/main.ts", code, new Map([["@ovis/web", "apps/web"]]))).toEqual([
+      const source = ts.createSourceFile("apps/cli/main.ts", code, ts.ScriptTarget.Latest);
+      expect(workspaceImports("apps/cli/main.ts", source, new Map([["@ovis/web", "apps/web"]]))).toEqual([
         { file: "apps/cli/main.ts", line: 1, target: "apps/web" },
         { file: "apps/cli/main.ts", line: 2, target: "apps/web/src/lib/account/service.ts" },
         { file: "apps/cli/main.ts", line: 3, target: "apps/web/src/App.tsx" },

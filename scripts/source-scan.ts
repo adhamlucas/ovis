@@ -200,8 +200,8 @@ export const lineOf = (text: string, index: number): number => text.slice(0, ind
  * Each literal relative import or re-export, as the repository path it names and its line.
  * `typeExpression` marks an `import("./y.ts")` used in a type, which compiles away.
  */
-export function relativeImports(file: string, code: string) {
-  const source = ts.createSourceFile(file, code, ts.ScriptTarget.Latest);
+export function relativeImports(file: string, code: string | ts.SourceFile) {
+  const source = typeof code === "string" ? ts.createSourceFile(file, code, ts.ScriptTarget.Latest) : code;
   // SourceFile carries parser diagnostics at runtime, but its public type omits them.
   const diagnostic = (source as ts.SourceFile & { readonly parseDiagnostics: readonly ts.DiagnosticWithLocation[] }).parseDiagnostics[0];
   if (diagnostic) {
@@ -247,7 +247,7 @@ export function relativeImports(file: string, code: string) {
  */
 export function importClosure(
   entry: string | readonly string[],
-  source: (path: string) => string | undefined,
+  source: (path: string) => string | ts.SourceFile | undefined,
   follow: (path: string) => boolean = () => true,
   ignoreTypeOnly?: (from: string, to: string, expression: boolean) => boolean,
 ): { reached: string[]; offenders: string[] } {
@@ -256,9 +256,9 @@ export function importClosure(
   const offenders: string[] = [];
   for (const queue = [...entries]; queue.length;) {
     const file = queue.shift()!;
-    const text = /\.(?:ts|tsx|mjs|js)$/.test(file) ? source(file) : undefined;
-    if (text === undefined) continue;
-    for (const { target, line, specifier, typeOnly, typeExpression } of relativeImports(file, text)) {
+    const code = /\.(?:ts|tsx|mjs|js)$/.test(file) ? source(file) : undefined;
+    if (code === undefined) continue;
+    for (const { target, line, specifier, typeOnly, typeExpression } of relativeImports(file, code)) {
       if ((typeOnly || typeExpression) && ignoreTypeOnly?.(file, target, typeExpression)) continue;
       if (!follow(target)) offenders.push(`${file}:${line}: ${specifier} (${target})`);
       else if (!reached.has(target)) {
