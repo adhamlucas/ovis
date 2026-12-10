@@ -5,7 +5,7 @@ import { Bell, CircleHelp, FolderOpen, Link, PanelsTopLeft, Search, TextSearch }
 import type { HerdrPane, PaneDirection } from "../../../packages/protocol/protocol.ts";
 import { authenticate, declinePendingKey, movePaneBeside, shareSeen, swapPaneWith } from "./lib/api.ts";
 import { openGroupItems, useGroupClosedWhenEmpty, useMoreMenu } from "./lib/moreMenu.ts";
-import { displayPaneTitle, tabPaneTitle } from "./components/Sidebar.tsx";
+import { displayPaneTitle, tabPaneTitle } from "./components/SidebarParts.tsx";
 import { endSignIn } from "./lib/signOut.ts";
 import { type PaneActions } from "./components/PaneCanvas.tsx";
 import { MachineSessionsProvider } from "./lib/machineSessionContext.tsx";

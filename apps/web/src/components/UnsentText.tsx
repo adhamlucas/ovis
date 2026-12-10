@@ -20,7 +20,7 @@ import { useSettings } from "../lib/settings.ts";
 import { usePhoneSheetBack } from "../lib/sheetHistory.ts";
 import { useSheetSwipe } from "../lib/sheets.ts";
 import { useFocusTrap } from "../lib/useFocusTrap.ts";
-import { displayPaneTitle } from "./Sidebar.tsx";
+import { displayPaneTitle } from "./SidebarParts.tsx";
 
 interface Props {
   machines: readonly Machine[];

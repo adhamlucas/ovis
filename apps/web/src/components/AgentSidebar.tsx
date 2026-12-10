@@ -41,7 +41,7 @@ import { useAgentOwnMenu } from "./agentOwnMenu.ts";
 import { agentTabMenuItems, agentTabMoveItems } from "./agentTabMenu.ts";
 import { moveDestinations } from "../lib/layoutTargets.ts";
 import { RowMenu, type RowMenuItem } from "./RowMenu.tsx";
-import { BackgroundBadge, compactWorktreeName, ContextBadge, displayPaneTitle, onRowContextMenu, PlanBadge, StatusBadge } from "./Sidebar.tsx";
+import { BackgroundBadge, compactWorktreeName, ContextBadge, displayPaneTitle, onRowContextMenu, PlanBadge, StatusBadge } from "./SidebarParts.tsx";
 import "./AgentSidebar.css";
 
 interface AgentRowBodyProps {

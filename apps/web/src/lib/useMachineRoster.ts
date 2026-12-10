@@ -23,7 +23,7 @@ import { otherTargets, type SplitState } from "./split.ts";
 import { deviceInUse, followsHerdrFocus, movingHerdrFocusOn } from "./followFocus.ts";
 import { pruneWaitingSends } from "./sentWaiting.ts";
 import { paneLifetimes } from "./paneLifetime.ts";
-import { displayPaneTitle } from "../components/Sidebar.tsx";
+import { displayPaneTitle } from "../components/SidebarParts.tsx";
 import { useHeaderConnection, type HeaderConnection } from "./headerConnection.ts";
 import { CarrierDownError, getTransport } from "./transport.ts";
 import type { usePreferencesSync } from "./preferencesSync.ts";

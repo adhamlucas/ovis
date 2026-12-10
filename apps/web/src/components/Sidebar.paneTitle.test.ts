@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import type { PaneInfo } from "../../../../packages/protocol/protocol.ts";
-import { alertPaneTitle, displayPaneTitle, tabPaneTitle } from "./Sidebar.tsx";
+import { alertPaneTitle, displayPaneTitle, tabPaneTitle } from "./SidebarParts.tsx";
 
 // a herdr-core shell whose program set no title: hc reports it as "", beside the folder it runs in (#3231)
 const untitled = (extra: Partial<PaneInfo> = {}): PaneInfo => ({

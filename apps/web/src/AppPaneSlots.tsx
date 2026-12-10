@@ -2,7 +2,7 @@ import type { ReactNode, RefObject } from "react";
 import { MessageSquare, SquareTerminal, X } from "lucide-react";
 import { OPENCODE_LAST_SEEN_SOURCE } from "../../../packages/protocol/opencode-session.ts";
 import { paneSessionKey } from "./lib/api.ts";
-import { displayPaneTitle } from "./components/Sidebar.tsx";
+import { displayPaneTitle } from "./components/SidebarParts.tsx";
 import { PaneCanvas, type PaneActions } from "./components/PaneCanvas.tsx";
 import { MachineSessionsProvider } from "./lib/machineSessionContext.tsx";
 import { PaneTerminal } from "./components/PaneTerminal.tsx";

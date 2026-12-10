@@ -6,7 +6,7 @@ import type { HerdrPane, SessionSnapshot, WorkspaceInfo } from "../../../../pack
 import { AppLayoutContext, appLayoutOf } from "../lib/machineContext.tsx";
 import { SettingsProvider } from "../lib/settings.ts";
 import type { KnownStatus } from "../lib/status.ts";
-import { StatusBadge } from "./Sidebar.tsx";
+import { StatusBadge } from "./SidebarParts.tsx";
 import { TabStrip } from "./TabStrip.tsx";
 
 const STATES = [["t1", { agent_status: "blocked" }, "blocked"], ["t2", { agent_status: "done", finish_id: 1 }, "done"], ["t3", { agent_status: "working" }, "working"],

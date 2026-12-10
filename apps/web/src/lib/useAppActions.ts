@@ -4,7 +4,7 @@ import type { SessionSnapshot } from "../../../../packages/protocol/protocol.ts"
 import { LOCAL_MACHINE, pairedPc, paneStorageId } from "../../../../packages/protocol/machines.ts";
 import { createTab, moveTabToWorkspace, moveWorkspace } from "./api/workspaces.ts";
 import { layoutActions } from "./layoutActions.ts";
-import { storedBackgroundFolded, storedWorktreeCollapsed } from "../components/Sidebar.tsx";
+import { storedBackgroundFolded, storedWorktreeCollapsed } from "../components/SidebarParts.tsx";
 import type { PaneActions } from "../components/PaneCanvas.tsx";
 import { worktreesStartHere } from "./repositoryWorkspaces.ts";
 import { sessionHistoryListAgent, sessionHistorySourcePane } from "./sessionHistory.ts";

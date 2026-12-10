@@ -7,7 +7,7 @@ import { useT } from "../lib/i18n.ts";
 import { shownStatus } from "../lib/sidebarOrder.ts";
 import { useAnnouncedText } from "../lib/useAnnouncedText.ts";
 import { usePageVisible } from "../lib/visibility.ts";
-import { alertPaneTitle } from "./Sidebar.tsx";
+import { alertPaneTitle } from "./SidebarParts.tsx";
 
 type PaneState = { readonly status: AgentStatus | undefined; readonly epoch: string | undefined; readonly lastDone: number };
 
