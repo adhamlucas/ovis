@@ -67,7 +67,7 @@ import { handlePendingRequest } from "../account/pending-routes.ts";
 import { handleAccountRequest } from "../account/routes.ts";
 import type { AccountMailbox } from "../account/mailbox.ts";
 import type { AccountMove } from "../account/account-move.ts";
-import type { accountRowsFor } from "../account/account-devices.ts";
+import type { accountRowsFor } from "../account/account-row-source.ts";
 import type { RelayService } from "../relay/service.ts";
 import { handleTelemetryRequest, visitSurface } from "../services/telemetry.ts";
 import type { TelemetryIngress } from "../../../packages/protocol/telemetry.ts";

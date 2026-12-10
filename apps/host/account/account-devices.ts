@@ -7,7 +7,6 @@ import type { SnapshotDevice, UsedReport } from "../../../packages/protocol/acco
 import { writePrivateState } from "../platform/private-state.ts";
 import { CLEARED, loadAccountDevices, type DevicesFile, type AccountRow, type AccountRowPorts, type AccountRowSource, type AccessAnswer, type DropReason, type ListCommit } from "./account-device-state.ts";
 export type { AccountRow, AccountRowPorts, AccountRowSource, AccessAnswer, DropReason, ListCommit } from "./account-device-state.ts";
-export { accountRowsFor } from "./account-row-source.ts";
 
 export const ACCOUNT_DEVICES_FILE = "account-devices.json";
 

@@ -42,10 +42,6 @@
     "apps/host/panes/prompt.ts"
   ],
   [
-    "apps/host/account/account-devices.ts",
-    "apps/host/account/account-row-source.ts"
-  ],
-  [
     "apps/host/account/legacy-state.ts",
     "apps/host/services/access/devices.ts"
   ],

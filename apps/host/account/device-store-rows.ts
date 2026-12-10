@@ -1,5 +1,5 @@
 import type { DeviceStore } from "../services/access/devices.ts";
-import { accountRowsFor } from "./account-devices.ts";
+import { accountRowsFor } from "./account-row-source.ts";
 import type { PcAccountState } from "./pc-binding.ts";
 
 export function deviceStoreRows(state: { stateDir: string; serverId(): string | null; pc: PcAccountState },
