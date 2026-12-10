@@ -1,3 +1,4 @@
+// Ovis fork of getpaseo/paseo@1aef1ec6 packages/relay/src/secure-channel.ts (Apache-2.0), modified by Ovis: enableRekey() and epochs() on the channel, strict transport cipher states, and a failing protected channel closes its transport with the failure's code before its close callbacks run.
 /// <reference lib="dom" />
 /**
  * Endpoint security for relay-carried daemon sessions.
@@ -62,6 +63,14 @@ export interface SecureChannel {
   securityMode(): SecurityMode;
   /** Bytes the transport will carry for `data`, including protection overhead. */
   outboundWireByteLength(data: string | ArrayBuffer): number;
+  /**
+   * Protected mode only: rekey both directions every `every` records (Noise spec 11.3), from now on, for good.
+   * Throws, and closes the channel with {@link PROTECTED_HANDSHAKE_FAILED_CLOSE_CODE}, when a counter is already at or
+   * past `every`: the peer would have switched at a record this end has already handled.
+   */
+  enableRekey(every: number): void;
+  /** Rekeys done in each direction. */
+  epochs(): { send: number; receive: number };
   onTransitionToOpen(cb: () => void): void;
   onClose(cb: () => void): void;
 }
@@ -382,6 +391,15 @@ class ClientSecureChannel implements SecureChannel {
     return this.inner.mode;
   }
 
+  enableRekey(every: number): void {
+    if (!this.inner) throw new Error("rekey needs an open channel");
+    this.inner.enableRekey(every);
+  }
+
+  epochs(): { send: number; receive: number } {
+    return this.inner?.epochs() ?? { send: 0, receive: 0 };
+  }
+
   outboundWireByteLength(data: string | ArrayBuffer): number {
     if (this.inner) return this.inner.outboundWireByteLength(data);
     // Mode unknown while handshaking: report the larger of the two so callers stay within limits.
@@ -562,6 +580,12 @@ class LegacyInner implements InnerChannel {
   outboundWireByteLength(data: string | ArrayBuffer): number {
     return this.legacy.outboundWireByteLength(data);
   }
+  enableRekey(): void {
+    throw new Error("rekey needs protected endpoint security");
+  }
+  epochs(): { send: number; receive: number } {
+    return { send: 0, receive: 0 };
+  }
   onTransitionToOpen(cb: () => void): void {
     this.legacy.onTransitionToOpen(cb);
   }
@@ -597,6 +621,9 @@ class ProtectedChannel implements InnerChannel {
       failureCloseCode: number;
     },
   ) {
+    // A cleared state must never pass a record through in the clear.
+    sender.strict();
+    receiver.strict();
     Object.assign(transport, {
       onmessage: (message: TransportMessage) => this.handleMessage(message),
       onclose: (code: number, reason: string) => {
@@ -662,6 +689,28 @@ class ProtectedChannel implements InnerChannel {
     await this.transport.send(arrayBufferToBase64(toArrayBuffer(wire)));
   }
 
+  enableRekey(every: number): void {
+    try {
+      if (this.state !== "open") throw new Error("Channel not open");
+      if (!Number.isSafeInteger(every) || every < 1) throw new NoiseProtocolError("invalid rekey interval");
+      const interval = BigInt(every);
+      // Checked for both before either switches, so a refusal leaves neither direction half on.
+      if (this.sender.nonce() >= interval || this.receiver.nonce() >= interval) {
+        throw new NoiseProtocolError("rekey enabled past its first boundary");
+      }
+      this.sender.rekeyEvery(interval);
+      this.receiver.rekeyEvery(interval);
+    } catch (error) {
+      const err = error instanceof Error ? error : new Error(String(error));
+      this.fail(PROTECTED_HANDSHAKE_FAILED_CLOSE_CODE, err.message);
+      throw err;
+    }
+  }
+
+  epochs(): { send: number; receive: number } {
+    return { send: Number(this.sender.epoch()), receive: Number(this.receiver.epoch()) };
+  }
+
   outboundWireByteLength(data: string | ArrayBuffer): number {
     const plaintextBytes = typeof data === "string" ? utf8ByteLength(data) : data.byteLength;
     const wireBytes = protectedRecordByteLength(plaintextBytes);
@@ -676,12 +725,13 @@ class ProtectedChannel implements InnerChannel {
 
   private fail(code: number, reason: string): void {
     if (this.state !== "open") return;
-    this.markClosed();
+    // The close callbacks may close the transport themselves (a session ending with 4000): the failure's code goes first.
     try {
       this.transport.close(code, reason);
     } catch {
       // ignore
     }
+    this.markClosed();
   }
 
   private markClosed(): void {
