@@ -488,8 +488,8 @@ export class GhosttyModule {
   /** GhosttyKey values by name */
   readonly keys: Readonly<Record<string, number>>;
   readonly bit: Record<"codepoint" | "content_tag" | "wide" | "style_id" | "hyperlink" | "bg_index" | "bg_r" | "bg_g" | "bg_b", Bits>;
-  /** the trap that broke this module for good (an engine made with `events` records it): every engine on it refuses */
-  trap: WebAssembly.RuntimeError | null = null;
+  /** the trap that broke this module for good (an engine made with `events` records it), and the engine whose call it was */
+  trap: WebAssembly.RuntimeError | null = null; trappedBy: GhosttyEngine | null = null;
   /** told in the call that trapped, so the owner (the tui per pane, the browser's pool) stops handing the module out */
   onTrap: ((trap: WebAssembly.RuntimeError) => void) | null = null;
   private slots: CallbackSlots | null = null;
@@ -557,7 +557,7 @@ export class GhosttyModule {
   }
 
   /** records the first trap and tells the owner, whose own throw is reported and never replaces the trap; once */
-  trapped(trap: WebAssembly.RuntimeError): void { if (this.trap) return; this.trap = trap; try { this.onTrap?.(trap); } catch (error) { reportError(error); } }
+  trapped(trap: WebAssembly.RuntimeError, by: GhosttyEngine | null = null): void { if (this.trap) return; this.trap = trap; this.trappedBy = by; try { this.onTrap?.(trap); } catch (error) { reportError(error); } }
 }
 
 const HEX_BYTE = Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, "0"));
@@ -695,7 +695,7 @@ export class GhosttyEngine {
       // module as one in any later call would; the browser's fails as its loader always had it
       if (options.events) {
         if (error instanceof WebAssembly.RuntimeError) {
-          module.trapped(error);
+          module.trapped(error, this);
           if (this.userdata !== null) module.disconnect(this.userdata);
         } else for (const step of undo.reverse()) step();
       }
@@ -787,7 +787,7 @@ export class GhosttyEngine {
     try {
       result = run();
     } catch (error) {
-      if (error instanceof WebAssembly.RuntimeError && this.events) this.module.trapped(error);
+      if (error instanceof WebAssembly.RuntimeError && this.events) this.module.trapped(error, this);
       // the call's own error is the one reported: a callback's from the same call must not surface on the next
       this.callbackError = null;
       throw error;
@@ -1039,7 +1039,7 @@ export class GhosttyEngine {
       try {
         this.updateRenderState();
       } catch (error) {
-        if (error instanceof WebAssembly.RuntimeError) this.module.trapped(error);
+        if (error instanceof WebAssembly.RuntimeError) this.module.trapped(error, this);
         throw error;
       }
     });

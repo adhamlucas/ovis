@@ -603,7 +603,15 @@ export function createRowsRenderer(screen: HTMLElement, vt: GhosttyVt, style: ()
     onUserScroll: (fromBottom, subRow) => userScrollHandler?.(fromBottom, subRow),
   });
 
-  applyStyle();
+  try {
+    applyStyle();
+  } catch (error) {
+    // the engine refused the palette (its module trapped): nothing of this layer stays on the screen
+    nativeScroller.dispose();
+    lateFaces.stop();
+    layer.remove();
+    throw error;
+  }
   return {
     layer,
     get nativeScrollActive() { return nativeScroller.active; },

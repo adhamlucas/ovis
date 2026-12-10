@@ -172,12 +172,14 @@ describe("textCells", () => {
   it.each(HERDR_COLUMNS)("counts cells for %s", async (_name, text, columns) => {
     const vt = await GhosttyVt.create(80, 24);
     vt.dispose();
+    await GhosttyVt.widthsReady();
     expect(textCells(text)).toBe(columns);
   });
 
   it("ignores controls and resets the scratch grid between readings, even for long lines", async () => {
     const vt = await GhosttyVt.create(80, 24);
     vt.dispose();
+    await GhosttyVt.widthsReady();
     expect(textCells("한".repeat(2500))).toBe(5000);
     expect(textCells("a\t\nb\r\x1b\x7f\x9bc")).toBe(3);
     expect(textCells("")).toBe(0);
@@ -252,7 +254,7 @@ describe("resize after a program changed its columns", () => {
 });
 
 describe("canStreamWasmResponse", () => {
-  it("accepts only bare application/wasm for WebAssembly.instantiateStreaming", () => {
+  it("accepts only bare application/wasm for WebAssembly.compileStreaming", () => {
     const resp = (ct?: string) => ({ headers: new Headers(ct !== undefined ? { "content-type": ct } : undefined) });
     expect(canStreamWasmResponse(resp("application/wasm"))).toBe(true);
     expect(canStreamWasmResponse(resp(" APPLICATION/WASM "))).toBe(true);

@@ -1,9 +1,11 @@
 /**
- * The browser's loader for the libghostty-vt wrapper core (packages/ghostty-wasm/engine.ts): it fetches and
- * instantiates packages/ghostty-wasm/ghostty-vt.wasm (MIT; built by scripts/ghostty-vt/build.sh with the Kitty
- * graphics protocol turned on), and adds the browser's choices: graphemes laid out in xterm's cells, Kitty
- * images kept, the theme's 256-colour palette and pictures as ImageData.
+ * The browser's loader for the libghostty-vt wrapper core (packages/ghostty-wasm/engine.ts): it fetches and compiles
+ * packages/ghostty-wasm/ghostty-vt.wasm once (MIT; built by scripts/ghostty-vt/build.sh with the Kitty graphics
+ * protocol turned on), seats terminals on instances of it through the engine pool (at most 8 on one, so a trap stops no
+ * more), and adds the browser's choices: graphemes laid out in xterm's cells, Kitty images kept, the theme's 256-colour
+ * palette and pictures as ImageData.
  */
+import { EnginePool, type EngineLease } from "../../../../../packages/ghostty-wasm/pool.ts";
 import {
   GhosttyEngine,
   GhosttyModule,
@@ -58,45 +60,51 @@ const PICTOGRAPHIC = /\p{Extended_Pictographic}/u;
 /** decoded pictures one terminal keeps; every terminal on the page shares the module's one memory */
 const IMAGE_STORAGE_BYTES = 64n * 1024n * 1024n;
 
-let loadedModule: GhosttyModule | null = null;
+let compiled: Promise<WebAssembly.Module> | null = null;
+/** the hidden engine textCells measures with, on an instance of its own so it never keeps a trapped one alive */
 let widthProbe: GhosttyVt | null = null;
-let modulePromise: Promise<GhosttyModule> | null = null;
+let probing: Promise<void> | null = null;
 
 const UTF8_LOG = new TextDecoder();
 
-/** Only an exact bare `application/wasm` MIME type is valid for `WebAssembly.instantiateStreaming`. */
+/** Only an exact bare `application/wasm` MIME type is valid for `WebAssembly.compileStreaming`. */
 export function canStreamWasmResponse(response: Pick<Response, "headers">): boolean {
   return (response.headers.get("content-type") ?? "").trim().toLowerCase() === "application/wasm";
 }
 
-function loadModule(): Promise<GhosttyModule> {
-  modulePromise ??= (async () => {
-    let memory: WebAssembly.Memory | null = null;
-    const env = {
-      log: (ptr: number, len: number) => {
-        if (memory) console.debug("[ghostty-vt]", UTF8_LOG.decode(new Uint8Array(memory.buffer, ptr, len)));
-      },
-    };
+/** fetches and compiles the engine once a page: a terminal restarting after a trap fetches nothing */
+function compileModule(): Promise<WebAssembly.Module> {
+  compiled ??= (async () => {
     const wasmUrl = new URL("../../../../../packages/ghostty-wasm/ghostty-vt.wasm", import.meta.url);
     const response = await fetch(wasmUrl);
     if (!response.ok) throw new Error(`ghostty-vt: ${wasmUrl.href} answered ${response.status}`);
     // Stream-compile when served with bare application/wasm (overlaps download & compilation and avoids an extra 1.1 MB copy);
     // fall back to arrayBuffer when a proxy or relay worker omits or parameterizes the wasm MIME type.
-    let instance: WebAssembly.Instance;
-    if (typeof WebAssembly.instantiateStreaming === "function" && canStreamWasmResponse(response)) {
-      ({ instance } = await WebAssembly.instantiateStreaming(response, { env }));
-    } else {
-      ({ instance } = await WebAssembly.instantiate(await response.arrayBuffer(), { env }));
-    }
-    const module = new GhosttyModule(instance);
-    memory = module.exports.memory;
-    loadedModule = module;
-    widthProbe = null;
-    return module;
+    if (typeof WebAssembly.compileStreaming === "function" && canStreamWasmResponse(response)) return WebAssembly.compileStreaming(response);
+    return WebAssembly.compile(await response.arrayBuffer());
   })();
-  modulePromise.catch(() => { modulePromise = null; });
-  return modulePromise;
+  compiled.catch(() => { compiled = null; });
+  return compiled;
 }
+
+async function instantiate(): Promise<GhosttyModule> {
+  let memory: WebAssembly.Memory | null = null;
+  const env = {
+    log: (ptr: number, len: number) => {
+      if (memory) console.debug("[ghostty-vt]", UTF8_LOG.decode(new Uint8Array(memory.buffer, ptr, len)));
+    },
+  };
+  const module = new GhosttyModule(await WebAssembly.instantiate(await compileModule(), { env }));
+  memory = module.exports.memory;
+  return module;
+}
+
+const pool = new EnginePool<GhosttyModule>({ instantiate, bytes: (module) => module.exports.memory.buffer.byteLength });
+
+/** the pool's instances, for the bench and the tests: seats taken, alone, bytes, lost */
+export const enginePoolStats = (): ReturnType<typeof pool.stats> => pool.stats();
+
+
 
 const HEX_BYTE = Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, "0"));
 const rgbHex = (c: Rgb): string => `#${HEX_BYTE[c[0]]!}${HEX_BYTE[c[1]]!}${HEX_BYTE[c[2]]!}`;
@@ -121,38 +129,106 @@ export class GhosttyVt {
   private sawDeccolmAllow = false;
   private afterZwj = false;
   private broken = true;
+  private readonly lease: EngineLease<GhosttyModule> | null;
 
-  private constructor(module: GhosttyModule, cols: number, rows: number, events?: EngineEvents) {
+  private constructor(module: GhosttyModule, cols: number, rows: number, events?: EngineEvents, lease: EngineLease<GhosttyModule> | null = null) {
     this.cols = cols;
     this.rows = rows;
+    this.lease = lease;
     // history is cut by lines alone, as xterm cuts it: libghostty's byte limit would keep far fewer than a herdr-core pane's 2,000
     this.engine = new GhosttyEngine(module, cols, rows, { widths: "xterm", images: IMAGE_STORAGE_BYTES, scrollbackLines: 0, ...(events ? { events } : {}) });
   }
 
-  /** `events`: a terminal libghostty alone parses (terminal.ts) hears its replies to the program and its holds */
-  static async create(cols: number, rows: number, events?: EngineEvents): Promise<GhosttyVt> {
-    const loading = loadModule();
-    let module = await loading;
-    // a module that trapped makes no terminal again: a terminal starting over loads a fresh one, once for every
-    // terminal that found the same module trapped
-    if (module.trap) {
-      if (modulePromise === loading) modulePromise = null;
-      module = await loadModule();
+  /**
+   * `events`: a terminal libghostty alone parses (terminal.ts) hears its replies to the program and its holds.
+   * `alone`: the terminal whose own output trapped an instance starts again on an instance no other terminal joins.
+   */
+  static async create(cols: number, rows: number, events?: EngineEvents, { alone = false }: { alone?: boolean } = {}): Promise<GhosttyVt> {
+    for (let attempt = 0; ; attempt++) {
+      const lease = await pool.acquire({ alone });
+      // another terminal trapped the instance between the seat and this engine: this one is not to blame, so once more
+      if (lease.module.trap && attempt === 0) {
+        lease.release();
+        continue;
+      }
+      try {
+        const vt = new GhosttyVt(lease.module, cols, rows, events, lease);
+        GhosttyVt.seatProbe();
+        return vt;
+      } catch (error) {
+        // a trap in this engine's own making is this terminal's: it goes up, and the terminal starts again alone. One in the
+        // constructor's own rollback is not recorded by the engine, so it is marked here before the seat goes back
+        if (error instanceof WebAssembly.RuntimeError) lease.module.trapped(error);
+        lease.release();
+        throw error;
+      }
     }
-    return new GhosttyVt(module, cols, rows, events);
   }
 
   /** Measure printable text with the same layout as a pane, without starting a WASM load. */
   static textCells(text: string): number | null {
-    if (!loadedModule || loadedModule.trap) return null;
-    const printable = text.replace(/[\x00-\x1f\x7f-\x9f]/g, "");
-    // Leave the cursor a spare column even if every code unit takes two cells.
-    const cols = Math.min(0xffff, Math.max(2000, printable.length * 2 + 1));
-    const probe = widthProbe ??= new GhosttyVt(loadedModule, 2000, 1);
-    probe.reset();
-    if (probe.cols !== cols) probe.resize(cols, 1, 8, 16);
-    probe.write(printable);
-    return probe.screenCursor().x;
+    const probe = widthProbe;
+    if (!probe) {
+      if (compiled) GhosttyVt.seatProbe();
+      return null;
+    }
+    try {
+      const printable = text.replace(/[\x00-\x1f\x7f-\x9f]/g, "");
+      // Leave the cursor a spare column even if every code unit takes two cells.
+      const cols = Math.min(0xffff, Math.max(2000, printable.length * 2 + 1));
+      probe.reset();
+      if (probe.cols !== cols) probe.resize(cols, 1, 8, 16);
+      probe.write(printable);
+      return probe.screenCursor().x;
+    } catch {
+      // the probe's engine has no trap bookkeeping: a failed measure gives its seat back and a fresh probe is seated
+      GhosttyVt.dropProbe(probe);
+      GhosttyVt.seatProbe();
+      return null;
+    }
+  }
+
+  /** resolves once the width probe is seated (or failed to be): textCells answers null until then */
+  static widthsReady(): Promise<void> {
+    return probing ?? Promise.resolve();
+  }
+
+  /** takes the width probe's alone seat once a terminal has loaded the engine, and again after its instance was lost */
+  private static seatProbe(): void {
+    if (widthProbe || probing) return;
+    probing = pool.acquire({ alone: true }).then((lease) => {
+      try {
+        const probe = new GhosttyVt(lease.module, 2000, 1, undefined, lease);
+        widthProbe = probe;
+        lease.onLost(() => {
+          GhosttyVt.dropProbe(probe);
+          GhosttyVt.seatProbe();
+        });
+      } catch {
+        lease.release();
+      }
+    }, () => {}).finally(() => { probing = null; });
+  }
+
+  private static dropProbe(probe: GhosttyVt): void {
+    if (widthProbe !== probe) return;
+    widthProbe = null;
+    try { probe.dispose(); } catch { /* a probe on a trapped instance has nothing left to free */ }
+  }
+
+  /** told once when another engine on this one's instance trapped it: this engine draws no more and must be replaced */
+  onLost(listener: (trap: unknown) => void): void {
+    this.lease?.onLost(listener);
+  }
+
+  /** the trap that broke this engine's instance, by this engine's call or another's, or null */
+  get trap(): WebAssembly.RuntimeError | null {
+    return this.lease?.module.trap ?? null;
+  }
+
+  /** whether the trap that broke this engine's instance was this engine's own call, wherever it was made from */
+  get trappedHere(): boolean {
+    return this.lease !== null && this.lease.module.trappedBy === this.engine;
   }
 
   modes(): EngineModes {
@@ -406,7 +482,15 @@ export class GhosttyVt {
   }
 
   dispose(): void {
-    this.engine.dispose();
+    try {
+      this.engine.dispose();
+    } catch (error) {
+      // freeing runs outside the engine's trap bookkeeping: a trap there still marks the instance before the seat goes
+      if (error instanceof WebAssembly.RuntimeError) this.lease?.module.trapped(error, this.engine);
+      throw error;
+    } finally {
+      this.lease?.release();
+    }
   }
 }
 

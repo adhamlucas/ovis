@@ -98,6 +98,15 @@ const MAX_RESTARTS = 3;
 const RESTART_DELAY_MS = 500;
 /** an engine that drew this long without failing counts as well again: a later failure has every restart again */
 const RESTARTS_FORGOTTEN_MS = 60_000;
+/** restarts a terminal makes, uncharged, because another terminal trapped the engine instance they shared */
+const NEIGHBOUR_RESTARTS = 5;
+
+/** the reason a terminal starts over when another terminal's output trapped the engine instance they shared */
+export class EngineLostError extends Error {
+  constructor(readonly trap: unknown) {
+    super("another terminal trapped the engine this one shared", { cause: trap });
+  }
+}
 
 /**
  * told on the pane's host when libghostty stopped drawing a terminal (ghostty/terminal.ts): `restarting` once a new engine
@@ -178,6 +187,13 @@ export class GhosttyTerminal {
   private redrawRows = 0;
   private redrawTimer: ReturnType<typeof setTimeout> | null = null;
   private restarts = 0;
+  private neighbourRestarts = 0;
+  /** forgets the restarts once a restarted engine drew a while; cleared by a failure, so it holds no engine alive */
+  private forgiveTimer: ReturnType<typeof setTimeout> | null = null;
+  /** set by restart(): the start that follows tells the mount to attach again, charged or not */
+  private restarted = false;
+  /** this terminal's own output trapped an engine: it runs on an instance of its own from then on */
+  private alone = false;
   private broken = false;
   /** the pictures were turned off inside a sequence: they are cleared once the stream is between sequences */
   private clearPictures = false;
@@ -534,26 +550,44 @@ export class GhosttyTerminal {
       vt = await GhosttyVt.create(this.cols, this.rows, {
         onReply: (bytes) => this.reply(REPLY_DECODER.decode(bytes)),
         onHold: (held) => this.held(held),
-      });
+      }, { alone: this.alone });
     } catch (error) {
       this.fail(error);
       return;
     }
     if (this.disposed) { vt.dispose(); return; }
     this.vt = vt;
-    if (this.restarts > 0) {
+    // the instance is lost: by this terminal's own call (a write, a key, a wheel, a read that swallowed the error) it is the
+    // culprit; by another terminal's, a neighbour
+    vt.onLost((trap) => { if (this.vt === vt) this.fail(vt.trappedHere ? trap : new EngineLostError(trap)); });
+    try {
+      this.renderer = createRowsRenderer(this.screen!, vt, () => ({
+        fontFamily: this.options.fontFamily, fontSize: this.options.fontSize, fontWeight: this.options.fontWeight,
+        fontWeightBold: this.options.fontWeightBold, theme: this.options.theme, minimumContrastRatio: this.options.minimumContrastRatio,
+      }));
+      vt.setScrollback(this.options.scrollback);
+      this.fitEngine();
+      this.syncNativeScrollMode();
+    } catch (error) {
+      // a refusal because another terminal trapped the instance is that terminal's doing, not this one's
+      this.fail(error instanceof WebAssembly.RuntimeError || !vt.trap || vt.trappedHere ? error : new EngineLostError(error));
+      return;
+    }
+    // a step that failed the engine itself (fitting it catches its own) leaves nothing to attach again, and neither does one
+    // whose trap a read swallowed before the loss is told
+    if (this.failed === null && vt.trap) this.fail(vt.trappedHere ? vt.trap : new EngineLostError(vt.trap));
+    if (this.failed !== null) return;
+    if (this.restarted) {
+      this.restarted = false;
+      this.forgiveTimer = setTimeout(() => {
+        this.forgiveTimer = null;
+        this.restarts = 0;
+        this.neighbourRestarts = 0;
+      }, RESTARTS_FORGOTTEN_MS);
       // a new engine after a failure: the mount attaches the pane again now, so the server's replay reaches this one
       this.host?.dispatchEvent(new CustomEvent<TerminalFailure>(TERMINAL_FAILED_EVENT, { detail: { error: null, restarting: true } }));
-      const restarted = vt;
-      setTimeout(() => { if (this.vt === restarted && this.failed === null) this.restarts = 0; }, RESTARTS_FORGOTTEN_MS);
+      if (this.disposed) return;
     }
-    this.renderer = createRowsRenderer(this.screen!, vt, () => ({
-      fontFamily: this.options.fontFamily, fontSize: this.options.fontSize, fontWeight: this.options.fontWeight,
-      fontWeightBold: this.options.fontWeightBold, theme: this.options.theme, minimumContrastRatio: this.options.minimumContrastRatio,
-    }));
-    vt.setScrollback(this.options.scrollback);
-    this.fitEngine();
-    this.syncNativeScrollMode();
     this.pending = false;
     this.drainWrites();
   }
@@ -657,7 +691,8 @@ export class GhosttyTerminal {
    * libghostty could not start or stopped. What waits is still acknowledged, in order, so the server's flow control does
    * not take the pane for a reader that stopped. The terminal starts over with a new engine (a fresh module if this one
    * trapped) a few times, and tells the mount, which attaches the pane again so the server draws it anew; past that it
-   * tells the mount it gave up (`restarting: false`).
+   * tells the mount it gave up (`restarting: false`). A terminal whose own call trapped starts again on an instance of
+   * its own; one that only shared the instance (EngineLostError) starts again at once and is not charged for it.
    */
   private fail(error: unknown): void {
     if (this.failed !== null || this.disposed) return;
@@ -665,7 +700,19 @@ export class GhosttyTerminal {
     console.warn("libghostty stopped drawing this terminal", error);
     this.pending = false;
     if (this.draining === null && !this.inDrain && this.writeHead < this.writes.length) this.draining = setTimeout(() => this.drainWrites());
-    const restarting = this.restarts < MAX_RESTARTS;
+    if (this.forgiveTimer !== null) clearTimeout(this.forgiveTimer);
+    this.forgiveTimer = null;
+    // once the instance recorded its trap, whose call it was decides, whatever error reached this terminal first (a
+    // refusal it caught, a raw trap a callback passed on); before that, only a trap of its own call or the loss tells
+    const trap = this.vt?.trap ?? null;
+    const neighbour = trap !== null ? !this.vt!.trappedHere : error instanceof EngineLostError;
+    if (!neighbour && (trap !== null || error instanceof WebAssembly.RuntimeError)) this.alone = true;
+    const restarting = neighbour ? this.neighbourRestarts < NEIGHBOUR_RESTARTS : this.restarts < MAX_RESTARTS;
+    if (neighbour && restarting) {
+      this.neighbourRestarts++;
+      setTimeout(() => this.restart());
+      return;
+    }
     // the mount is told when there is something to do: attach again once the new engine is in (start), or say it gave up
     if (restarting) {
       this.restarts++;
@@ -675,6 +722,11 @@ export class GhosttyTerminal {
       // given up: a blank grid takes no typing, whatever the mount says about input later
       this.broken = true;
       if (this.inputLayer) this.inputLayer.disableStdin = true;
+      // and its engine's seat is given back, so a trapped instance is not kept alive behind a pane that draws no more
+      try { this.renderer?.dispose(); } catch { /* the layer goes with the engine */ }
+      try { this.vt?.dispose(); } catch { /* a trapped engine is gone already */ }
+      this.renderer = null;
+      this.vt = null;
     }
     if (!restarting) this.host?.dispatchEvent(new CustomEvent<TerminalFailure>(TERMINAL_FAILED_EVENT, { detail: { error, restarting: false } }));
   }
@@ -697,6 +749,7 @@ export class GhosttyTerminal {
     this.viewTop = null;
     this.failed = null;
     this.pending = true;
+    this.restarted = true;
     void this.start();
   }
 
@@ -1330,6 +1383,7 @@ export class GhosttyTerminal {
     this.stopGlide();
     if (this.holdTimer !== null) clearTimeout(this.holdTimer);
     if (this.redrawTimer !== null) clearTimeout(this.redrawTimer);
+    if (this.forgiveTimer !== null) clearTimeout(this.forgiveTimer);
     this.writes.length = 0;
     this.writeHead = 0;
     if (this.draining !== null) clearTimeout(this.draining);
@@ -1340,6 +1394,7 @@ export class GhosttyTerminal {
     this.linkifier?.dispose();
     this.inputLayer?.dispose();
     this.renderer?.dispose();
+    this.renderer = null;
     this.pictures.reset();
     try { this.vt?.dispose(); } catch { /* a trapped module is gone already */ }
     this.vt = null;
