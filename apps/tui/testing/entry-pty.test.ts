@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { drainTail } from "./drain.ts";
-import { closeOwnedServer, closedBoxes, ENTRY_MAX_OUTPUT_CHARS, entryPty, runBounded, shutdownOwned, terminate } from "./entry-pty.ts";
+import { closeOwnedServer, closedBoxes, ENTRY_MAX_OUTPUT_CHARS, entryLimits, entryPty, runBounded, shutdownOwned, terminate } from "./entry-pty.ts";
 import { processesWith } from "./processes.ts";
 
 const ENV = { PATH: "/usr/bin:/bin" };
@@ -53,10 +53,24 @@ describe("runBounded with a signal", () => {
 });
 
 describe("entryPty", () => {
-  it("bounds the transcript by default, ending a flood and rejecting the wait", async () => {
-    const run = entryPty(["yes"], { PATH: "/usr/bin:/bin", HOME: scratch, TMPDIR: scratch }, 80, 24);
-    await expect(run.until("never printed")).rejects.toThrow(`the output passed ${ENTRY_MAX_OUTPUT_CHARS} characters`);
+  it("bounds the transcript by default, and keeps a bound the caller sets", async () => {
+    expect(entryLimits({}).maxOutputChars).toBe(ENTRY_MAX_OUTPUT_CHARS);
+    expect(entryLimits({ maxOutputChars: 4096 }).maxOutputChars).toBe(4096);
+    // the run itself carries the bound it enforces, so a default dropped between entryPty and the run fails here
+    const run = entryPty(["true"], { PATH: "/usr/bin:/bin", HOME: scratch, TMPDIR: scratch }, 80, 24);
+    expect(run.maxOutputChars).toBe(ENTRY_MAX_OUTPUT_CHARS);
     await run.exited;
+  }, TEST_MS);
+
+  // a bound far below the default, so the flood passes it however slow the machine; the deadline outlasts the test, so
+  // only the bound can end the run in time
+  it("ends a flood past the bound, rejecting the wait and leaving no process", async () => {
+    const mark = `FLOOD-${crypto.randomUUID()}`;
+    const home = mkdtempSync(join(scratch, "home-"));
+    const run = entryPty(["yes"], { PATH: "/usr/bin:/bin", HOME: home, TMPDIR: scratch, FLOOD_MARK: mark }, 80, 24, { maxOutputChars: 4096, deadlineMs: TEST_MS * 3 });
+    await expect(run.until("never printed")).rejects.toThrow("the output passed 4096 characters");
+    await run.exited;
+    expect(processesWith(mark, home)).toEqual([]);
   }, TEST_MS);
 });
 

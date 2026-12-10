@@ -26,6 +26,11 @@ export function entryEnv(folder: { readonly root: string; readonly env: Record<s
   };
 }
 
+/** The deadline and transcript bound an entry run gets: the caller's, or the defaults. */
+export function entryLimits(options: { readonly deadlineMs?: number; readonly maxOutputChars?: number }): { deadlineMs: number; maxOutputChars: number } {
+  return { deadlineMs: options.deadlineMs ?? 15_000, maxOutputChars: options.maxOutputChars ?? ENTRY_MAX_OUTPUT_CHARS };
+}
+
 export function entryPty(
   entry: readonly string[],
   env: Record<string, string>,
@@ -36,7 +41,7 @@ export function entryPty(
   const answer = answerQueries((bytes) => run.type(bytes), options.answers ?? HOST_ANSWERS);
   const run: SupervisedRun = runSupervised({
     entry: ["sh", "-c", 'cd "$HOME" && exec "$@"', "entry", ...entry],
-    env, cols, rows, deadlineMs: options.deadlineMs ?? 15_000, maxOutputChars: options.maxOutputChars ?? ENTRY_MAX_OUTPUT_CHARS,
+    env, cols, rows, ...entryLimits(options),
     onData: (text) => { answer(text); options.onData?.(text); },
   });
   return run;
