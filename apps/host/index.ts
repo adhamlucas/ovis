@@ -1,5 +1,3 @@
-import type { TailnetPcsOptions } from "./services/machines/tailnet-pcs.ts";
-import type { SshCandidatesOptions } from "./services/machines/ssh-candidates.ts";
 import "./platform/adopt-legacy-env.ts";
 import { LAUNCHED_BY_RUST } from "./platform/launcher-channel.ts";
 import { launcherUpdates } from "./services/updates/launcher-updates.ts";
@@ -7,14 +5,13 @@ import { claimServerState, machineEngine, machineFailure, machineHerdrBinary, ma
 import { ProfileFolderError, profileFolderRefusal } from "./platform/profile-marker.ts";
 import { holdForLife, OwnerGuardBusy } from "./platform/owner-guard.ts";
 import { fleetPreview } from "./platform/preview.ts";
-import type { RelaySocket } from "../../packages/mux/relay-channel.ts";
 import { createCore, type SocketData } from "./core/index.ts";
 import { ClientConnectionLog } from "./routes/client-connection-log.ts";
 import { RequestLog } from "./routes/request-log.ts";
 import { RelayReceiptIds } from "./services/machines/machine-relay.ts";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { OrderSequence } from "./platform/order-sequence.ts";
-import { readHerdrProfiles, type HerdrMachineProfile } from "./services/machines/herdr-profiles.ts";
+import { readHerdrProfiles } from "./services/machines/herdr-profiles.ts";
 import { accessSync, chmodSync, constants, existsSync, mkdirSync, rmSync, statSync } from "node:fs";
 import { recordDesktopListener } from "./services/desktop-listener.ts";
 import { appBuild } from "./services/updates/app-revision.ts";
@@ -42,26 +39,25 @@ import { InstalledLookup } from "./platform/installed-lookup.ts";
 import { agentCatalogFor } from "./routes/agent-catalog-routes.ts";
 import { AGENT_CATALOG, catalogPlatform } from "../../packages/protocol/agent-catalog.ts";
 import { AgentInstaller } from "./panes/agent-catalog-install.ts";
-import { type BackgroundAgentDeps } from "./panes/background-agent.ts";
 import { herdrSocketPath, ping } from "./herdr/client.ts";
 import { coreConnection, coreHistoryBudget, coreRestoreScreen, coreSeenMarker, hcBin, hcMachine, NoHerdrCoreError, runtime, setRuntime, startRuntime } from "./herdr-core/runtime.ts";
 import { capabilities } from "./runtime/capabilities.ts";
-import { chooseRuntime, runtimeService, type RuntimeChoice, type RuntimeService } from "./herdr-core/runtime-choice.ts";
+import { chooseRuntime, runtimeService, type RuntimeChoice } from "./herdr-core/runtime-choice.ts";
 import { moveService, type HcInstaller } from "./services/machines/runtime-move-service.ts";
 import { moveLockPath } from "./services/machines/runtime-move-lock.ts";
 import { bridgePins } from "./herdr-core/pin-label.ts";
 import { herdrCoreFacts, rediscoverHc } from "./herdr-core/discovery.ts";
 import { HC_RELEASE, hcInstallTarget, installHc } from "./herdr-core/install.ts";
 import { userHome } from "../../packages/protocol/user-home.ts";
-import { type HerdrCoreFacts, LOCAL_MACHINE, WINDOW_SECRET_ENV } from "../../packages/protocol/machines.ts";
-import { type AlertTiming, defaultStateDir } from "./services/notify/push.ts";
+import { LOCAL_MACHINE, WINDOW_SECRET_ENV } from "../../packages/protocol/machines.ts";
+import { defaultStateDir } from "./services/notify/push.ts";
 import { mergeSiblingState, recordedLegacyCredential, siblingStateDir } from "./services/state-merge.ts";
 import { mergeTailnetNodes, TailnetNodes } from "./services/access/tailnet-nodes.ts";
 import { sweepSshDirs } from "./services/machines/ssh.ts";
 import { noteHookCommand, OpenCodePromptState, readHeldApprovals } from "./panes/prompt.ts";
 import { readToldModes, readToldSessions } from "./panes/conversation.ts";
 import { publishConversationDelta } from "./agents/common/conversation-delta.ts";
-import { connectUpdater, type UpdateService } from "./services/updates/update-api.ts";
+import { connectUpdater } from "./services/updates/update-api.ts";
 import { HerdrUpdater } from "./services/updates/herdr-update.ts";
 import { PortalService } from "./services/access/portal.ts";
 import { RelayService } from "./relay/service.ts";
@@ -80,7 +76,7 @@ import { askScreenForKey, KeyProofPairings } from "./account/key-proof.ts";
 import { desktopOwnerChannel, desktopOwnerFdChannel, LOCAL_CONFIRM_FILE, LocalConfirms, openConfirmListener, openOnDesktop, takeDesktopOwnerFd } from "./account/local-confirm.ts";
 import { Telemetry } from "./services/telemetry.ts";
 import { UsageService } from "./services/usage/usage.ts";
-import { createSystemSampler, type SystemSampler } from "./services/system-stats.ts";
+import { createSystemSampler } from "./services/system-stats.ts";
 import { CLIProxyService } from "./services/usage/cliproxy.ts";
 import { CLIProxyRoutes } from "./routes/cliproxy-routes.ts";
 import { UsageLoginService } from "./services/usage/usage-login.ts";
@@ -96,10 +92,10 @@ import { closeCodexDaemonSources } from "./agents/codex/codex-daemon.ts";
 import { holdOpenCodeNative } from "./panes/opencode-native.ts";
 import { holdCommandHistory } from "./agents/claude/claude-command-history.ts";
 import { holdFilePool } from "./platform/file-pool.ts";
-import type { MachineHc } from "./services/files/machine-files.ts";
 import { handleRequest, type RequestServices, type ServerContext } from "./routes/dispatch.ts";
+import type { ServerOptions } from "./routes/server-options.ts";
 import { catalogLocate, startSideQuestions } from "./panes/side-question.ts";
-import { lanHttpsCertificate, lanHttpsConfig, privateLanAddresses, privateLanPeer, type LanHttpsConfig } from "./services/access/lan-https.ts";
+import { lanHttpsCertificate, lanHttpsConfig, privateLanAddresses, privateLanPeer } from "./services/access/lan-https.ts";
 
 
 
@@ -165,105 +161,7 @@ export interface ServerInstance {
 }
 
 export function createServer(
-  provided: {
-    profile?: "machine";
-    machineEngine?: string;
-    machineRefusal?: () => string | null | Promise<string | null>;
-    port?: number;
-    hostname?: string;
-    ipv6Loopback?: boolean;
-    lanHttps?: LanHttpsConfig;
-    token?: string;
-    /** where VAPID keys and push subscriptions persist; tests pass a temp dir */
-    stateDir?: string;
-    siblingStateDir?: string | null;
-    /** the PC's own Tailscale login, for the identity check; tests set it, otherwise `tailscale status` says */
-    tailscaleOwner?: string | null;
-    /** the operator declares `tailscale serve` as this install's only ingress; OVIS_TAILSCALE_SERVE_ONLY=1 says the same */
-    tailscaleServeOnly?: boolean;
-    /** the tailnet identity behind the access check; unset, the tailscale CLI says. Tests pass one with their own status reader. */
-    tailnet?: TailnetIdentitySource;
-    /** the tailscale CLI the own window's Tailscale controls run; unset, the one this PC has (tailscaleBinary). Tests pass a fake. */
-    tailscaleBinary?: string | null;
-    codexHome?: string;
-    grokHome?: string;
-    /** Muse Code's data directory; defaults to XDG_DATA_HOME/muse or ~/.local/share/muse. Tests use an isolated store. */
-    museData?: string;
-    /** OpenCode's database; defaults to where OpenCode finds it (OPENCODE_DB, XDG_DATA_HOME). Tests use an isolated store. */
-    opencodeDb?: string;
-    openCodeStateDir?: string;
-    devinDbPath?: string;
-    hermesHome?: string;
-    updates?: UpdateService;
-    herdrUpdate?: HerdrUpdater;
-    herdrCoreFacts?: () => HerdrCoreFacts | undefined;
-    runtimeService?: RuntimeService;
-    herdrCoreInstaller?: HcInstaller;
-    launchAccepted?: () => boolean;
-    portal?: PortalService;
-    relay?: RelayService | (() => RelayService);
-    accountService?: { url: string; fetch?: (request: Request) => Promise<Response> };
-    /** the desktop app's per-launch secret for its own window; unset, OVIS_WINDOW_SECRET (packages/protocol/machines.ts) */
-    windowSecret?: string;
-    telemetry?: Telemetry;
-    usage?: UsageService;
-    peerUsageSync?: PeerUsageSync;
-    system?: SystemSampler | null;
-    /** Tests supply an isolated proxy service, never a user's configured instance. */
-    cliProxy?: CLIProxyService;
-    /** Tests use a disposable credential home and stand-in CLI binaries. */
-    usageLogin?: UsageLoginService;
-    voice?: VoiceService;
-    machines?: boolean;
-    relayPcSocket?: (url: string) => RelaySocket;
-    relayPcDirectSocket?: (url: string) => RelaySocket;
-    pcUpdateTimings?: { pollMs?: number; startMs?: number; checkMs?: number; offerMs?: number };
-    /** how long this PC, added to an account over SSH, waits for its relay to come online before it answers (30 s) */
-    accountAddRelayMs?: number;
-    tailnetPcs?: TailnetPcsOptions;
-    sshCandidates?: SshCandidatesOptions;
-    /** a bridge this app starts on a PC (apps/host/remote-entry.ts): its token is the credential its connection server holds, and no browser reaches it, so its snapshots go whole (#2160) */
-    bridgeOnly?: boolean;
-    /** false: the panes' files are on another machine (apps/host/machine-entry.ts), so no route reads or makes files on this disk for them */
-    localFiles?: boolean;
-    /** with `localFiles: false`, the core that reads that machine's files there (herdr-core/machine-files.ts); without it they are all refused */
-    machineFiles?: () => MachineHc;
-    herdrProfiles?: () => Promise<HerdrMachineProfile[]>;
-    herdrConfigPath?: string;
-    registerBridge?: boolean;
-    /** the token a connection server presents as this PC's bridge; random unless a test names it */
-    bridgeToken?: string;
-    pluginActionWaitMs?: number;
-    submitDeadlineMs?: number;
-    submitDelayMs?: number;
-    pendingStartTimeoutMs?: number;
-    piReceiptLimit?: number;
-    alertTiming?: Partial<AlertTiming>;
-    /** accept plain-http loopback push endpoints (apps/host/services/notify/push.ts); only tests delivering to push.fake.ts set it */
-    pushLoopbackHttp?: boolean;
-    desktopActivity?: boolean;
-    /** Step 2 defaults to on unless OVIS_ACCOUNT_OPENS_ALL=0; screen proof (apps/host/account/local-confirm.ts) exists only with it. */
-    accountOpensAll?: boolean;
-    /** the platform the key confirm is decided by; tests name another than this machine's */
-    platform?: NodeJS.Platform;
-    /** the desktop app's end of the desktop-owner channel (`takeDesktopOwnerFd`); used only with `accountOpensAll` */
-    desktopOwner?: { input: ReadableStream<Uint8Array>; write(line: string): void };
-    /** opens the local confirm page on this PC's desktop (openOnDesktop); tests name another */
-    openBrowser?: (url: string) => boolean | Promise<boolean>;
-    backgroundWait?: { grace: number; limit: number };
-    statusNow?: () => number;
-    herdrIdentity?: () => string | null;
-    attachRetryForMs?: number;
-    attachHeldRetryMs?: number;
-    attachRelookupForMs?: number;
-    attachHoldMs?: number;
-    piSessionDeadlineMs?: number;
-    terminalAttach?: boolean | (() => Promise<boolean>);
-    backgroundAgentRead?: BackgroundAgentDeps["read"];
-    sidecar?: boolean | (() => boolean);
-    shellAgents?: ShellAgentLocator;
-    agentDetector?: AgentDetector;
-  } = {},
+  provided: ServerOptions = {},
 ): ServerInstance {
   // resolved once: a merge can give the old dir files of its own, after which resolving again could name the other dir
   const stateDir = provided.stateDir ?? defaultStateDir();
