@@ -1,4 +1,4 @@
-// Ovis fork of getpaseo/paseo@1aef1ec6 packages/relay/src/noise/index.ts (Apache-2.0), modified by Ovis: the handshake pattern is data, with the Noise HFS tokens e1 and ekem1 and the NKhfs pattern over ML-KEM-768.
+// Ovis fork of getpaseo/paseo@1aef1ec6 packages/relay/src/noise/index.ts (Apache-2.0), modified by Ovis: the handshake pattern is data, with the Noise HFS tokens e1 and ekem1 and the NKhfs pattern over ML-KEM-768; split() also returns the resume key; destroy() abandons a handshake, zeroing what a split would.
 /**
  * Conforming Noise_NK_25519_ChaChaPoly_SHA256 (Noise Protocol Framework rev 34),
  * and Noise_NKhfs_25519+MLKEM768_ChaChaPoly_SHA256: NK with the `hfs` modifier
@@ -67,6 +67,8 @@ export interface TransportKeys {
   send: CipherState;
   /** Responder → initiator. */
   receive: CipherState;
+  /** Output 3 of the split's HKDF, the same on both sides: the caller owns it and zeroes it. */
+  resume: Uint8Array;
 }
 
 export interface NoiseHandshake {
@@ -77,8 +79,13 @@ export interface NoiseHandshake {
   /** True once both handshake messages have been processed. */
   isComplete(): boolean;
   handshakeHash(): Uint8Array;
-  /** Derives transport keys, oriented for this side. Ends the handshake state. */
-  split(): { send: CipherState; receive: CipherState };
+  /** Derives transport keys, oriented for this side, and the resume key. Ends the handshake state. */
+  split(): TransportKeys;
+  /**
+   * Abandons the handshake without deriving anything: zeroes this side's ephemeral secrets and the chaining key and
+   * clears the handshake cipher, as a split does. Nothing can be split afterwards.
+   */
+  destroy(): void;
 }
 
 type Token = "e" | "es" | "ee" | "e1" | "ekem1";
@@ -281,16 +288,26 @@ class HandshakeState implements NoiseHandshake {
     return this.symmetric.handshakeHash();
   }
 
-  split(): { send: CipherState; receive: CipherState } {
+  split(): TransportKeys {
     if (!this.isComplete()) throw new NoiseProtocolError("handshake incomplete");
     if (this.finished) throw new NoiseProtocolError("handshake already split");
     this.finished = true;
-    const [c1, c2] = this.symmetric.split();
+    const [c1, c2, resume] = this.symmetric.split();
+    this.forgetEphemerals();
+    return this.initiator ? { send: c1, receive: c2, resume } : { send: c2, receive: c1, resume };
+  }
+
+  destroy(): void {
+    this.finished = true;
+    this.symmetric.clear();
+    this.forgetEphemerals();
+  }
+
+  private forgetEphemerals(): void {
     this.e?.secretKey.fill(0);
     this.e = null;
     this.e1?.secretKey.fill(0);
     this.e1 = null;
-    return this.initiator ? { send: c1, receive: c2 } : { send: c2, receive: c1 };
   }
 
   private nextTokens(expectedWriterIsInitiator: boolean): ReadonlyArray<Token> {

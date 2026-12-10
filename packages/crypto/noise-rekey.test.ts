@@ -5,7 +5,7 @@ import { decodeProtectedRecord, encodeProtectedRecord } from "./vendor/paseo-e2e
 import {
   exportPublicKey, generateKeyPair, openClientSecureChannel, openDaemonSecureChannel, PROTECTED_HANDSHAKE_FAILED_CLOSE_CODE,
 } from "./vendor/paseo-e2ee/e2ee.ts";
-import type { Transport } from "./vendor/paseo-e2ee/e2ee.ts";
+import { pipePair } from "./memory-pipe.test-helpers.ts";
 
 const EMPTY = new Uint8Array(0);
 const HEADER_BYTES = 6;
@@ -135,36 +135,8 @@ describe("Noise rekey (spec 11.3), every 64 records", () => {
   });
 });
 
-/** An in-memory carrier: a send is delivered and handled before it returns; `closedWith` is the code this end closed with. */
-class Pipe implements Transport {
-  onmessage: Transport["onmessage"] = null;
-  onclose: Transport["onclose"] = null;
-  onerror: Transport["onerror"] = null;
-  peer: Pipe | undefined;
-  closedWith: number | undefined;
-  private closed = false;
-  send(data: string | ArrayBuffer): void {
-    if (this.closed) throw new Error("Pipe closed");
-    void this.peer?.onmessage?.({ data, isBinary: typeof data !== "string" });
-  }
-  close(code = 1000, reason = ""): void {
-    if (this.closed) return;
-    this.closedWith = code;
-    this.ended(code, reason);
-    this.peer?.ended(code, reason);
-  }
-  private ended(code: number, reason: string): void {
-    if (this.closed) return;
-    this.closed = true;
-    this.onclose?.(code, reason);
-  }
-}
-
 async function channelPair() {
-  const clientPipe = new Pipe();
-  const daemonPipe = new Pipe();
-  clientPipe.peer = daemonPipe;
-  daemonPipe.peer = clientPipe;
+  const [clientPipe, daemonPipe] = pipePair();
   const keys = generateKeyPair();
   const received: ArrayBuffer[] = [];
   const opened = Promise.withResolvers<void>();
