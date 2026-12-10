@@ -79,9 +79,10 @@ RUN bunx playwright-core@${PLAYWRIGHT_VERSION} install-deps chromium \
  && chmod -R a+rX "${PLAYWRIGHT_BROWSERS_PATH}" \
  && rm -rf /root/.bun /root/.cache /var/lib/apt/lists/*
 
-# Rust for the Rust PTY host job, after every other tool so an image without it rebuilds only this
-# layer. The toolchain is root's and read-only to jobs; cargo keeps a job's registry downloads in the
-# runner's own ~/.cargo (CARGO_HOME is left unset), which ends with the container. gcc links.
+# Rust for the Rust PTY host job and for the static (musl) Linux PTY host a remote bundle carries (scripts/pty-sidecar.ts
+# build linux-x64, so its target is installed here), after every other tool so a change here reuses the layers before
+# it. The toolchain is root's and read-only to jobs; cargo keeps a job's registry downloads in the runner's own
+# ~/.cargo (CARGO_HOME is left unset), which ends with the container. gcc links.
 ENV RUSTUP_HOME=/opt/rustup
 ENV PATH=/opt/cargo/bin:$PATH
 RUN apt-get update \
@@ -92,9 +93,11 @@ RUN apt-get update \
  && echo "${RUSTUP_INIT_SHA256}  /tmp/rustup-init" | sha256sum -c - \
  && chmod 0755 /tmp/rustup-init \
  && CARGO_HOME=/opt/cargo /tmp/rustup-init -y --no-modify-path --profile minimal --component rustfmt --component clippy --default-toolchain "${RUST_VERSION}" \
+      --target x86_64-unknown-linux-musl \
  && rm /tmp/rustup-init \
  && chmod -R a+rX /opt/rustup /opt/cargo \
- && rustc --version && cargo --version && cargo fmt --version && cargo clippy --version
+ && rustc --version && cargo --version && cargo fmt --version && cargo clippy --version \
+ && rustup target list --installed | grep -qx x86_64-unknown-linux-musl
 
 # Jobs check out under /w: check.ts puts herdr's socket under the workspace's .ci/, and a unix
 # socket path is limited to about 100 bytes (the default _work under actions-runner is too long).
