@@ -1,6 +1,6 @@
 import { basename } from "node:path";
 import { closeSync, fstatSync, lstatSync, openSync, readSync } from "node:fs";
-import { commandTerminals } from "./claude-subagents.ts";
+import { commandTerminals } from "./claude-command-ends.ts";
 import { TranscriptBusyError, transcriptReader, type TranscriptFile } from "../../platform/transcript-reader.ts";
 
 export interface CommandEnd { id: string; at: number; status: "completed" | "failed" | "cancelled"; call: string | null }

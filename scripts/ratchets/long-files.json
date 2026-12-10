@@ -3,7 +3,7 @@
   "roles": ["web", "host", "shared", "tui", "hc", "scripts", "site"],
   "files": {
     "apps/host/agents/claude/claude-store.ts": 1675,
-    "apps/host/agents/claude/claude-subagents.ts": 1814,
+    "apps/host/agents/claude/claude-subagents.ts": 1738,
     "apps/host/agents/codex/codex.ts": 3972,
     "apps/host/panes/conversation.ts": 3934,
     "apps/host/core/pending.ts": 1954,

@@ -1,9 +1,9 @@
 import type { ConversationPart, ConversationTurn, OmoTaskResult } from "../../../../packages/protocol/protocol.ts";
-import { readBytes } from "./claude-subagents.ts";
+import { readBytes, type SubagentDetail } from "./claude-subagents.ts";
 import { invokedSkill } from "../common/skill-activity.ts";
 import { claudeCommandEcho } from "../../skill-invocations/claude.ts";
 import { agentTaskResult, CLAUDE_HANDBACK_POINTER, claudeHandback, claudePeerId, claudePeerNotice, isContextClear, MAX_TURNS, OMO_TASK_RESULT_MAX, toolSummary, type TranscriptParser } from "../common/transcript-records.ts";
-import { taskNotification, type SubagentDetail } from "./claude-subagents.ts";
+import { taskNotification } from "./claude-command-ends.ts";
 import { trimOutput } from "../common/tool-output.ts";
 import { base64Size, inlineImageType, MAX_IMAGE_BYTES } from "../common/codex-images.ts";
 import { POLL_TOOL, REPL_TOOL, replDeliveries, replDispatched, replOutput, virtualCallOutput, type ReplOutput } from "./claude-code-mode.ts";

@@ -6,7 +6,8 @@ import { basename, dirname, join } from "node:path";
 
 import type { HerdrPane, OmoTask } from "../../../../packages/protocol/protocol.ts";
 import { BackgroundWait, WAIT_LIMIT_MS } from "../../panes/background-wait.ts";
-import { ClaudeSubagentStatus, DETAIL_LIMITS, LOOP_HOLD_MS, backgroundAgentDetail, backgroundCommand, claudeSubagentState, detailIo, forgetSubagents, lineNotifications, plain, readLines, remember, subagentDetails, taskNotification, validDetailId, wholeClaudeSubagents, within } from "./claude-subagents.ts";
+import { taskNotification } from "./claude-command-ends.ts";
+import { ClaudeSubagentStatus, DETAIL_LIMITS, LOOP_HOLD_MS, backgroundAgentDetail, backgroundCommand, claudeSubagentState, detailIo, forgetSubagents, lineNotifications, plain, readLines, remember, subagentDetails, validDetailId, wholeClaudeSubagents, within } from "./claude-subagents.ts";
 import { scanClaudeTasks } from "./claude-task-scan.ts";
 import { commandHistory, commandHistorySize, holdCommandHistory, waitCommandHistory, watchCommandHistory } from "./claude-command-history.ts";
 import { runFileTask } from "../../services/files/file-tasks.ts";

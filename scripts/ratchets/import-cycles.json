@@ -34,10 +34,6 @@
     "apps/host/panes/prompt.ts"
   ],
   [
-    "apps/host/agents/claude/claude-command-history.ts",
-    "apps/host/agents/claude/claude-subagents.ts"
-  ],
-  [
     "packages/hc/layout-doc.ts",
     "packages/hc/snapshot.ts"
   ],
