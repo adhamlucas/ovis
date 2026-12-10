@@ -15,7 +15,7 @@ import { accessSync, constants, chmodSync, existsSync, lstatSync, mkdirSync, mkd
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { checked, download, unpack } from "./server-release-files.ts";
-import { installLauncher } from "./install-keeper.ts";
+import { installLauncher } from "./install-launcher.ts";
 export { download } from "./server-release-files.ts";
 import { PTY_HOST, runsHere } from "./pty-sidecar.ts";
 import { binaryName, checkManifest, DIST_ARCHIVE, MANIFEST, oldShapeRelease, ptyAssetFor, RELEASE_PUBLIC_KEY, releaseFile, SERVER_PLATFORMS, type ReleaseAsset, type ServerPlatform, SIGNATURE } from "./server-manifest.ts";

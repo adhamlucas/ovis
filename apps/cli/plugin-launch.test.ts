@@ -300,7 +300,7 @@ console.log(JSON.stringify({ install, stamp, status, calls, trees: sourceTrees()
     mkdirSync(join(dir, "scripts"), { recursive: true });
     mkdirSync(join(dir, "apps/cli"), { recursive: true });
     copyFileSync(join(import.meta.dir, "plugin-launch.ts"), join(dir, "apps/cli/plugin-launch.ts"));
-    for (const file of ["server-install.ts", "install-keeper.ts", "server-release-files.ts", "server-manifest.ts", "release-assets.ts", "release-asset.ts", "pty-sidecar.ts"]) copyFileSync(join(import.meta.dir, "../../scripts", file), join(dir, "scripts", file));
+    for (const file of ["server-install.ts", "install-launcher.ts", "server-release-files.ts", "server-manifest.ts", "release-assets.ts", "release-asset.ts", "pty-sidecar.ts"]) copyFileSync(join(import.meta.dir, "../../scripts", file), join(dir, "scripts", file));
     if (key !== undefined) {
       const manifest = join(dir, "scripts", "server-manifest.ts");
       writeFileSync(manifest, readFileSync(manifest, "utf8").replace(/export const RELEASE_PUBLIC_KEY = "[^"]*";/, `export const RELEASE_PUBLIC_KEY = ${JSON.stringify(key)};`));

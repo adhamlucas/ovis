@@ -34,7 +34,7 @@
   ],
   "files": [
     "package.json",
-    "scripts/install-keeper.ts",
+    "scripts/install-launcher.ts",
     "scripts/pty-sidecar.ts",
     "scripts/release-asset.ts",
     "scripts/release-assets.ts",

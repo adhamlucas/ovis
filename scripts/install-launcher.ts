@@ -1,8 +1,8 @@
 import fs, { chmodSync, mkdirSync, mkdtempSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { OVIS_LAUNCHER, type Part, runsHere } from "./pty-sidecar.ts";
-import { type Companion, LAUNCHER, type LauncherAsset, sha256 } from "./release-assets.ts";
+import { OVIS_LAUNCHER, runsHere } from "./pty-sidecar.ts";
+import { LAUNCHER, type LauncherAsset, sha256 } from "./release-assets.ts";
 import { checkCompanionManifest } from "./server-manifest.ts";
 import { checked, download } from "./server-release-files.ts";
 
@@ -11,10 +11,11 @@ const MAX_BINARY = 32 * 1024 * 1024;
 interface SignedRelease { releases: string; at: string; version: string; publicKey: string; serverBytes: Uint8Array; fetchFile?: typeof fetch }
 
 /**
- * An optional native binary of the release into `bin`, only when its own signed companion names it for this exact
- * ovis-server.json and version: any problem leaves it out and says why, never the server beside it.
+ * The Ovis launcher (crates/ovis-launcher), optional, into `bin`: only when its own signed companion manifest names it
+ * for this exact ovis-server.json and version. Any problem leaves it out and says why, never the server beside it.
  */
-async function installCompanion<B extends string>(companion: Companion<B>, part: Part, work: string, bin: string, build: B, release: SignedRelease): Promise<string> {
+export async function installLauncher(bin: string, build: LauncherAsset, release: SignedRelease): Promise<string> {
+  const companion = LAUNCHER, part = OVIS_LAUNCHER, work = ".launcher-";
   const { at, version, fetchFile } = release;
   const name = companion.manifest;
   const end = performance.now() + BUDGET_MS;
@@ -65,6 +66,3 @@ async function installCompanion<B extends string>(companion: Companion<B>, part:
     catch (error) { console.warn("Could not clean optional " + companion.label + " files:", error instanceof Error ? error.message : String(error)); }
   }
 }
-
-export const installLauncher = (bin: string, build: LauncherAsset, release: SignedRelease): Promise<string> =>
-  installCompanion(LAUNCHER, OVIS_LAUNCHER, ".launcher-", bin, build, release);

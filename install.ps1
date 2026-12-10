@@ -469,7 +469,7 @@ function Test-OvisLauncher([string]$Path) {
 }
 # The Ovis launcher (plugin start runs it in place of the Bun launcher), optional: kept in $Release\bin only when its
 # own signed ovis-launcher-server.json names it for this very ovis-server.json and version, as install.sh and
-# scripts/install-keeper.ts check it. Any problem leaves it out and says so; the server installs as before.
+# scripts/install-launcher.ts check it. Any problem leaves it out and says so; the server installs as before.
 function Install-OvisLauncher([string]$At, [string]$Release, [string]$Version) {
     $name = 'ovis-launcher-server.json'
     $without = 'the plugin keeps Ovis running with its Bun launcher'
