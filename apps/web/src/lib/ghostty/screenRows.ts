@@ -93,3 +93,23 @@ export function ghosttyRows(vt: GhosttyVt): ScreenRows & { readonly alternate: b
     },
   };
 }
+
+/** the rows the app reads, as xterm's buffer gives them, with the screen up now */
+export interface GhosttyBuffer extends ScreenRows { readonly type: "normal" | "alternate"; readonly alternate: boolean }
+
+const EMPTY_ROWS: GhosttyBuffer = {
+  type: "normal", alternate: false, length: 0, baseY: 0, viewportY: 0, cursorX: 0, cursorY: 0,
+  getLine: () => undefined,
+  getNullCell: () => ({ getChars: () => "", getWidth: () => 1, isBold: () => 0, isDim: () => 0, isItalic: () => 0, isUnderline: () => 0, isStrikethrough: () => 0, isOverline: () => 0, isInverse: () => 0, isInvisible: () => 0, isFgDefault: () => true, isBgDefault: () => true, isFgRGB: () => false, isBgRGB: () => false, getFgColor: () => -1, getBgColor: () => -1 }),
+};
+
+/** xterm's `buffer` of a terminal whose engine is `vt` (none before it is in): its rows read each time `active` is asked */
+export function activeBuffer(vt: GhosttyVt | null): { readonly active: GhosttyBuffer } {
+  return {
+    get active(): GhosttyBuffer {
+      if (!vt) return EMPTY_ROWS;
+      const rows = ghosttyRows(vt);
+      return { ...rows, type: rows.alternate ? "alternate" : "normal" };
+    },
+  };
+}

@@ -69,7 +69,7 @@ function installReplayFixture(): void {
     state.unrestoredReads.push(Math.round(performance.now()));
     return new Response(JSON.stringify(body), { status: response.status, headers: response.headers });
   };
-  // GhosttyTerminal (ghostty/terminal.ts) parses each write from a setTimeout(drainWrites) of its own:
+  // GhosttyTerminal's write queue (ghostty/writeQueue.ts) parses each write from a setTimeout(drainWrites) of its own:
   // the gate keeps that one callback
   state.hold = (paneId, steps) => {
     const schedule = window.setTimeout;

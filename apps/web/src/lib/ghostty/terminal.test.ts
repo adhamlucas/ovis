@@ -74,12 +74,12 @@ async function framedTerminal(cols: number, rows: number, { holds = false } = {}
 test("a synchronized frame whose close arrived before the hold's timeout is drawn whole, however late its parse runs", async () => {
   const t = await framedTerminal(40, 12, { holds: true });
   const rowsOf = (from: number, to: number) => Array.from({ length: to - from }, (_, row) => `row ${from + row}`).join("\r\n");
-  const priv = t.term as unknown as { draining: ReturnType<typeof setTimeout> | null; drainWrites(): void };
+  const priv = t.term as unknown as { queue: { draining: ReturnType<typeof setTimeout> | null; drainWrites(): void } };
   t.at(0, `\x1b[?2026h\x1b[2J\x1b[H${rowsOf(0, 6)}`);
   t.until(992);
   expect(t.since(16).map((frame) => frame.filled).filter((filled) => filled > 0)).toEqual([]);
   // the rest and the close reach the page before the timeout, but the page is busy: their parse runs 135 ms late
-  priv.draining = setTimeout(() => priv.drainWrites(), 135);
+  priv.queue.draining = setTimeout(() => priv.queue.drainWrites(), 135);
   t.term.write(`\r\n${rowsOf(6, 12)}\x1b[?2026l`);
   // drawn whole at the timeout itself, before the late parse would have run
   t.until(1100);
@@ -93,10 +93,10 @@ test("a synchronized frame whose close arrived before the hold's timeout is draw
 async function openBlockWithLateWrite(callback: (t: Awaited<ReturnType<typeof framedTerminal>>) => void) {
   const t = await framedTerminal(40, 12, { holds: true });
   const rowsOf = (from: number, to: number) => Array.from({ length: to - from }, (_, row) => `row ${from + row}`).join("\r\n");
-  const priv = t.term as unknown as { draining: ReturnType<typeof setTimeout> | null; drainWrites(): void };
+  const priv = t.term as unknown as { queue: { draining: ReturnType<typeof setTimeout> | null; drainWrites(): void } };
   t.at(0, `\x1b[?2026h\x1b[2J\x1b[H${rowsOf(0, 6)}`);
   t.until(992);
-  priv.draining = setTimeout(() => priv.drainWrites(), 135);
+  priv.queue.draining = setTimeout(() => priv.queue.drainWrites(), 135);
   // no close comes
   t.term.write(`\r\n${rowsOf(6, 9)}`, () => callback(t));
   return t;
@@ -306,7 +306,7 @@ test("a throwing write callback does not strand a reentrant write behind it and 
   const priv = term as unknown as {
     pending: boolean;
     failed: unknown;
-    writes: ({ data: string | Uint8Array; callback?: () => void } | undefined)[];
+    queue: { entries: ({ data: string | Uint8Array; callback?: () => void } | undefined)[] };
   };
   priv.pending = false;
   priv.failed = new Error("offline");
@@ -317,7 +317,7 @@ test("a throwing write callback does not strand a reentrant write behind it and 
     calls.push("A");
     // Reentrant write while inDrain === true, then throw.
     term.write("B", () => { calls.push("B"); });
-    expect(priv.writes[0]).toBeUndefined();
+    expect(priv.queue.entries[0]).toBeUndefined();
     throw new Error("boom");
   });
   term.write("C", () => { calls.push("C"); });
