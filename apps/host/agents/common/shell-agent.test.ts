@@ -6,7 +6,8 @@ import { join, relative } from "node:path";
 import * as client from "../../herdr/client.ts";
 import { isGjcProcess } from "../gjc/gjc-runtime.ts";
 import { AgentDetector, catalogLocator } from "../../panes/agent-catalog-detect.ts";
-import { agentPathProbe, loginPathProbe, paneShell, parseLoginAliases, parseLoginPath, powershellNativeArgs, shellAgentExecutable, ShellAgentLocator, shellCommandLine, startShellAgent, type LoginPathProbe, type LoginPathResult } from "./shell-agent.ts";
+import { agentPathProbe, loginPathProbe, paneShell, parseLoginAliases, parseLoginPath, shellAgentExecutable, ShellAgentLocator, startShellAgent, type LoginPathProbe, type LoginPathResult } from "./shell-agent.ts";
+import { powershellNativeArgs, shellCommandLine } from "../../platform/shell-quote.ts";
 import { descendantArgv, descendantProcesses, parseProcessTable, windowsArgv, windowsProcessTable } from "../../platform/windows-processes.ts";
 
 it("tells a pane's shell from the program herdr reports in front", () => {

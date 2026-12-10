@@ -13,7 +13,7 @@ import { codexTranscriptPath, paneCodexHomePlaced, unansweredCodexQuestions } fr
 import { isSessionHistoryAgent } from "./session-history.ts";
 import { HerdrError, paneGet, paneProcessInfo, paneRead, paneScrollInfo, paneSendKeys, paneSendText, type ProcessInfo } from "../herdr/client.ts";
 import { isKiroChatProcess, kiroRecordStillOpenInFile } from "../agents/kiro/kiro.ts";
-import { plainPosixShell } from "../agents/common/shell-agent.ts";
+import { plainPosixShell } from "../platform/shell-quote.ts";
 import { kiroRecord } from "../dialogs/kiro-record.ts";
 import { isPiProcess, piTranscriptPath } from "../agents/pi/pi.ts";
 import { PI_BUILTIN_REGISTRY } from "../skills/pi.ts";

@@ -15,7 +15,7 @@ import { OPENCODE_TOOL_REF } from "../agents/opencode/opencode.ts";
 import { openCodeFlagVersion, openCodeInstalledVersion } from "../agents/opencode/opencode-service.ts";
 import { DevinHistoryChanged } from "../agents/devin/devin.ts";
 import { agentRename, HerdrError, integrationList, layoutSetSplitRatio, paneClear, paneClose, paneFind, paneFocus, paneGet, paneMoveBeside, paneProcessInfo, paneRead, paneRename, paneResize, paneScroll, paneScrollInfo, paneSelectionRead, paneSendKeys, paneSendText, paneSplit, paneSwap, paneSwapWith, paneZoom } from "../herdr/client.ts";
-import { plainPosixShell } from "../agents/common/shell-agent.ts";
+import { plainPosixShell } from "../platform/shell-quote.ts";
 import { paneContext, resolveAgent } from "../agents/common/pane-context.ts";
 import { versionSourceOf } from "../panes/pane-agent.ts";
 import { capabilities } from "../runtime/capabilities.ts";

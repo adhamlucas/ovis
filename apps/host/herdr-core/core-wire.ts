@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import { basename, isAbsolute, relative, sep } from "node:path";
 import { HerdrError, type HerdrSubscription, type SubscribeHandlers, type Subscription } from "../herdr/client.ts";
 import { type HerdrWire, serveWire } from "../herdr/wire.ts";
-import { cmdQuote, plainPosixShell, powershellNativeArgs, shellCommandLine } from "../agents/common/shell-agent.ts";
+import { cmdQuote, plainPosixShell, powershellNativeArgs, shellCommandLine } from "../platform/shell-quote.ts";
 import { descendantProcesses, type ProcessRow, windowsProcessTable } from "../platform/windows-processes.ts";
 import { jobProcessesBelow } from "../platform/foreground-job.ts";
 import { PAINT_END } from "./attach-session.ts";

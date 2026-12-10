@@ -16,7 +16,8 @@ import { writePrivateState } from "../../platform/private-state.ts";
 import { PtySession } from "../../pty/session.ts";
 import { newOwnerRecord, ownerGone, parseBirth, type ProcessBirth } from "../../platform/process-owner.ts";
 import { processAlive } from "../../platform/process-start.ts";
-import { paneShell, shellCommandLine, type PaneShell } from "../../agents/common/shell-agent.ts";
+import { paneShell } from "../../agents/common/shell-agent.ts";
+import { shellCommandLine, type PaneShell } from "../../platform/shell-quote.ts";
 import { localSignInPlace, systemUsageContext, USAGE_PROVIDERS } from "./usage.ts";
 import type { UsageContext } from "./usage-read.ts";
 

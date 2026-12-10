@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { fc } from "../../../../packages/protocol/property.test-helpers.ts";
-import { powershellNativeArgs } from "./shell-agent.ts";
+import { powershellNativeArgs } from "../../platform/shell-quote.ts";
 
 const name = fc.string({ unit: fc.constantFrom("a", "Z", "7", "_", "한", "é"), minLength: 1, maxLength: 12 });
 

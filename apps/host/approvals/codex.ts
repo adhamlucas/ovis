@@ -31,7 +31,7 @@ import { meetsMinVersion, parseVersion } from "../../../packages/protocol/agent-
 import { terminalWire } from "../../../packages/protocol/agent-descriptions.ts";
 import type { PaneContext } from "../../../packages/protocol/protocol.ts";
 import { codexArgsAt } from "../agents/codex/codex-executable.ts";
-import { shellCommandLine } from "../agents/common/shell-agent.ts";
+import { shellCommandLine } from "../platform/shell-quote.ts";
 import { askOf, tokenContext, type CodexAsk, type ServedStatus, type ServedThreadSettings } from "./codex-status.ts";
 import { modelPage, type CodexModel } from "./codex-models.ts";
 import type { PaneModelState } from "../../../packages/protocol/pane-model.ts";

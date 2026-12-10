@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 
 import { agentStartArgs, claudeSettingsDir, settingsFile, settingsFileArgs } from "./claude-settings-file.ts";
-import { powershellNativeArgs } from "../common/shell-agent.ts";
+import { powershellNativeArgs } from "../../platform/shell-quote.ts";
 
 const ULTRACODE = JSON.stringify({ ultracode: true });
 

@@ -6,7 +6,7 @@ import sessionSource from "../integrations/cmd-session.ts" with { type: "text" }
 import { meetsMinVersion } from "../../../packages/protocol/agent-catalog.ts";
 import { permissionDecision, runTurn } from "./extension.ts";
 import { showable, type ApprovalAdapter, type ApprovalRequest } from "./hub.ts";
-import { shellCommandLine } from "../agents/common/shell-agent.ts";
+import { shellCommandLine } from "../platform/shell-quote.ts";
 
 const CHAT_WAIT_MS = 5 * 60_000;
 

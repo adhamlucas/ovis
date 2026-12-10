@@ -11,7 +11,8 @@ import { HcConnection } from "../../../packages/hc/connection.ts";
 import { spawnHcConnect } from "./hc-connect.ts";
 import { listHcMachines } from "./machine-bridge.ts";
 import { MachineScopedConnection } from "./machine-scope.ts";
-import { shellCommandLine, startShellAgent } from "../agents/common/shell-agent.ts";
+import { startShellAgent } from "../agents/common/shell-agent.ts";
+import { shellCommandLine } from "../platform/shell-quote.ts";
 import { buildSnapshot } from "../../../packages/hc/snapshot.ts";
 import type { HerdrPane } from "../../../packages/protocol/protocol.ts";
 

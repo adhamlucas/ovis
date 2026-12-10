@@ -22,7 +22,7 @@ import { windowsBridgeFiles, windowsHost } from "./remote-host.ts";
 import { bridgeRegistry } from "./bridge.ts";
 import type { SshConnection } from "./ssh.ts";
 import { psQuote } from "../../platform/powershell.ts";
-import { powershellNativeArgs, shellCommandLine } from "../../agents/common/shell-agent.ts";
+import { powershellNativeArgs, shellCommandLine } from "../../platform/shell-quote.ts";
 import { REMOTE_BUNDLE_VERSION } from "../../../../packages/protocol/machines.ts";
 import { isAgyProcessName, windowsHolders } from "../../agents/agy/agy-store.ts";
 import { ancestorsToRepoRoot } from "../../skills/walk.ts";

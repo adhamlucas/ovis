@@ -12,7 +12,8 @@ import type { AgentDetector } from "./agent-catalog-detect.ts";
 import { hcMachine } from "../herdr-core/runtime.ts";
 import { paneProcessInfo, paneSendKeys, paneSendText, sessionSnapshot, tabClose, tabCreate, workspaceCreate } from "../herdr/client.ts";
 import { badRequest, conflictResponse, errorResponse, jsonResponse, readJsonObject, setRequestRoute } from "../platform/http.ts";
-import { paneShell, shellCommandLine, type PaneShell } from "../agents/common/shell-agent.ts";
+import { paneShell } from "../agents/common/shell-agent.ts";
+import { shellCommandLine, type PaneShell } from "../platform/shell-quote.ts";
 import { descendantProcesses, windowsProcessTable, type ProcessRow } from "../platform/windows-processes.ts";
 
 export const INSTALL_PATH = "/api/agent-catalog/install";
