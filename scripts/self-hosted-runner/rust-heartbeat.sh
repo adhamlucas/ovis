@@ -13,16 +13,17 @@ label="${RUST_RUNNER_LABEL:-self-hosted-ovis-rust}"
 # the VM runners' heartbeat is the same with RUST_RUNNER_LABEL=ovis-vm HEARTBEAT_VARIABLE=CI_VM_RUNNER_SEEN
 variable="${HEARTBEAT_VARIABLE:-CI_RUST_RUNNER_SEEN}"
 # COUNT_VARIABLE (the VM runners': CI_VM_RUNNERS) also gets "<epoch> <online> <idle> <idle CI-only>" from the same
-# list: how many of them listen, how many of those run no job, and how many of those carry ovis-vm-ci (the label of
-# the VMs no lane's remote check uses, which scripts/ci-runner-route.sh sends CI_VM_CI_LABELS' batches to)
+# list: how many of them, and of the runners carrying ovis-vm-ci instead (the VMs no lane's remote check uses, which
+# scripts/ci-runner-route.sh sends CI_VM_CI_LABELS' batches to), listen, how many of those run no job, and how many of
+# those carry ovis-vm-ci
 count_variable="${COUNT_VARIABLE:-}"
 ci_only=ovis-vm-ci
 
 # taken before the list is read: a job that starts while it is read counts as started since this time in the route
 now="${HEARTBEAT_NOW:-$(date +%s)}"
 counts=$(gh api --paginate "repos/$repo/actions/runners?per_page=100" |
-  jq -sr --arg label "$label" --arg ci "$ci_only" '
-    [.[].runners[] | select(.status == "online" and any(.labels[]; (.name | ascii_downcase) == $label))]
+  jq -sr --arg label "$label" --arg ci "$ci_only" --argjson count_ci "$([[ -n "$count_variable" ]] && echo true || echo false)" '
+    [.[].runners[] | select(.status == "online" and any(.labels[]; (.name | ascii_downcase) as $n | $n == $label or ($count_ci and $n == $ci)))]
     | [.[] | select(.busy | not)] as $idle
     | "\(length) \($idle | length) \([$idle[] | select(any(.labels[]; (.name | ascii_downcase) == $ci))] | length)"')
 read -r online idle idle_ci_only <<<"$counts"
