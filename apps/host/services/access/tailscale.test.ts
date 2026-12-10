@@ -93,8 +93,21 @@ describe("freshIdentity", () => {
 
   it("shares one status read among concurrent owner grants", async () => {
     let reads = 0;
-    await withCachedStatus(tailnet([42, undefined]), 0, async () => { reads += 1; await new Promise((done) => setTimeout(done, 5)); return tailnet([42, undefined]); }, async (source) => {
-      const identities = await Promise.all([1, 2, 3, 4, 5].map(() => source.freshIdentity(HOST)));
+    // in the test's body only (not while the cache warms up), a read stays in flight until all five grants have asked:
+    // they share it, however fast the read would be
+    let measuring = false;
+    let release!: () => void;
+    const asked = new Promise<void>((resolve) => { release = resolve; });
+    await withCachedStatus(tailnet([42, undefined]), 0, async () => {
+      if (!measuring) return tailnet([42, undefined]);
+      reads += 1;
+      await asked;
+      return tailnet([42, undefined]);
+    }, async (source) => {
+      measuring = true;
+      const grants = [1, 2, 3, 4, 5].map(() => source.freshIdentity(HOST));
+      release();
+      const identities = await Promise.all(grants);
       expect(identities.map((identity) => serveRequest(identity))).toEqual(["tailscale", "tailscale", "tailscale", "tailscale", "tailscale"]);
       expect(reads).toBe(1);
     });
