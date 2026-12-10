@@ -26,7 +26,7 @@ import type { AccountMoveAnswer, AccountMoveStatus, PortalStatus, RemoteAccess }
 import { CommandToCopy } from "./CommandToCopy.tsx";
 import { PROVIDER_NAMES } from "./AccountPcs.tsx";
 import { OtherAccountNotice, type OtherAccount } from "./OtherAccountNotice.tsx";
-import { AddThisPc, type SignedInHere } from "./AccountSection.tsx";
+import { AddThisPc, type SignedInHere } from "./AddThisPc.tsx";
 import { useSignInAgainHere } from "./useSignInAgainHere.ts";
 import { PhonePanel } from "./PhonePanel.tsx";
 import { failureText, statusText } from "./RelayPanel.tsx";

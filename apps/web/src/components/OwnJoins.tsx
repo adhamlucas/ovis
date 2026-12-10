@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { OwnJoinRequest } from "../../../../packages/protocol/machines.ts";
 import { ApiError, fetchOwnJoins } from "../lib/api.ts";
 import type { MachineSessionRegistry } from "../lib/machineSession.ts";
-import { ADDED_POLL_MS } from "./AccountSection.tsx";
+import { ADDED_POLL_MS } from "./AddThisPc.tsx";
 
 /**
  * Local pairing requests with digits for this PC's own window (/api/relay/joins), read every
