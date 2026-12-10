@@ -752,19 +752,85 @@ describe("CLIProxyAPI v8", () => {
       expect(JSON.parse(readFileSync(path, "utf8")).partial).toBeUndefined();
     });
 
-    it("widens a hidden account listed under thousands of files in time linear in them (#3453)", async () => {
-      await configure();
-      await service.report();
-      const hidden = new Set(["claude:cliproxy:claude-a.json"]);
-      service.skipAccounts(() => hidden);
-      service.hiddenChanged();
-      for (let at = 0; at < 10000; at++) fake.files.push({ name: `c${at}`, provider: "claude", email: "claude-a@example.test", auth_index: `i${at}` } as (typeof fake.files)[number]);
-      const started = performance.now();
-      for (let at = 0; at < 2; at++) { service.invalidate(); await service.report(false, hidden); }
-      expect(reads().slice(2)).toEqual(["b", "b"]);
-      // time is what is tested (the work is synchronous, so no test timeout can fire): widening each row against the whole
-      // account took about 14 s here, linear takes well under 1 s
-      expect(performance.now() - started).toBeLessThan(5000);
+    it("widens a hidden account listed under thousands of files in work linear in them (#3453)", async () => {
+      // Counted, not timed: a busy runner stretched the clock past any budget (8.9 s against 5 s). What is counted is each element
+      // the report's learning pass visits: each one an array method goes over, tests or searches past, and each step of an array,
+      // Map or Set iterator (for...of, spread, a Map's keys). The pass is synchronous, so nothing else runs while it is counted. A
+      // rewrite that compares in a nested loop, with includes or over a Map is counted as well; an indexed for loop is not.
+      const counted = (run: () => void): number => {
+        let visits = 0;
+        type Method = (this: readonly unknown[], ...args: unknown[]) => unknown;
+        const array = Array.prototype as unknown as Record<string, Method>;
+        const swapped: [Record<string, Method>, string, Method][] = [];
+        // only what was replaced is put back: a swap that throws leaves its method, and the ones after it, as they were
+        const swap = (target: Record<string, Method>, name: string, wrap: (original: Method) => Method) => {
+          const original = target[name]!;
+          target[name] = wrap(original);
+          swapped.push([target, name, original]);
+        };
+        const { indexOf } = Array.prototype;
+        try {
+          for (const name of ["filter", "map", "flatMap", "flat", "forEach", "reduce", "reduceRight"]) {
+            swap(array, name, (original) => function (...args) { visits += this.length; return original.apply(this, args); });
+          }
+          for (const name of ["some", "every", "find", "findIndex", "findLast", "findLastIndex"]) {
+            swap(array, name, (original) => function (test, thisArg) {
+              return original.call(this, function (this: unknown, ...args: unknown[]) { visits++; return (test as Method).apply(this as readonly unknown[], args); }, thisArg);
+            });
+          }
+          swap(array, "indexOf", (original) => function (...args) { const at = original.apply(this, args) as number; visits += at === -1 ? this.length : at + 1; return at; });
+          swap(array, "lastIndexOf", (original) => function (...args) { const at = original.apply(this, args) as number; visits += at === -1 ? this.length : this.length - at; return at; });
+          swap(array, "includes", (original) => function (...args) {
+            const found = original.apply(this, args) as boolean;
+            visits += found ? indexOf.call(this, args[0]) + 1 : this.length;
+            return found;
+          });
+          for (const iterator of [[].values(), new Map().keys(), new Set().values()]) {
+            swap(Object.getPrototypeOf(iterator) as Record<string, Method>, "next", (original) => function (...args) { visits++; return original.apply(this, args); });
+          }
+          run();
+        } finally {
+          for (const [target, name, original] of swapped.reverse()) target[name] = original;
+        }
+        return visits;
+      };
+      // a Hub of its own for each size, the account hidden and widened to every file by a first report: the second is counted
+      const visitsAt = async (files: number): Promise<number> => {
+        const hub = startFakeCLIProxy(KEY);
+        const state = mkdtempSync(join(tmpdir(), "cliproxy-linear-"));
+        try {
+          const own = new CLIProxyService(state);
+          await new CLIProxyRoutes(own).handle(new Request("http://localhost/api/cliproxy", { method: "PUT", body: JSON.stringify({ url: hub.server.url.origin, management_key: KEY }) }));
+          await own.report();
+          const hidden = new Set(["claude:cliproxy:claude-a.json"]);
+          own.skipAccounts(() => hidden);
+          own.hiddenChanged();
+          for (let at = 0; at < files; at++) hub.files.push({ ...hub.files[0]!, name: `c${at}`, auth_index: `i${at}` });
+          own.invalidate();
+          await own.report(false, hidden);
+          const learning = own as unknown as { learn: (...args: unknown[]) => void };
+          const learn = learning.learn;
+          let visits = 0;
+          let passes = 0;
+          learning.learn = (...args) => { passes++; visits = counted(() => learn.apply(own, args)); };
+          own.invalidate();
+          await own.report(false, hidden);
+          expect(reads(hub)).toEqual(["a", "b", "b", "b"]);
+          // the counted pass is the one the report took, and it visited something: a report that skipped it counts nothing
+          expect(passes).toBe(1);
+          expect(visits).toBeGreaterThan(0);
+          return visits;
+        } finally {
+          await hub.server.stop(true);
+          rmSync(state, { recursive: true, force: true });
+        }
+      };
+      const small = await visitsAt(1000);
+      const large = await visitsAt(2000);
+      // what each file more costs: a report's fixed work cancels out, and a linear pass visits each file a bounded number of
+      // times (74 here). Searching the listed rows for each file's key costs about 1,500 a file between these sizes, widening
+      // each row against the whole account about ten times that
+      expect((large - small) / 1000).toBeLessThan(300);
     });
 
     it("reads no Hub account after a restart when a hidden account is listed under more files than a saved list holds (#3449, #3453)", async () => {

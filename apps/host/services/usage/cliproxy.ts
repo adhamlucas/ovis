@@ -556,38 +556,7 @@ export class CLIProxyService {
         this.entries = this.entries.filter((entry) => skipped.has(entry.key) || hidden.has(entry.key));
         return this.entries;
       }
-      this.entries = entries;
-      for (const key of this.shownIdentities.keys()) if (!entries.some((entry) => entry.key === key)) this.shownIdentities.delete(key);
-      // what this report learned, kept only now it completed: a report an invalidation (a Hub change) overtook teaches
-      // nothing, what it read being of the Hub before
-      let widenedHidden = false;
-      const listed = new Set([...learned.values()].flatMap(({ identities }) => identities));
-      this.listed = listed;
-      const growing = new Map([...this.hiddenAccounts].map(([hiddenKey, account]) =>
-        [hiddenKey, { known: new Set(account), named: account.some(isEmail), rows: [] as (readonly string[])[] }]));
-      for (const [key, { identities, shown, kept }] of learned) {
-        if (kept !== undefined) this.identities.set(kept, identities);
-        const known = this.shownIdentities.get(key);
-        if (known !== undefined && knownAs(known, identities)) this.shownIdentities.set(key, widened(known, identities, shown || known.some(isEmail), listed));
-        else if (shown) this.shownIdentities.set(key, identities);
-        else this.shownIdentities.delete(key);
-        // a hidden account read under a new index or name stays unread there after its email changes too; one known by
-        // no email (a workspace alone, or a list saved before emails were) gains a name only as a shown one does (#3449)
-        // (knownAs, on the account as widened by the rows before: an email is added only from a row that carries one it has)
-        for (const account of growing.values()) {
-          if (!identities.some((identity) => account.known.has(identity) && (!account.named || isEmail(identity)))) continue;
-          const added = identities.filter((identity) => account.named || isIndexed(identity));
-          for (const identity of added) account.known.add(identity);
-          account.rows.push(added);
-        }
-      }
-      for (const [hiddenKey, { named, rows }] of growing) {
-        const account = this.hiddenAccounts.get(hiddenKey);
-        if (account === undefined || rows.length === 0) continue;
-        const next = widened(account, rows.reverse().flat(), named, listed);
-        if (next.length !== account.length || next.some((identity, at) => identity !== account[at])) { this.hiddenAccounts.set(hiddenKey, next); widenedHidden = true; }
-      }
-      if (widenedHidden) this.saveHidden();
+      this.learn(entries, learned);
       if (!answer.whole) { this.skipped = new Set([...this.skipped, ...shown]); return this.entries; }
       if (due) { this.readAt = now; this.nextAt = now + FRESH_MS; this.shownAt.clear(); }
       else for (const key of shown) this.shownAt.set(key, now);
@@ -595,6 +564,45 @@ export class CLIProxyService {
     }).finally(() => { if (this.pending === pass) this.pending = null; });
     this.pending = pass;
     return pass;
+  }
+
+  /**
+   * Takes in the rows a completed report listed and what it learned of each, in one synchronous pass linear in the rows
+   * however many of them one account has (#3453): what this report learned is kept only now it completed, as a report an
+   * invalidation (a Hub change) overtook teaches nothing, what it read being of the Hub before.
+   */
+  private learn(entries: readonly ProviderUsage[], learned: ReadonlyMap<string, { identities: readonly string[]; shown: boolean; kept?: ProviderUsage }>): void {
+    this.entries = entries;
+    const listedKeys = new Set(entries.map((entry) => entry.key));
+    for (const key of this.shownIdentities.keys()) if (!listedKeys.has(key)) this.shownIdentities.delete(key);
+    let widenedHidden = false;
+    const listed = new Set([...learned.values()].flatMap(({ identities }) => identities));
+    this.listed = listed;
+    const growing = new Map([...this.hiddenAccounts].map(([hiddenKey, account]) =>
+      [hiddenKey, { known: new Set(account), named: account.some(isEmail), rows: [] as (readonly string[])[] }]));
+    for (const [key, { identities, shown, kept }] of learned) {
+      if (kept !== undefined) this.identities.set(kept, identities);
+      const known = this.shownIdentities.get(key);
+      if (known !== undefined && knownAs(known, identities)) this.shownIdentities.set(key, widened(known, identities, shown || known.some(isEmail), listed));
+      else if (shown) this.shownIdentities.set(key, identities);
+      else this.shownIdentities.delete(key);
+      // a hidden account read under a new index or name stays unread there after its email changes too; one known by
+      // no email (a workspace alone, or a list saved before emails were) gains a name only as a shown one does (#3449)
+      // (knownAs, on the account as widened by the rows before: an email is added only from a row that carries one it has)
+      for (const account of growing.values()) {
+        if (!identities.some((identity) => account.known.has(identity) && (!account.named || isEmail(identity)))) continue;
+        const added = identities.filter((identity) => account.named || isIndexed(identity));
+        for (const identity of added) account.known.add(identity);
+        account.rows.push(added);
+      }
+    }
+    for (const [hiddenKey, { named, rows }] of growing) {
+      const account = this.hiddenAccounts.get(hiddenKey);
+      if (account === undefined || rows.length === 0) continue;
+      const next = widened(account, rows.reverse().flat(), named, listed);
+      if (next.length !== account.length || next.some((identity, at) => identity !== account[at])) { this.hiddenAccounts.set(hiddenKey, next); widenedHidden = true; }
+    }
+    if (widenedHidden) this.saveHidden();
   }
 
   /**
