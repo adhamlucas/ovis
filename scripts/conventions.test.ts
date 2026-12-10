@@ -521,9 +521,10 @@ describe("demo launches", () => {
 
 describe("long files", () => {
   // A file has its entry as its ceiling, or the limit when it has none. The limit sits in the JSON so that the
-  // check against the base reads the base's limit: a file the next lower limit takes in may be listed.
+  // check against the base reads the base's limit: a file the next lower limit takes in may be listed. So do the
+  // roles whose folders the check reads, so that the base says which files its own check held.
   const LONG_FILES = `${scripts}/ratchets/long-files.json`;
-  type LongFiles = { limit: number; files: Record<string, number> };
+  type LongFiles = { limit: number; roles: string[]; files: Record<string, number> };
   const record = JSON.parse(read(LONG_FILES)) as LongFiles;
   const ceiling = (at: LongFiles, file: string): number => at.files[file] ?? at.limit;
   /** The entries and limit of `now` above those of `base`, a renamed file's taken from its old path. */
@@ -533,8 +534,12 @@ describe("long files", () => {
       .map(([file, lines]) => `${file}: ${lines}, the base allows ${ceiling(base, renames.get(file) ?? file)}`),
   ];
 
+  it(`reads only roles that ratchets/roots.json names, from ${LONG_FILES}`, () => {
+    fail(record.roles.filter((role) => !(role in HOME)), `Name a role of ${scripts}/ratchets/roots.json in the "roles" of ${LONG_FILES}: an unknown one would leave its files unread.`);
+  });
+
   it(`holds every file to its entry in ${LONG_FILES} or the limit, and lists only files over the limit`, () => {
-    const lengths = new Map(under([web, host, shared, tui, hc], "**/*.{ts,tsx}").filter((file) => !isTestCode(file)).map((file) => {
+    const lengths = new Map(under(record.roles.map((role) => HOME[role as keyof typeof HOME]), "**/*.{ts,tsx}").filter((file) => !isTestCode(file)).map((file) => {
       const text = read(file);
       return [file, text.split("\n").length - (text.endsWith("\n") ? 1 : 0)];
     }));
@@ -553,9 +558,9 @@ describe("long files", () => {
   });
 
   it("lets a lower limit list the files it takes in, and nothing past the base's ceilings", () => {
-    const base: LongFiles = { limit: 1500, files: { [`${host}/a.ts`]: 2000 } };
-    expect(raised({ limit: 1000, files: { [`${host}/moved.ts`]: 2000, [`${host}/b.ts`]: 1200 } }, base, new Map([[`${host}/moved.ts`, `${host}/a.ts`]]))).toEqual([]);
-    expect(raised({ limit: 1500, files: { [`${host}/a.ts`]: 2001, [`${host}/b.ts`]: 1600 } }, base, new Map())).toEqual([`${host}/a.ts: 2001, the base allows 2000`, `${host}/b.ts: 1600, the base allows 1500`]);
+    const base: LongFiles = { limit: 1500, roles: ["host"], files: { [`${host}/a.ts`]: 2000 } };
+    expect(raised({ limit: 1000, roles: ["host"], files: { [`${host}/moved.ts`]: 2000, [`${host}/b.ts`]: 1200 } }, base, new Map([[`${host}/moved.ts`, `${host}/a.ts`]]))).toEqual([]);
+    expect(raised({ limit: 1500, roles: ["host"], files: { [`${host}/a.ts`]: 2001, [`${host}/b.ts`]: 1600 } }, base, new Map())).toEqual([`${host}/a.ts: 2001, the base allows 2000`, `${host}/b.ts: 1600, the base allows 1500`]);
   });
 });
 

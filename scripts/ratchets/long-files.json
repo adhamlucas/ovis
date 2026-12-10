@@ -1,5 +1,6 @@
 {
   "limit": 1500,
+  "roles": ["web", "host", "shared", "tui", "hc"],
   "files": {
     "apps/host/agents/claude/claude-store.ts": 1675,
     "apps/host/agents/claude/claude-subagents.ts": 1814,
