@@ -8,7 +8,8 @@ import { demoLaunchCounts, demoLaunches, directContextCounts, directContexts } f
 import { fixedSleepCounts, fixedSleeps, isTurnWaitFile, markedWaitCounts, markedWaits, turnWaitCounts, turnWaitFiles, turnWaits } from "./fixed-sleeps.ts";
 import { INSTEAD, pendingTable, say, scanImports, serverCode, unplaced, wrongWay } from "./layer-scan.ts";
 import { pcRowOffenders, pcSurfaces } from "./pc-row-convention.ts";
-import { FOLDERS, HOME, SOURCE_EXTENSIONS, fail, files, folderOf, folders, importClosure, isTestCode, lineOf, named, read, repo, resolveSource, roleOf, stripComments, under, within } from "./source-scan.ts";
+import { AGENT_FOLDERS, AGENTS, CYCLES, LONG_FILES, type LongFiles, VIOLATIONS, agentFolderCrossings, agentFolderImports, countByFile, cycleGraph, fileLengths, importCycles, specifiersIn, valueImports } from "./ratchets/measure.ts";
+import { FOLDERS, HOME, fail, files, folderOf, folders, importClosure, isTestCode, lineOf, named, read, repo, resolveSource, roleOf, stripComments, under, within } from "./source-scan.ts";
 
 // The top-level folders, by role, each named by its home (ratchets/roots.json gives a role one folder or a list, its
 // home first). Every path in this file is written from them (the last describe holds it to that), so a move of a
@@ -22,16 +23,6 @@ const { web, host, shared, site, tui, native, scripts, integrations, telemetry, 
 const sorted = (list: unknown): unknown => Array.isArray(list) ? [...list as unknown[]].sort() : list;
 
 const SOURCES = [...under([web, host, shared, scripts, site, telemetry, integrations, tui, hc], "**/*.{ts,tsx,mjs,js}"), `${posix.dirname(web)}/vite.config.ts`];
-
-// A declaration never runs on into the next `import`: one that no semicolon ends would otherwise take the import
-// after it for its own `from`, and that import's specifier would go unread.
-const SPECIFIER = /(?:^|[\s;])(?:import|export)\s(?:(?!\bimport\b)[^;])*?\sfrom\s*["']([^"']+)["']|(?:^|[\s;])import\s*["']([^"']+)["']|\bimport\(\s*["']([^"']+)["']\s*\)/gm;
-
-const specifiersIn = (code: string): { specifier: string; line: number }[] =>
-  [...code.matchAll(SPECIFIER)].map((match) => {
-    const specifier = match[1] ?? match[2] ?? match[3]!;
-    return { specifier, line: lineOf(code, match.index + match[0].lastIndexOf(specifier)) };
-  });
 
 const specifiers = (file: string): { specifier: string; at: string }[] =>
   specifiersIn(stripComments(read(file))).map(({ specifier, line }) => ({ specifier, at: `${file}:${line}: ${specifier}` }));
@@ -359,6 +350,27 @@ function countRatchet({ json, what, counts, list, instead }: {
   });
 }
 
+/** The base entries two entries of `now` both take, a renamed file's under its old path: a rename moves an entry, it never copies one. */
+function claimedTwice(now: Readonly<Record<string, number>>, before: Readonly<Record<string, number>>, renames: ReadonlyMap<string, string>): string[] {
+  const takers = new Map<string, string[]>();
+  for (const file of Object.keys(now)) {
+    const from = renames.get(file) ?? file;
+    if (from in before) takers.set(from, [...takers.get(from) ?? [], file]);
+  }
+  return [...takers].filter(([, files]) => files.length > 1).map(([from, files]) => `${files.join(" and ")}: both take the base's entry for ${from}`);
+}
+
+/** Fails when two entries of `json` both take one entry of the base's: a ceiling no exact check holds may not be copied by a rename. */
+function noCopiedEntries(json: string): void {
+  it(`lets no two entries of ${json} take one entry of the base's`, () => {
+    const base = ratchetBase();
+    const text = base === null ? null : atBase(base, json);
+    if (base === null || text === null) return;
+    fail(claimedTwice(JSON.parse(read(json)) as Record<string, number>, JSON.parse(text) as Record<string, number>, renamesSince(base)),
+      `A file renamed with git mv takes its entry in ${json} along, and leaves its old path: take the old entry out.`);
+  });
+}
+
 const WAIT_FOR_THE_CONDITION = "Wait for the condition, not for a set time: poll in a loop bounded by a deadline (`const deadline = Date.now() + 10_000; while (!done()) { if (Date.now() > deadline) throw new Error(\"…\"); await Bun.sleep(25); }`), or race a timeout against the event (`Promise.race`).";
 
 describe("fixed sleeps", () => {
@@ -518,9 +530,8 @@ describe("demo launches", () => {
 describe("long files", () => {
   // A file has its entry as its ceiling, or the limit when it has none. The limit sits in the JSON so that the
   // check against the base reads the base's limit: a file the next lower limit takes in may be listed. So do the
-  // roles whose folders the check reads, so that the base says which files its own check held.
-  const LONG_FILES = `${scripts}/ratchets/long-files.json`;
-  type LongFiles = { limit: number; roles: string[]; files: Record<string, number> };
+  // roles whose folders the check reads, so that the base says which files its own check held. An entry above what its
+  // file has now is no failure: ratchets/tighten.ts lowers the records, in a pull request of their own.
   const record = JSON.parse(read(LONG_FILES)) as LongFiles;
   const ceiling = (at: LongFiles, file: string): number => at.files[file] ?? at.limit;
   /** Each role's folders, as a revision's ratchets/roots.json writes them. */
@@ -533,8 +544,20 @@ describe("long files", () => {
    */
   const readBy = (at: LongFiles, table: Roots, file: string): boolean =>
     at.roles.some((role) => [table[role] ?? []].flat().some((folder) => file.startsWith(`${folder}/`)));
+  /** The base entries two files of `now` both take, a renamed file's under its old path: a rename moves an entry, it never copies one. */
+  const claimedTwice = (now: LongFiles, base: LongFiles, renames: ReadonlyMap<string, string>): string[] => {
+    const takers = new Map<string, string[]>();
+    for (const file of Object.keys(now.files)) {
+      const from = renames.get(file) ?? file;
+      if (from in base.files) takers.set(from, [...takers.get(from) ?? [], file]);
+    }
+    return [...takers].filter(([, files]) => files.length > 1).map(([from, files]) => `${files.join(" and ")}: both take the base's entry for ${from}`);
+  };
   /** The entries, limit and roles of `now` that loosen those of `base`, a renamed file's entry taken from its old path in the base's folders. */
   const raised = (now: LongFiles, base: LongFiles, renames: ReadonlyMap<string, string>, baseRoots: Roots = roots): string[] => [
+    ...claimedTwice(now, base, renames),
+    ...Object.entries(base.files).filter(([from, lines]) => lines < now.limit && !Object.keys(now.files).some((file) => (renames.get(file) ?? file) === from))
+      .map(([from, lines]) => `${from}: its entry of ${lines}, under the limit, is gone, and the limit of ${now.limit} would hold it`),
     ...now.limit > base.limit ? [`limit: ${now.limit}, the base has ${base.limit}`] : [],
     ...base.roles.filter((role) => !now.roles.includes(role)).map((role) => `roles: ${role} is no longer read, the base reads it`),
     ...Object.entries(now.files).filter(([file, lines]) => readBy(base, baseRoots, renames.get(file) ?? file) && lines > ceiling(base, renames.get(file) ?? file))
@@ -545,15 +568,10 @@ describe("long files", () => {
     fail(record.roles.filter((role) => !(role in HOME)), `Name a role of ${scripts}/ratchets/roots.json in the "roles" of ${LONG_FILES}: an unknown one would leave its files unread.`);
   });
 
-  it(`holds every file to its entry in ${LONG_FILES} or the limit, and lists only files over the limit`, () => {
-    const lengths = new Map(under(record.roles.map((role) => HOME[role as keyof typeof HOME]), "**/*.{ts,tsx}").filter((file) => !isTestCode(file)).map((file) => {
-      const text = read(file);
-      return [file, text.split("\n").length - (text.endsWith("\n") ? 1 : 0)];
-    }));
+  it(`holds every file to its entry in ${LONG_FILES} or the limit`, () => {
+    const lengths = fileLengths(record.roles);
     fail([...lengths].filter(([file, lines]) => lines > ceiling(record, file)).map(([file, lines]) => `${file}: ${lines} lines, ${file in record.files ? "its entry" : "the limit"} ${ceiling(record, file)}`),
       `Split these files: move a part that does one job into a module of its own, in a subfolder, until the file is back within its entry in ${LONG_FILES}, or within the limit of ${record.limit} lines for a file with none. Never raise an entry or add one; a file renamed with git mv takes its entry along.`);
-    fail(Object.keys(record.files).filter((file) => (lengths.get(file) ?? 0) <= record.limit).map((file) => `${file}: ${lengths.get(file) ?? "gone"}`),
-      `Take these entries out of ${LONG_FILES}: the files have ${record.limit} lines or fewer now (or are gone), so the limit holds them from here on.`);
   });
 
   it(`never raises ${LONG_FILES} above the one at the ratchets' base`, () => {
@@ -569,6 +587,20 @@ describe("long files", () => {
     const base: LongFiles = { limit: 1500, roles: ["host"], files: { [`${host}/a.ts`]: 2000 } };
     expect(raised({ limit: 1000, roles: ["host"], files: { [`${host}/moved.ts`]: 2000, [`${host}/b.ts`]: 1200 } }, base, new Map([[`${host}/moved.ts`, `${host}/a.ts`]]))).toEqual([]);
     expect(raised({ limit: 1500, roles: ["host"], files: { [`${host}/a.ts`]: 2001, [`${host}/b.ts`]: 1600 } }, base, new Map())).toEqual([`${host}/a.ts: 2001, the base allows 2000`, `${host}/b.ts: 1600, the base allows 1500`]);
+  });
+
+  it("lets a renamed file take its entry, and no file keep a copy of it", () => {
+    const base: LongFiles = { limit: 1500, roles: ["host"], files: { [`${host}/a.ts`]: 2000 } };
+    const moved = new Map([[`${host}/b.ts`, `${host}/a.ts`]]);
+    expect(raised({ limit: 1500, roles: ["host"], files: { [`${host}/b.ts`]: 2000 } }, base, moved)).toEqual([]);
+    expect(raised({ limit: 1500, roles: ["host"], files: { [`${host}/a.ts`]: 2000, [`${host}/b.ts`]: 2000 } }, base, moved))
+      .toEqual([`${host}/a.ts and ${host}/b.ts: both take the base's entry for ${host}/a.ts`]);
+  });
+
+  it("keeps an entry under the limit, which the limit would loosen, under its own or a renamed path", () => {
+    const base: LongFiles = { limit: 1500, roles: ["host"], files: { [`${host}/strict.ts`]: 1200 } };
+    expect(raised({ limit: 1500, roles: ["host"], files: {} }, base, new Map())).toEqual([`${host}/strict.ts: its entry of 1200, under the limit, is gone, and the limit of 1500 would hold it`]);
+    expect(raised({ limit: 1500, roles: ["host"], files: { [`${host}/kept.ts`]: 1200 } }, base, new Map([[`${host}/kept.ts`, `${host}/strict.ts`]]))).toEqual([]);
   });
 
   it("lets a role the base did not read list its files at their sizes, and no role the base reads go", () => {
@@ -590,14 +622,9 @@ describe("long files", () => {
 });
 
 describe("server layers", () => {
-  const VIOLATIONS = `${scripts}/ratchets/layer-violations.json`;
   let scanned: ReturnType<typeof scanImports> | undefined;
   const edges = () => (scanned ??= scanImports()).wrongWay;
-  const counts = (): Record<string, number> => {
-    const byFile: Record<string, number> = {};
-    for (const edge of edges()) byFile[edge.from] = (byFile[edge.from] ?? 0) + 1;
-    return byFile;
-  };
+  const counts = (): Record<string, number> => countByFile(edges());
 
   it("gives every server file a layer, and keeps the top level for entries", () => {
     fail(unplaced(), `Every file of the server's own code has a layer, by its folder (${host}/layers.ts):`);
@@ -613,12 +640,12 @@ describe("server layers", () => {
     list: (file) => edges().filter((edge) => edge.from === file).map(say),
     instead: `These files import a higher layer.\n${INSTEAD}`,
   });
+  noCopiedEntries(VIOLATIONS);
 
-  it(`lists in ${VIOLATIONS} no wrong-way import that nothing makes any more`, () => {
-    const now = counts();
-    const recorded = JSON.parse(read(VIOLATIONS)) as Record<string, number>;
-    fail(Object.entries(recorded).filter(([file, count]) => count > (now[file] ?? 0)).map(([file, count]) => `${file}: recorded ${count}, makes ${now[file] ?? 0}`),
-      `${VIOLATIONS} allows more wrong-way imports than these files make: lower each count to what the file makes now (delete the row at 0), so that the import cannot come back.`);
+  it("finds two entries that take one base entry, and lets a renamed file take it alone", () => {
+    const moved = new Map([["c.ts", "a.ts"]]);
+    expect(claimedTwice({ "c.ts": 2 }, { "a.ts": 2, "b.ts": 2 }, moved)).toEqual([]);
+    expect(claimedTwice({ "a.ts": 2, "c.ts": 2 }, { "a.ts": 2, "b.ts": 2 }, moved)).toEqual(["a.ts and c.ts: both take the base's entry for a.ts"]);
   });
 
   /** The rows of PENDING in `now` that `base` lacks or sends to another folder: the mover moves a file where its row says. */
@@ -709,39 +736,10 @@ describe("server layers", () => {
   });
 });
 
-/**
- * The imports of `agents`' folders that reach into another agent's: an agent's folder (`agents/<name>/`) imports its own
- * folder and `agents/common/` only, `agents/common/` imports no agent's folder, and a table that names several agents (a
- * file directly in `agents/`) is for the layers above. Read as the repository resolves them (a `.js` spelling, a
- * folder's index), type-only imports, re-exports and `import()` included; test code is left out.
- */
-function agentFolderImports(sources: readonly string[], source: (file: string) => string, agents: string): { from: string; line: number; to: string }[] {
-  const known = new Set(sources);
-  /** The folder under `agents` that holds `file`, or null for a file directly in it. */
-  const agentOf = (file: string): string | null => {
-    const rest = file.slice(agents.length + 1);
-    return rest.includes("/") ? rest.slice(0, rest.indexOf("/")) : null;
-  };
-  return sources.filter((file) => file.startsWith(`${agents}/`) && agentOf(file) !== null && !isTestCode(file)).flatMap((file) =>
-    specifiersIn(stripComments(source(file))).flatMap(({ specifier, line }) => {
-      if (!specifier.startsWith(".")) return [];
-      const to = resolveSource(posix.normalize(posix.join(posix.dirname(file), specifier.replace(/\?.*$/, ""))), known);
-      if (to === undefined || !to.startsWith(`${agents}/`)) return [];
-      const target = agentOf(to);
-      return target === agentOf(file) || target === "common" ? [] : [{ from: file, line, to }];
-    }));
-}
-
 describe("agent folders", () => {
-  const AGENT_FOLDERS = `${scripts}/ratchets/agent-folders.json`;
-  const AGENTS = `${host}/agents`;
   let found: ReturnType<typeof agentFolderImports> | undefined;
-  const crossings = () => (found ??= agentFolderImports(under([host], `**/*.{${SOURCE_EXTENSIONS.map((ext) => ext.slice(1)).join(",")}}`), read, AGENTS));
-  const counts = (): Record<string, number> => {
-    const byFile: Record<string, number> = {};
-    for (const crossing of crossings()) byFile[crossing.from] = (byFile[crossing.from] ?? 0) + 1;
-    return byFile;
-  };
+  const crossings = () => (found ??= agentFolderCrossings());
+  const counts = (): Record<string, number> => countByFile(crossings());
   const INSTEAD = `An agent's folder under ${AGENTS}/ imports its own folder and ${AGENTS}/common/ only, and common imports no agent's folder: move what two agents share into common (or down to platform), hand an agent's own reader in from the caller, and put a table that names several agents directly in ${AGENTS}/, for the layers above.`;
 
   countRatchet({
@@ -749,13 +747,7 @@ describe("agent folders", () => {
     list: (file) => crossings().filter((crossing) => crossing.from === file).map((crossing) => `${crossing.from}:${crossing.line} imports ${crossing.to}`),
     instead: INSTEAD,
   });
-
-  it(`lists in ${AGENT_FOLDERS} no import that nothing makes any more`, () => {
-    const now = counts();
-    const recorded = JSON.parse(read(AGENT_FOLDERS)) as Record<string, number>;
-    fail(Object.entries(recorded).filter(([file, count]) => count > (now[file] ?? 0)).map(([file, count]) => `${file}: recorded ${count}, makes ${now[file] ?? 0}`),
-      `${AGENT_FOLDERS} allows more imports of other agents' folders than these files make: lower each count to what the file makes now (delete the row at 0), so that the import cannot come back.`);
-  });
+  noCopiedEntries(AGENT_FOLDERS);
 
   it("counts a type, a re-export, an import(), a folder's index and a top-level table, never common or a test", () => {
     const a = `${AGENTS}/alpha`, b = `${AGENTS}/beta`, common = `${AGENTS}/common`;
@@ -792,45 +784,6 @@ describe("agent folders", () => {
   });
 });
 
-/**
- * Each file's relative imports among `sources` that load the file they name, read by Bun's parser: `import type`,
- * an import of `type` names only and `import("./x.ts").T` load nothing, a dynamic import() does.
- */
-function valueImports(sources: readonly string[], source: (file: string) => string): Map<string, string[]> {
-  const known = new Set(sources);
-  const parsers = { ts: new Bun.Transpiler({ loader: "ts" }), tsx: new Bun.Transpiler({ loader: "tsx" }) };
-  return new Map(sources.map((file) => [file, parsers[file.endsWith(".tsx") ? "tsx" : "ts"].scanImports(source(file))
-    .filter(({ path, kind }) => path.startsWith(".") && kind !== "require-resolve")
-    .map(({ path }) => posix.normalize(posix.join(posix.dirname(file), path.replace(/\?.*$/, ""))))
-    .map((target) => resolveSource(target, known))
-    .filter((target): target is string => target !== undefined)]));
-}
-
-/** The groups of two files or more that reach each other through `graph` (its strongly connected components), each sorted. */
-function importCycles(graph: ReadonlyMap<string, readonly string[]>): string[][] {
-  const order = new Map<string, number>();
-  const low = new Map<string, number>();
-  const stack: string[] = [];
-  const open = new Set<string>();
-  const cycles: string[][] = [];
-  const visit = (file: string): void => {
-    order.set(file, order.size);
-    low.set(file, order.get(file)!);
-    stack.push(file);
-    open.add(file);
-    for (const next of graph.get(file) ?? []) {
-      if (!order.has(next)) visit(next);
-      if (open.has(next)) low.set(file, Math.min(low.get(file)!, low.get(next)!));
-    }
-    if (low.get(file) !== order.get(file)) return;
-    const cycle = stack.splice(stack.indexOf(file)).sort();
-    for (const member of cycle) open.delete(member);
-    if (cycle.length > 1) cycles.push(cycle);
-  };
-  for (const file of graph.keys()) if (!order.has(file)) visit(file);
-  return cycles;
-}
-
 /** The shortest chain of imports in `graph` from `file` back to it through `members`. */
 function loopThrough(file: string, graph: ReadonlyMap<string, readonly string[]>, members: readonly string[]): string[] {
   const cameFrom = new Map<string, string>();
@@ -852,14 +805,36 @@ function loopThrough(file: string, graph: ReadonlyMap<string, readonly string[]>
 }
 
 describe("import cycles", () => {
-  // A cycle is told by its sorted list of files. One that splits, or loses a file, is written anew as what is left.
-  const CYCLES = `${scripts}/ratchets/import-cycles.json`;
+  // A cycle is told by its sorted list of files. One that splits, or loses a file, stays within its record; a record
+  // left larger than its cycle is no failure, since ratchets/tighten.ts writes the cycles as they are now.
   const recorded = JSON.parse(read(CYCLES)) as string[][];
   const within = (cycle: readonly string[], record: readonly (readonly string[])[]): boolean =>
     record.some((known) => cycle.every((file) => known.includes(file)));
+  /** The files two cycles of `record` both list: the cycles of a graph share no file, so a second row holding one is no cycle of the code. */
+  const inTwo = (record: readonly (readonly string[])[]): string[] => {
+    const first = new Map<string, readonly string[]>();
+    return record.flatMap((cycle) => cycle.flatMap((file) => {
+      const other = first.get(file);
+      if (other === undefined) { first.set(file, cycle); return []; }
+      return [`${file}: in ${JSON.stringify(other)} and ${JSON.stringify(cycle)}`];
+    }));
+  };
 
-  it(`adds no cycle of value imports among ${named(host)}, ${named(web)}, ${named(shared)} and ${named(hc)}, and records each as it is in ${CYCLES}`, () => {
-    const graph = valueImports(under([host, web, shared, hc], "**/*.{ts,tsx}").filter((file) => !isTestCode(file)), read);
+  it(`lists each file in one cycle of ${CYCLES} at most, and no row of fewer than two files`, () => {
+    fail([...inTwo(recorded), ...recorded.filter((cycle) => cycle.length < 2).map((cycle) => `${JSON.stringify(cycle)}: no cycle`)],
+      `The cycles in ${CYCLES} share no file, as the code's own cycles do, and each holds two files or more: these rows break that. Keep each file in the one cycle the code has.`);
+  });
+
+  it("finds a file two recorded cycles list", () => {
+    expect(inTwo([["a.ts", "b.ts", "c.ts"], ["d.ts", "e.ts"]])).toEqual([]);
+    // both files of [a, b] renamed and both rows kept: disjoint as written, the same cycle under the base's names
+    const renames = new Map([["x.ts", "a.ts"], ["y.ts", "b.ts"]]);
+    expect(inTwo([["a.ts", "b.ts"], ["x.ts", "y.ts"]].map((cycle) => cycle.map((file) => renames.get(file) ?? file))).length).toBe(2);
+    expect(inTwo([["a.ts", "b.ts", "c.ts"], ["a.ts", "b.ts"]])).toEqual(['a.ts: in ["a.ts","b.ts","c.ts"] and ["a.ts","b.ts"]', 'b.ts: in ["a.ts","b.ts","c.ts"] and ["a.ts","b.ts"]']);
+  });
+
+  it(`adds no cycle of value imports among ${named(host)}, ${named(web)}, ${named(shared)} and ${named(hc)} that ${CYCLES} does not hold`, () => {
+    const graph = cycleGraph();
     const cycles = importCycles(graph);
     fail(cycles.filter((cycle) => !within(cycle, recorded)).map((cycle) => {
       const known = recorded.filter((old) => old.some((file) => cycle.includes(file))).flat();
@@ -867,11 +842,6 @@ describe("import cycles", () => {
       const what = joined.length === cycle.length ? "a new cycle" : joined.length ? `joined by ${joined.join(", ")}` : "recorded cycles joined into one";
       return `${cycle.length} files, ${what}: ${loopThrough(joined[0] ?? cycle[0]!, graph, cycle).join(" → ")}`;
     }), `These files now import each other in a loop that ${CYCLES} does not record. Cut the loop: move what both sides need into a module that imports neither, or import only types (\`import type\`). Never add to the record; a file of a recorded cycle renamed with git mv takes its place there under the new name.`);
-    const key = (cycle: readonly string[]) => cycle.join(" ");
-    const now = new Set(cycles.map(key));
-    const was = new Set(recorded.map(key));
-    fail([...recorded.filter((cycle) => !now.has(key(cycle))).map((cycle) => `- ${JSON.stringify(cycle)}`), ...cycles.filter((cycle) => !was.has(key(cycle))).map((cycle) => `+ ${JSON.stringify(cycle)}`)],
-      `A recorded cycle was cut or lost files: in ${CYCLES}, take out each - entry and write each + entry, so the record holds the cycles as they are now.`);
   });
 
   it(`records no cycle or file that ${CYCLES} at the ratchets' base lacks`, () => {
@@ -880,8 +850,9 @@ describe("import cycles", () => {
     if (base === null || text === null) return;
     const before = JSON.parse(text) as string[][];
     const renames = renamesSince(base);
-    fail(recorded.filter((cycle) => !within(cycle.map((file) => renames.get(file) ?? file), before)).map((cycle) => JSON.stringify(cycle)),
-      `${CYCLES} may only lose cycles and files: cut the loop instead of recording it. A file renamed with git mv takes its place in the record under the new name.`);
+    const asBefore = recorded.map((cycle) => cycle.map((file) => renames.get(file) ?? file));
+    fail([...recorded.filter((_, at) => !within(asBefore[at]!, before)).map((cycle) => JSON.stringify(cycle)), ...inTwo(asBefore).map((line) => `under the base's names, ${line}`)],
+      `${CYCLES} may only lose cycles and files: cut the loop instead of recording it. A file renamed with git mv takes its place in the record under the new name, and leaves the old one.`);
   });
 
   it("finds a loop of value imports, a dynamic one and one through a folder's index included, and none through types alone", () => {
