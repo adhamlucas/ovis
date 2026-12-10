@@ -5,6 +5,7 @@ import type { BrowserContext, Page } from "playwright-core";
 import { appFaces } from "./app-faces.ts";
 import panes from "../apps/web/site/demo/fixtures/panes.json";
 import { withDemoBrowser } from "./demo-browser.ts";
+import { drawsNoDroplet } from "./draws-no-droplet.ts";
 
 // All files and HTTP traffic stay in this disposable, loopback-only app; no herdr session is opened.
 const evidence = process.env.UI_EVIDENCE_DIR;
@@ -170,12 +171,8 @@ const openChat = async (context: BrowserContext, url: string): Promise<{ page: P
   // The demo's other agent finishing raises an alert droplet over the top of the chat for a few
   // seconds, at a moment the script does not control: on a loaded runner it was there when the
   // tall-send step wheeled at the top of the shrunken chat, took the wheel, and the chat never left
-  // its end. No check here is about droplets, so these pages draw none (as file-viewer-regression).
-  await context.addInitScript(() => {
-    const sheet = new CSSStyleSheet();
-    sheet.replaceSync(".droplet { visibility: hidden !important; }");
-    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
-  });
+  // its end. No check here is about droplets, so these pages draw none.
+  await drawsNoDroplet(context);
   const page = await context.newPage();
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));

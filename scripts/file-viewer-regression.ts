@@ -9,26 +9,13 @@ import { createServer } from "../apps/host/index.ts";
 import { forgetPageMedia, PAGE_MEDIA_LIFETIME_MS, pageFileHooks, pageMediaResponse } from "../apps/host/services/files/file-view.ts";
 import { herdrRpc, workspaceClose, workspaceCreate } from "../apps/host/herdr/client.ts";
 import { openSettingsPage, sheetRisen } from "./settings-page.ts";
+import { drawsNoDroplet } from "./draws-no-droplet.ts";
 
 /**
  * Opens Settings from the keyboard with no pointer resting where it draws a row. A mouse left by an earlier click on a
  * spot Settings comes to cover would open that row's sentence (SettingsControls' useRowSentence), which takes the next
  * Escape for itself, as it should, and a check that Escape closes Settings would wait on it.
  */
-/**
- * The browser scripts of a lane share one herdr test session, so another script's agent that turns blocked raises
- * an alert droplet on this script's pages too, at any moment and above an open dialog: it once took the click meant
- * for the Files dialog's Changes tab (#4270). No check here is about droplets, so these pages draw none. A sheet
- * the page adopts, not a style element: the app's own document only, and nothing its content policy reads.
- */
-async function drawsNoDroplet(context: BrowserContext): Promise<void> {
-  await context.addInitScript(() => {
-    if (window.top !== window) return;
-    const sheet = new CSSStyleSheet();
-    sheet.replaceSync(".droplet { visibility: hidden !important; }");
-    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
-  });
-}
 
 async function openSettingsByKeys(page: Page): Promise<void> {
   await page.mouse.move(0, 0);

@@ -8,6 +8,7 @@ import { chromePath } from "./chrome-path.ts";
 import { openPcMenu, pcMenuItems } from "./pc-menu.ts";
 import { prepareMachineControlsDemo } from "./sidebar-machine-controls-fixture.ts";
 import { serveDemo } from "./demo-server.ts";
+import { drawsNoDroplet } from "./draws-no-droplet.ts";
 
 const app = mkdtempSync(join(tmpdir(), "herdr-sidebar-machine-layout-"));
 const evidenceDir = process.env.UI_EVIDENCE_DIR;
@@ -256,6 +257,8 @@ async function withScenario(browser: Awaited<ReturnType<typeof chromium.launch>>
   });
   const errors: string[] = [];
   try {
+    // the demo's Done droplet comes over the drawer's first PC at a phone's width: a held touch on it keeps it up
+    await drawsNoDroplet(context);
     await context.addInitScript((setting) => {
       localStorage.setItem("ovis:settings", JSON.stringify({ language: setting.language, theme: setting.theme, density: setting.density, defaultView: "chat" }));
       if (setting.sidebarWidth !== null) localStorage.setItem("ovis:sidebar-width", String(setting.sidebarWidth));
