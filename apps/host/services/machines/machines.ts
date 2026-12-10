@@ -51,6 +51,7 @@ import { validateOffer } from "../../../../packages/mux/relay-offer.ts";
 import type { HcMachine, MachineBridge } from "../../herdr-core/machine-bridge.ts";
 import { AccountAddChannel } from "./account-add-channel.ts";
 import { addressBootId, addressOrigin, AddressPcError, AddressPcRefused, checkAddressTarget, loadAddressPcToken, openAddressPcForward, pairAddressPc, removeAddressPcToken, saveAddressPcToken, type AddressPcForward } from "./address-pc.ts";
+import { releaseVersion } from "../../platform/build-version.ts";
 
 /** a PC keeps the six-digit code in its offer for 10 minutes at most (apps/host/services/access/devices.ts) */
 const RELAY_FOUND_MS = 10 * 60_000;
@@ -383,7 +384,6 @@ const OWN_OVIS_GONE = "Start Ovis on that PC, or start a new herdr here";
 /** the chosen Ovis serves its herdr-core from a socket that is not the SSH account's own (coreSocketConfined): never used */
 const OWN_OVIS_SOCKET_REFUSED = "The Ovis chosen on this PC serves herdr-core from a socket that is not this SSH account's own, so it was not used. Choose again, or start a new herdr here.";
 function sshHost(destination: string): string { return destination.slice(destination.lastIndexOf("@") + 1); }
-const releaseVersion = (value: unknown): string | null => typeof value === "string" && /^\d{1,6}\.\d{1,6}\.\d{1,6}(-beta\.\d{1,6})?$/.test(value) ? value : null;
 const remoteWords = (value: unknown): string | null => typeof value === "string" && value.trim() !== "" ? value.trim().replace(/\s+/g, " ").slice(0, 300) : null;
 const ownUpdateOffered = (offer: RemoteOvis): string => `${OWN_UPDATE_OFFER}${offer.version ? ` v${offer.version}` : ""}, older than this app. Update it${offer.latest_version ? ` to v${offer.latest_version}` : ""} to reconnect; it updates itself, and herdr sessions keep running.`;
 const ownUpdateRefused = (offer: RemoteOvis): string => `${independentBridge(REMOTE_BUNDLE_VERSION)} It cannot be updated from here: ${offer.reason}`;

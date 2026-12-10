@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { releaseVersion } from "../services/machines/pc-update.ts";
+
+/** `value` when it is a release or beta version (1.2.3, 1.2.3-beta.4); null otherwise. */
+export const releaseVersion = (value: unknown): string | null => typeof value === "string" && /^\d{1,6}\.\d{1,6}\.\d{1,6}(-beta\.\d{1,6})?$/.test(value) ? value : null;
 
 /** The version `directory`'s package.json names; null without one. */
 export function packageVersion(directory: string): string | null {

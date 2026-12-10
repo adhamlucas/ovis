@@ -3,9 +3,8 @@ import { closeSync, constants, existsSync, fstatSync, lstatSync, mkdirSync, mkdt
 import { basename, dirname, join, resolve } from "node:path";
 import { CHECKOUT_CHANGED_REASON, latestTag, noInstalledNotes, readUpdateChannel, tagVersion, type UpdateChannel, noUpdateNotes, unmanagedUpdateStatus, type InstalledNotes, type UpdateCommand, type UpdateNotes, type UpdateStatus } from "../../../../packages/protocol/update.ts";
 import { compareVersions, releaseNotes, releaseSummaries, SUMMARIES_FILE } from "./release-notes.ts";
-import { releaseVersion } from "../machines/pc-update.ts";
 import { releaseIn } from "../../platform/update-state.ts";
-import { builtVersion, packageVersion } from "../../platform/build-version.ts";
+import { builtVersion, packageVersion, releaseVersion } from "../../platform/build-version.ts";
 
 export interface Release {
   directory: string; revision: string; source_revision: string;
