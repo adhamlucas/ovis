@@ -92,35 +92,40 @@ describe("verify-turn-gate enforcement", () => {
       .not.toBe(extractCallerGateSlice("apps/host/core/server-core.ts", serverCore));
   });
 
-  it("matches every broken variant against apps/host/panes/pending-input.ts and checks live gate smoke", async () => {
+  it("matches every broken variant against apps/host/panes/pending-input.ts", async () => {
     for (const name of Object.keys(VARIANTS)) {
       await expect(loadClass(name)).resolves.toBeDefined();
     }
-    const base: Config = {
-      name: "gate-smoke",
-      agent: "codex",
-      messages: 1,
-      owners: ["a"],
-      free: true,
-      rest: "idle",
-      overtake: false,
-      ownQueue: false,
-      lateEvents: false,
-      steerPastEnd: true,
-      sendNowDuringRestart: true,
-      baseline: true,
-      atOnce: true,
-      slowEnter: false,
-      served: false,
-      others: 0,
-      blocks: 0,
-      gone: true,
-      moves: true,
-      holds: true,
-      rules: ["QueueWaitsForTurnEvidence"],
-      expect: "holds",
-    };
-    for (const variant of ["sent-ends-wait", "uncertain-ends-wait"] as const) {
+  }, 30_000);
+
+  // Each exploration is its own test with its own limit: run back to back in one test they overran it on a loaded runner.
+  const base: Config = {
+    name: "gate-smoke",
+    agent: "codex",
+    messages: 1,
+    owners: ["a"],
+    free: true,
+    rest: "idle",
+    overtake: false,
+    ownQueue: false,
+    lateEvents: false,
+    steerPastEnd: true,
+    sendNowDuringRestart: true,
+    baseline: true,
+    atOnce: true,
+    slowEnter: false,
+    served: false,
+    others: 0,
+    blocks: 0,
+    gone: true,
+    moves: true,
+    holds: true,
+    rules: ["QueueWaitsForTurnEvidence"],
+    expect: "holds",
+  };
+
+  for (const variant of ["sent-ends-wait", "uncertain-ends-wait"] as const) {
+    it(`breaks QueueWaitsForTurnEvidence with the ${variant} variant`, async () => {
       const brokenResult = await explore({
         ...base,
         name: `broken-${variant}`,
@@ -132,8 +137,10 @@ describe("verify-turn-gate enforcement", () => {
         expect: "QueueWaitsForTurnEvidence",
       });
       expect(brokenResult.broken?.rule).toBe("QueueWaitsForTurnEvidence");
-    }
+    }, 30_000);
+  }
 
+  it("holds QueueWaitsForTurnEvidence in the live gate smoke over more than 100 states", async () => {
     const smoke = await explore(base);
     expect(smoke.broken).toBeNull();
     expect(smoke.states).toBeGreaterThan(100);
