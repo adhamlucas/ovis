@@ -6,7 +6,7 @@ import { FRAME_AUTOMATIC_INPUT, FRAME_CLOSE, FRAME_CREDIT, FRAME_DATA, FRAME_RES
 import { CREDIT_WINDOW, FakeHcCore } from "../../packages/hc/core.fake.ts";
 import { type OvisLayout, OVIS_LAYOUT_DOC, OVIS_LAYOUT_SCHEMA } from "../../packages/hc/layout-doc.ts";
 import { WORKSPACE_NAME_LABEL } from "../../packages/hc/snapshot.ts";
-import { REATTACH_DEADLINE } from "./core/pane.ts";
+import { REATTACH_DEADLINE } from "./core/pane-set.ts";
 import { type LoopEnd, startLoop } from "./loop.ts";
 import { ending, EXIT_FAILED } from "./start.ts";
 import { BEHIND_WRITE_BYTES, BEHIND_WRITE_EVENTS, FIRST_CLAIM_MS, FRAME_PASS_MS, HOLD_RELEASE_MS, LAYOUT_SHOWN_WAIT_MS, NOTICE_SHOW_MS, PASS_CREDIT_BYTES, PASTE_ABANDON_MS, PASTE_LIMIT_BYTES, QUIT_BOUND_MS, RECONNECT_MOST_MS, RESIZE_SETTLE_MS } from "./model/deadlines.ts";

@@ -15,7 +15,8 @@ import { describeFrame, type FakeHcCore, INPUT_KINDS } from "../../../packages/h
 import type { TerminalAttachParams } from "../../../packages/hc/hc-api.generated.ts";
 import { connectCoreSocket } from "../../../packages/hc/socket-transport.ts";
 import { type CoreLink, type LinkNotice, openLink } from "../core/link.ts";
-import { createPanes, type InputResult, type PaneInput, type PaneLink, type PaneNotice, type Panes, type PaneView } from "../core/pane.ts";
+import type { InputResult, PaneInput, PaneLink, PaneNotice, Panes, PaneView } from "../core/pane.ts";
+import { createPanes } from "../core/pane-set.ts";
 import { createEmulator } from "../emulator/ghostty.ts";
 import type { Emulator, EmulatorError, EmulatorOptions, EmulatorResult } from "../emulator/index.ts";
 import { type Mods, typedKey } from "../input/decode.ts";
