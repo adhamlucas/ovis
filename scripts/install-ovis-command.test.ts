@@ -54,7 +54,16 @@ function pluginScript(knows: "add" | "link" | "neither" = "add", tui = false): s
   // what is already typed at its terminal when it starts: the line a question it asks later would take for its answer
   const typed = existsSync(process.env.SCRATCH + "/add-reads") ? { typed: await Promise.race([new Promise((resolve) => process.stdin.once("data", (line) => resolve(String(line)))), Bun.sleep(1500).then(() => null)]) } : {};
   appendFileSync(process.env.SCRATCH + "/add.calls", JSON.stringify({ command, rest, terminal: process.stdin.isTTY === true, ...typed, ...(process.env.RELEASE ? { release: process.env.RELEASE } : {}) }) + "\\n");
-  if (existsSync(process.env.SCRATCH + "/add-waits")) { console.log("waiting for an approval"); await Bun.sleep(60_000); }
+  if (existsSync(process.env.SCRATCH + "/add-waits")) {
+    await new Promise((resolve) => {
+      process.once("SIGINT", resolve);
+      // an open stdin keeps this process alive until the signal: a pending promise alone would let it exit
+      process.stdin.resume();
+      console.log("waiting for an approval");
+    });
+    console.log("approval interrupted");
+    process.exit(130);
+  }
   process.exit(existsSync(process.env.SCRATCH + "/add-fails") ? 1 : 0);
 }`;
   return `${tui ? '// "tui": this release knows ovis tui\n' : ""}${knows === "add" ? "// COMMAND_ALIASES: this release knows add and login\n" : ""}const [command = "status", ...rest] = process.argv.slice(2);
@@ -198,40 +207,32 @@ class Pc {
 
   /**
    * The whole installer at a terminal (script(1) gives one), the script on stdin as under `curl … | sh`.
-   * `typed` goes to the terminal once `after` is on it, again and again until the run ends, or `once`.
+   * `typed` goes to the terminal once, when `after` is on it.
    * The wrapping shell survives Ctrl-C as the user's own shell does, and reports the installer's exit code.
    */
-  async atTerminal(args: string, extra?: Record<string, string>, typed?: { after: string; text: string; once?: boolean }, background = false): Promise<{ out: string; exitCode: number }> {
+  async atTerminal(args: string, extra?: Record<string, string>, typed?: { after: string; text: string }, background = false): Promise<{ out: string; exitCode: number }> {
     const install = `cat "${join(ROOT, "install.sh")}" | sh -s -- ${args}`;
     // in the background as an interactive shell runs `… &`: with job control, so in a process group that is not the terminal's
     const command = background ? `"${Bun.which("bash")}" -c 'set -m; ${install} & wait $!; echo "exit=$?"'` : `trap : INT; ${install}; echo "exit=$?"`;
     const child = Bun.spawn([Bun.which("script")!, "-qec", command, "/dev/null"], { cwd: this.scratch, env: this.environment(extra), stdin: "pipe", stdout: "pipe", stderr: "pipe" });
     const timer = setTimeout(() => child.kill("SIGKILL"), RUN_ENDS_WITHIN_MS);
     let out = "";
-    let again: ReturnType<typeof setInterval> | undefined;
-    /** what the repeating key press typed, awaited once the run is over */
-    const typing: Promise<void>[] = [];
-    // as script(1) exits, a write to its pipe throws EPIPE: nobody is left to read the keys
-    const type = async (text: string): Promise<void> => {
-      try { await Promise.all([child.stdin.write(text), child.stdin.flush()]); } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== "EPIPE") throw error;
-      }
-    };
+    let sent = false;
     const decoder = new TextDecoder();
     try {
       for await (const chunk of child.stdout) {
         out += decoder.decode(chunk, { stream: true });
-        if (again !== undefined || typed === undefined || !out.includes(typed.after)) continue;
-        // Ctrl-C is a signal, and the add step's own handlers come a moment after its first words: pressed until it lands
-        await type(typed.text);
-        again = setInterval(() => { if (!typed.once) typing.push(type(typed.text)); }, 100);
+        if (sent || typed === undefined || !out.includes(typed.after)) continue;
+        sent = true;
+        // As script(1) exits, a write to its pipe throws EPIPE: nobody is left to read the keys.
+        try { await Promise.all([child.stdin.write(typed.text), child.stdin.flush()]); } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== "EPIPE") throw error;
+        }
       }
       await child.exited;
     } finally {
-      clearInterval(again);
       clearTimeout(timer);
     }
-    await Promise.all(typing);
     await child.stdin.end();
     return { out, exitCode: Number(/exit=(\d+)/.exec(out)?.[1] ?? -1) };
   }
@@ -911,7 +912,7 @@ describe.skipIf(platform() === "win32")("install.sh --add", () => {
       it.concurrent(`discards what was typed before the add step starts (${how})`, async () => {
         const pc = new Pc().flag("running").flag("add-reads");
         if (how === "perl") { symlinkSync(Bun.which("perl")!, join(pc.bin, "perl")); rmSync(join(pc.bin, "stty")); }
-        const { out, exitCode } = await pc.atTerminal("--add", {}, { after: "Ovis", text: "y\n", once: true });
+        const { out, exitCode } = await pc.atTerminal("--add", {}, { after: "Ovis", text: "y\n" });
         expect(exitCode, out).toBe(0);
         expect(out.indexOf("y\r\n")).toBeLessThan(out.indexOf(TOKEN_LINE));
         expect(pc.addCalls()).toEqual([{ command: "add", rest: [], terminal: true, typed: null }]);
@@ -929,7 +930,7 @@ describe.skipIf(platform() === "win32")("install.sh --add", () => {
       // neither perl nor stty: nothing here can empty the terminal, so nothing typed before is taken for an answer
       const pc = new Pc().flag("running").flag("add-reads");
       rmSync(join(pc.bin, "stty"));
-      const { out, exitCode } = await pc.atTerminal("--add", {}, { after: "Ovis", text: "y\n", once: true });
+      const { out, exitCode } = await pc.atTerminal("--add", {}, { after: "Ovis", text: "y\n" });
       expect(exitCode, out).toBe(0);
       expect(pc.addCalls()).toEqual([]);
       expect(out).toContain(`Ovis: ${HINT_LINE}${pc.launcher} add`);
@@ -1046,6 +1047,8 @@ describe.skipIf(platform() === "win32")("install.sh --add", () => {
       const pc = new Pc().flag("running").flag("add-waits");
       const { out, exitCode } = await pc.atTerminal("--add", {}, { after: "waiting for an approval", text: CTRL_C });
       expect(exitCode, out).toBe(0);
+      expect(out).toContain("approval interrupted");
+      expect(out.match(/\^C/g)).toHaveLength(1);
       expect(pc.addCalls()).toHaveLength(1);
       expect(out).toContain(ADD_LINE);
       expect(out).toContain(TOKEN_LINE);
