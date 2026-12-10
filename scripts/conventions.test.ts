@@ -36,10 +36,6 @@ const specifiersIn = (code: string): { specifier: string; line: number }[] =>
 const specifiers = (file: string): { specifier: string; at: string }[] =>
   specifiersIn(stripComments(read(file))).map(({ specifier, line }) => ({ specifier, at: `${file}:${line}: ${specifier}` }));
 
-it("PC lists render pcRow and browser modules do not inspect account admission flags", () => {
-  fail(pcRowOffenders(), "Render pcRow's word, dot and open result in components; do not word Machine.state or interpret PcStatus. Use pcOpenability instead of inspecting MyPc.accountOpen directly.");
-}, 30_000);
-
 it("checks the PC surfaces in every directory the PC row rule names", () => {
   // a glob that matches nothing makes the rule above pass on any code
   expect(pcSurfaces()).toEqual(expect.arrayContaining([`${web}/components/ShellPcs.tsx`, `${web}/lib/relay/shell.tsx`, `${web}/lib/account/desktopPcs.ts`]));

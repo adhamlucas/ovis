@@ -29,7 +29,9 @@ const PLANTS: Plant[] = [
     fails: "apps/tui/tsconfig.json", builds: "apps/web/tsconfig.web.json", error: "TS2584" },
 ];
 
-const env = { ...process.env, GOGC: "off", GOMEMLIMIT: "4GiB", GOMAXPROCS: "4" };
+// a bare typecheck: the PC row rule is left to `bun run check` (scripts/typecheck.ts), whatever the caller's environment
+const { OVIS_PC_ROW_RULE: _rule, ...inherited } = process.env;
+const env = { ...inherited, GOGC: "off", GOMEMLIMIT: "4GiB", GOMAXPROCS: "4" };
 const run = (cwd: string, args: string[]) => {
   const result = spawnSync(process.execPath, args, { cwd, env, encoding: "utf8" });
   return { status: result.status, output: `${result.stdout}${result.stderr}` };
@@ -48,7 +50,8 @@ describe("bun run typecheck's environments", () => {
       }
       symlinkSync(join(repo, "node_modules"), join(root, "node_modules"), "dir");
       const clean = run(root, [join(root, "scripts", "typecheck.ts")]);
-      expect([clean.status, clean.output], "bun run typecheck passes on the copy before anything is planted").toEqual([0, ""]);
+      // a bare typecheck leaves the PC row rule to `bun run check` and says so in one line (scripts/typecheck.ts)
+      expect([clean.status, clean.output], "bun run typecheck passes on the copy before anything is planted").toEqual([0, "PC-row rule: run by bun run check\n"]);
       const vendorOut = join(root, "packages", "crypto", "vendor", "paseo-e2ee", "dist");
       expect(readdirSync(vendorOut, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile() && !/\.d\.ts(?:\.map)?$|\.tsbuildinfo$/.test(entry.name)).map((entry) => entry.name),
         "the vendor's dist/ holds declarations only: the build cache (scripts/build-cache.ts) is bypassed for anything else").toEqual([]);

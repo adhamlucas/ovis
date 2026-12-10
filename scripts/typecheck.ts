@@ -1,4 +1,5 @@
 import { availableParallelism } from "node:os";
+import { pcRowOffenders } from "./pc-row-convention.ts";
 
 export {};
 
@@ -37,4 +38,22 @@ await run(["-b", "tsconfig.build.json", "--emitDeclarationOnly"]);
 // in a check run typecheck shares the machine with the build and the unit tests.
 for (const [project, name] of [["tsconfig.json", "base"], ["tsconfig.tools.json", "tools"]]) {
   await run(["-p", project!, "--noEmit", "--incremental", "--tsBuildInfoFile", `.tsbuild/${name}.tsbuildinfo`]);
+}
+
+// The PC row rule asks the type checker about every PC surface (scripts/pc-row-convention.ts): it runs here, once the
+// types are known to be sound, and not as a unit test, where its few seconds of type work raced a test's time limit
+// on a busy runner. Its fixture tests stay in scripts/conventions.test.ts. It builds its own program (the native tsc
+// above cannot lend it one), about 6 s, so `bun run check` (and CI, which runs it) asks for it; a bare typecheck says
+// it was left out.
+if (process.env["OVIS_PC_ROW_RULE"] !== "1") {
+  console.log("PC-row rule: run by bun run check");
+  process.exit(0);
+}
+const offenders = pcRowOffenders();
+if (offenders.length > 0) {
+  console.error([
+    "Render pcRow's word, dot and open result in components; do not word Machine.state or interpret PcStatus. Use pcOpenability instead of inspecting MyPc.accountOpen directly.",
+    ...offenders,
+  ].join("\n"));
+  process.exit(1);
 }

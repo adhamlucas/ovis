@@ -1434,7 +1434,7 @@ export async function main(groupSeams: GroupSeams & {
         // beside build and the unit tests, which neither read nor write what it checks; a type error
         // still fails the run, once they have ended
         // lint's type-aware rules read the vendor declarations typecheck builds, so it runs once typecheck passed
-        const typecheck = run("typecheck", [bun, "run", "typecheck"], plain)
+        const typecheck = run("typecheck", [bun, "run", "typecheck"], { ...plain, OVIS_PC_ROW_RULE: "1" })
           .then((typed) => typed === 0 && !ending ? run("lint", [bun, "run", "lint"], plain) : typed);
         code = await build(plain);
         if (todo.fast && code === 0 && !ending) code = await run("unit tests", [bun, "run", "test:unit"], plain);
