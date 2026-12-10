@@ -1,10 +1,10 @@
 // What the ratchet records in ratchets/ measure, read one way for the conventions test, which holds each value at or
 // below its record, and for tighten.ts, which lowers each record to the value measured.
-import { existsSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, posix } from "node:path";
 import { scanImports } from "../layer-scan.ts";
 import ts from "typescript-api";
-import { FOLDERS, HOME, SOURCE_EXTENSIONS, isTestCode, lineOf, read, repo, resolveSource, stripComments, under } from "../source-scan.ts";
+import { HOME, SOURCE_EXTENSIONS, isTestCode, lineOf, read, repo, resolveSource, stripComments, under } from "../source-scan.ts";
 
 const { web, host, shared, hc, scripts } = HOME;
 
@@ -121,16 +121,17 @@ const DIRECTIVE = /^(oxlint-disable(?:-next-line|-line)?|eslint-disable(?:-next-
  * `-next-line` and `-line` forms), `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck` and `biome-ignore`, at the start of
  * a `//` comment or of a line of a block comment (after its `*`). Each comment counts once. Only real comments are read:
  * the file is parsed and every comment beside its tokens taken, so a directive inside a string, a template, a regular
- * expression or the text of another comment is no suppression.
+ * expression or the text of another comment is no suppression. Each is given by the lines its comment opens and
+ * ends on.
  */
-export function suppressions(code: string, file: string): { line: number; kind: string }[] {
+export function suppressions(code: string, file: string): { line: number; end: number; kind: string }[] {
   // most files name no directive at all: only those that do are parsed
   if (!MENTIONS.test(code)) return [];
   // the kind follows the extension (.js, .jsx, .ts, .tsx and their m/c forms), as the compiler reads them
   const source = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, false);
   // JSX text is no trivia, though a raw scan from an element's end reads "//" in it as a comment
   const jsxText: [number, number][] = [];
-  const seen = new Map<number, { line: number; kind: string }>();
+  const seen = new Map<number, { line: number; end: number; kind: string }>();
   const take = (ranges: readonly ts.CommentRange[] | undefined): void => {
     for (const range of ranges ?? []) {
       if (seen.has(range.pos)) continue;
@@ -139,7 +140,7 @@ export function suppressions(code: string, file: string): { line: number; kind: 
       // a line comment's third slash is allowed, as the compiler allows it for its directives
       const lines = range.kind === ts.SyntaxKind.SingleLineCommentTrivia ? [text.slice(2).replace(/^\//, "")] : text.slice(2, -2).split("\n").map((line) => line.replace(/^\s*\*?/, ""));
       const kind = lines.map((line) => DIRECTIVE.exec(line.trimStart())?.[1]).find((found) => found !== undefined);
-      if (kind) seen.set(range.pos, { line: lineOf(code, range.pos), kind: kind.toLowerCase() });
+      if (kind) seen.set(range.pos, { line: lineOf(code, range.pos), end: lineOf(code, range.end), kind: kind.toLowerCase() });
     }
   };
   const collect = (node: ts.Node): void => {
@@ -156,31 +157,55 @@ export function suppressions(code: string, file: string): { line: number; kind: 
   return [...seen.values()].sort((a, b) => a.line - b.line);
 }
 
+type SuppressionScope = { lintFolders: string[]; folders: string[]; reads: (file: string) => boolean };
+
 /**
- * The files the suppression count reads: every code file oxlint reads (the folders the lint script names) and every
+ * Where the suppression count reads: every code file oxlint reads (the folders the lint script names) and every
  * role's folder from ratchets/roots.json (the typechecked relay, which lint skips), less the ignore patterns of
- * .oxlintrc.json, test code included. The lint script must stay `oxlint <flags> <folders>`: a word that is no folder
- * stops the count rather than widening or narrowing it unseen.
+ * .oxlintrc.json, test code included. `text` gives those files' text, from a checkout or a commit; null when one is
+ * missing. `reads` tells a path from the repository's root, there or since taken out. The lint script must stay
+ * `oxlint <flags> <folders>`: a word that is no folder stops the count rather than widening or narrowing it unseen.
  */
-export function suppressionFiles(): string[] {
-  const lint = (JSON.parse(read("package.json")) as { scripts: Record<string, string> }).scripts["lint"]!;
+export function suppressionScopeOf(text: (file: string) => string | null): SuppressionScope | null {
+  const [manifest, oxlintrc, roots] = [text("package.json"), text(".oxlintrc.json"), text(`${scripts}/ratchets/roots.json`)];
+  if (manifest === null || oxlintrc === null || roots === null) return null;
+  const lint = (JSON.parse(manifest) as { scripts: Record<string, string> }).scripts["lint"]!;
   const [command, ...words] = lint.trim().split(/\s+/);
   if (command !== "oxlint") throw new Error(`the lint script is not \`oxlint <flags> <folders>\`: ${lint}`);
   const lintFolders = words.filter((word) => !word.startsWith("-"));
-  for (const folder of lintFolders)
-    if (!existsSync(join(repo, folder)) || !statSync(join(repo, folder)).isDirectory()) throw new Error(`the lint script names ${folder}, which is no folder: give suppressionFiles its roots another way`);
-  const ignored = ((JSON.parse(read(".oxlintrc.json")) as { ignorePatterns?: string[] }).ignorePatterns ?? []).map((pattern) => new Bun.Glob(pattern));
+  const ignored = ((JSON.parse(oxlintrc) as { ignorePatterns?: string[] }).ignorePatterns ?? []).map((pattern) => new Bun.Glob(pattern));
   const extensions = SOURCE_EXTENSIONS.map((ext) => ext.slice(1)).join(",");
-  const code = (folder: string) => [...new Bun.Glob(`${folder}/**/*.{${extensions}}`).scanSync({ cwd: repo })];
-  const all = new Set([...lintFolders, ...FOLDERS].flatMap(code));
-  return [...all].filter((file) => !file.split("/").includes("node_modules") && !ignored.some((glob) => glob.match(file))).sort();
+  const folders = [...new Set([...lintFolders, ...Object.values(JSON.parse(roots) as Record<string, string | string[]>).flat()])];
+  const code = new Bun.Glob(`**/*.{${extensions}}`);
+  return {
+    lintFolders,
+    folders,
+    reads: (file) => folders.some((folder) => file.startsWith(`${folder}/`)) && code.match(file)
+      && !file.split("/").includes("node_modules") && !ignored.some((glob) => glob.match(file)),
+  };
 }
 
-/** Each code file's suppression comments, a file with none left out. */
-export function suppressionCounts(): Record<string, number> {
+/** The suppression count's scope in the checkout at `root`, whose lint script must name folders that are there. */
+export function suppressionScope(root: string = repo): SuppressionScope {
+  const scope = suppressionScopeOf((file) => readFileSync(join(root, file), "utf8"))!;
+  for (const folder of scope.lintFolders)
+    if (!existsSync(join(root, folder)) || !statSync(join(root, folder)).isDirectory()) throw new Error(`the lint script names ${folder}, which is no folder: give suppressionFiles its roots another way`);
+  return scope;
+}
+
+/** The files the suppression count reads in the checkout at `root`, as suppressionScope gives them. */
+export function suppressionFiles(root: string = repo): string[] {
+  const { folders, reads } = suppressionScope(root);
+  const extensions = SOURCE_EXTENSIONS.map((ext) => ext.slice(1)).join(",");
+  const all = new Set(folders.flatMap((folder) => [...new Bun.Glob(`${folder}/**/*.{${extensions}}`).scanSync({ cwd: root })]));
+  return [...all].filter(reads).sort();
+}
+
+/** Each code file's suppression comments in the checkout at `root`, a file with none left out. */
+export function suppressionCounts(root: string = repo): Record<string, number> {
   const counts: Record<string, number> = {};
-  for (const file of suppressionFiles()) {
-    const found = suppressions(read(file), file).length;
+  for (const file of suppressionFiles(root)) {
+    const found = suppressions(readFileSync(join(root, file), "utf8"), file).length;
     if (found > 0) counts[file] = found;
   }
   return counts;
