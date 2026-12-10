@@ -238,7 +238,8 @@ describe("Browser lane script lists", () => {
     const selected = selectBrowserScripts(serial, env(job, "BROWSER_SCRIPTS"), env(job, "BROWSER_EXCLUDE"));
     const timings = JSON.parse(readFileSync(new URL("./ci-browser-timings.json", import.meta.url), "utf8")) as Record<string, number>;
     const sizes = [...env(job, "shard")!.matchAll(/'\[([\d,]*)\]'/g)].map((match) => match[1]!.split(",").map(Number));
-    expect(sizes.map((list) => list.length).sort()).toEqual([3, 4, 5]);
+    // two labels may share a count (the VMs and the Linux runners' common label take five)
+    expect([...new Set(sizes.map((list) => list.length))].sort()).toEqual([3, 4, 5]);
     for (const list of sizes) {
       expect(list).toEqual(list.map((_, index) => index + 1));
       const parts = list.map((part) => shardScripts(selected, timings, `${part}/${list.length}`));

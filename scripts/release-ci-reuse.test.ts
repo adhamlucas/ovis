@@ -704,8 +704,12 @@ describe("ci.yml", () => {
     if (typeof shard !== "string") throw new Error(UPDATE);
     const lists = [...shard.matchAll(/'(\[[\d,\s]*\])'/g)].map((match) => JSON.parse(match[1]!) as number[]);
     for (const list of lists) expect(list).toEqual(Array.from({ length: list.length }, (_, index) => index + 1));
-    expect(lists.map((list) => list.length).sort(), UPDATE).toEqual([...CI_SHARD_COUNTS].sort());
-    expect(shard.replace(/'\[[\d,\s]*\]'/g, "'[]'")).toBe("${{ fromJSON(contains(needs.changes.outputs.linux, 'ovis-vm') && '[]' || contains(needs.changes.outputs.linux, 'self-hosted') && '[]' || '[]') }}");
+    // two labels may share a count (the VMs and the Linux runners' common label take five)
+    expect([...new Set(lists.map((list) => list.length))].sort(), UPDATE).toEqual([...CI_SHARD_COUNTS].sort());
+    expect(shard.replace(/'\[[\d,\s]*\]'/g, "'[]'")).toBe("${{ fromJSON(contains(needs.changes.outputs.linux, 'ovis-vm') && '[]' || contains(needs.changes.outputs.linux, 'ovis-linux') && '[]' || contains(needs.changes.outputs.linux, 'self-hosted') && '[]' || '[]') }}");
+    // each label's count, in the expression's order: the VMs five, the Linux runners' common label five (sized for the
+    // VMs among them), the self-hosted PC three, GitHub-hosted four
+    expect(lists.map((list) => list.length)).toEqual([5, 5, 3, 4]);
   });
 
   it("calls no other workflow, whose jobs a run would list under another name", () => {
