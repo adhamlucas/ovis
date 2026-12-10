@@ -1,7 +1,6 @@
 import { stat } from "node:fs/promises";
 import type { HerdrPane, SessionSnapshot } from "../../../../packages/protocol/protocol.ts";
 import type { CodexTurnEnd } from "./codex.ts";
-import type { paneTranscript } from "../../panes/conversation.ts";
 
 /** how long a first look that found no rollout waits before the one more it is given */
 const RETRY_MS = 2000;
@@ -11,7 +10,7 @@ export interface CodexTurnEndsDeps {
   served: (paneId: string) => "running" | "answered" | "failed" | null;
   snapshot: () => Promise<SessionSnapshot>;
   /** the pane's transcript among `seen`'s panes: only a Codex rollout (`codex-transcript`) is read */
-  transcript: (paneId: string, seen: SessionSnapshot) => ReturnType<typeof paneTranscript>;
+  transcript: (paneId: string, seen: SessionSnapshot) => Promise<{ source: string; path: string }>;
   lastTurnEnd: (path: string) => Promise<CodexTurnEnd>;
   /** a turn's end was read: the hub tells it, a failure once and an answer after one */
   ended: (paneId: string, end: "answered" | "failed") => void;

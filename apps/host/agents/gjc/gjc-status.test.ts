@@ -5,10 +5,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import type { AgentStatus, HerdrPane, SessionSnapshot } from "../../../../packages/protocol/protocol.ts";
-import { CompletionTracker, type OmoRest } from "../../panes/completion.ts";
+import { CompletionTracker } from "../../panes/completion.ts";
 import { Finishes } from "../../panes/finishes.ts";
 import { createGjcStatus, gjcPanes, gjcTurnAfter, readOmoSnapshot, reconcileProviderStatus } from "./gjc-status.ts";
-import { noTurn, OMO_ALIASES, OmoStatus, type OmoLine, type OmoPane, type OmoTurn } from "../omo/omo-status.ts";
+import { noTurn, OMO_ALIASES, OmoStatus, type OmoLine, type OmoPane, type OmoRest, type OmoTurn } from "../omo/omo-status.ts";
 
 // a background job's start and end, as gjc's task, bash, job and subagent tools write them
 const JOB_AT = "2026-10-02T00:00:15.000Z";

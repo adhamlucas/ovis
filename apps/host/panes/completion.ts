@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import type { AgentStatus, SessionSnapshot } from "../../../packages/protocol/protocol.ts";
 import { finishHerdrIdentity } from "./finishes.ts";
 import { writeStateDocument } from "../platform/state-document.ts";
+import type { OmoRest } from "../agents/omo/omo-status.ts";
 
 /**
  * herdr reports `done` for an agent that went back to idle while its pane was not being
@@ -32,8 +33,6 @@ import { writeStateDocument } from "../platform/state-document.ts";
  * panes still working are not: what became of them while this server was down (finished,
  * and seen at herdr's terminal?) is unknown, and a DONE nobody needs is an alert too.
  */
-
-export type OmoRest = "failed" | "failed-before" | "answered";
 
 export class CompletionTracker {
   private readonly worked = new Map<string, string | null>();

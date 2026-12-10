@@ -41,7 +41,6 @@ import { omoAsksAfter, type OmoAsks } from "../common/omo-ask.ts";
 import { omoDetachedAfter, type OmoDetachedCell } from "./omo-detached.ts";
 import { omoJobCount, omoJobsAfter, omoJobTasks, type OmoJobs } from "./omo-jobs.ts";
 import type { OmoTask } from "../../../../packages/protocol/protocol.ts";
-import type { OmoRest } from "../../panes/completion.ts";
 import { OMO_RUNNING, omoStateDir, type OmoStateOptions } from "./omo-state-dir.ts";
 import { processAlive } from "../../platform/process-start.ts";
 export { processAlive };
@@ -66,6 +65,8 @@ export interface OmoTurn {
 export const noTurn = (): OmoTurn => ({ status: null, at: null, asks: [] });
 
 export type OmoPaneStatus = "working" | "idle" | "blocked";
+
+export type OmoRest = "failed" | "failed-before" | "answered";
 
 export function omoTurnAfter(turn: OmoTurn, line: OmoLine): OmoTurn {
   if (!("text" in line) && line.record !== undefined) return omoTurnAfter(turn, { text: line.record });

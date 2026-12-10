@@ -4,14 +4,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import type { AgentStatus, HerdrPane, SessionSnapshot } from "../../../../packages/protocol/protocol.ts";
-import { CompletionTracker, type OmoRest } from "../../panes/completion.ts";
+import { CompletionTracker } from "../../panes/completion.ts";
 import { Finishes } from "../../panes/finishes.ts";
 import { createGjcStatus } from "../gjc/gjc-status.ts";
 import { createServer } from "../../index.ts";
 import { paneAfterStatus } from "../../services/machines/machines.ts";
 import { earliestStart, holderStartedAt } from "./omo.ts";
 import { projectStateKey } from "./omo-state-dir.ts";
-import { noTurn, OMO_ALIASES, omoBackgroundTasks, omoSessionId, OmoStatus, omoTurnAfter, readLines, type OmoLine, type OmoPane } from "./omo-status.ts";
+import { noTurn, OMO_ALIASES, omoBackgroundTasks, omoSessionId, OmoStatus, omoTurnAfter, readLines, type OmoLine, type OmoPane, type OmoRest } from "./omo-status.ts";
 
 const root = mkdtempSync(join(tmpdir(), "herdr-omo-status-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
