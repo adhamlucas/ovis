@@ -58,7 +58,7 @@ import { SUGGESTION_READ_MS, claudeHeldIsGrey, claudeInputBoxContent, claudeInpu
 import { parseGjcSuggestion, parseOmpSuggestion } from "../agents/omp/omp-input.ts";
 import { OMO_FORM_RE, omoAskOf, omoAsksFor } from "../agents/omo/omo-questions.ts";
 import { answerOmoPending } from "../agents/omo/omo-answer.ts";
-import { omoPaneSocket } from "./command-data-send.ts";
+import { omoPaneSocket } from "./omo-pane-socket.ts";
 import { codexQueuedPrompt, queuedQuestionCount, type QueueFront } from "../agents/codex/codex-queue.ts";
 import { OpenCodePromptState } from "../agents/opencode/opencode-prompt.ts";
 export { removedInvisible } from "../dialogs/claude.ts";

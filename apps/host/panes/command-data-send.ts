@@ -6,9 +6,9 @@
  */
 import type { HerdrPane, SlashCommand } from "../../../packages/protocol/protocol.ts";
 import { servedPlan, servedStatus, servedTurn, servesCommands } from "../approvals/codex.ts";
-import { paneProcessRoots } from "./conversation.ts";
 import { HerdrError, paneGet } from "../herdr/client.ts";
-import { omoControlCall, omoControlSocket } from "../agents/omo/omo-control.ts";
+import { omoControlCall } from "../agents/omo/omo-control.ts";
+import { omoPaneSocket } from "./omo-pane-socket.ts";
 import { opencodeSessionOnScreen } from "../agents/opencode/opencode.ts";
 import { openCodePaneService } from "./opencode-native.ts";
 import { compactOpenCodeSession, openCodePermissionsRead, runOpenCodeCommand } from "../agents/opencode/opencode-service.ts";
@@ -98,20 +98,6 @@ export async function sendCommandAsData(pane: HerdrPane, route: CommandDataRoute
     throw new HerdrError("command_failed", `OpenCode could not run ${route.kind === "compact" ? "/compact" : `/${route.name}`} (HTTP ${answer.status})`);
   }
   return { at, ran: route.kind === "command" };
-}
-
-/**
- * The control socket of the OmO process `pane` runs (omo-control.ts), while herdr still reports the pane's terminal and
- * session as `pane` says them; null otherwise.
- */
-export async function omoPaneSocket(pane: HerdrPane): Promise<string | null> {
-  const roots = await paneProcessRoots(pane.pane_id, "omo");
-  const agentDir = roots.omo?.agentDir;
-  const socket = roots.pid !== null && agentDir ? omoControlSocket(roots.pid, agentDir) : null;
-  if (socket === null) return null;
-  // a pane herdr cannot name now is no pane to send to: no socket, as if none were found
-  const now = await paneGet(pane.pane_id).catch(() => null);
-  return now !== null && now.terminal_id === pane.terminal_id && JSON.stringify(now.agent_session ?? null) === JSON.stringify(pane.agent_session ?? null) ? socket : null;
 }
 
 /**

@@ -6,7 +6,8 @@
  * its transcript (claude-model.ts). Any other TUI has none.
  */
 import { servedModelChange, servedModels, servedStatus } from "../approvals/codex.ts";
-import { codexDisagrees, omoPaneSocket } from "../panes/command-data-send.ts";
+import { codexDisagrees } from "../panes/command-data-send.ts";
+import { omoPaneSocket } from "../panes/omo-pane-socket.ts";
 import { paneConversation } from "../panes/conversation.ts";
 import { paneGet } from "../herdr/client.ts";
 import { piForegroundBridge } from "../agents/pi/pi.ts";
