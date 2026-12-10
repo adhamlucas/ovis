@@ -29,14 +29,15 @@ import type { InputEvent } from "./input/decode.ts";
 import { Framer } from "./input/framer.ts";
 import type { LoopEnd } from "./loop-end.ts";
 import { type BehindWrite, loopInput } from "./loop-input.ts";
+import { loopPass } from "./loop-pass.ts";
 import type { TuiThemeMode } from "./theme.generated.ts";
-import { buildChrome, selectionColors, sessionFromSocket } from "./view/chrome.ts";
+import { buildChrome, sessionFromSocket } from "./view/chrome.ts";
 import type { PaneScroll } from "./view/chrome-draw.ts";
 import { LINK_UNKNOWN, paneLive, shownLink, type ShownLink } from "./view/link-view.ts";
-import { type Deadlines, earliest, FRAME_PASS_MS, HOLD_RELEASE_MS, LAYOUT_SHOWN_WAIT_MS, PASS_CREDIT_BYTES, PASTE_ABANDON_MS, QUIT_BOUND_MS, STYLE_TABLE_LIMIT, CRASH_ACTIONS_KEPT } from "./model/deadlines.ts";
+import { type Deadlines, earliest, FRAME_PASS_MS, HOLD_RELEASE_MS, LAYOUT_SHOWN_WAIT_MS, PASTE_ABANDON_MS, QUIT_BOUND_MS, CRASH_ACTIONS_KEPT } from "./model/deadlines.ts";
 import type { MouseInput } from "./model/effects.ts";
 import { exists, focused } from "./model/focus.ts";
-import { type Following, initialState, type ModelEvent, type ModelState, pickerShown, reduce } from "./model/reduce.ts";
+import { type Following, initialState, type ModelEvent, type ModelState, reduce } from "./model/reduce.ts";
 import { PaneGrid } from "./view/grid.ts";
 import { CopyView } from "./view/copy.ts";
 import { type DeferredMouse, type PaneLook, type PanePicture, Pointer, type PointerScene, rowsAboveBottom } from "./view/mouse.ts";
@@ -112,7 +113,7 @@ export interface Loop {
 }
 
 /** What the pointer meets at an event: the cells, the shown tab's layout and panes, and the overlay those cells show. */
-interface Met {
+export interface Met {
   readonly hits: HitMap | null;
   readonly layout: Pick<PointerScene, "tab" | "splits">;
   readonly spots: readonly PaneSpot[];
@@ -909,95 +910,34 @@ export function startLoop(options: LoopOptions): Loop {
     });
   }
 
-  function pass(now: number): void {
-    if (!painter || !shape || ended) return;
-    const releaseHeld = behindWrite?.ready === true ? behindWrite : null;
-    const frameShape = shape;
-    const nextLayout = layoutOf(frameShape);
-    const frameMoves = inputMoves;
-    const frameForeign = foreignMoves;
-    passOwed = false;
-    lastPass = now;
-    passes++;
-    // the style table only grows: past its limit the painter and every grid are made anew
-    if (painter.styles.get(STYLE_TABLE_LIMIT) !== undefined) rebuildPainter();
-    const scenes: PaneScene[] = [];
-    let copying: ReturnType<CopyView["draw"]> = null;
-    const copied = new Set<string>();
-    const nextDrawn = new Map<string, PanePicture>();
-    const scroll = new Map<string, PaneScroll>();
-    for (const spot of frameShape.spots) {
-      if (spot.covered) continue;
-      const view = panes.view(spot.pane);
-      const { scene, actual, filled } = sceneNow(painter.styles, spot, view);
-      if (filled) copied.add(spot.pane);
-      const copy = copyView.draw(copyScene(scene));
-      if (copy) copying = copy;
-      // copy mode clips the pane round its own cursor: the picture published is the one drawn
-      const painted = copy?.pane ?? scene;
-      const emulator = view?.emulator ?? null;
-      const snapshot = filled && emulator ? emulator.frameScreen() : null;
-      const look: PanePicture | null = snapshot?.ok && snapshot.value && emulator ? {
-        rect: painted.rect, top: painted.view?.row ?? 0, left: painted.view?.col ?? 0, grid: actual, emulator,
-        altScreen: snapshot.value.altScreen, screen: snapshot.value.screens, history: snapshot.value.history, contentVersion: snapshot.value.contentVersion,
-      } : null;
-      if (look) nextDrawn.set(spot.pane, look);
-      if (look) scrollOf(scroll, spot.pane, look);
-      const selection = pointer.shown(spot.pane, paneFocus, look);
-      scenes.push({ ...painted, scrolledBack: look !== null && rowsAboveBottom(look) > 0, ...(!copy && selection ? { selection: { ...selection, colors: selectionColors(theme, host.colorDepth) } } : {}) });
-    }
-    const size = host.size();
-    const frameMenu = state.overlays.at(-1);
-    // taken before the write, as the overlay is: input read during it may move the focus the frame does not show
-    const frameFocus = paneFocus;
-    const chrome = chromeOf(frameShape, scroll, copying);
-    const framePainter = painter;
-    const frame = painter.paint({
-      width: size.cols, height: size.rows, parts: chrome.parts,
-      panes: scenes, overlays: chrome.overlays, focus: paneFocus, input: chrome.input, dim: chrome.dim,
-    });
-    let taken = true;
-    if (frame.bytes.length > 0) {
-      writes++;
-      taken = host.write(frame.bytes);
-    }
-    painter.taken(taken);
-    if (ended || !taken) return;
-    paintedDelete = framePainter === painter && frameMenu?.kind === "confirm" && frameMenu.purpose === "remove_worktree"
-      && chrome.overlays.some((part) => part.key === "overlay:confirm") ? frameMenu : undefined;
-    hits = frame.hits;
-    drawn = nextDrawn;
-    presented = { pane: frameFocus, overlay: frameMenu !== undefined };
-    sight();
-    paintedLayout = nextLayout;
-    paintedSpots = frameShape.spots;
-    if (paintedOverlay !== frameMenu) {
-      paintedOverlay = frameMenu;
-      overlayGeneration++;
-    }
-    // a picker's row that stood in for one the world took is in a frame now: the same overlay, seen
-    const shownPicker = pickerShown(state, frameMenu);
-    if (shownPicker !== state) {
-      state = shownPicker;
-      paintedOverlay = state.overlays.at(-1);
-    }
-    // this frame shows what the user's input did up to its composition; input read during its write is past it again
-    if (inputMoves === frameMoves) inputAhead = false;
-    if (foreignMoves === frameForeign) foreignAhead = false;
-    ahead = null;
-    // credit after the write was taken: the focused pane first, then the others (the pane machine credits a covered pane nothing)
-    let budget = PASS_CREDIT_BYTES;
-    const order = [...frameShape.spots].sort((a, b) => Number(b.pane === paneFocus) - Number(a.pane === paneFocus));
-    for (const spot of order) {
-      if (budget <= 0) break;
-      budget -= panes.credit(spot.pane, budget);
-    }
-    // bytes a covered pane owes stay owed by design (it takes no credit until the zoom ends): they owe no pass
-    if (order.some((spot) => { const view = panes.view(spot.pane); return view !== undefined && !view.covered && view.owed > 0; })) owePass();
-    const ready = [...copied].filter((pane) => panes.view(pane)?.ready);
-    if (ready.length > 0 && !draining) drainThenLive(ready);
-    if (releaseHeld !== null && behindWrite === releaseHeld) replay();
-  }
+  // the render pass: what it reads and sets of the loop goes through these accessors, each time it is used
+  const pass = loopPass({
+    get ahead() { return ahead; }, set ahead(value) { ahead = value; },
+    get behindWrite() { return behindWrite; },
+    get draining() { return draining; },
+    get drawn() { return drawn; }, set drawn(value) { drawn = value; },
+    get ended() { return ended; },
+    get foreignAhead() { return foreignAhead; }, set foreignAhead(value) { foreignAhead = value; },
+    get foreignMoves() { return foreignMoves; },
+    get hits() { return hits; }, set hits(value) { hits = value; },
+    get inputAhead() { return inputAhead; }, set inputAhead(value) { inputAhead = value; },
+    get inputMoves() { return inputMoves; },
+    get lastPass() { return lastPass; }, set lastPass(value) { lastPass = value; },
+    get overlayGeneration() { return overlayGeneration; }, set overlayGeneration(value) { overlayGeneration = value; },
+    get paintedDelete() { return paintedDelete; }, set paintedDelete(value) { paintedDelete = value; },
+    get paintedLayout() { return paintedLayout; }, set paintedLayout(value) { paintedLayout = value; },
+    get paintedOverlay() { return paintedOverlay; }, set paintedOverlay(value) { paintedOverlay = value; },
+    get paintedSpots() { return paintedSpots; }, set paintedSpots(value) { paintedSpots = value; },
+    get painter() { return painter; },
+    get paneFocus() { return paneFocus; },
+    get passOwed() { return passOwed; }, set passOwed(value) { passOwed = value; },
+    get passes() { return passes; }, set passes(value) { passes = value; },
+    get presented() { return presented; }, set presented(value) { presented = value; },
+    get shape() { return shape; },
+    get state() { return state; }, set state(value) { state = value; },
+    get theme() { return theme; },
+    get writes() { return writes; }, set writes(value) { writes = value; },
+  }, { host, panes, pointer, copyView, chromeOf, copyScene, drainThenLive, layoutOf, owePass, rebuildPainter, replay, sceneNow, scrollOf, sight });
 
   /**
    * What was typed before a pane's first paint was drawn is read (and refused there), then the pane is Live. It is read as any
