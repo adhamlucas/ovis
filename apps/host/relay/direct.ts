@@ -28,6 +28,7 @@ import type { RequestServices } from "../routes/dispatch.ts";
 import { privateLanPeer } from "../services/access/lan-https.ts";
 import { SignedInSessions } from "./admissions.ts";
 import type { RelayIdentity } from "./identity.ts";
+import type { SuiteRecord } from "../../../packages/crypto/suite-record.ts";
 import { DirectMdnsAdvertiser } from "./mdns.ts";
 import { RelaySession, relayClock } from "./session.ts";
 import type { RelaySocketHandlers } from "./virtual-socket.ts";
@@ -133,6 +134,8 @@ export interface DirectCarrierOptions {
   readonly firewall?: (port: number, lan: readonly string[]) => Promise<DirectFirewall | null>;
   /** Whether to advertise LAN addresses over mDNS (`_ovis._tcp.local.`); enabled by default on real networks, off when tests name `addresses`. */
   readonly mdns?: boolean;
+  /** This PC's signed suite record, for a device that offers the strip check (RelaySessionOptions.suiteRecord). */
+  readonly suiteRecord?: () => SuiteRecord | undefined;
 }
 
 interface SocketData {
@@ -397,6 +400,7 @@ export class DirectCarrier {
         serverVersion: this.options.serverVersion ?? appBuild.version(), minSupportedClient: this.options.minSupportedClient ?? MIN_SUPPORTED_CLIENT_VERSION,
         routingOverhead: 0, maxWireMessageBytes: 64 * 1024, noSasPairing: true,
         directCarriers: (tailnet) => this.advertised(tailnet),
+        ...(this.options.suiteRecord ? { suiteRecord: this.options.suiteRecord } : {}),
         onAuthenticated: (deviceId) => this.authenticated(id, carrier, deviceId),
         onChosen: () => carrier.chosen?.(),
         websocket: {

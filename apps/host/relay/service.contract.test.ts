@@ -20,7 +20,8 @@ import type { RelayDevice, RelayDeviceStore } from "../../../packages/mux/relay-
 import type { RelayOffer } from "../../../packages/mux/relay-offer.ts";
 import { MuxEngine } from "../../../packages/mux/relay-mux-engine.ts";
 import type { HttpRequest, SessionFrame } from "../../../packages/mux/relay-mux-engine.ts";
-import { decodeFrame, FrameType } from "../../../packages/mux/relay-mux.ts";
+import { decodeFrame, E2EE_SUITE, FrameType } from "../../../packages/mux/relay-mux.ts";
+import { verifySuiteRecord } from "../../../packages/crypto/suite-record.ts";
 import type { SessionError } from "../../../packages/mux/relay-mux.ts";
 import type { RelayStatus, ServerMessage } from "../../../packages/protocol/protocol.ts";
 import { createServer } from "../index.ts";
@@ -644,6 +645,30 @@ it("closes the pairing window on Revoke all, Reset relay identity and turning th
   await open();
   expect((await f.request("/stop", "POST")).status).toBe(200);
   await closedForGood();
+});
+
+it("signs a suite record with this PC's identity for a device that offers the strip check, and drops its seqs with that identity on reset", async () => {
+  const f = await fixture();
+  await f.start();
+  // the last seq there is: the identity that issued it can issue no other, a new identity starts again from the clock
+  writeFileSync(join(f.stateDir, "relay", "suites.json"), JSON.stringify({ v: 1, seq: Number.MAX_SAFE_INTEGER, suites: [1] }));
+  const open = async (offer: RelayOffer) => {
+    const store = new MemoryStore();
+    const channel = await bounded(openRelayChannel(offer, { store,
+      socket: (url) => { const target = new URL(url); return new WebSocket(`ws://127.0.0.1:${f.localRelay.port}${target.pathname}${target.search}`); } }));
+    cleanup.push(() => channel.close());
+    expect(channel.server.features).toContain(E2EE_SUITE);
+    await bounded(channel.historySaved!, 10_000, "the suite history's write");
+    expect(channel.security).toEqual({ suite: 1 });
+    const record = store.saved?.suite?.record;
+    expect(record !== undefined && verifySuiteRecord(record, offer.server_id)).toBe(true);
+    expect(record?.suites).toEqual([1]);
+    return record!;
+  };
+  expect((await open(await f.offer())).seq).toBe(Number.MAX_SAFE_INTEGER);
+  await f.service.resetIdentity();
+  expect(existsSync(join(f.stateDir, "relay", "suites.json"))).toBe(false);
+  expect((await open(await f.offer())).seq).toBeLessThan(Number.MAX_SAFE_INTEGER);
 });
 
 it("creates a new active code when the relay offer has none to reuse", async () => {

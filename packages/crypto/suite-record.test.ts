@@ -40,7 +40,7 @@ afterAll(async () => {
   await mock.module("@noble/hashes/hkdf.js", () => realHkdf);
   await mock.module("@noble/curves/ed25519.js", () => realCurves);
 });
-const { nextSuiteRecord, signSuiteRecord, verifySuiteRecord } = suiteRecord;
+const { nextSuiteRecord, signSuiteRecord, suiteNotice, verifySuiteRecord } = suiteRecord;
 type SuiteRecord = import("./suite-record.ts").SuiteRecord;
 
 // beforeEach, not afterEach: describe bodies below sign records while the file is collected, before any test runs.
@@ -208,7 +208,7 @@ describe("the suite key", () => {
   });
 
   test("the module exports nothing that returns a secret or signs bytes the caller chose", () => {
-    expect(Object.keys(suiteRecord).sort()).toEqual(["nextSuiteRecord", "signSuiteRecord", "verifySuiteRecord"]);
+    expect(Object.keys(suiteRecord).sort()).toEqual(["nextSuiteRecord", "signSuiteRecord", "suiteNotice", "verifySuiteRecord"]);
   });
 });
 
@@ -354,5 +354,30 @@ describe("nextSuiteRecord: stored and logged, never refused", () => {
     expect(nextSuiteRecord(stored, otherKey, SERVER_ID)).toEqual({ record: otherKey, change: "other_key" });
     expect(nextSuiteRecord(stored, lower, SERVER_ID)).toEqual({ record: lower, change: "lower_seq" });
     expect(nextSuiteRecord(stored, sameSeq, SERVER_ID)).toEqual({ record: sameSeq, change: "same_seq_other_suites" });
+  });
+});
+
+// DESIGN 2.3, "What the user sees": the notice and the stored best suite after a connection on a suite.
+describe("suiteNotice: the downgrade notice, by rank and never by id", () => {
+  test("a first connection, an equal or a stronger suite: no notice, and best is the stronger", () => {
+    expect(suiteNotice(undefined, 1, false)).toEqual({ best: 1 });
+    expect(suiteNotice(undefined, 2, true)).toEqual({ best: 2 });
+    expect(suiteNotice(1, 1, true)).toEqual({ best: 1 });
+    expect(suiteNotice(2, 2, true)).toEqual({ best: 2 });
+    expect(suiteNotice(1, 2, true)).toEqual({ best: 2 });
+  });
+
+  test("an older PC on a weaker suite is named and best stays, connection after connection", () => {
+    expect(suiteNotice(2, 1, false)).toEqual({ best: 2, notice: "pc_older" });
+  });
+
+  test("a PC that stated the digest and chose a weaker suite is named once: best drops to it", () => {
+    const first = suiteNotice(2, 1, true);
+    expect(first).toEqual({ best: 1, notice: "pc_suite_off" });
+    expect(suiteNotice(first.best, 1, true)).toEqual({ best: 1 });
+  });
+
+  test("a stored best that names no known suite is weaker than any", () => {
+    expect(suiteNotice(9, 1, false)).toEqual({ best: 1 });
   });
 });

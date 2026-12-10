@@ -12,12 +12,13 @@ import { importPublicKey, importSecretKey } from "../../../../packages/mux/relay
 import { answerServerChallenge } from "../../../../packages/crypto/relay-server-proof.ts";
 import type { RelayIdentity } from "../../relay/identity.ts";
 import { discoverDirectMdns } from "../../relay/mdns.ts";
-import { DirectCarrierUnusableError, openRelayChannel, openRelayChannelWithFallback, orderDirectRoutes, probeDirect, RelayPcOfflineError, UnsafeRelayDestinationError } from "../../../../packages/mux/relay-channel.ts";
+import { DirectCarrierUnusableError, openRelayChannel, openRelayChannelWithFallback, orderDirectRoutes, probeDirect, RelayPcOfflineError, SUITE_APPLIED_MAX, UnsafeRelayDestinationError } from "../../../../packages/mux/relay-channel.ts";
 import type { RelayChannelOptions } from "../../../../packages/mux/relay-channel.ts";
 import type { RelayChannel, RelaySocket } from "../../../../packages/mux/relay-channel.ts";
 import { base64url, ServerIdentityChangedError } from "../../../../packages/mux/relay-device.ts";
-import type { RelayDevice, RelayDeviceStore } from "../../../../packages/mux/relay-device.ts";
+import type { RelayDevice, RelayDeviceStore, SuiteObservation } from "../../../../packages/mux/relay-device.ts";
 import { accountDeviceId } from "../../../../packages/crypto/account-records.ts";
+import { verifySuiteRecord } from "../../../../packages/crypto/suite-record.ts";
 import { MuxStreamError } from "../../../../packages/mux/relay-mux-engine.ts";
 import type { HttpRequest, WsStream } from "../../../../packages/mux/relay-mux-engine.ts";
 import { isDirectCarrier, isTailnetCarrier, MAX_DIRECT_CARRIERS, MAX_LARGE_WS_MESSAGE_BYTES, MuxProtocolError, PAIR_INTENT_VOUCHED, PAIR_PC_PROOF, REQUEST_HEADERS } from "../../../../packages/mux/relay-mux.ts";
@@ -83,6 +84,32 @@ interface SavedKey {
   direct?: string[];
   /** Ovis's relays the PC named in its last AUTH_OK (RelayDevice `relays`) */
   relays?: string[];
+  /** what this server learned of the PC's suites (RelayDevice `suite`): the history the next connection reads */
+  suite?: RelayDevice["suite"];
+  /** observations not in that history yet (RelayDevice `suite_pending`) */
+  suite_pending?: SuiteObservation[];
+  /** the last admission stamp given an observation of this PC (RelayDevice `suite_stamp`) */
+  suite_stamp?: number;
+}
+
+function savedObservations(value: unknown): SuiteObservation[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((entry): entry is SuiteObservation => typeof entry === "object" && entry !== null
+    && typeof (entry as SuiteObservation).id === "string" && Number.isSafeInteger((entry as SuiteObservation).at)
+    && typeof (entry as SuiteObservation).checked === "boolean").slice(-16);
+}
+
+/** The saved suite history, kept only as far as it still holds: a record that no longer verifies for this PC is dropped. */
+function savedSuite(value: unknown, serverId: string): RelayDevice["suite"] {
+  if (typeof value !== "object" || value === null) return undefined;
+  const { best, record, applied, unshown, untold } = value as Record<string, unknown>;
+  if (!Number.isSafeInteger(best) || (best as number) < 1) return undefined;
+  const held = verifySuiteRecord(record, serverId);
+  const idsOf = (list: unknown): string[] => Array.isArray(list) ? list.filter((id): id is string => typeof id === "string").slice(-SUITE_APPLIED_MAX) : [];
+  const ids = idsOf(applied);
+  const owed = idsOf(untold);
+  return { best: best as number, ...(held ? { record } : {}), ...(ids.length === 0 ? {} : { applied: ids }),
+    ...(unshown === "pc_suite_off" ? { unshown } : {}), ...(owed.length === 0 ? {} : { untold: owed }) };
 }
 
 /**
@@ -114,11 +141,16 @@ export class RelayPcKey implements RelayDeviceStore {
     const direct = Array.isArray(saved.direct) ? saved.direct.filter((carrier) => typeof carrier === "string" && serverDialable(carrier)).slice(0, MAX_DIRECT_CARRIERS) : [];
     // only Ovis's own relays, as a sign-in keeps them
     const relays = Array.isArray(saved.relays) ? hintedRelays(offer.relay, saved.relays.filter((relay) => typeof relay === "string")) : undefined;
+    const suite = savedSuite(saved.suite, offer.server_id);
+    const pending = savedObservations(saved.suite_pending);
     return new RelayPcKey(path, {
       server_id: offer.server_id, server_public_key: offer.server_public_key, relay: offer.relay,
       ...(offer.name === undefined ? {} : { name: offer.name }),
       ...(direct.length === 0 ? {} : { direct }),
       ...(relays === undefined ? {} : { relays }),
+      ...(suite === undefined ? {} : { suite }),
+      ...(pending.length === 0 ? {} : { suite_pending: pending }),
+      ...(Number.isSafeInteger(saved.suite_stamp) ? { suite_stamp: saved.suite_stamp } : {}),
       device_id: saved.device_id, label: saved.label, public_spki: saved.public_spki,
       private_key: await signingKey(saved.private_pkcs8),
     }, saved.private_pkcs8, wanted);
@@ -151,6 +183,9 @@ export class RelayPcKey implements RelayDeviceStore {
     writePrivateState(this.path, {
       v: 1, offer, device_id: next.device_id, label: next.label, public_spki: next.public_spki, private_pkcs8: this.pkcs8,
       ...(direct.length ? { direct } : {}), ...(next.relays?.length ? { relays: [...next.relays] } : {}),
+      ...(next.suite === undefined ? {} : { suite: next.suite }),
+      ...(next.suite_pending?.length ? { suite_pending: [...next.suite_pending] } : {}),
+      ...(next.suite_stamp === undefined ? {} : { suite_stamp: next.suite_stamp }),
     } satisfies SavedKey);
     this.device = { ...next, direct };
     return this.device;

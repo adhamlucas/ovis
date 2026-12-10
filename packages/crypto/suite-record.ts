@@ -92,6 +92,24 @@ export function verifySuiteRecord(record: unknown, serverId: string): record is 
   return ed25519.verify(fromBase64Url(sig), recordBytes({ v, server_id, suites: list, seq, key }), fromBase64Url(key), { zip215: false });
 }
 
+/** Each suite's strength (DESIGN 2.3 "Suites"): weaker and stronger compare these ranks, never the ids. */
+const SUITE_RANK: ReadonlyMap<number, number> = new Map([[1, 1], [2, 2]]);
+const rank = (suite: number | undefined): number => suite === undefined ? 0 : SUITE_RANK.get(suite) ?? 0;
+
+/** `pc_older`: the PC runs software from before the strip check. `pc_suite_off`: its owner turned the stronger suite off. */
+export type SuiteNotice = "pc_older" | "pc_suite_off";
+
+/**
+ * What a client shows and keeps once it connected on `suite` to a PC whose strongest suite with it so far is `best`.
+ * `stated`: the PC stated the digest of this client's hello and it matched; false for a PC that knows no strip check.
+ * On a weaker suite, an older PC is named on every connection and `best` stays, so updating the PC brings the stronger
+ * suite back with no new pairing; a PC that saw the whole offer and chose less is named once and `best` drops to it.
+ */
+export function suiteNotice(best: number | undefined, suite: number, stated: boolean): { best: number; notice?: SuiteNotice } {
+  if (best === undefined || rank(suite) >= rank(best)) return { best: suite };
+  return stated ? { best: suite, notice: "pc_suite_off" } : { best, notice: "pc_older" };
+}
+
 /** Why a stored record changed in a way the stored one would not lead to; each is logged and none refuses. */
 export type SuiteRecordChange = "invalid" | "other_key" | "lower_seq" | "same_seq_other_suites";
 

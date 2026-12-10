@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, expect, it } from "bun:test";
+import { afterAll, afterEach, beforeAll, expect, it, spyOn } from "bun:test";
 import { join } from "node:path";
 import { RELAY_COMPAT_TAGS, tagTree } from "../../scripts/tag-tree.ts";
 import { unitHerdrOnly } from "../../scripts/test-herdr.ts";
@@ -6,6 +6,7 @@ import { memoryDeviceStore, pingOverWs, relayCarrier, relayPc, runCleanups } fro
 import { openRelayChannel } from "./relay-channel.ts";
 import type { SecureChannel } from "./relay-e2ee.ts";
 import type { RelayOffer } from "./relay-offer.ts";
+import { E2EE_SUITE } from "./relay-mux.ts";
 
 /** What these tests use of a tag's PC: its own relay test helpers, its relay session and its end of the Noise channel. */
 interface TagServices {
@@ -72,8 +73,20 @@ for (const [tag, commit] of RELAY_COMPAT_TAGS) {
 
     const paired = await connect({ ...offer, code: services.devices.startPairing().code });
     paired.close();
+    // the old PC states no digest: an older PC, never a stripped offer, and named only once this device had a stronger suite
+    expect(paired.server.features).not.toContain(E2EE_SUITE);
+    await wait(paired.historySaved!, "the suite history's write");
+    expect(paired.security).toEqual({ suite: 1 });
+    await store.update(offer.server_id, (device) => ({ ...device!, suite: { best: 2 } }));
+    const warn = spyOn(console, "warn").mockImplementation(() => {});
+    cleanups.push(() => warn.mockRestore());
     const signedIn = await connect(offer);
     expect(signedIn.device.device_id).toBe(paired.device.device_id);
+    await wait(signedIn.historySaved!, "the suite history's write");
+    expect(signedIn.security).toEqual({ suite: 1, notice: "pc_older" });
+    const kept = (await store.get(offer.server_id))?.suite;
+    expect([kept?.best, kept?.record, kept?.unshown]).toEqual([2, undefined, undefined]);
+    expect(warn.mock.calls.filter((call) => String(call[0]).includes("pc_older"))).toHaveLength(1);
     expect(await pingOverWs(signedIn.mux, wait)).toEqual({ type: "pong", id: 7 });
   }, 60_000);
 }

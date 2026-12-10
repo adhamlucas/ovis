@@ -3,6 +3,7 @@ import type { Transport } from "../../../packages/mux/relay-e2ee.ts";
 import type { MuxClock } from "../../../packages/mux/relay-mux-engine.ts";
 import type { RequestServices } from "../routes/dispatch.ts";
 import type { RelayIdentity } from "./identity.ts";
+import type { SuiteRecord } from "../../../packages/crypto/suite-record.ts";
 import { PAIR_APPROVAL_MS } from "../../../packages/crypto/relay-pair-sas.ts";
 import { RelaySession, relayClock } from "./session.ts";
 import type { RelaySocketHandlers } from "./virtual-socket.ts";
@@ -60,6 +61,8 @@ export interface RelayLinkOptions {
   readonly relayHints?: () => readonly string[];
   readonly directCarriers?: (tailnet: boolean) => readonly string[];
   readonly sessions?: SignedInSessions;
+  /** This PC's signed suite record, for a device that offers the strip check (RelaySessionOptions.suiteRecord). */
+  readonly suiteRecord?: () => SuiteRecord | undefined;
 }
 
 export interface RelayPassNotice { readonly state: "ok" | "missing" | "invalid" | "expired"; readonly enforce_at: string | null; readonly mode?: "grace" | "enforce" }
@@ -461,6 +464,7 @@ export class RelayLink {
         refuseNewDevice: () => this.refuseNewDevice(id, entry),
         ...(this.options.relayHints ? { relayHints: this.options.relayHints } : {}),
         ...(this.options.directCarriers ? { directCarriers: this.options.directCarriers } : {}),
+        ...(this.options.suiteRecord ? { suiteRecord: this.options.suiteRecord } : {}),
         websocket: {
           ...handlers,
           open: (peer) => { entry.sockets.add(peer); return handlers.open(peer); },

@@ -11,6 +11,7 @@ import { importPublicKey as importKey } from "../crypto/vendor/paseo-e2ee/e2ee.t
 import type { SecureChannel as Channel } from "../crypto/vendor/paseo-e2ee/e2ee.ts";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { concatBytes, utf8ToBytes } from "@noble/hashes/utils.js";
+import { toBase64Url } from "../crypto/relay-pair-sas.ts";
 import { MAX_FRAME_BYTES } from "./relay-mux.ts";
 
 export type ClientSecureChannelOptions = Omit<ClientOptions, "minimumMode">;
@@ -39,6 +40,8 @@ const BINDING_DOMAIN = utf8ToBytes("ovis-relay-channel-binding/1");
  */
 interface HandshakeRecord {
   hello?: string;
+  /** the hello's exact bytes, taken once as it passed the wrapper, before anything parsed it: what `helloDigest` hashes */
+  helloBytes?: Uint8Array;
   ready?: string;
   /** the client's latest inbound handshake text: the ready the vendor accepts is the one that opens it */
   latest?: string;
@@ -46,6 +49,21 @@ interface HandshakeRecord {
 const bindings = new WeakMap<Channel, { record: HandshakeRecord; serverPublicKey: Uint8Array }>();
 
 const carrierText = (data: string | ArrayBuffer): string => typeof data === "string" ? data : new TextDecoder().decode(data);
+
+const strictUtf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+
+/**
+ * The exact bytes of a text message taken as a hello: a string's UTF-8 encoding, or the bytes a text message arrived
+ * as. Undefined for byte-backed text that starts with a byte order mark or is not UTF-8: `carrierText` would strip or
+ * repair it into the string of another hello, and nothing here strips or repairs.
+ */
+function helloBytes(data: string | ArrayBuffer): Uint8Array | undefined {
+  if (typeof data === "string") return utf8ToBytes(data);
+  const bytes = new Uint8Array(data.slice(0));
+  if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) return;
+  try { strictUtf8.decode(bytes); } catch { return; }
+  return bytes;
+}
 
 /** The protected Noise message of a hello or ready envelope (shared/vendor/paseo-e2ee/secure-channel.ts). */
 function handshakeMessage(text: string | undefined): Uint8Array | undefined {
@@ -80,6 +98,16 @@ export function channelBinding(channel: Channel): Uint8Array | undefined {
   return sha256(concatBytes(BINDING_DOMAIN, entry.serverPublicKey, lengthPrefixed(hello), lengthPrefixed(ready)));
 }
 
+/**
+ * base64url(SHA-256(hello bytes)), 43 characters: the digest of the one hello this end sent (a client) or accepted and
+ * answered (a PC) on this channel, over the bytes captured before parsing. A PC states it in its final WELCOME and the
+ * client compares it with its own, so a hello changed on the way shows inside the channel.
+ */
+export function helloDigest(channel: Channel): string | undefined {
+  const bytes = bindings.get(channel)?.record.helloBytes;
+  return bytes && toBase64Url(sha256(bytes));
+}
+
 interface CarrierGuard {
   readonly transport: Transport;
   readonly endHandshake: () => void;
@@ -93,7 +121,7 @@ interface CarrierGuard {
  * per-connection and process-wide handshake limits, and the carrier closes past them.
  */
 function guardCarrier(real: Transport, closeCode: () => number, budget: boolean,
-  record: (direction: "in" | "out", data: string | ArrayBuffer) => void): CarrierGuard {
+  record: (direction: "in" | "out", data: string | ArrayBuffer) => boolean): CarrierGuard {
   let closed = false;
   const closing = Promise.withResolvers<never>();
   closing.promise.catch(() => {});
@@ -132,12 +160,16 @@ function guardCarrier(real: Transport, closeCode: () => number, budget: boolean,
   real.onmessage = (message: TransportMessage) => {
     if (closed) return;
     const { data, isBinary } = message;
-    if (!isBinary) record("in", data);
     const size = typeof data === "string" ? data.length : data.byteLength;
     // The vendor reads a text frame as base64 even when its data arrives as an ArrayBuffer.
     if (isBinary ? size > MAX_CARRIER_BINARY_BYTES
       : size > MAX_CARRIER_TEXT_BYTES || base64Bytes(data) > MAX_CARRIER_BINARY_BYTES) {
       refuse(closeCode(), "Carrier message too large");
+      return;
+    }
+    // taken before the vendor parses it; a hello whose bytes cannot be kept as they came is refused as broken
+    if (!isBinary && !record("in", data)) {
+      refuse(closeCode(), "Invalid hello message");
       return;
     }
     if (counting) {
@@ -192,9 +224,13 @@ export async function openClientSecureChannel(transport: Transport, options: Cli
   const guard = guardCarrier(transport,
     () => handshaking ? PROTECTED_HANDSHAKE_FAILED_CLOSE_CODE : PROTECTED_RECORD_FAILED_CLOSE_CODE, false,
     (direction, data) => {
-      if (!handshaking || typeof data !== "string" && !(data instanceof ArrayBuffer)) return;
-      if (direction === "out") record.hello ??= carrierText(data);
-      else record.latest = carrierText(data);
+      if (!handshaking || typeof data !== "string" && !(data instanceof ArrayBuffer)) return true;
+      if (direction === "in") record.latest = carrierText(data);
+      else if (record.hello === undefined) {
+        record.hello = carrierText(data);
+        record.helloBytes = helloBytes(data);
+      }
+      return true;
     });
   const channel = await openClient(guard.transport, {
     ...options, minimumMode: "protected",
@@ -251,9 +287,18 @@ export function openDaemonSecureChannel(transport: Transport, options: DaemonSec
   const guard = guardCarrier(transport,
     () => handshaking ? PROTECTED_HANDSHAKE_FAILED_CLOSE_CODE : DAEMON_RECORD_FAILURE_CLOSE_CODE, true,
     (direction, data) => {
-      if (typeof data !== "string" && !(data instanceof ArrayBuffer)) return;
-      if (direction === "in") record.hello ??= carrierText(data);
-      else record.ready ??= carrierText(data);
+      if (typeof data !== "string" && !(data instanceof ArrayBuffer)) return true;
+      if (direction === "out") { record.ready ??= carrierText(data); return true; }
+      // byte-backed text is held to the hello's rule every time: the vendor tells a repeated hello by its decoded text,
+      // which a default decoder could make equal to the first one
+      if (record.hello !== undefined && typeof data === "string") return true;
+      const bytes = helloBytes(data);
+      if (!bytes) return false;
+      if (record.hello === undefined) {
+        record.hello = carrierText(data);
+        record.helloBytes = bytes;
+      }
+      return true;
     });
   const opening = openDaemon(guard.transport, {
     ...options, minimumMode: "protected",
