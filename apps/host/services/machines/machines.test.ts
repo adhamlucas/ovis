@@ -11,7 +11,8 @@ import { canSendSecret, sameOrigin, shellQuote, validateTarget } from "../access
 import { handleMachineRequest, MACHINE_PROXY_PATH } from "../../routes/machine-api.ts";
 import type { BridgeDescriptor } from "./bridge.ts";
 import { createServer } from "../../index.ts";
-import { MachineActionRequired, MachineManager, setupStepWords } from "./machines.ts";
+import { MachineManager } from "./machines.ts";
+import { MachineActionRequired, setupStepWords } from "./machine-setup.ts";
 import { detectHost, psQuote, UNSUPPORTED_HOST, windowsBridgeFiles, windowsHost } from "./remote-host.ts";
 import { decodeClixml, SshConnection } from "./ssh.ts";
 import { terminalAttachSupported } from "../../herdr/client.ts";

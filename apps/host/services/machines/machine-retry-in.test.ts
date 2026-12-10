@@ -6,7 +6,8 @@ import type { Machine, MachineEvent } from "../../../../packages/protocol/machin
 import type { AgentRowTokens } from "../../../../packages/protocol/pane-tokens.ts";
 import type { CompletionTracker } from "../../panes/completion.ts";
 import { subscribeMachineEvents } from "./machine-events.ts";
-import { MachineActionRequired, MachineManager } from "./machines.ts";
+import { MachineManager } from "./machines.ts";
+import { MachineActionRequired } from "./machine-setup.ts";
 import type { PushService } from "../notify/push.ts";
 
 type Runtime = { machine: Machine; attempts: number; retry?: ReturnType<typeof setTimeout> };

@@ -6,7 +6,8 @@ import type { SharedPreferences } from "../../../packages/protocol/preferences.t
 import type { PanePromptResponse, SessionSnapshot } from "../../../packages/protocol/protocol.ts";
 import type { SeenFinish } from "../../../packages/protocol/seen.ts";
 import type { DeviceStore } from "../services/access/devices.ts";
-import { MachineActionRequired, MachineManager, PcUpdateRefused, WindowPcError } from "../services/machines/machines.ts";
+import { MachineManager, PcUpdateRefused, WindowPcError } from "../services/machines/machines.ts";
+import { MachineActionRequired } from "../services/machines/machine-setup.ts";
 import { MachineForwardError } from "../services/machines/port-forward.ts";
 import { AccountPcError, type AccountPcFailure } from "../services/machines/account-pc-offer.ts";
 import { TypedCodeError, type TypedCodeFailure } from "../../../packages/mux/relay-code-offer.ts";
