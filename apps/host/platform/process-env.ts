@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 
 /**
@@ -11,6 +12,11 @@ export async function readLinuxEnviron(pid: number): Promise<string[] | null> {
   } catch {
     return null;
   }
+}
+
+/** A process's environment as it started, where the system tells it (Linux). */
+export function processEnviron(pid: number): string[] | null {
+  try { return readFileSync(`/proc/${pid}/environ`, "utf8").split("\0"); } catch { return null; }
 }
 
 /** Look up `NAME=value` in a NUL-split environment array; returns null when absent or empty. */

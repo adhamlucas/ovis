@@ -7,7 +7,7 @@ import { join } from "node:path";
 import type { CatalogPane } from "../common/catalog-sources.ts";
 import { mergeCatalogSources } from "../common/catalog-sources.ts";
 import { closeCodexDaemonSources, createCodexDaemonSource, DaemonConnection, paneDaemonHome } from "./codex-daemon.ts";
-import { processEnviron } from "../omo/omo.ts";
+import { processEnviron } from "../../platform/process-env.ts";
 
 const cleanups: (() => void)[] = [];
 afterEach(() => {

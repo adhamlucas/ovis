@@ -8,7 +8,7 @@ import type { HerdrPane } from "../../../../packages/protocol/protocol.ts";
 import { heldOmoProcess, heldRuntime, heldSessionIds, isOmoProcess, omoAgentDir, omoPanes, omoProcessIdentity, omoSessionFolder, omoCandidates, omoTranscriptsOfCwd, selectOmoTranscript, withOmoDescendants, type OmoRuntime, type ProcessInfo } from "./omo.ts";
 import * as client from "../../herdr/client.ts";
 import * as directory from "../../platform/directory-entries.ts";
-import * as omoModule from "./omo.ts";
+import * as processEnv from "../../platform/process-env.ts";
 import * as processStart from "../../platform/process-start.ts";
 import { processStartedAt } from "../../platform/process-start.ts";
 import { parseOmpTranscript } from "../common/transcript-records.ts";
@@ -628,7 +628,7 @@ it("names the OmO process holding a session, not the bundled SDK child beside it
   // /proc/<pid>/cwd answers for neither, and a live process of this host at a small pid would answer
   const pid = 2 ** 22 + 41001;
   const start = spyOn(processStart, "processStartedAtAsync").mockResolvedValue(1_792_000_000_000);
-  const environ = spyOn(omoModule, "processEnviron").mockReturnValue([`OMO_CODING_AGENT_DIR=${agentDir}`]);
+  const environ = spyOn(processEnv, "processEnviron").mockReturnValue([`OMO_CODING_AGENT_DIR=${agentDir}`]);
   try {
     holdRecord(join(agentDir, "sessions", omoSessionFolder(cwd)), "sess-1", pid, { pid, processStartedAtMs: 1_792_000_000_000, cwd });
     // an argv-silent custom OmO, known by its holder alone, and the SDK child it runs a turn in; herdr gives no

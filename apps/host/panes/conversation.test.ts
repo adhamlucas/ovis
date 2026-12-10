@@ -25,6 +25,7 @@ import { forgetHistoryChains } from "../agents/codex/codex.ts";
 import { DevinHistoryChanged } from "../agents/devin/devin.ts";
 import * as devinSession from "../agents/devin/devin-session.ts";
 import * as omo from "../agents/omo/omo.ts";
+import * as processEnv from "../platform/process-env.ts";
 import * as gjcRuntime from "../agents/gjc/gjc-runtime.ts";
 import * as processStart from "../platform/process-start.ts";
 import * as runtime from "../herdr-core/runtime.ts";
@@ -243,7 +244,7 @@ describe("pane process roots", () => {
     });
     const identity = spyOn(omo, "omoProcessIdentity").mockImplementation((process) =>
       ({ agentDir: "/fixture-agent", heldIds: process.pid === 302 ? ["sess-1"] : [], custom: false, held: process.pid === 302 }));
-    const environ = spyOn(omo, "processEnviron").mockReturnValue(null);
+    const environ = spyOn(processEnv, "processEnviron").mockReturnValue(null);
     try {
       const roots = await paneProcessRoots("omo-held-fixture", "claude");
       expect(roots.pid).toBe(302);
@@ -267,7 +268,7 @@ describe("pane process roots", () => {
         ],
       });
       const identity = spyOn(omo, "omoProcessIdentity").mockReturnValue(null);
-      const environ = spyOn(omo, "processEnviron").mockReturnValue(["AGENT_HOME=/fixture"]);
+      const environ = spyOn(processEnv, "processEnviron").mockReturnValue(["AGENT_HOME=/fixture"]);
       try {
         expect(await paneProcessRoots("process-fixture", agent)).toMatchObject({
           omo: null, environ: ["AGENT_HOME=/fixture"], pid: 102, cwd: "/agent",
@@ -288,7 +289,7 @@ describe("pane process roots", () => {
     const front = recorded["pane.process_info"].process_info.foreground_processes[0];
     const rpc = spyOn(herdr, "herdrRpc").mockResolvedValue(recorded["pane.process_info"]);
     const identity = spyOn(omo, "omoProcessIdentity").mockReturnValue(null);
-    const environ = spyOn(omo, "processEnviron").mockReturnValue(["PI_CODING_AGENT_DIR=/home/user/.gentle-shell/agent"]);
+    const environ = spyOn(processEnv, "processEnviron").mockReturnValue(["PI_CODING_AGENT_DIR=/home/user/.gentle-shell/agent"]);
     try {
       expect(await paneProcessRoots("gentle-shell-fixture", "pi")).toMatchObject({
         omo: null, environ: ["PI_CODING_AGENT_DIR=/home/user/.gentle-shell/agent"], pid: front.pid, cwd: front.cwd,
@@ -308,7 +309,7 @@ describe("pane process roots", () => {
       ] },
     });
     const identity = spyOn(omo, "omoProcessIdentity").mockReturnValue(null);
-    const environ = spyOn(omo, "processEnviron").mockReturnValue(null);
+    const environ = spyOn(processEnv, "processEnviron").mockReturnValue(null);
     try {
       expect((await paneProcessRoots("runtime-fixture", "codex")).pid).toBe(102);
       expect(await paneProcessRoots("runtime-fixture", "claude")).toMatchObject({ omo: null, environ: null, pid: null, cwd: null });
@@ -327,7 +328,7 @@ describe("pane process roots", () => {
       ] },
     });
     const identity = spyOn(omo, "omoProcessIdentity").mockReturnValue(null);
-    const environ = spyOn(omo, "processEnviron").mockReturnValue(["CODEX_HOME=/fixture"]);
+    const environ = spyOn(processEnv, "processEnviron").mockReturnValue(["CODEX_HOME=/fixture"]);
     try {
       expect(await paneProcessRoots("launcher-fixture", "codex")).toMatchObject({ pid: 202, cwd: "/native", environ: ["CODEX_HOME=/fixture"] });
       expect(environ).toHaveBeenCalledWith(202);

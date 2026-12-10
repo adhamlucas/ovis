@@ -13,7 +13,7 @@ import type { CommandSend } from "../panes/outcome.ts";
 import { commandDataRoute, sendCodexTextAsData, sendCommandAsData } from "../panes/command-data-send.ts";
 import { processStartedAt } from "../platform/process-start.ts";
 import { isOmpProcess, ompLoadsIntegration } from "../agents/omp/omp.ts";
-import { processEnviron } from "../agents/omo/omo.ts";
+import { processEnviron } from "../platform/process-env.ts";
 import { bindCommandProcess, CLAUDE_CLEAR_INPUT_KEYS, claudeBoxRows, claudeClearableDraft, claudeInputBoxContent, claudeInputDraft, foldedPlaceholder, claudeInputEmpty, claudeRestoredDraft, claudeRewindOpen, claudeSendAnywayBox, codexQuestionsCollapsed, heldCandidate, historyEndShowsLive, lastChatSubmitted, hermesInputDraft, noteCommandEvidence, noteSubmitted, parseInteractivePrompt, prepareCommandSend, viewportShowsLive } from "../panes/prompt.ts";
 import { agentPickerWaits, registry, SCREEN_READ_AGENTS } from "../dialogs/registry.ts";
 import { withoutEchoedDevinDraft } from "../dialogs/fallback.ts";

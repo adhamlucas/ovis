@@ -2,7 +2,7 @@ import { existsSync, realpathSync, statSync } from "node:fs";
 import { userInfo } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 
-import { darwinProcess } from "../claude/claude-store.ts";
+import { darwinProcess } from "../../platform/darwin-process.ts";
 import { darwinStartTime } from "../../platform/darwin-process.ts";
 import { paneProcessInfo, processInfoAskedAt, type ProcessInfo } from "../../herdr/client.ts";
 import { heldTranscript, runsAgent, storeRelative, type StoreRoots, transcriptHeader } from "../gjc/gjc-runtime.ts";

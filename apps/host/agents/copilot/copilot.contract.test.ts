@@ -13,7 +13,7 @@ import { CopilotActivity } from "../../panes/copilot-activity.ts";
 import { copilotHandoffSession, copilotProcessSession } from "./copilot-store.ts";
 import * as omo from "../omo/omo.ts";
 import { readCopilotForeground } from "./copilot-foreground.ts";
-import { processEnviron } from "../omo/omo.ts";
+import { processEnviron } from "../../platform/process-env.ts";
 import * as processOwner from "../../platform/process-owner.ts";
 
 const id = "12aa83d8-48bc-41f2-a498-7055c5c44a01";

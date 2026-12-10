@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 
 import type { HerdrPane, OmoTask } from "../../../../packages/protocol/protocol.ts";
 import { paneProcessInfo } from "../../herdr/client.ts";
-import { processEnviron } from "../omo/omo.ts";
+import { processEnviron } from "../../platform/process-env.ts";
 import { isPiProcess, piTranscriptPath, piUnwrittenHeaderId, processArgv } from "./pi.ts";
 import { processAlive, processStartLowerBound } from "../../platform/process-start.ts";
 

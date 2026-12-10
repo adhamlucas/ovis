@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { ConversationReadPending, forgetTranscriptState, HistoryChanged, transcriptPage, transcriptToolOutput } from "../../panes/conversation.ts";
 import { grokImage, grokToolOutput, grokProjection, GrokUnavailable, parseGrokTranscript } from "./grok.ts";
-import { darwinProcess } from "../claude/claude-store.ts";
+import { darwinProcess } from "../../platform/darwin-process.ts";
 import { grokActiveSession, grokHeldSessionsFromLsof, grokHeldTranscript, grokHomeFromEnvironment, grokLsofEvidence, grokOwnerPid, grokTranscriptPath, isGrokExecutable, resolveGrokStore } from "./grok-store.ts";
 import * as herdr from "../../herdr/client.ts";
 import type { ConversationPart, HerdrPane } from "../../../../packages/protocol/protocol.ts";

@@ -1,5 +1,5 @@
 import { expect, it, spyOn } from "bun:test";
-import { processEnviron } from "../omo/omo.ts";
+import { processEnviron } from "../../platform/process-env.ts";
 import { PROBE_STARTED, createOmpProcessProbe, ompRoutingEnviron, processStartTicks } from "../common/process-memory.ts";
 
 // The probe answers null, by design, for a process in uninterruptible sleep or one whose memory

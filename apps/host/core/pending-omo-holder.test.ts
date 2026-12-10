@@ -6,6 +6,7 @@ import { join } from "node:path";
 import type { HerdrPane, ServerMessage, SessionSnapshot } from "../../../packages/protocol/protocol.ts";
 import * as client from "../herdr/client.ts";
 import * as omo from "../agents/omo/omo.ts";
+import * as processEnv from "../platform/process-env.ts";
 import * as processStart from "../platform/process-start.ts";
 import * as prompt from "../panes/prompt.ts";
 import { connectionData, type Client } from "./connections.ts";
@@ -39,7 +40,7 @@ function omoPane(holderPids: number[], foreground: Foreground[]) {
   for (const pid of holderPids) writeFileSync(join(holders, `${pid}.json`), JSON.stringify({ pid, processStartedAtMs: 1_000, cwd }));
   spyOn(processStart, "processStartedAtAsync").mockResolvedValue(1_000);
   spyOn(processStart, "processStartedAt").mockReturnValue(1_000);
-  spyOn(omo, "processEnviron").mockReturnValue([`OMO_CODING_AGENT_DIR=${agentDir}`]);
+  spyOn(processEnv, "processEnviron").mockReturnValue([`OMO_CODING_AGENT_DIR=${agentDir}`]);
   // herdr gives no per-process cwd here (macOS): the pane's own directory places the OmO
   const state = { foreground };
   spyOn(client, "paneProcessInfo").mockImplementation(async () => ({ pane_id: "p", shell_pid: PID, foreground_processes: state.foreground }));

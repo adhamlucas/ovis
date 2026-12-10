@@ -7,7 +7,7 @@ import type { SlashCommand } from "../../../../packages/protocol/protocol.ts";
 import { registerCatalogSource } from "../common/catalog-sources.ts";
 import type { CatalogSource } from "../common/catalog-sources.ts";
 import { defaultCodexHome, paneCodexProcess } from "./codex.ts";
-import { processEnviron } from "../omo/omo.ts";
+import { processEnviron } from "../../platform/process-env.ts";
 
 /**
  * Skills from the Codex app-server daemon every Codex TUI shares since 0.157, read-only.

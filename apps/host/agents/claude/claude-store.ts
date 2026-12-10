@@ -20,7 +20,7 @@ import { lstat, open, readFile, readdir, readlink, realpath, stat } from "node:f
 import { tmpdir } from "node:os";
 import nodePath, { basename, dirname, isAbsolute, join, normalize, type PlatformPath } from "node:path";
 import { directoryKey, withoutVerbatimPrefix } from "../codex/codex.ts";
-import { darwinStartTime, sysctlCall } from "../../platform/darwin-process.ts";
+import { darwinProcess } from "../../platform/darwin-process.ts";
 import { recentProcessTable } from "../gjc/gjc-runtime.ts";
 import { processAlive, processStartUpperBoundAsync } from "../../platform/process-start.ts";
 import { psEnvironmentLine } from "../../platform/process-env.ts";
@@ -271,50 +271,6 @@ export async function claudeRecordOnlyIn(
   const holders = [...stores.keys()].filter((_, index) => states[index] === "holds");
   return holders.length === 1 && holders[0] === wanted;
 }
-
-/**
- * A `KERN_PROCARGS2` answer: an int argc, the executable's path, its NUL padding, argc arguments,
- * then the environment, each NUL-terminated, up to an empty one or the end.
- */
-export function procArgsEnvironment(answer: Uint8Array): string[] | null {
-  const bytes = Buffer.from(answer.buffer, answer.byteOffset, answer.byteLength);
-  if (bytes.length < 4) return null;
-  const argc = bytes.readInt32LE(0);
-  let at = bytes.indexOf(0, 4);
-  if (argc < 0 || at < 0) return null;
-  while (at < bytes.length && bytes[at] === 0) at++;
-  const words: string[] = [];
-  while (at < bytes.length) {
-    const end = bytes.indexOf(0, at);
-    if (end < 0) return null;
-    const word = bytes.toString("utf8", at, end);
-    at = end + 1;
-    if (words.length >= argc && word === "") break;
-    words.push(word);
-  }
-  return words.length < argc ? null : words.slice(argc);
-}
-
-const CTL_KERN = 1, KERN_ARGMAX = 8, KERN_PROCARGS2 = 49;
-
-/**
- * A macOS process's environment as the kernel keeps it (sysctl KERN_PROCARGS2), NUL-joined as
- * /proc/<pid>/environ: each entry whole, so NOTE="example CLAUDE_CONFIG_DIR=<dir>" stays NOTE's,
- * which `ps -E`, joining them with spaces, cannot show. Null when it cannot be read (another
- * user's process, one gone).
- */
-function darwinEnvironment(pid: number): string | null {
-  if (!Number.isSafeInteger(pid) || pid <= 0) return null;
-  const call = sysctlCall();
-  const argmax = new Uint8Array(4);
-  if (call(new Int32Array([CTL_KERN, KERN_ARGMAX]), argmax) === null) return null;
-  const answer = new Uint8Array(new DataView(argmax.buffer).getInt32(0, true));
-  const length = call(new Int32Array([CTL_KERN, KERN_PROCARGS2, pid]), answer);
-  const entries = length === null ? null : procArgsEnvironment(answer.subarray(0, length));
-  return entries === null ? null : entries.join("\0");
-}
-
-export const darwinProcess = { environment: darwinEnvironment, startTime: darwinStartTime };
 
 async function namedDirectory(dir: string | null): Promise<string | null> {
   if (dir === null || !isAbsolute(dir)) return null;

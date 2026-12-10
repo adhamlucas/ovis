@@ -13,6 +13,7 @@ import { ConversationUnavailable, forgetTranscriptState, HistoryChanged, paneCon
 import { parseConversationMetadata } from "../../panes/conversation-metadata.ts";
 import * as herdr from "../../herdr/client.ts";
 import * as omo from "../omo/omo.ts";
+import * as processEnv from "../../platform/process-env.ts";
 import * as processStart from "../../platform/process-start.ts";
 import * as processOwner from "../../platform/process-owner.ts";
 import type { HerdrPane, SessionSnapshot } from "../../../../packages/protocol/protocol.ts";
@@ -1252,7 +1253,7 @@ it.skipIf(process.platform !== "linux")("reuses peer claims across conversation 
     calls.push(paneId);
     return { pane_id: paneId, foreground_processes: [{ pid: paneId === ownPane ? own.pid : peer.pid, name: "copilot", argv: ["copilot"] }] };
   });
-  const environment = spyOn(omo, "processEnviron").mockImplementation((pid) => pid === own.pid ? own.environment : peer.environment);
+  const environment = spyOn(processEnv, "processEnviron").mockImplementation((pid) => pid === own.pid ? own.environment : peer.environment);
   const snapshot = {
     panes: [ownPane, peerPane].map((pane_id) => ({ pane_id, agent: "copilot", cwd: own.root })),
     agents: [],
@@ -1323,7 +1324,7 @@ it.skipIf(process.platform !== "linux")("retries a failed Copilot process lookup
   } as unknown as SessionSnapshot;
   const snapshots = spyOn(herdr, "sessionSnapshot").mockResolvedValue(snapshot);
   const rpc = spyOn(omo, "processInfo").mockResolvedValue({ process_info: { foreground_processes: [] } });
-  const environment = spyOn(omo, "processEnviron").mockImplementation((pid) => pid === own.pid ? own.environment : peer.environment);
+  const environment = spyOn(processEnv, "processEnviron").mockImplementation((pid) => pid === own.pid ? own.environment : peer.environment);
   let failure: (() => void) | null = null;
   let ownCalls = 0;
   let empty = false;
@@ -1400,7 +1401,7 @@ it.skipIf(process.platform !== "linux")("reads a Copilot pane at the page size t
   const snapshot = { panes: [{ pane_id: "sized", agent: "copilot", cwd: own.root }], agents: [] } as unknown as SessionSnapshot;
   const snapshots = spyOn(herdr, "sessionSnapshot").mockResolvedValue(snapshot);
   const rpc = spyOn(herdr, "herdrRpc").mockResolvedValue({ process_info: { foreground_processes: [] } });
-  const environment = spyOn(omo, "processEnviron").mockImplementation(() => own.environment);
+  const environment = spyOn(processEnv, "processEnviron").mockImplementation(() => own.environment);
   const info = spyOn(herdr, "paneProcessInfo").mockImplementation(async (paneId) => ({ pane_id: paneId, foreground_processes: [{ pid: own.pid, name: "copilot", argv: ["copilot"] }] }));
   const asked = (conversation: { turns: { role: string; parts: unknown[] }[] }) =>
     conversation.turns.filter((turn) => turn.role === "user").map((turn) => turn.parts[0]);
@@ -1431,7 +1432,7 @@ it.skipIf(process.platform !== "linux")("answers a changed history, not a missin
   appendFileSync(log, register(session));
   const rpc = spyOn(herdr, "herdrRpc").mockResolvedValue({ process_info: { foreground_processes: [] } });
   const info = spyOn(herdr, "paneProcessInfo").mockImplementation(async (paneId) => ({ pane_id: paneId, foreground_processes: [{ pid: process.pid, name: "copilot", argv: ["copilot"] }] }));
-  const environment = spyOn(omo, "processEnviron").mockReturnValue([`COPILOT_HOME=${root}`]);
+  const environment = spyOn(processEnv, "processEnviron").mockReturnValue([`COPILOT_HOME=${root}`]);
   const snapshots = spyOn(herdr, "sessionSnapshot").mockResolvedValue({
     panes: [{ pane_id: "own", agent: "copilot", cwd: root }], agents: [],
   } as unknown as SessionSnapshot);
@@ -1470,7 +1471,7 @@ it.skipIf(process.platform !== "linux")("answers a pending read, with no recover
   appendFileSync(log, register(session));
   const rpc = spyOn(herdr, "herdrRpc").mockResolvedValue({ process_info: { foreground_processes: [] } });
   const info = spyOn(herdr, "paneProcessInfo").mockImplementation(async (paneId) => ({ pane_id: paneId, foreground_processes: [{ pid: process.pid, name: "copilot", argv: ["copilot"] }] }));
-  const environment = spyOn(omo, "processEnviron").mockReturnValue([`COPILOT_HOME=${root}`]);
+  const environment = spyOn(processEnv, "processEnviron").mockReturnValue([`COPILOT_HOME=${root}`]);
   const snapshots = spyOn(herdr, "sessionSnapshot").mockResolvedValue({
     panes: [{ pane_id: "own", agent: "copilot", cwd: root }], agents: [],
   } as unknown as SessionSnapshot);
@@ -1523,7 +1524,7 @@ it.skipIf(process.platform !== "linux")("answers nothing from another session's 
   appendFileSync(log, register(session));
   const rpc = spyOn(herdr, "herdrRpc").mockResolvedValue({ process_info: { foreground_processes: [] } });
   const info = spyOn(herdr, "paneProcessInfo").mockImplementation(async (paneId) => ({ pane_id: paneId, foreground_processes: [{ pid: process.pid, name: "copilot", argv: ["copilot"] }] }));
-  const environment = spyOn(omo, "processEnviron").mockReturnValue([`COPILOT_HOME=${root}`]);
+  const environment = spyOn(processEnv, "processEnviron").mockReturnValue([`COPILOT_HOME=${root}`]);
   const snapshots = spyOn(herdr, "sessionSnapshot").mockResolvedValue({
     panes: [{ pane_id: "own", agent: "copilot", cwd: root }], agents: [],
   } as unknown as SessionSnapshot);
@@ -1584,7 +1585,7 @@ it.skipIf(process.platform !== "linux")("does not retain the old history when th
     }
     return { pane_id: paneId, foreground_processes: [{ pid: process.pid, name: "copilot", argv: ["copilot"] }] };
   });
-  const environment = spyOn(omo, "processEnviron").mockReturnValue([`COPILOT_HOME=${root}`]);
+  const environment = spyOn(processEnv, "processEnviron").mockReturnValue([`COPILOT_HOME=${root}`]);
   const snapshots = spyOn(herdr, "sessionSnapshot").mockResolvedValue({
     panes: ["own", "peer"].map((pane_id) => ({ pane_id, agent: "copilot", cwd: root })), agents: [],
   } as unknown as SessionSnapshot);
@@ -1649,7 +1650,7 @@ it.skipIf(process.platform !== "linux").each([false, true])("does not retain the
     }
     return { pane_id: paneId, foreground_processes: [{ pid: paneId === "own" ? process.pid : active.child.pid, name: "copilot", argv: ["copilot"] }] };
   });
-  const environment = spyOn(omo, "processEnviron").mockReturnValue([`COPILOT_HOME=${root}`]);
+  const environment = spyOn(processEnv, "processEnviron").mockReturnValue([`COPILOT_HOME=${root}`]);
   const snapshots = spyOn(herdr, "sessionSnapshot").mockResolvedValue({
     panes: ["own", "peer"].map((pane_id) => ({ pane_id, agent: "copilot", cwd: root })), agents: [],
   } as unknown as SessionSnapshot);
@@ -1807,7 +1808,7 @@ it.skipIf(process.platform !== "linux")("suggests --ui-server for any failure of
   const rpc = spyOn(herdr, "herdrRpc").mockResolvedValue({ process_info: { foreground_processes: [] } });
   const info = spyOn(herdr, "paneProcessInfo").mockImplementation(async (paneId) =>
     ({ pane_id: paneId, foreground_processes: [{ pid: paneId === "own" ? own.pid : peer.pid, name: "copilot", argv: ["copilot"] }] }));
-  const environment = spyOn(omo, "processEnviron").mockImplementation((pid) => pid === own.pid ? own.environment : peer.environment);
+  const environment = spyOn(processEnv, "processEnviron").mockImplementation((pid) => pid === own.pid ? own.environment : peer.environment);
   const snapshot = { panes: ["own", "peer"].map((pane_id) => ({ pane_id, agent: "copilot", cwd: own.root })), agents: [] } as unknown as SessionSnapshot;
   const snapshots = spyOn(herdr, "sessionSnapshot").mockResolvedValue(snapshot);
   try {
@@ -1835,7 +1836,7 @@ it.skipIf(process.platform !== "linux")("shows the session the hook of the Copil
   const rpc = spyOn(herdr, "herdrRpc").mockResolvedValue({ process_info: { foreground_processes: [] } });
   const info = spyOn(herdr, "paneProcessInfo").mockImplementation(async (paneId) =>
     ({ pane_id: paneId, foreground_processes: [{ pid: paneId === "own" ? own.pid : peer.pid, name: "copilot", argv: ["copilot"] }] }));
-  const environment = spyOn(omo, "processEnviron").mockImplementation((pid) => pid === own.pid ? own.environment : peer.environment);
+  const environment = spyOn(processEnv, "processEnviron").mockImplementation((pid) => pid === own.pid ? own.environment : peer.environment);
   const snapshot = { panes: ["own", "peer"].map((pane_id) => ({ pane_id, agent: "copilot", cwd: own.root })), agents: [] } as unknown as SessionSnapshot;
   const snapshots = spyOn(herdr, "sessionSnapshot").mockResolvedValue(snapshot);
   const birth = processOwner.readProcessBirth(own.pid);

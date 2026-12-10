@@ -7,6 +7,7 @@ import type { HerdrPane, PanePromptResponse, SlashCommand } from "../../../packa
 import * as client from "../herdr/client.ts";
 import * as conversation from "./conversation.ts";
 import * as omo from "../agents/omo/omo.ts";
+import * as processEnv from "../platform/process-env.ts";
 import * as processStart from "../platform/process-start.ts";
 import { bindCommandProcess, commandSendFrom, handlePromptRequest, noteSubmitted } from "./prompt.ts";
 
@@ -39,7 +40,7 @@ function omoPane(holderPids: number[]) {
   spyOn(processStart, "processStartedAtAsync").mockImplementation(async (pid) => listed(pid) ? state.start : null);
   spyOn(processStart, "processStartedAt").mockImplementation((pid) => listed(pid) ? state.readStart ?? state.start : null);
   spyOn(processStart, "processAlive").mockImplementation((pid) => listed(pid));
-  spyOn(omo, "processEnviron").mockReturnValue([`OMO_CODING_AGENT_DIR=${agentDir}`]);
+  spyOn(processEnv, "processEnviron").mockReturnValue([`OMO_CODING_AGENT_DIR=${agentDir}`]);
 
   const pane = { pane_id: "outcome-omo-holder", terminal_id: "term", workspace_id: "w", tab_id: "t", focused: false, revision: 0,
     agent: "omo", agent_status: "idle", cwd, agent_session: null } as HerdrPane;
