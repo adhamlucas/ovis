@@ -15,6 +15,7 @@ export interface JsonObject { readonly [key: string]: Json }
 export interface StopSignal {
   readonly aborted: boolean;
   addEventListener(type: "abort", listener: () => void, options?: { readonly once?: boolean }): void;
+  removeEventListener(type: "abort", listener: () => void): void;
 }
 
 /** The link version this contract states. A caller offers versions; the host answers the one it speaks. */

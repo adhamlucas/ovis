@@ -1,0 +1,15 @@
+/**
+ * Each registry op's retry class, from the public schema (sisyphuslabs/fap at 4a91ea6, schema/ops.json `retry`): a
+ * `read` lost after its line was written is sent once more on a fresh pipe; a `write` never is.
+ */
+export const RETRY: Readonly<Record<string, "read" | "write">> = {
+  thread_create: "write", thread_send: "write", thread_interrupt: "write", thread_retract: "write",
+  thread_set_model: "write", thread_set_reasoning: "write", thread_close: "write", thread_list: "read",
+  thread_read: "read", thread_rename: "write", request_answer: "write", thread_config_get: "read",
+  thread_config_set: "read", sessions: "read", session_delete: "write", account_login: "write",
+  account_logout: "write", harnesses: "read", models: "read", fleet: "read", devices: "read", install: "write",
+  entity_cancel: "write",
+};
+
+/** The ops that carry `env_given` (fap/docs/protocol/link.mdx "call request"); no other op does. */
+export const ENV_GIVEN_OPS: ReadonlySet<string> = new Set(["thread_create", "thread_send", "thread_interrupt", "harnesses", "models", "thread_receipt"]);
