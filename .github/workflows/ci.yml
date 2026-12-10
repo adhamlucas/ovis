@@ -93,9 +93,12 @@ jobs:
           LINUX_LABELS: ${{ github.workflow == 'CI' && vars.CI_LINUX_SELF_HOSTED_LABELS || '' }}
           MAIN_LABELS: ${{ vars.CI_MAIN_SELF_HOSTED_LABELS }}
           # "true" lets a merge queue run's Linux jobs, and with CI_RUST_SELF_HOSTED its Rust PTY host, take a
-          # same-repository pull request's route; unset keeps them GitHub-hosted, and Native Windows install stays hosted
-          # either way (scripts/ci-runner-route.sh); in ci.yml's own runs only
+          # same-repository pull request's route; unset keeps them GitHub-hosted (scripts/ci-runner-route.sh); in ci.yml's
+          # own runs only
           QUEUE_SELF_HOSTED: ${{ github.workflow == 'CI' && vars.CI_QUEUE_SELF_HOSTED || '' }}
+          # "true" lets a merge queue run's Native Windows install take winvm while it waits for a job; unset keeps it
+          # GitHub-hosted (scripts/ci-runner-route.sh, ovis-sh/ovis#5998); in ci.yml's own runs only
+          QUEUE_WINVM: ${{ github.workflow == 'CI' && vars.CI_QUEUE_WINVM || '' }}
           FAST_LABELS: ${{ vars.CI_FAST_SELF_HOSTED_LABELS }}
           # the fastest machine's own labels for Integration tests while its queue is short (scripts/ci-runner-route.sh)
           INTEGRATION_LABELS: ${{ vars.CI_INTEGRATION_SELF_HOSTED_LABELS }}
@@ -119,8 +122,6 @@ jobs:
           LINUX_COMMON_LABELS: ${{ github.workflow == 'CI' && vars.CI_LINUX_COMMON_LABELS || '' }}
           # winvm's runner, while it waits for a job (scripts/self-hosted-runner/winvm-runner.sh); in ci.yml's own runs only
           WINVM_READY: ${{ github.workflow == 'CI' && vars.CI_WINVM_READY || '' }}
-          # a draft's Native Windows install fails at its first step: it must not take winvm's one round
-          PR_DRAFT: ${{ github.event.pull_request.draft }}
           # "true" opts the Rust PTY host job in to the Rust runners; unset keeps it hosted (scripts/ci-runner-route.sh)
           RUST_SELF_HOSTED: ${{ vars.CI_RUST_SELF_HOSTED }}
           # when scripts/self-hosted-runner/rust-heartbeat.sh last saw a Rust runner online (epoch seconds)

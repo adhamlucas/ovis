@@ -125,7 +125,7 @@ describe("self-hosted runners and fork pull requests", () => {
     expect(changes.steps?.find((step) => step.id === "route")?.env?.["INTEGRATION_LABELS"]).toBe("${{ vars.CI_INTEGRATION_SELF_HOSTED_LABELS }}");
     expect(changes.outputs?.windows).toBe("${{ steps.route.outputs.windows }}");
     expect(changes.steps?.find((step) => step.id === "route")?.env?.["WINVM_READY"]).toBe("${{ github.workflow == 'CI' && vars.CI_WINVM_READY || '' }}");
-    expect(changes.steps?.find((step) => step.id === "route")?.env?.["PR_DRAFT"]).toBe("${{ github.event.pull_request.draft }}");
+    expect(changes.steps?.find((step) => step.id === "route")?.env?.["QUEUE_WINVM"]).toBe("${{ github.workflow == 'CI' && vars.CI_QUEUE_WINVM || '' }}");
     expect(changes.outputs?.rust).toBe("${{ steps.route.outputs.rust }}");
     expect(changes.outputs?.hc).toBe("${{ steps.route.outputs.hc }}");
     expect(changes.steps?.find((step) => step.id === "route")?.env?.["VM_FIRST"]).toBe("${{ github.workflow == 'CI' && vars.CI_VM_FIRST || '' }}");
