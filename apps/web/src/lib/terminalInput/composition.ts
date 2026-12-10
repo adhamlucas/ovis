@@ -164,6 +164,7 @@ export class CompositionHelper {
     this._editAwaitingKey = false;
     this._commitInsert = undefined;
     this._pendingSends.length = 0;
+    this._notePending();
     this._pendingTextareaChange = undefined;
     this._open229Keys = 0;
     this._isComposing = false;
@@ -415,7 +416,18 @@ export class CompositionHelper {
 
   /** Sends, now and in order, the commits of compositions already ended whose deferred send has not run. */
   public flushCommits(): void {
-    for (const send of this._pendingSends.splice(0)) send();
+    const sends = this._pendingSends.splice(0);
+    // the mark follows the queue, emptied above, also when a send's subscriber throws
+    try {
+      for (const send of sends) send();
+    } finally {
+      this._notePending();
+    }
+  }
+
+  /** The composition view says while a commit's send is still deferred (data-commits-pending), which a browser check waits out. */
+  private _notePending(): void {
+    this._compositionView.toggleAttribute('data-commits-pending', this._pendingSends.length > 0);
   }
 
   /** What the composition in progress holds that has not been sent, '' with none in progress. */
@@ -626,7 +638,7 @@ export class CompositionHelper {
 
     if (!waitForPropagation) {
       // Drain older commits before the key that interrupts the current composition.
-      for (const send of this._pendingSends.splice(0)) send();
+      this.flushCommits();
       const end = Math.max(this._compositionPosition.end, this._textarea.selectionEnd ?? 0);
       const start = this._compositionPosition.start;
       const input = this._sliceComposed(start, end, recomposed, this._textarea.value.substring(start, end));
@@ -655,11 +667,16 @@ export class CompositionHelper {
         if (provisional) this._dropProvisional(provisional);
       };
       this._pendingSends.push(send);
+      this._notePending();
       setTimeout(() => {
         const index = this._pendingSends.indexOf(send);
         if (index !== -1) {
           this._pendingSends.splice(index, 1);
-          send();
+          try {
+            send();
+          } finally {
+            this._notePending();
+          }
         }
       }, 0);
     }

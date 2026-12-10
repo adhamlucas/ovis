@@ -35,6 +35,7 @@ export function fixture(options: {
   const children: HTMLElement[] = [];
   function node() {
     const classes = new Set<string>();
+    const attributes = new Set<string>();
     return Object.assign(new EventTarget(), {
       ownerDocument: page, style: {}, value: "", textContent: "", className: "", selectionStart: 0, selectionEnd: 0,
       classList: {
@@ -45,6 +46,8 @@ export function fixture(options: {
       },
       append: (...nodes: HTMLElement[]) => { children.push(...nodes); },
       remove() {}, select() {}, setAttribute() {},
+      toggleAttribute: (name: string, force: boolean) => { if (force) attributes.add(name); else attributes.delete(name); return force; },
+      hasAttribute: (name: string) => attributes.has(name),
       getBoundingClientRect: () => rect(),
       focus(this: HTMLElement) { if (active !== this) { active = this; dispatch(this, "focus"); } },
       blur(this: HTMLElement) { if (active === this) { active = undefined; dispatch(this, "blur"); } },

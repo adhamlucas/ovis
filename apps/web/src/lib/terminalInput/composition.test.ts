@@ -499,6 +499,52 @@ it("disposal discards a commit deferred by compositionend", () => {
   expect(e.sent).toEqual([]);
 });
 
+it("marks the composition view while a commit's send is deferred, until it runs or a reset drops it", () => {
+  const e = fixture();
+  editors.push(e);
+  const { textarea } = e.term;
+  const pending = () => e.view.hasAttribute("data-commits-pending");
+  dispatch(textarea, "compositionstart");
+  dispatch(textarea, "compositionupdate", { data: "abc" });
+  textarea.value = "abc";
+  dispatch(textarea, "compositionend", { data: "abc" });
+  expect([e.sent, pending()]).toEqual([[], true]);
+  jest.runAllTimers();
+  expect([e.sent, pending()]).toEqual([["abc"], false]);
+  dispatch(textarea, "compositionstart");
+  dispatch(textarea, "compositionupdate", { data: "d" });
+  textarea.value = "abcd";
+  dispatch(textarea, "compositionend", { data: "d" });
+  expect(pending()).toBe(true);
+  e.term.reset();
+  expect(pending()).toBe(false);
+  jest.runAllTimers();
+  expect(e.sent).toEqual(["abc"]);
+});
+
+it("clears the pending mark once the queue is empty, though the send throws, deferred or flushed", () => {
+  const e = fixture();
+  editors.push(e);
+  const doc = e.host.screen.ownerDocument;
+  const textarea = doc.createElement("textarea");
+  const view = doc.createElement("div");
+  const helper = new CompositionHelper(textarea, view, doc.createElement("div"), e.host, e.platform, () => { throw new Error("subscriber failed"); }, () => false);
+  const commit = (text: string) => {
+    helper.compositionstart();
+    textarea.value += text;
+    textarea.selectionStart = textarea.selectionEnd = textarea.value.length;
+    helper.compositionupdate({ data: text });
+    helper.compositionend();
+  };
+  commit("a");
+  expect(view.hasAttribute("data-commits-pending")).toBe(true);
+  expect(() => jest.runAllTimers()).toThrow("subscriber failed");
+  expect(view.hasAttribute("data-commits-pending")).toBe(false);
+  commit("b");
+  expect(() => helper.flushCommits()).toThrow("subscriber failed");
+  expect(view.hasAttribute("data-commits-pending")).toBe(false);
+});
+
 describe("iOS third-party keyboard IPC-delayed keyCode 229 input", () => {
   it("delivers insertText that arrives in a later IPC turn after keydown(229) and setTimeout(0)", () => {
     const { textarea, sent, edit } = appleEditor("iPhone", "AppleWebKit/605.1.15 Safari/605.1.15");

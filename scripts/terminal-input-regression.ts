@@ -66,9 +66,9 @@ export async function checkTerminalInput(browser: Browser, origin: string, pane:
     await page.getByRole("button", { name: "Close settings", exact: true }).click();
   };
   const remountLine = async () => { await setMode("direct"); await setMode("line"); };
-  const until = async (check: () => boolean | Promise<boolean>) => {
+  const until = async (check: () => boolean | Promise<boolean>, timedOut = () => "input regression timed out") => {
     const deadline = Date.now() + 10_000;
-    while (!(await check())) { assert(Date.now() < deadline, "input regression timed out"); await new Promise((r) => setTimeout(r, 25)); }
+    while (!(await check())) { assert(Date.now() < deadline, timedOut()); await new Promise((r) => setTimeout(r, 25)); }
   };
   try {
     await page.goto(`${origin}/?pane=${encodeURIComponent(pane)}`);
@@ -447,8 +447,9 @@ export async function checkTerminalInput(browser: Browser, origin: string, pane:
     const afterEscape = sent.length;
     // Ctrl+Enter under modifyOtherKeys (Claude Code's "send now") carries no line break once encoded:
     // it must still be refused, not run the pty's partial line
-    toPage!({ type: "pty-data", pane_id: pane, data: "\x1b[>4;1m" });
-    await page.waitForTimeout(100);
+    // the terminal parses a frame in order: the text after the mode switch is drawn once the switch is read
+    toPage!({ type: "pty-data", pane_id: pane, data: "\x1b[>4;1mmodify-other-keys-on" });
+    await page.locator(shownRows(), { hasText: "modify-other-keys-on" }).waitFor();
     await page.locator(".xterm-helper-textarea").press("Control+Enter");
     await banner.waitFor();
     assert.equal(sent.length, afterEscape, "Ctrl+Enter beside a held draft reaches nothing");
@@ -514,6 +515,22 @@ export async function checkTerminalInput(browser: Browser, origin: string, pane:
     await input.press("Backspace");
     assert.equal(await input.inputValue(), "", "non-composing Backspace resets stale IME context");
     assert.equal(sent.slice(deletionBefore).map((frame) => frame.text).join(""), "\x7f");
+    // the helper holds a composition once its view shows the preedit
+    const preedit = (text: string) => page.locator(".composition-view.active", { hasText: text }).waitFor({ state: "attached" });
+    const F12 = "\x1b[24~";
+    /**
+     * What the pane got from `from` on, once no commit's send is deferred (data-commits-pending): read up to an F12
+     * typed after that, which reaches the socket after every send before it, so a late duplicate is read too.
+     */
+    const sentOnceSettled = async (from: number, what: string): Promise<string> => {
+      const text = (to = sent.length) => sent.slice(from, to).map((frame) => frame.text).join("");
+      const timedOut = () => `${what}: not settled within 10 s, sent so far ${JSON.stringify(text())}`;
+      await until(async () => !(await page.locator(".composition-view").evaluate((view) => view.hasAttribute("data-commits-pending"))), timedOut);
+      await input.press("F12");
+      const fence = () => sent.findIndex((frame, at) => at >= from && frame.text === F12);
+      await until(() => fence() !== -1, timedOut);
+      return text(fence());
+    };
     const burstBefore = sent.length;
     await input.evaluate((element) => {
       const box = element as HTMLTextAreaElement;
@@ -522,7 +539,7 @@ export async function checkTerminalInput(browser: Browser, origin: string, pane:
       box.value = "니";
       box.dispatchEvent(new CompositionEvent("compositionupdate", { bubbles: true, data: "니" }));
     });
-    await page.waitForTimeout(25);
+    await preedit("니");
     await input.evaluate((element) => {
       const box = element as HTMLTextAreaElement;
       box.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data: "니" }));
@@ -535,8 +552,9 @@ export async function checkTerminalInput(browser: Browser, origin: string, pane:
       // as a browser does, a keydown not canceled is followed by its keypress
       if (!period.defaultPrevented) box.dispatchEvent(new KeyboardEvent("keypress", { bubbles: true, cancelable: true, key: ".", code: "Period", charCode: 46, keyCode: 46, which: 46 }));
     });
-    await page.waitForTimeout(75);
-    assert.equal(sent.slice(burstBefore).map((frame) => frame.text).join(""), "니다.", "queued compositions must drain before punctuation (#6089)");
+    // the period's keydown sends both queued commits at once, before itself, in that same task (flushCommits)
+    const drained = "queued compositions must drain before punctuation (#6089)";
+    assert.equal(await sentOnceSettled(burstBefore, drained), "니다.", drained);
 
     const movedBefore = sent.length;
     await input.evaluate((element) => {
@@ -546,7 +564,7 @@ export async function checkTerminalInput(browser: Browser, origin: string, pane:
       box.value = "핫";
       box.dispatchEvent(new CompositionEvent("compositionupdate", { bubbles: true, data: "핫" }));
     });
-    await page.waitForTimeout(25);
+    await preedit("핫");
     await input.evaluate((element) => {
       const box = element as HTMLTextAreaElement;
       // The IME's event can report 핫 even though its final consonant moved to 세.
@@ -556,10 +574,11 @@ export async function checkTerminalInput(browser: Browser, origin: string, pane:
       box.value = "하세";
       box.dispatchEvent(new CompositionEvent("compositionupdate", { bubbles: true, data: "세" }));
     });
-    await page.waitForTimeout(25);
+    await preedit("세");
     await input.dispatchEvent("compositionend", { data: "세" });
-    await page.waitForTimeout(75);
-    assert.equal(sent.slice(movedBefore).map((frame) => frame.text).join(""), "하세", "read corrected DOM text, not stale compositionend.data");
+    // each commit's send waits for a turn of its own, which reads the textarea then
+    const corrected = "read corrected DOM text, not stale compositionend.data";
+    assert.equal(await sentOnceSettled(movedBefore, corrected), "하세", corrected);
     const switchBefore = sent.length;
     await input.evaluate((element) => {
       const box = element as HTMLTextAreaElement;
@@ -568,7 +587,7 @@ export async function checkTerminalInput(browser: Browser, origin: string, pane:
       box.value = "한";
       box.dispatchEvent(new CompositionEvent("compositionupdate", { bubbles: true, data: "한" }));
     });
-    await page.waitForTimeout(25);
+    await preedit("한");
     await page.evaluate((target) => {
       const box = document.querySelector(".xterm-helper-textarea")!;
       box.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data: "한" }));
@@ -577,11 +596,13 @@ export async function checkTerminalInput(browser: Browser, origin: string, pane:
       row.click();
     }, otherPane);
     await until(async () => (await page.evaluate(() => JSON.parse(localStorage.getItem("ovis:selection")!).pane_id)) === otherPane);
-    await page.waitForTimeout(75); // fixed wait: the old composition may not send across a pane reset
+    // fixed wait: an observation window for a send that must not come: the old composition's, across a pane reset
+    await page.waitForTimeout(75);
     assert.equal(sent.length, switchBefore, "old composition cannot cross a pane reset");
     assert.equal(await page.locator(".draft-text").count(), 0, "old commit cannot enter the new pane's held draft");
     await page.locator(".pane-frame.is-current .xterm-helper-textarea").dispatchEvent("compositionend", { data: "한" });
-    await page.waitForTimeout(75); // fixed wait: a late compositionend after the reset may send nothing
+    // fixed wait: an observation window for a send that must not come: a late compositionend's, after the reset
+    await page.waitForTimeout(75);
     assert.equal(sent.length, switchBefore);
     console.log("PASS xterm composition: local preedit, delayed multi-commit burst, punctuation order, Korean final-consonant movement, pane-reset cancellation");
     assert.deepEqual(errors, []);
