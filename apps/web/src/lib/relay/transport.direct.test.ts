@@ -717,7 +717,11 @@ describe("probing again", () => {
     const transport = await transportFor(pc, store, pc.offer, { directSocket: socketFor, clock });
     pc.channels[0]!.close();
     clock.advance(1_000);
-    expect((await reconnected).direct).toBeUndefined();
+    const relayed = await reconnected;
+    expect(relayed.direct).toBeUndefined();
+    // the channel's engine runs on this clock too: the PONG of the round trip measured at connect is in before it moves
+    // on, or its deadline would end the relay carrier under the probe
+    await bounded(relayed.mux.measure());
     reachable = true;
     const moved = pc.opened();
     clock.advance(5 * 60_000);

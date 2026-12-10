@@ -8,8 +8,11 @@ import { commitmentHolds, fromBase64Url, PAIR_APPROVAL_MS, pairDigits, randomPai
 import { KEY_APPROVAL_CAUSES } from "../../../packages/protocol/pair-fingerprint.ts";
 import { deriveServerId, proofKey, serverChallenge, verifyServerProof } from "../../../packages/crypto/relay-server-proof.ts";
 import { MuxEngine, MuxStreamError } from "../../../packages/mux/relay-mux-engine.ts";
+import { ResumeAdapter } from "../../../packages/mux/relay-resume.ts";
+import { ResumeCandidates } from "../../../packages/crypto/resume-keys.ts";
+import type { ResumeHost, ResumeRegistration, ResumeTable } from "./resume.ts";
 import type { HttpStream, MuxClock, SessionFrame, WsStream } from "../../../packages/mux/relay-mux-engine.ts";
-import { ACCOUNT_FEATURE, ACCOUNT_LISTING_ERRORS, ACCOUNT_OPENS_ALL_FEATURE, DIRECT_CARRIER, DIRECT_TAILNET, E2EE_REKEY, E2EE_SUITE, FrameType, KEY_PROOF_FEATURE, LARGE_WS_MESSAGES, LIMITS_V1, MuxProtocolError, PAIR_INTENT_ACCOUNT, PAIR_INTENT_PC, PAIR_INTENT_VOUCHED, PAIR_PC_PROOF, PAIR_SAS_FEATURE, RELAY_HINTS, RELAY_PROTOCOL, REQUEST_HEADERS, RESPONSE_HEADERS, SERVER_TIME_HEADER, WS_CONTINUATION_CAPACITY } from "../../../packages/mux/relay-mux.ts";
+import { ACCOUNT_FEATURE, ACCOUNT_LISTING_ERRORS, ACCOUNT_OPENS_ALL_FEATURE, DIRECT_CARRIER, DIRECT_TAILNET, E2EE_REKEY, E2EE_RESUME, E2EE_SUITE, FrameType, KEY_PROOF_FEATURE, LARGE_WS_MESSAGES, LIMITS_V1, MuxProtocolError, PAIR_INTENT_ACCOUNT, PAIR_INTENT_PC, PAIR_INTENT_VOUCHED, PAIR_PC_PROOF, PAIR_SAS_FEATURE, RELAY_HINTS, RELAY_PROTOCOL, REQUEST_HEADERS, RESPONSE_HEADERS, SERVER_TIME_HEADER, WS_CONTINUATION_CAPACITY } from "../../../packages/mux/relay-mux.ts";
 import type { HeaderList, PairApprover, SessionError } from "../../../packages/mux/relay-mux.ts";
 import { PC_CODE_ACCOUNT_ONLY } from "../../../packages/mux/relay-mux.ts";
 import type { BlockReceipt } from "../../../packages/protocol/account-devices-api.ts";
@@ -139,6 +142,13 @@ export interface RelaySessionOptions {
    * `hello_sha256`. Without it, or when it has none to give, the digest still goes and the device stores no record.
    */
   readonly suiteRecord?: (suites: readonly number[]) => SuiteRecord | undefined;
+  /**
+   * The resumable sessions of this PC (resume.ts). With it and `resumeKey`, a device that offers E2EE_RESUME and signs
+   * in with AUTH keeps its session through a lost carrier for the table's window.
+   */
+  readonly resumeTable?: ResumeTable;
+  /** The split's resume key of `channel`'s handshake: the session owns it and zeroes it. */
+  readonly resumeKey?: Uint8Array;
 }
 
 export interface RelayWebSocketRequest {
@@ -148,10 +158,11 @@ export interface RelayWebSocketRequest {
 }
 
 /**
- * One protected carrier, one immutable principal, no replay. The carrier wires its plaintext
- * onmessage callback to receive(); construction requires the Noise handshake to have completed.
+ * One immutable principal over at most one carrier at a time, no replay. The first carrier wires its plaintext
+ * onmessage callback to receive(); construction requires its Noise handshake to have completed. A resumable session
+ * is handed later carriers by the resume table (resume.ts).
  */
-export class RelaySession {
+export class RelaySession implements ResumeHost {
   readonly mux: MuxEngine;
   readonly sessionId = randomBytes(16).toString("hex");
   private state: "hello" | "auth" | "pair-commit" | "pair-wait" | "key-proof" | "key-wait" | "verifying" | "refused" | "ready" | "closed" = "hello";
@@ -200,12 +211,34 @@ export class RelaySession {
   private chosen = false;
   /** The channel under this session closed: the device's side went away (a reload, the app put away, the network gone). */
   private carrierGone = false;
+  private readonly adapter: ResumeAdapter;
+  /** The carrier frames go to and the session closes: the first one, then the one each confirmed resume attached. */
+  private carrier: SecureChannel;
+  /** RS and RID of the first handshake, while the session may still be resumable. */
+  private candidates: ResumeCandidates | undefined;
+  private resumeSelected = false;
+  /** Admitted by AUTH: the only admission a resume may follow (a pairing, a key proof among them, signs in next time). */
+  private signedInByAuth = false;
+  private resumable = false;
+  private registration: ResumeRegistration | undefined;
+  private suspendedAtClose = false;
+  /** The interval both ends switched to at HELLO (E2EE_REKEY): every resumed carrier keeps it. */
+  rekeyEvery: number | undefined;
 
   constructor(private readonly options: RelaySessionOptions) {
     if (!options.channel.isOpen() || options.channel.securityMode() !== "protected") {
+      options.resumeKey?.fill(0);
       throw new Error("Relay sessions require an open protected channel");
     }
-    this.clock = options.clock ?? relayClock;
+    const binding = options.resumeTable && options.resumeKey ? channelBinding(options.channel) : undefined;
+    if (binding && options.resumeKey) this.candidates = ResumeCandidates.fromHandshake(options.resumeKey, binding);
+    else options.resumeKey?.fill(0);
+    this.carrier = options.channel;
+    // the session's clock and the engine's stop while the session waits for a resume
+    this.adapter = new ResumeAdapter(options.clock ?? relayClock, this.candidates !== undefined, () => this.carrier.close(4000, "Relay carrier send failed"),
+      // the frames to send again are gone: the next request gets 4011, and the device opens a fresh channel
+      () => this.forgetResume());
+    this.clock = this.adapter.clock;
     this.mux = new MuxEngine({
       role: "server", clock: this.clock,
       send: (bytes) => {
@@ -215,14 +248,18 @@ export class RelaySession {
           throw new MuxProtocolError("auth_changed", "Session closed before frame delivery");
         }
         this.touch(bytes);
-        return options.channel.send(bytes.slice().buffer);
+        return this.adapter.send(bytes);
       },
       outboundWireByteLength: (bytes) => options.channel.outboundWireByteLength(bytes.slice().buffer),
       routingOverhead: options.routingOverhead, maxWireMessageBytes: options.maxWireMessageBytes,
       requestTimeoutMs: () => 0,
       filterRequestHeaders: true,
-      close: (code) => options.channel.close(code),
+      close: (code) => this.carrier.close(code),
+      // an engine that fails or shuts down on its own: the resume secrets go before any stream's cleanup or the close
+      onEnding: () => this.forgetResume(),
       onClose: (error) => {
+        this.forgetResume();
+        this.adapter.end();
         // a session nobody ended, whose channel went away, is no error of this PC's: logged as `carrier_lost`, never as the
         // `internal_error` the mux stands in with for it (MuxEngine.carrierLost)
         logAccess({ event: "relay.session.closed", reason: this.closingReason ?? this.mux.failureCode ?? (this.carrierGone ? "carrier_lost" : error.code) });
@@ -281,8 +318,14 @@ export class RelaySession {
         else void this.websocket(stream, exchange);
       },
     });
-    // only while the session stands: an end the device or this PC made closes the carrier too, and keeps its own reason
-    options.channel.onClose(() => { if (this.mux.active) this.carrierGone = true; this.mux.carrierLost(); });
+    this.adapter.bind(this.mux, options.channel);
+    // only while the session stands: an end the device or this PC made closes the carrier too, and keeps its own reason.
+    // A resumable session that opened a stream is kept for the resume table's window instead
+    options.channel.onClose(() => {
+      if (this.registration && this.mux.active) { this.registration.carrierClosed(options.channel); return; }
+      if (this.mux.active) this.carrierGone = true;
+      this.mux.carrierLost();
+    });
     // A WELCOME with no feature rides right behind the protected handshake's answer, so a phone signing in
     // gets its nonce one round trip sooner. It is provisional: HELLO is still required, and checked, before
     // AUTH or PAIR, and a HELLO that offers pairing by comparing digits gets the final WELCOME. Only while no
@@ -312,9 +355,57 @@ export class RelaySession {
 
   get bufferedBytes(): number { return this.sourceBytes + this.mux.stats.bufferedBytes; }
 
+  /** The session is held for a resume and has no confirmed carrier: its device is not connected. */
+  get suspended(): boolean { return this.registration?.suspended === true; }
+
+  get deviceId(): string | undefined { return this.device?.id; }
+
+  counts() { return this.adapter.counts(); }
+
+  suspend(): void {
+    this.adapter.suspend();
+    for (const socket of this.sockets.values()) if (socket) socket.data.away = true;
+  }
+
+  confirm(channel: SecureChannel, peerReceived: bigint, peerSubmitted: bigint): void {
+    // the receipt that confirmed and the device's replay, which its counts name, before either reaches the engine
+    this.adapter.grantReplay(peerSubmitted);
+    // the proof: this end's first record on the carrier, before any frame of the engine
+    void channel.send(this.adapter.ownReceipt().slice().buffer).catch(() => {});
+    this.adapter.acknowledge(peerReceived);
+    // a carrier that died in the proof's send or in the replay (a record dropped, retired by its owner, which held the
+    // session again) is never installed: the suspension that loss started stands
+    if (!channel.isOpen() || !this.adapter.resume(channel, peerReceived)) return;
+    this.carrier = channel;
+    for (const socket of this.sockets.values()) if (socket) socket.data.away = false;
+  }
+
+  end(): void {
+    this.registration = undefined;
+    this.carrierGone = true;
+    this.adapter.end();
+    this.mux.carrierLost();
+  }
+
+  /** The session leaves the resume table and its secrets are zeroed, whatever ends it. */
+  private forgetResume(): void {
+    const registration = this.registration;
+    this.registration = undefined;
+    registration?.remove();
+    this.candidates?.end();
+    this.candidates = undefined;
+    this.resumable = false;
+    // a live carrier stays: a revocation's last frames still go out on it
+    this.adapter.stopKeeping();
+  }
+
   receive(data: string | ArrayBuffer): void {
     if (typeof data === "string") { this.close("protocol_error"); return; }
+    this.adapter.inbound(data);
     const bytes = new Uint8Array(data);
+    // a client that closes on purpose says so first: its session ends at the carrier's loss instead of waiting a window
+    if (bytes[1] === FrameType.GOAWAY && this.resumable) this.forgetResume();
+    this.adapter.creditReceipt(bytes);
     this.mux.receive(bytes);
     for (const socket of this.sockets.values()) socket?.drain();
     if (this.mux.active) this.touch(bytes);
@@ -328,6 +419,8 @@ export class RelaySession {
     if (this.state === "closed") return false;
     this.closingReason = reason;
     this.state = "closed";
+    this.suspendedAtClose = this.suspended;
+    this.forgetResume();
     this.leaveKeyProof();
     this.endPairing(false);
     this.unwatch?.();
@@ -338,6 +431,8 @@ export class RelaySession {
 
   close(code: SessionError = "auth_revoked", receipts?: readonly BlockReceipt[], reason: SessionError = code): void {
     if (!this.markClosed(reason)) return;
+    // no carrier to say it on, and a frozen clock would hold the session: it ends now
+    if (this.suspendedAtClose) { this.mux.carrierLost(new MuxProtocolError(code, code)); return; }
     if (code !== "auth_revoked" && code !== "auth_changed") { this.mux.fail(code, code, receipts); return; }
     // Stop application work now, but let the known WS policy close reach the peer before
     // SESSION_ERROR tears down the carrier. WsStream bounds both draining and the close exchange.
@@ -431,6 +526,11 @@ export class RelaySession {
         if (this.pcCodeAdd && this.options.services.devices.accountPolicyActive()) selected.push(PC_CODE_ACCOUNT_ONLY);
         const rekeyEvery = frame.payload.features.includes(E2EE_REKEY) ? this.options.rekeyEvery ?? REKEY_EVERY : undefined;
         if (rekeyEvery !== undefined) selected.push(E2EE_REKEY);
+        this.resumeSelected = this.candidates !== undefined && this.options.resumeTable !== undefined && frame.payload.features.includes(E2EE_RESUME);
+        // this HELLO is the device's only offer: without resume, no later AUTH can use the candidates, so they go now,
+        // before the device store or the pairing service runs. The transport keys stay for the sign-in
+        if (this.resumeSelected) selected.push(E2EE_RESUME);
+        else this.forgetResume();
         // the strip check is selected whenever it is offered, whatever else this PC selects: a device reads a WELCOME
         // without the digest as a PC from before it. Every channel this PC opens kept its hello's bytes
         const helloSha256 = frame.payload.features.includes(E2EE_SUITE) ? helloDigest(this.options.channel) : undefined;
@@ -447,9 +547,11 @@ export class RelaySession {
         // switched here, while this HELLO's record is handled and before the WELCOME that names it is queued: the
         // device switches as it decrypts that WELCOME, and neither end has handled a record past the first boundary
         if (rekeyEvery !== undefined) this.options.channel.enableRekey(rekeyEvery);
+        this.rekeyEvery = rekeyEvery;
         if (!this.welcomed || selected.length > 0) {
           const suiteRecord = helloSha256 === undefined ? undefined : this.options.suiteRecord?.(acceptedSuites(this.options.channel));
           this.welcome(selected, false, { ...rekeyEvery === undefined ? {} : { rekey_every: rekeyEvery },
+            ...this.resumeSelected && this.options.resumeTable ? { resume_window_ms: this.options.resumeTable.windowMs } : {},
             ...helloSha256 === undefined ? {} : { hello_sha256: helloSha256 }, ...suiteRecord === undefined ? {} : { suite_record: suiteRecord } });
         }
         return;
@@ -466,6 +568,7 @@ export class RelaySession {
         if (frame.type === FrameType.PAIR && this.pcCodeAdd && this.options.services.devices.accountPolicyActive()) { this.close("unsupported_version"); return; }
         if (frame.type === FrameType.PAIR && keyProofPairings !== undefined) { this.pairByProof(keyProofPairings, frame.payload); return; }
         this.keyProven = frame.type === FrameType.AUTH;
+        this.signedInByAuth = frame.type === FrameType.AUTH;
         const device = frame.type === FrameType.AUTH
           ? await devices.matchRelay(frame.payload.device_id, this.nonce, frame.payload.signature, this.options.serverId)
           : devices.pairRelay(frame.payload.code, frame.payload.label, frame.payload.public_key, undefined, this.admitNewDevice, frame.payload.kind ?? inferDeviceKind(frame.payload.label))?.device;
@@ -816,6 +919,13 @@ export class RelaySession {
       // the id the answer named, which the app stamps on every stream it opens
       this.mux.authenticate(device.id);
       this.state = "ready";
+      // resumable: selected, admitted by AUTH, and the adapter saw every frame the engine did; else RS and RID go now
+      this.resumable = this.resumeSelected && this.signedInByAuth && this.adapter.received === this.mux.stats.receivedFrames;
+      if (!this.resumable) {
+        this.candidates?.end();
+        this.candidates = undefined;
+        this.adapter.stopKeeping();
+      }
       // admission limits (8/PC) may refuse synchronously here before MuxEngine sends AUTH_OK on the wire
       this.options.onAuthenticated?.(device.id);
       if (!this.mux.active) return;
@@ -832,6 +942,8 @@ export class RelaySession {
    */
   private leave(): void {
     if (this.state === "closed" || this.leaving) return;
+    // its last wait would be on a clock that is stopped
+    if (this.suspended) { this.close("auth_revoked"); return; }
     if (this.requests.size === 0) { this.close("auth_revoked"); return; }
     this.leaving = this.clock.setTimeout(() => this.close("auth_revoked"), LEAVING_MS);
   }
@@ -839,6 +951,8 @@ export class RelaySession {
   private choose(): void {
     if (this.chosen || this.state !== "ready") return;
     this.chosen = true;
+    // only a session that opened a stream is kept through a lost carrier
+    if (this.resumable && this.candidates && this.options.resumeTable) this.registration = this.options.resumeTable.register(this, this.candidates, this.options.channel);
     this.options.onChosen?.();
   }
 

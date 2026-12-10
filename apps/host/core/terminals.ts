@@ -113,6 +113,11 @@ export function createTerminalRegistry({ options, clients, stopped, terminalAtta
     if (!followed) conversations.unwatch(paneId);
   }
 
+  /** A client's pause holds the pane: always, but an away client's only when it is the pane's one client. */
+  function holds(client: Client, clients: number): boolean {
+    return client.data.away !== true || clients === 1;
+  }
+
   function reconcileOutput(paneId: string): void {
     const attachment = attachments.get(paneId);
     if (!attachment?.process) return;
@@ -127,7 +132,8 @@ export function createTerminalRegistry({ options, clients, stopped, terminalAtta
         const alone = attachment.clients.size === 1 && attachment.process instanceof CoreAttachSession;
         const verdict = window.check(buffered, Date.now(), client.getBufferedAmount() - buffered, alone);
         if (verdict === "stop") end(client, "stalled");
-        else if (verdict === "pause") paused = true;
+        // a relay device whose session waits for a resume never holds the pane back for another client
+        else if (verdict === "pause" && holds(client, attachment.clients.size)) paused = true;
         continue;
       }
       const blocked = buffered >= OUTPUT_HIGH_BYTES;
@@ -139,7 +145,7 @@ export function createTerminalRegistry({ options, clients, stopped, terminalAtta
       attachment.stalled.set(client, since);
       if (Date.now() - since >= OUTPUT_STALL_MS || buffered >= OUTPUT_HARD_BYTES) {
         end(client, "stalled");
-      } else {
+      } else if (holds(client, attachment.clients.size)) {
         paused = true;
       }
     }

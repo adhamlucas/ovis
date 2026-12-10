@@ -23,6 +23,11 @@ export interface SocketData {
    * bridge token stands behind it, so it ends when the pairing gate closes (admit) */
   open?: boolean;
   relay?: SocketOwner;
+  /**
+   * A relay device's socket while its session waits for a resume (apps/host/relay/resume.ts): its pause never holds a
+   * pane back for another client, and a stop resets its stream instead of closing it.
+   */
+  away?: boolean;
   bridge?: boolean;
   /** A managed machine's own bearer can correlate submissions; it grants no bridge-only API access. */
   managedReceipts?: boolean;

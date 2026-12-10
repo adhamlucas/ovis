@@ -12,7 +12,8 @@ import { importPublicKey, importSecretKey } from "../../../../packages/mux/relay
 import { answerServerChallenge } from "../../../../packages/crypto/relay-server-proof.ts";
 import type { RelayIdentity } from "../../relay/identity.ts";
 import { discoverDirectMdns } from "../../relay/mdns.ts";
-import { DirectCarrierUnusableError, openRelayChannel, openRelayChannelWithFallback, orderDirectRoutes, probeDirect, RelayPcOfflineError, SecurityOfferChangedError, SUITE_APPLIED_MAX, UnsafeRelayDestinationError } from "../../../../packages/mux/relay-channel.ts";
+import { DirectCarrierUnusableError, openRelayChannel, openRelayChannelWithFallback, orderDirectRoutes, probeDirect, RelayPcOfflineError, SecurityOfferChangedError, UnsafeRelayDestinationError } from "../../../../packages/mux/relay-channel.ts";
+import { SUITE_APPLIED_MAX } from "../../../../packages/mux/relay-channel/suite-history.ts";
 import type { RelayChannelOptions } from "../../../../packages/mux/relay-channel.ts";
 import type { RelayChannel, RelaySocket } from "../../../../packages/mux/relay-channel.ts";
 import { base64url, ServerIdentityChangedError } from "../../../../packages/mux/relay-device.ts";

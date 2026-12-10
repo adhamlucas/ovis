@@ -602,8 +602,10 @@ export class ResumeCandidates {
 
   /**
    * The first record under the accepted carrier's keys arrived: the client holds the pending secret. The base is
-   * zeroed and the pending one is the session's one secret. False, and nothing changes, for anything but the latest
-   * accept that is still unconfirmed.
+   * zeroed and the pending one is the session's one secret. The confirmed carrier, with its key handle, is handed to
+   * the caller (one owner at a time): its live channel is the session's now, and nothing here retires it again, not
+   * `end()` and not a later accept. False, and nothing changes, for anything but the latest accept that is still
+   * unconfirmed.
    */
   confirm(resume: AcceptedResume): boolean {
     if (resume !== this.carrier || resume.retired || !this.pending || !this.base) return false;
@@ -611,13 +613,15 @@ export class ResumeCandidates {
     this.base.wipe();
     this.base = this.pending;
     this.pending = null;
+    this.carrier = null;
     resume.settle();
     return true;
   }
 
   /**
-   * The session ended, for any reason, its deadline among them: every secret, MAC key, the id and the carrier's keys are
-   * zeroed. The session is ended before the carrier is closed, so a close callback that throws leaves nothing behind.
+   * The session ended, for any reason, its deadline among them: every secret, MAC key, the id and the keys of a carrier
+   * still accepted here are zeroed; a confirmed carrier was handed off (`confirm()`) and is its owner's to retire. The
+   * session is ended before the carrier is closed, so a close callback that throws leaves nothing behind.
    */
   end(): void {
     const { base, pending, carrier } = this;

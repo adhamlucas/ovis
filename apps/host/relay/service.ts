@@ -17,6 +17,8 @@ import { DEFAULT_ACCOUNT_SERVICE } from "../routes/static.ts";
 import { loadRelayIdentity, RelayIdentityError, rotateRelayIdentity, savedIdentityReader, savedServerId } from "./identity.ts";
 import type { RelayIdentity } from "./identity.ts";
 import { SignedInSessions } from "./admissions.ts";
+import { ResumeTable } from "./resume.ts";
+import { relayClock } from "./session.ts";
 import { DirectCarrier } from "./direct.ts";
 import type { DirectCarrierOptions } from "./direct.ts";
 import { RelayLink, relayEnforcesPasses } from "./link.ts";
@@ -174,6 +176,8 @@ export class RelayService {
   private directStarting: Promise<void> = Promise.resolve();
   /** signed-in sessions over the relay links and the direct carriers alike, against one set of limits */
   private readonly signedIn = new SignedInSessions();
+  /** the sessions held through a lost carrier, over the same links and carriers, so one may come back on another route */
+  private readonly resumeTable = new ResumeTable({ clock: relayClock });
   /** whether direct connections are on, read once from `relay/direct.json`: on unless turned off */
   private directOn: boolean | undefined;
 
@@ -464,7 +468,7 @@ export class RelayService {
 
   private startDirect(services: RequestServices, identity: RelayIdentity): void {
     if (!this.options.direct || !this.directAvailable || this.directCarrier || !this.directEnabled()) return;
-    this.directCarrier = new DirectCarrier({ ...this.options.direct, identity, services, port: this.port, sessions: this.signedIn,
+    this.directCarrier = new DirectCarrier({ ...this.options.direct, identity, services, port: this.port, sessions: this.signedIn, resumeTable: this.resumeTable,
       suites: () => pcSuites(), suiteRecord: (suites) => signedSuiteRecord(this.options.stateDir, identity, suites),
       ...(this.options.clock ? { clock: this.options.clock } : {}), ...(this.options.serverVersion ? { serverVersion: this.options.serverVersion } : {}),
       ...(this.options.minSupportedClient ? { minSupportedClient: this.options.minSupportedClient } : {}) });
@@ -529,7 +533,7 @@ export class RelayService {
         suites: () => pcSuites(), suiteRecord: (suites) => signedSuiteRecord(this.options.stateDir, identity, suites),
         connect: this.options.connect, clock: this.options.clock, random: this.options.random, serverVersion: this.options.serverVersion,
         minSupportedClient: this.options.minSupportedClient,
-        relayHints: () => this.relayHints(), directCarriers: (tailnet) => this.directCarriers(tailnet), sessions: this.signedIn,
+        relayHints: () => this.relayHints(), directCarriers: (tailnet) => this.directCarriers(tailnet), sessions: this.signedIn, resumeTable: this.resumeTable,
         onState: (phase) => { if (this.regionalLink === regional) this.regionalPhase = phase; },
       });
       this.regionalLink = regional;
@@ -593,7 +597,7 @@ export class RelayService {
         suites: () => pcSuites(), suiteRecord: (suites) => signedSuiteRecord(this.options.stateDir, identity, suites),
         connect: this.options.connect, clock: this.options.clock, random: this.options.random, serverVersion: this.options.serverVersion,
         minSupportedClient: this.options.minSupportedClient,
-        relayHints: () => this.relayHints(), directCarriers: (tailnet) => this.directCarriers(tailnet), sessions: this.signedIn,
+        relayHints: () => this.relayHints(), directCarriers: (tailnet) => this.directCarriers(tailnet), sessions: this.signedIn, resumeTable: this.resumeTable,
         onState: (phase, error, code) => { if (this.link === link) { this.phase = phase; this.error = error; this.errorCode = code ?? null; } },
       });
       this.link = link;
@@ -623,6 +627,8 @@ export class RelayService {
     this.passRefused = false;
     // a code names this PC's key: it goes with the link
     this.pairCodes?.cancel();
+    // every held session ends with the service, its secrets zeroed now: the links and carriers below hold no suspended one
+    this.resumeTable.endAll();
     this.ending = Promise.all([this.ending, link?.stop(), regional?.stop(), this.stopDirect()]).then(() => undefined);
     return this.ending;
   }

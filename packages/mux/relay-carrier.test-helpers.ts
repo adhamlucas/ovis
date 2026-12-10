@@ -10,7 +10,7 @@ export interface CarrierText { readonly from: "client" | "pc"; readonly text: st
  * once the client listens, then every frame goes straight across. The tap keeps each text frame as the relay saw it,
  * the Noise hello and ready among them.
  */
-export function relayCarrier(connectionId = "ab".repeat(16)) {
+export function relayCarrier(connectionId = "ab".repeat(16), pcOnline?: boolean) {
   const texts: CarrierText[] = [];
   let open = true;
   let listener: RelaySocket["onmessage"] = null;
@@ -42,7 +42,7 @@ export function relayCarrier(connectionId = "ab".repeat(16)) {
     set onmessage(next) {
       const first = listener === null && next !== null;
       listener = next;
-      if (first) queueMicrotask(() => deliver(JSON.stringify({ type: "assigned", connection_id: connectionId })));
+      if (first) queueMicrotask(() => deliver(JSON.stringify({ type: "assigned", connection_id: connectionId, ...pcOnline === undefined ? {} : { pc_online: pcOnline } })));
     },
     onclose: null, onerror: null,
   };

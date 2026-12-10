@@ -81,6 +81,15 @@ export const REKEY_EVERY_MAX = 2 ** 32;
  */
 export const E2EE_SUITE = "e2ee-suite-1";
 /**
+ * A resumed session without a repaint (docs/relay.md): a PC that selects it names `resume_window_ms` in its final WELCOME,
+ * and keeps a session admitted by AUTH that loses its carrier for that long, for the client to prove a secret of the
+ * first handshake on a new carrier (`e2ee_resume`) and go on with the same streams.
+ */
+export const E2EE_RESUME = "e2ee-resume-1";
+/** The range of WELCOME's `resume_window_ms`. */
+export const RESUME_WINDOW_MIN_MS = 1_000;
+export const RESUME_WINDOW_MAX_MS = 600_000;
+/**
  * A phone without it refuses a
  * header it does not list, so a PC sends it only to a phone that offered this in HELLO.
  */
@@ -168,7 +177,7 @@ type Method = "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE" | "OPTIONS";
 type JsonObject = { readonly [key: string]: unknown };
 type Payloads = {
   readonly 0x01: { readonly protocol: "ovis-mux"; readonly versions: readonly number[]; readonly features: readonly string[]; readonly required_features: readonly string[] };
-  readonly 0x02: { readonly protocol: "ovis-mux"; readonly version: 1; readonly features: readonly string[]; readonly limits: LimitsV1; readonly nonce: string; readonly server_version: string; readonly relay_protocol: number; readonly min_supported_client: string; readonly provisional?: true; readonly rekey_every?: number; readonly hello_sha256?: string; readonly suite_record?: unknown };
+  readonly 0x02: { readonly protocol: "ovis-mux"; readonly version: 1; readonly features: readonly string[]; readonly limits: LimitsV1; readonly nonce: string; readonly server_version: string; readonly relay_protocol: number; readonly min_supported_client: string; readonly provisional?: true; readonly rekey_every?: number; readonly hello_sha256?: string; readonly suite_record?: unknown; readonly resume_window_ms?: number };
   readonly 0x03: { readonly scheme: "device-key"; readonly device_id: string; readonly signature: string };
   readonly 0x04: { readonly session_id: string; readonly device_id: string; readonly role: "drive" | "watch"; readonly relays?: readonly string[]; readonly direct?: readonly string[] };
   readonly 0x05: { readonly code: SessionError; readonly message: string; readonly hold?: HoldState; readonly receipts?: readonly BlockReceipt[] };
@@ -454,7 +463,8 @@ function metadata(type: FrameType, flags: number, stream_id: number, input: unkn
         // the canonical spelling of exactly 32 bytes, or the WELCOME is refused before anything compares it
         ...(v.hello_sha256 === undefined ? {} : { hello_sha256: base64url(v.hello_sha256, 32) }),
         // handed on as it came, bounded by the WELCOME's size: the channel checks it, and a bad one never ends a channel
-        ...(v.suite_record === undefined ? {} : { suite_record: v.suite_record }) } };
+        ...(v.suite_record === undefined ? {} : { suite_record: v.suite_record }),
+        ...(v.resume_window_ms === undefined ? {} : { resume_window_ms: integer(v.resume_window_ms, RESUME_WINDOW_MIN_MS, RESUME_WINDOW_MAX_MS) }) } };
     case FrameType.AUTH:
       requireProtocol(v.scheme === "device-key", "Invalid auth scheme");
       return { ...common, type, payload: { scheme: "device-key", device_id: hex(v.device_id, 16), signature: base64url(v.signature, 64) } };

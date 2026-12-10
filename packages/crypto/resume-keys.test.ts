@@ -31,11 +31,16 @@ const flipped = (bytes: Uint8Array): Uint8Array => {
 const isZero = (bytes: Uint8Array): boolean => bytes.every((byte) => byte === 0);
 const hex = bytesToHex;
 
-describe("the split's third output", () => {
+// every hook and cancellation case holds on the hybrid suite 2 (NKhfs) as on NK: its split hands the resume key over the same way
+for (const suite of [1, 2] as const) describe(`the split's third output (suite ${suite})`, () => {
+  const hybrid = suite === 2;
+  /** The client's handshakes: NK's, and NKhfs's beside it when it offers suite 2. */
+  const clientHandshakes = hybrid ? 2 : 1;
   const vector = fixture.vectors[0]!;
   const keyPair = (secret: string) => ({ secretKey: hexToBytes(secret), publicKey: x25519.getPublicKey(hexToBytes(secret)) });
 
-  it("is HKDF output 3 of the final chaining key, the same on both ends, beside upstream's two transport keys", () => {
+  // the frozen vector is NK's
+  if (suite === 1) it("is HKDF output 3 of the final chaining key, the same on both ends, beside upstream's two transport keys", () => {
     const initiator = createNoiseInitiator({ remoteStatic: hexToBytes(vector.init_remote_static), prologue: hexToBytes(vector.init_prologue),
       ephemeral: keyPair(vector.init_ephemeral) });
     const responder = createNoiseResponder({ localStatic: keyPair(vector.resp_static), prologue: hexToBytes(vector.resp_prologue),
@@ -56,8 +61,8 @@ describe("the split's third output", () => {
     const keys = generateKeyPair();
     const taken: { client?: Uint8Array; daemon?: Uint8Array } = {};
     const opened = Promise.withResolvers<void>();
-    const daemon = openDaemonSecureChannel(daemonPipe, { daemonKeyPair: keys, minimumMode: "protected", onResumeKey: (key) => { taken.daemon = key; } });
-    await openClientSecureChannel(clientPipe, { daemonPublicKeyB64: exportPublicKey(keys.publicKey), minimumMode: "protected",
+    const daemon = openDaemonSecureChannel(daemonPipe, { daemonKeyPair: keys, minimumMode: "protected", hybrid, onResumeKey: (key) => { taken.daemon = key; } });
+    await openClientSecureChannel(clientPipe, { daemonPublicKeyB64: exportPublicKey(keys.publicKey), minimumMode: "protected", hybrid,
       onResumeKey: (key) => { taken.client = key; }, events: { onopen: () => opened.resolve() } });
     await opened.promise;
     await daemon;
@@ -115,9 +120,9 @@ describe("the split's third output", () => {
   async function handshake(hooks: { client?: Hook; daemon?: Hook }) {
     const [clientPipe, daemonPipe] = pipePair();
     const keys = generateKeyPair();
-    const daemon = openDaemonSecureChannel(daemonPipe, { daemonKeyPair: keys, minimumMode: "protected", onResumeKey: hooks.daemon });
+    const daemon = openDaemonSecureChannel(daemonPipe, { daemonKeyPair: keys, minimumMode: "protected", hybrid, onResumeKey: hooks.daemon });
     daemon.catch(() => {});
-    const client = await openClientSecureChannel(clientPipe, { daemonPublicKeyB64: exportPublicKey(keys.publicKey), minimumMode: "protected",
+    const client = await openClientSecureChannel(clientPipe, { daemonPublicKeyB64: exportPublicKey(keys.publicKey), minimumMode: "protected", hybrid,
       onResumeKey: hooks.client });
     return { client, daemon, clientPipe };
   }
@@ -216,10 +221,10 @@ describe("the split's third output", () => {
       // The ready waits until the client exists, so its hook can close it.
       const ready = Promise.withResolvers<void>();
       const { transport: daemonEnd } = through(daemonPipe, async (data) => { await ready.promise; daemonPipe.send(data); });
-      const daemon = openDaemonSecureChannel(daemonEnd, { daemonKeyPair: keys, minimumMode: "protected" });
+      const daemon = openDaemonSecureChannel(daemonEnd, { daemonKeyPair: keys, minimumMode: "protected", hybrid });
       const events: string[] = [];
       const box: { client?: Awaited<ReturnType<typeof openClientSecureChannel>> } = {};
-      box.client = await openClientSecureChannel(clientPipe, { daemonPublicKeyB64: exportPublicKey(keys.publicKey), minimumMode: "protected",
+      box.client = await openClientSecureChannel(clientPipe, { daemonPublicKeyB64: exportPublicKey(keys.publicKey), minimumMode: "protected", hybrid,
         onResumeKey: () => { events.push("hook"); box.client!.close(); }, events: { onopen: () => events.push("open") } });
       ready.resolve();
       await expect(daemon).rejects.toThrow("Connection closed during handshake");
@@ -244,10 +249,10 @@ describe("the split's third output", () => {
       });
       const taken: Uint8Array[] = [];
       const opened: string[] = [];
-      const daemon = openDaemonSecureChannel(daemonEnd, { daemonKeyPair: keys, minimumMode: "protected",
+      const daemon = openDaemonSecureChannel(daemonEnd, { daemonKeyPair: keys, minimumMode: "protected", hybrid,
         onResumeKey: (key) => { taken.push(key); }, events: { onopen: () => opened.push("daemon") } });
       daemon.catch(() => {});
-      await openClientSecureChannel(clientPipe, { daemonPublicKeyB64: exportPublicKey(keys.publicKey), minimumMode: "protected" });
+      await openClientSecureChannel(clientPipe, { daemonPublicKeyB64: exportPublicKey(keys.publicKey), minimumMode: "protected", hybrid });
       const { sent } = await readySent.promise;
       clientPipe.close();
       await expect(daemon).rejects.toThrow("Connection closed during handshake");
@@ -269,15 +274,20 @@ describe("the split's third output", () => {
       const hellos: string[] = [];
       daemonPipe.onmessage = ({ data }) => { if (typeof data === "string") hellos.push(data); };
       const client = await openClientSecureChannel(clientPipe, { daemonPublicKeyB64: exportPublicKey(generateKeyPair().publicKey),
-        minimumMode: "protected" });
+        minimumMode: "protected", hybrid });
       const hello = JSON.parse(hellos[0]!) as { protected: { v: number } };
-      expect(held.map(live)).toEqual([[true, true, true]]);
-      // A ready of the hello's version whose Noise message is three bytes: reading it fails and the client closes.
-      daemonPipe.send(JSON.stringify({ type: "e2ee_ready", protected: { v: hello.protected.v, message: "AAAA" } }));
+      expect(held.map(live)).toEqual(Array(clientHandshakes).fill([true, true, true]));
+      // A ready of the hello's suite whose Noise message is three bytes: reading it fails and the client closes.
+      daemonPipe.send(badReady(hello.protected.v));
       expect([client.isOpen(), clientPipe.closedWith !== undefined]).toEqual([false, true]);
-      expect(held.map(live)).toEqual([[false, false, false]]);
+      expect(held.map(live)).toEqual(Array(clientHandshakes).fill([false, false, false]));
     });
   });
+
+  /** A ready answering the hello's suite, `protected` for NK and `ovis` for NKhfs, whose Noise message is three bytes. */
+  const badReady = (v: number): string => JSON.stringify(hybrid
+    ? { type: "e2ee_ready", ovis: { v: 2, suite: 2, m2: "AAAA" } }
+    : { type: "e2ee_ready", protected: { v, message: "AAAA" } });
 
   type ClientEvents = NonNullable<Parameters<typeof openClientSecureChannel>[1]["events"]>;
 
@@ -315,9 +325,9 @@ describe("the split's third output", () => {
     const { transport } = through(clientPipe);
     transport.close = close ?? ((code) => { closes.push(code); });
     const client = await openClientSecureChannel(transport, { daemonPublicKeyB64: exportPublicKey(generateKeyPair().publicKey),
-      minimumMode: "protected", events });
+      minimumMode: "protected", hybrid, events });
     const { v } = (JSON.parse(hellos[0]!) as { protected: { v: number } }).protected;
-    return { client, daemonPipe, closes, badReady: JSON.stringify({ type: "e2ee_ready", protected: { v, message: "AAAA" } }) };
+    return { client, daemonPipe, closes, badReady: badReady(v) };
   }
 
   it("ends a client whose onerror throws on a bad ready: handshake destroyed, close requested, no retry left", async () => {
@@ -325,7 +335,7 @@ describe("the split's third output", () => {
       const { client, daemonPipe, closes, badReady } = await clientOnLateClose({ onerror: () => { throw new Error("onerror failed"); } });
       expect(() => { daemonPipe.send(badReady); }).toThrow("onerror failed");
       expect([client.isOpen(), closes.length]).toEqual([false, 1]);
-      expect(held.map(live)).toEqual([[false, false, false]]);
+      expect(held.map(live)).toEqual(Array(clientHandshakes).fill([false, false, false]));
       expect(intervals.armed).toHaveLength(1);
       expect(intervals.cleared).toEqual(intervals.armed);
     }));
@@ -336,7 +346,7 @@ describe("the split's third output", () => {
       const { client, daemonPipe } = await clientOnLateClose({ onclose: () => { throw new Error("onclose failed"); } });
       expect(() => { daemonPipe.close(); }).toThrow("onclose failed");
       expect(client.isOpen()).toBe(false);
-      expect(held.map(live)).toEqual([[false, false, false]]);
+      expect(held.map(live)).toEqual(Array(clientHandshakes).fill([false, false, false]));
       expect(intervals.armed).toHaveLength(1);
       expect(intervals.cleared).toEqual(intervals.armed);
     }));
@@ -347,7 +357,7 @@ describe("the split's third output", () => {
       const { client } = await clientOnLateClose({}, () => { throw new Error("close failed"); });
       expect(() => { client.close(); }).toThrow("close failed");
       expect(client.isOpen()).toBe(false);
-      expect(held.map(live)).toEqual([[false, false, false]]);
+      expect(held.map(live)).toEqual(Array(clientHandshakes).fill([false, false, false]));
       expect(intervals.armed).toHaveLength(1);
       expect(intervals.cleared).toEqual(intervals.armed);
     }));
@@ -361,10 +371,10 @@ describe("the split's third output", () => {
       const requested: (number | undefined)[] = [];
       daemonEnd.close = (code) => { requested.push(code); };
       const opened: string[] = [];
-      const daemon = openDaemonSecureChannel(daemonEnd, { daemonKeyPair: keys, minimumMode: "protected",
+      const daemon = openDaemonSecureChannel(daemonEnd, { daemonKeyPair: keys, minimumMode: "protected", hybrid,
         onResumeKey: () => { daemonEnd.close(); }, events: { onopen: () => opened.push("daemon") } });
       daemon.catch(() => {});
-      await openClientSecureChannel(clientPipe, { daemonPublicKeyB64: exportPublicKey(keys.publicKey), minimumMode: "protected" });
+      await openClientSecureChannel(clientPipe, { daemonPublicKeyB64: exportPublicKey(keys.publicKey), minimumMode: "protected", hybrid });
       await expect(daemon).rejects.toThrow("handshake ended while its resume key was handed over");
       expect(handled).toHaveLength(1);
       await Promise.all(handled);
@@ -383,10 +393,10 @@ describe("the split's third output", () => {
       const keys = generateKeyPair();
       const { transport: daemonEnd, handled } = through(daemonPipe);
       const opened: string[] = [];
-      const daemon = openDaemonSecureChannel(daemonEnd, { daemonKeyPair: keys, minimumMode: "protected",
+      const daemon = openDaemonSecureChannel(daemonEnd, { daemonKeyPair: keys, minimumMode: "protected", hybrid,
         onResumeKey: () => { daemonEnd.close(); }, events: { onopen: () => opened.push("daemon") } });
       daemon.catch(() => {});
-      await openClientSecureChannel(clientPipe, { daemonPublicKeyB64: exportPublicKey(keys.publicKey), minimumMode: "protected" });
+      await openClientSecureChannel(clientPipe, { daemonPublicKeyB64: exportPublicKey(keys.publicKey), minimumMode: "protected", hybrid });
       await expect(daemon).rejects.toThrow("Connection closed during handshake");
       expect(handled).toHaveLength(1);
       await Promise.all(handled);
@@ -959,9 +969,9 @@ describe("the PC's candidates and the client's step", () => {
   });
 
   it("stops an accept when closing the previous carrier ends the session, and leaves nothing of it", async () => {
+    // the previous carrier is unconfirmed: a confirmed one was handed off and is not the candidates' to close
     const { pc, client, accept, keys } = resumedOnce();
     const carrier = await talk(keys, accept.resume.keys);
-    expect(pc.confirm(accept.resume)).toBe(true);
     const base = held(pc["base"]);
     carrier.pc.onClose(() => pc.end());
     const result = pc.accept(next(client).lane(CLIENT).request, PC);
@@ -1049,9 +1059,9 @@ describe("the PC's candidates and the client's step", () => {
   });
 
   it("stops an accept that a newer one, made while closing the previous carrier, superseded", async () => {
+    // the previous carrier is unconfirmed: a confirmed one was handed off and is not the candidates' to close
     const { pc, client, accept, keys } = resumedOnce();
     const carrier = await talk(keys, accept.resume.keys);
-    expect(pc.confirm(accept.resume)).toBe(true);
     const older = next(client).lane(CLIENT).request;
     const newer = next(client).lane(CLIENT).request;
     const seen: { inner?: ResumeAcceptance } = {};
@@ -1236,6 +1246,28 @@ describe("wipes", () => {
     pc.end();
     expect(arrays.every(isZero)).toBe(true);
     expect(pc.ended).toBe(true);
+  });
+
+  it("hands a confirmed carrier off: end() after the handoff zeroes the secret, its MAC keys and the id, and leaves the live channel open until its owner retires it", async () => {
+    const { pc, accept, keys } = resumedOnce();
+    const carrier = await talk(keys, accept.resume.keys);
+    expect(pc.confirm(accept.resume)).toBe(true);
+    expect(pc["carrier"]).toBeNull();
+    const secrets = [...held(pc["base"]), pc.rid];
+    const live = inUse(carrier.pc);
+    pc.end();
+    expect(secrets.every(isZero)).toBe(true);
+    expect([pc.ended, carrier.pc.isOpen(), live.some(isZero)]).toEqual([true, true, false]);
+    accept.resume.retire();
+    expect([carrier.pc.isOpen(), live.every(isZero)]).toEqual([false, true]);
+  });
+
+  it("before any handoff, end() still wipes the handle it holds: the unconfirmed carrier's channel closes and its keys read zero", async () => {
+    const { pc, accept, keys } = resumedOnce();
+    const carrier = await talk(keys, accept.resume.keys);
+    const live = inUse(carrier.pc);
+    pc.end();
+    expect([carrier.pc.isOpen(), live.every(isZero), accept.resume.retired]).toEqual([false, true, true]);
   });
 
   it("zeroes what an accept derived when it throws half way, and ends the session", () => {

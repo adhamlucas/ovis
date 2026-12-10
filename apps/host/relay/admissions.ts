@@ -5,6 +5,8 @@ export interface SessionLine {
   readonly relay?: string;
   readonly since: number;
   readonly mux: { readonly active: boolean; readonly rttMs: number | undefined; measure(): Promise<number | undefined> };
+  /** The session is held for a resume with no confirmed carrier (resume.ts): not connected, and the first to give way. */
+  readonly suspended?: () => boolean;
 }
 
 export const CHECK_GAP_MS = 5_000;
@@ -52,8 +54,15 @@ export class SignedInSessions {
     // with every place taken, a device at its share still gets in (once used, its own oldest gives way) with its own
     // racing carriers, capped per device above: another device's carriers never use up its way in (#3243)
     if (this.entries.size > this.max && this.chosenOf(deviceId) < this.perDevice) {
-      release();
-      close();
+      // a session held for a resume gives way before anyone is refused, the oldest first
+      const held = [...this.entries].filter((other) => other !== entry && other.line?.suspended?.() === true).sort((left, right) => left.order - right.order)[0];
+      if (held) {
+        this.entries.delete(held);
+        held.close();
+      } else {
+        release();
+        close();
+      }
     }
     return {
       release,
@@ -74,7 +83,7 @@ export class SignedInSessions {
   connections(): Map<string, DeviceConnection> {
     const best = new Map<string, { order: number; chosen: boolean; line: SessionLine }>();
     for (const { deviceId, order, line, chosen } of this.entries) {
-      if (!line?.mux.active) continue;
+      if (!line?.mux.active || line.suspended?.() === true) continue;
       const held = best.get(deviceId);
       const better = !held || (chosen !== held.chosen ? chosen
         : NEAR[line.route] !== NEAR[held.line.route] ? NEAR[line.route] < NEAR[held.line.route] : order > held.order);

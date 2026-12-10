@@ -83,7 +83,8 @@ export class VirtualSocket implements SocketLike {
   close(code = 1000, reason = ""): void {
     if (this.closing || this.ended || this.detached || !this.stream.live) return;
     this.closing = true;
-    if (code === 1006 || code === 1012 && this.data.relay) this.stream.reset("upstream_lost");
+    // an away socket's stall is read on the device, after its resume, as a lost connection it reattaches from
+    if (code === 1006 || code === 1012 && this.data.relay || code === OUTPUT_STALLED_CLOSE_CODE && this.data.away) this.stream.reset("upstream_lost");
     // A listed principal's policy close must not drain its stale events; ordinary sockets keep their bounded close handshake.
     else this.stream.close(code, reason, (this.listed && code === 1008) || code === OUTPUT_STALLED_CLOSE_CODE);
     this.detach(code, reason);

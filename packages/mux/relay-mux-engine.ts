@@ -56,6 +56,11 @@ export interface MuxOptions {
   /** Negotiation and device-key verification belong to the session adapter, not this engine. */
   readonly onSession?: (frame: SessionFrame) => void;
   readonly onClose?: (error: MuxProtocolError) => void;
+  /**
+   * Runs once, first, when the engine starts to end (a failure, or a shutdown no failure began), before any stream's
+   * cleanup and before the carrier's close: what the owner must erase before anything outside it runs goes here.
+   */
+  readonly onEnding?: () => void;
   readonly requestTimeoutMs?: (request: HttpRequest) => number;
   /** Server adapters may drop untrusted identity headers, after syntax and size validation. */
   readonly filterRequestHeaders?: boolean;
@@ -124,6 +129,17 @@ class Bucket {
     this.tokens = Math.min(this.burst, this.tokens + Math.max(0, now - this.updated) * this.rate / 1000);
     this.updated = now;
     return this.tokens >= 1;
+  }
+  /** Time that passed without a frame and was not on the clock: it refills as if it had been, on the next refill. */
+  rest(milliseconds: number): void {
+    this.updated -= Math.max(0, milliseconds);
+  }
+  /** Frames allowed on top of the balance, up to the burst. */
+  grant(frames: number): void {
+    this.tokens = Math.min(this.burst, this.tokens + Math.max(0, frames));
+  }
+  capacity(): number {
+    return this.burst;
   }
   /** How long until the next token, as of the last refill. */
   untilNext(): number {
@@ -1317,16 +1333,45 @@ export class MuxEngine {
     if (!this.active) return;
     this.state = "failing";
     this.fatal = new MuxProtocolError(code, message, receipts, hold);
+    this.options.onEnding?.();
     for (const stream of this.streams) this.reset(stream, "upstream_lost", false);
     this.urgent.length = 0;
     this.controlQueued = 0;
     this.timer(() => this.shutdown(this.fatal ?? new MuxProtocolError(code, message, receipts, hold)), 5000);
     this.kick();
   }
+  /**
+   * Takes an authenticated count of the peer's from outside the frame stream (a resume's counts): the flight up to it is
+   * released as a receipt would release it, but nothing was received, so no frame of the peer's allowance is spent.
+   */
+  reconcile(through: bigint): void {
+    this.receipt(through);
+  }
+  /**
+   * The session was held for `milliseconds` with this engine's clock stopped, and the peer could send nothing: its
+   * receive allowance refills for that time as it would have, up to its burst. Every other timer keeps its frozen time.
+   */
+  restAfterSuspension(milliseconds: number): void {
+    this.frameBucket.rest(milliseconds);
+  }
+  /**
+   * A resume's flight, authenticated by its counts: `frames` the peer sends again at once, sent under its rate before the
+   * cut. They are granted on top of what the peer has left, up to its burst, once for that resume; whatever it sends
+   * past them is charged as always.
+   */
+  grantReceive(frames: number): void {
+    this.frameBucket.grant(frames);
+  }
+  /** The most frames the peer may send at one instant. */
+  get receiveBurst(): number {
+    return this.frameBucket.capacity();
+  }
   carrierLost(error = new MuxProtocolError("internal_error", "Carrier lost")): void { this.shutdown(error); }
   private shutdown(error: MuxProtocolError): void {
     if (this.state === "closed") return;
+    const ending = this.state === "active";
     this.state = "closed";
+    if (ending) this.options.onEnding?.();
     this.generation++;
     for (const resolve of this.idleWaiters.splice(0)) resolve();
     for (const resolve of this.rttWaiters.splice(0)) resolve(undefined);

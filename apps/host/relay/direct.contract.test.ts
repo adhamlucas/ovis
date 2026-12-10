@@ -20,18 +20,21 @@ import type { NetworkInterfaceInfo } from "node:os";
 import { loadRelayIdentity } from "./identity.ts";
 import { MIN_SUPPORTED_CLIENT_VERSION } from "./client-floor.ts";
 import { RelayService } from "./service.ts";
+import { ResumeTable } from "./resume.ts";
+import { pingOverWs } from "../../../packages/mux/relay-carrier.test-helpers.ts";
+import type { RelaySocket } from "../../../packages/mux/relay-channel.ts";
 import { bounded, deferred, relayConnection, relayDevice, relayFixture, TestClock } from "./test-helpers.ts";
 import { startBunRelay } from "../../relay/bun.ts";
 
 const cleanup: (() => unknown)[] = [];
 afterEach(async () => { for (const step of cleanup.splice(0).reverse()) await step(); });
 
-async function directFixture(clock?: TestClock, minSupportedClient?: string, firewall?: DirectCarrierOptions["firewall"]) {
+async function directFixture(clock?: TestClock, minSupportedClient?: string, firewall?: DirectCarrierOptions["firewall"], resumeTable?: ResumeTable) {
   const fixture = relayFixture();
   const identity = loadRelayIdentity(fixture.stateDir);
   const direct = new DirectCarrier({ identity, services: fixture.app.context.services, port: fixture.app.port,
     addresses: () => ["127.0.0.1"], preferredPort: 0, peerAllowed: () => true, ...(clock ? { clock } : {}), ...(minSupportedClient ? { minSupportedClient } : {}),
-    ...(firewall ? { firewall } : {}) });
+    ...(firewall ? { firewall } : {}), ...(resumeTable ? { resumeTable } : {}) });
   await direct.start();
   cleanup.push(() => fixture.close(), () => direct.stop());
   const offer: RelayOffer = { v: 1, server_id: identity.server_id, server_public_key: identity.public_key, relay: "wss://relay.ovis.example" };
@@ -293,6 +296,72 @@ describe("direct carrier", () => {
     cleanup.push(() => fixture.close(), () => strict.stop());
     // Then a loopback client is refused
     await expect(opened(new WebSocket(`ws://127.0.0.1:${strict.port}/v1/ws?v=1`))).rejects.toThrow();
+  });
+
+  it("retires a carrier whose record Bun dropped through its channel: the cipher states read zero inside the socket's first close", async () => {
+    const { fixture, direct, offer, url } = await directFixture();
+    const device = await relayDevice(fixture);
+    const closed = deferred<Error>();
+    const channel = await bounded(openRelayChannel(offer, { store: savedStore(device, offer), socket: () => new WebSocket(url()), onClose: (error) => closed.resolve(error) }));
+    cleanup.push(() => channel.close());
+    const carriers = (direct as unknown as { carriers: Map<string, { socket: { send(data: unknown): number; close(...args: unknown[]): void }; session?: unknown }> }).carriers;
+    const carrier = [...carriers.values()][0]!;
+    const session = carrier.session as { carrier: { sender: { k: Uint8Array | null }; receiver: { k: Uint8Array | null } }; mux: { ping(): void } };
+    const ciphers = [session.carrier.sender.k!, session.carrier.receiver.k!];
+    let seen: boolean | undefined;
+    const close = carrier.socket.close.bind(carrier.socket);
+    carrier.socket.close = (...args) => {
+      seen ??= ciphers.every((key) => key.every((byte) => byte === 0));
+      close(...args);
+    };
+    // Bun dropped the record: its send says 0
+    carrier.socket.send = () => 0;
+    session.mux.ping();
+    await bounded(closed.promise);
+    expect(seen).toBe(true);
+  });
+
+  it("retires a resumed carrier through its owner when direct connections stop: inside its socket's first close the cipher states read zero and the session is held", async () => {
+    const suspended = deferred<void>();
+    const confirmed = deferred<void>();
+    const table = new ResumeTable({ clock: new TestClock(), observe: (event) => {
+      if (event.type === "suspended") suspended.resolve();
+      if (event.type === "confirmed") confirmed.resolve();
+    } });
+    const { fixture, direct, offer, url } = await directFixture(undefined, undefined, undefined, table);
+    const device = await relayDevice(fixture);
+    const store = savedStore(device, offer);
+    const sockets: WebSocket[] = [];
+    const socket = (): RelaySocket => {
+      const opened = new WebSocket(url());
+      sockets.push(opened);
+      return opened as unknown as RelaySocket;
+    };
+    const lost = deferred<void>();
+    const channel = await bounded(openRelayChannel(offer, { store, socket, resumable: true, onCarrierLost: () => lost.resolve() }));
+    cleanup.push(() => channel.close());
+    expect(channel.resumable).toBe(true);
+    // a session is held for a resume once it opened a stream
+    expect(await pingOverWs(channel.mux, (promise, what) => bounded(promise, 5_000, what))).toEqual({ type: "pong", id: 7 });
+    sockets[0]!.close();
+    await bounded(Promise.all([suspended.promise, lost.promise]));
+    await bounded(openRelayChannel(offer, { store, socket, resume: channel.resume!.attempt(performance.now())! }));
+    await bounded(confirmed.promise);
+    const entries = (table as unknown as { entries: Map<string, { carrier?: { channel: unknown }; deadline?: number }> }).entries;
+    const entry = [...entries.values()][0]!;
+    const keyed = entry.carrier!.channel as { sender: { k: Uint8Array | null }; receiver: { k: Uint8Array | null } };
+    const ciphers = [keyed.sender.k!, keyed.receiver.k!];
+    const carriers = (direct as unknown as { carriers: Map<string, { socket: { close(...args: unknown[]): void }; session?: unknown }> }).carriers;
+    const resumed = [...carriers.values()].find((carrier) => carrier.session === undefined)!;
+    let seen: { ciphers: boolean; held: boolean } | undefined;
+    const close = resumed.socket.close.bind(resumed.socket);
+    resumed.socket.close = (...args) => {
+      seen ??= { ciphers: ciphers.every((key) => key.every((byte) => byte === 0)), held: entry.carrier === undefined && entry.deadline !== undefined };
+      close(...args);
+    };
+    await direct.stop();
+    expect(seen).toEqual({ ciphers: true, held: true });
+    expect(table.size).toBe(1);
   });
 
   it("ends every direct session when it stops", async () => {
