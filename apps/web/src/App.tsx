@@ -164,7 +164,8 @@ import { OvisMark } from "./components/OvisMark.tsx";
 import { catchTypeAhead } from "./lib/typeAhead.ts";
 import { goalStatusWord, sessionMenuLines, sizeWords, useSessionStats, workedWords } from "./lib/sessionStats.ts";
 import { LazyFilesHost, LazySurface } from "./components/LazySurface.tsx";
-import { FileViewer, FilesDialog, RepoDiffViewer, SettingsDialog, SetupGuide } from "./components/lazySurfaces.ts";
+import { FilesDialog, SettingsDialog, SetupGuide } from "./components/lazySurfaces.ts";
+import { FileViewer, RepoDiffViewer } from "./components/lazyViewers.ts";
 
 const APP_TITLE = "Ovis";
 const KEY_FOCUS_MS = 1000;

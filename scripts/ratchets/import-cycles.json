@@ -62,10 +62,6 @@
     "packages/protocol/markdownHtml.ts"
   ],
   [
-    "apps/web/src/components/FilesDialog.tsx",
-    "apps/web/src/components/lazySurfaces.ts"
-  ],
-  [
     "apps/web/src/components/RelayOrbitDialog.tsx",
     "apps/web/src/components/RelayOrbitMap.tsx"
   ]
