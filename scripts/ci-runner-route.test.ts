@@ -321,6 +321,18 @@ describe.skipIf(process.platform === "win32")("CI runner route", () => {
       expect(linuxJobs({ ...optIn, ...vm, FAKE_GH: actions({ in_progress: { 1: running(6) } }) })).toEqual([vmLabels, ovis, ovis]);
     });
 
+    it("sends the Rust PTY host to the Rust runners by a pull request's rule when opted in, and keeps it hosted without", () => {
+      const now = Math.floor(Date.now() / 1000);
+      const rustLabels = ["self-hosted", "self-hosted-ovis-rust"];
+      const rustOn = { RUST_SELF_HOSTED: "true", RUST_SEEN: String(now - 30), ROUTE_NOW: String(now) };
+      expect(rust({ ...optIn, ...rustOn, FAKE_GH: actions({}) })).toEqual(rustLabels);
+      // their queue long: hosted, as a pull request's
+      expect(rust({ ...optIn, ...rustOn, FAKE_GH: actions({ queued: { 1: waiting(1, 90, rustLabels) } }) })).toBe("ubuntu-24.04");
+      // without the queue opt-in, or without CI_RUST_SELF_HOSTED: hosted
+      expect(rust({ ...queue, ...rustOn, FAKE_GH: actions({}) })).toBe("ubuntu-24.04");
+      expect(rust({ ...optIn, FAKE_GH: actions({}) })).toBe("ubuntu-24.04");
+    });
+
     it("gives Fast checks and Integration tests the fastest machine's own labels as a pull request's, and not without the opt-in", () => {
       const p620 = ["self-hosted", "self-hosted-ovis-p620"];
       const preferred = { FAST_LABELS: JSON.stringify(p620), INTEGRATION_LABELS: JSON.stringify(p620) };
@@ -329,10 +341,10 @@ describe.skipIf(process.platform === "win32")("CI runner route", () => {
       expect(linuxJobs({ ...queue, ...preferred, FAKE_GH: actions({}) })).toEqual(["ubuntu-24.04", "ubuntu-24.04", "ubuntu-24.04"]);
     });
 
-    it("keeps its Rust PTY host and Native Windows install hosted", () => {
+    it("keeps its Native Windows install hosted, while its Rust PTY host takes the Rust runners like a pull request's", () => {
       const now = Math.floor(Date.now() / 1000);
       const out = allOutputs({ ...optIn, RUST_SELF_HOSTED: "true", RUST_SEEN: String(now - 30), WINVM_READY: String(now - 5), FAKE_GH: actions({}) });
-      expect([out.rust, out.windows]).toEqual(["ubuntu-24.04", "windows-latest"]);
+      expect([out.rust, out.windows]).toEqual([["self-hosted", "self-hosted-ovis-rust"], "windows-latest"]);
     });
 
     it("follows hosted_only and CI_SELF_HOSTED_LABELS first, and is not moved by CI_LINUX_SELF_HOSTED_LABELS", () => {
@@ -448,6 +460,58 @@ describe.skipIf(process.platform === "win32")("CI runner route", () => {
       const busy = actions({ in_progress: { 1: [...running(6), ...running(4, vmLabels)] }, queued: { 2: waiting(1, 300) } });
       expect(moved({ ...first, FAKE_GH: busy })).toEqual([hosted, hosted, hosted, vmLabels]);
       expect(moved({ ...pr, FAKE_GH: busy })).toEqual([vmLabels, hosted, hosted, hosted]);
+    });
+
+    it("sends what the VMs cannot take to CI_OVERFLOW_SELF_HOSTED_LABELS before GitHub-hosted, while its own queue is short", () => {
+      const last = ["self-hosted", "self-hosted-ovis-last"];
+      const over = { ...first, OVERFLOW_LABELS: JSON.stringify(last) };
+      // two VM runners free: the browser jobs and the live contract go to the last tier, not GitHub-hosted
+      expect(moved({ ...over, FAKE_GH: inFlight(8, 0) })).toEqual([last, ovis, ovis, last]);
+      expect(route({ ...over, FAKE_GH: inFlight(8, 0) }).stderr).toContain(
+        `Browser regression: self-hosted ${JSON.stringify(last)} (CI_OVERFLOW_SELF_HOSTED_LABELS, the last self-hosted tier: 2 VM runners free for 6 jobs and 2 kept free; its longest wait 0s)`,
+      );
+      // seven free: the browser jobs to the last tier, the live contract's three still to the VMs first
+      expect(moved({ ...over, FAKE_GH: inFlight(2, 1) })).toEqual([last, ovis, ovis, vmLabels]);
+      // ten free: the browser jobs to the VMs, the live contract (too few left for it) to the last tier
+      expect(moved({ ...over, FAKE_GH: actions({}) })).toEqual([vmLabels, ovis, ovis, last]);
+      // one of its jobs running and one waiting 90 s: still open
+      const open = actions({ in_progress: { 1: [...running(8, vmLabels), ...running(1, last)] }, queued: { 2: waiting(1, 90, last) } });
+      expect(moved({ ...over, FAKE_GH: open })).toEqual([last, ovis, ovis, last]);
+      // a job of its waited past two minutes, or 90 s with none of its running: GitHub-hosted as before
+      const closed: [Parameters<typeof actions>[0], RegExp][] = [
+        [{ in_progress: { 1: [...running(8, vmLabels), ...running(1, last)] }, queued: { 2: waiting(1, 150, last) } }, /last tier: a job of CI_OVERFLOW_SELF_HOSTED_LABELS has waited 15\ds\)/],
+        [{ in_progress: { 1: running(8, vmLabels) }, queued: { 2: waiting(1, 90, last) } }, /last tier: a job of CI_OVERFLOW_SELF_HOSTED_LABELS has waited 9\ds and none of theirs is running\)/],
+      ];
+      for (const [state, why] of closed) {
+        expect(moved({ ...over, FAKE_GH: actions(state) })).toEqual([hosted, ovis, ovis, hosted]);
+        expect(route({ ...over, FAKE_GH: actions(state) }).stderr).toMatch(why);
+      }
+      // a fork, hosted_only and a push to main never go there, and the variable unset changes nothing
+      for (const env of [{ ...over, HEAD_REPO: "someone/fork" }, { ...over, HOSTED_ONLY: "true" }, { ...over, EVENT_NAME: "push", REF: "refs/heads/main" }]) {
+        const { hc } = allOutputs({ ...env, FAKE_GH: inFlight(8, 0) });
+        expect(hc).toBe(hosted);
+      }
+      expect(moved({ ...first, FAKE_GH: inFlight(8, 0) })).toEqual([hosted, ovis, ovis, hosted]);
+    });
+
+    it("takes no CI_OVERFLOW_SELF_HOSTED_LABELS without a label of its own, in any case or order: never the shared pool, never the VM runners' labels", () => {
+      for (const own of [ovis, ["self-hosted-ovis", "self-hosted"], ["Self-Hosted", "SELF-HOSTED-OVIS", "linux", "x64"], vmLabels, ["self-hosted", "OVIS-VM", "self-hosted-ovis-last"]]) {
+        // two VM runners free: the browser jobs and the live contract would take the tier
+        expect(moved({ ...first, OVERFLOW_LABELS: JSON.stringify(own), FAKE_GH: inFlight(8, 0) })).toEqual([hosted, ovis, ovis, hosted]);
+        // without CI_VM_FIRST the live contract would take it
+        expect(allOutputs({ ...pr, OVERFLOW_LABELS: JSON.stringify(own), FAKE_GH: actions({}) }).hc).toBe(hosted);
+      }
+      // the VM runners' own label stays refused while CI_VM_LABELS is unset: their runners still carry it
+      expect(moved({ ...first, VM_LABELS: "", OVERFLOW_LABELS: JSON.stringify(vmLabels), FAKE_GH: actions({}) })).toEqual([hosted, ovis, ovis, hosted]);
+    });
+
+    it("reads no further for CI_OVERFLOW_SELF_HOSTED_LABELS on a push to main, which never takes it", () => {
+      // the first run settles the Linux route (a pool job waited 300 s) and the Windows one (a job of winvm's label queued)
+      const settled = actions({ queued: { 1: [...waiting(1, 300), ...waiting(1, 30, ["self-hosted", "self-hosted-ovis-win"])] }, in_progress: { 2: running(1) } });
+      const env = { EVENT_NAME: "push", REF: "refs/heads/main", WINVM_READY: String(now - 5), OVERFLOW_LABELS: JSON.stringify(["self-hosted", "self-hosted-ovis-last"]) };
+      expect(allOutputs({ ...env, FAKE_GH: settled }).windows).toBe("windows-latest");
+      expect(route({ ...env, FAKE_GH: settled }).stderr).toContain("job(s) of winvm's label already queued or running");
+      expect(readFileSync(join(settled, "calls"), "utf8")).not.toContain("/runs/2/jobs");
     });
 
     it("sends nothing there while their heartbeat is not fresh, their queue is long or none of them runs: the browser jobs go GitHub-hosted, not to the pool", () => {
