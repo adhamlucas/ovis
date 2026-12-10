@@ -15,7 +15,7 @@ const ROUTED = "${{ fromJSON(needs.changes.outputs.linux) }}";
 const ROUTED_FAST = "${{ fromJSON(needs.changes.outputs.fast) }}";
 // Integration tests: the Linux jobs' runner, or CI_INTEGRATION_SELF_HOSTED_LABELS' while their queue is short (never a fork's)
 const ROUTED_INTEGRATION = "${{ fromJSON(needs.changes.outputs.integration) }}";
-// herdr-core live contract: CI_HC_LIVE_LABELS, else the route's hc (the VM runners or hosted), else GitHub-hosted; a fork
+// herdr-core live contract: CI_HC_LIVE_LABELS, else the route's hc (the fastest machines' labels, the VM runners or hosted), else GitHub-hosted; a fork
 // stays hosted before either is read
 const HC_LIVE = `\${{ ${FORK_GUARD} || fromJSON(vars.CI_HC_LIVE_LABELS || needs.changes.outputs.hc || '"ubuntu-24.04"') }}`;
 // Native Windows install: winvm's runner or windows-latest; the route keeps forks on windows-latest (scripts/ci-runner-route.test.ts)

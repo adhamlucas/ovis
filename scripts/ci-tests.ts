@@ -10,17 +10,16 @@
  */
 import { availableParallelism } from "node:os";
 import { probeRustHost, RUST_HOST_FIX, rustSidecarPath } from "../apps/host/pty/host.ts";
-import { readTestTimings, testFiles, testQueue } from "./ci-test-timings.ts";
+import { readTestTimings, suiteTestFiles, testFiles, testQueue } from "./ci-test-timings.ts";
 import { install, PTY_HOST } from "./pty-sidecar.ts";
 import { retryAlone, type FileRun } from "./queue-flakes.ts";
 
 const suite = process.argv[2];
 if (suite !== "unit" && suite !== "integration") throw new Error("Usage: bun scripts/ci-tests.ts unit|integration");
 const kind: "unit" | "integration" = suite;
-const files = testFiles(process.cwd());
-// The legacy updater suite mixes Git-only cases with real bridge restart/rollback cases.
-const needsHerdr = (file: string) => file.endsWith(".contract.test.ts") || file === "apps/host/services/updates/updater.test.ts" || file.startsWith("apps/host/herdr/") || file.startsWith("apps/host/pty/");
-const selected = files.filter((file) => needsHerdr(file) === (suite === "integration"));
+const timings = readTestTimings();
+const integrationShard = process.env["INTEGRATION_SHARD"]?.trim();
+const selected = suiteTestFiles(testFiles(process.cwd()), suite, { timings, shard: integrationShard });
 if (!selected.length) throw new Error(`No ${suite} tests found`);
 const herdr = process.env["OVIS_HERDR_BIN"] || "herdr";
 if (suite === "integration" && !Bun.which(herdr)) {
@@ -83,7 +82,7 @@ if (suite === "unit") {
 
   console.log(`Running with ${effectiveWorkers} parallel workers`);
   // Longest first (scripts/ci-test-timings.json): a long file started last would run on alone.
-  const queue = testQueue(selected, readTestTimings(), (file) => Bun.file(file).size);
+  const queue = testQueue(selected, timings, (file) => Bun.file(file).size);
   // The files' groups are not this process's: a Ctrl+C, or check.ts ending its step, reaches only
   // this one, and check.ts cannot reach them either.
   const running = new Map<number, Promise<number>>();
@@ -145,7 +144,7 @@ const baseSession = process.env["HERDR_TEST_SESSION"] || "ovis-test";
 // which run beside this suite in CI (scripts/ci-lanes.ts) and must never share a herdr with it.
 const sessions = Array.from({ length: shards }, (_, index) => `${baseSession}-${index + 1}`);
 // Longest first (scripts/ci-test-timings.json): a long file started last would run on alone.
-const queue = testQueue(selected, readTestTimings(), (file) => Bun.file(file).size);
+const queue = testQueue(selected, timings, (file) => Bun.file(file).size);
 
 async function runIntegrationFile(file: string, session: string, label: string): Promise<FileRun> {
   const fileStartedAt = Date.now();

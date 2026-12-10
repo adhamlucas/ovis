@@ -59,7 +59,7 @@ vm_queue_limit=120
 # deleting it is the way back) the VMs come first instead: a same-repository pull request's or an opted-in merge queue
 # run's browser jobs (vm_run_jobs of them: ui-regression and five parts) go there whenever that many VM runners can take
 # them now and vm_reserve more stay free, busy pool or not, and herdr-core live contract (hc=) goes there instead of
-# GitHub-hosted when one more fits so. The free runners come from the heartbeat CI_VM_RUNNERS (vm_free_runners below): a
+# GitHub-hosted when its vm_hc_jobs (one a supported hc version) fit so as well. The free runners come from the heartbeat CI_VM_RUNNERS (vm_free_runners below): a
 # VM a lane's remote check holds offers no runner, and a job sent to more VMs than are listening is never taken (seen
 # 2026-12-06: six parts and the live contract for five free runners). vm_reserve keeps VMs free for the lanes' remote
 # checks (dori heavy takes a VM whose runner has no job, and runs on the maintainer PC when none has). Browser jobs that
@@ -69,6 +69,7 @@ vm_queue_limit=120
 vm_first=false
 if [[ "${VM_FIRST:-}" == true ]]; then vm_first=true; fi
 vm_run_jobs=6
+vm_hc_jobs=3
 vm_reserve=2
 
 # One label list the self-hosted runners can take, compacted, or nothing.
@@ -131,9 +132,9 @@ api() {
 # a runner; so is a run nothing has updated for a day, which is not read. One read serves all three routes. Then, for
 # the preferred labels of Fast checks and of Integration tests and for the VM runners' labels, "<longest wait> <live>"
 # of the jobs that ask for one of their own labels (0 0 when none are set); last, how many jobs asking for the VM runners'
-# labels are queued.
+# labels are queued, then how many jobs asking for Integration tests' preferred labels are.
 pool_jobs() {
-  local ids id jobs counts wait live rust win fw fl iw il vw vl vq longest=0 running=0 rust_longest=0 winvm_taken=0 fast_wait=0 fast_live=0 integration_wait=0 integration_live=0 vm_wait=0 vm_live=0 vm_queued=0
+  local ids id jobs counts wait live rust win fw fl iw il vw vl vq longest=0 running=0 rust_longest=0 winvm_taken=0 fast_wait=0 fast_live=0 integration_wait=0 integration_live=0 vm_wait=0 vm_live=0 vm_queued=0 integration_queued=0
   # The lists filtered by status can leave out a run that started a minute or two before (seen live: a merge queue run
   # whose six VM jobs had run for 70 s was missing; github.com/orgs/community/discussions/53266), so the newest runs,
   # unfiltered, are read too.
@@ -164,8 +165,8 @@ pool_jobs() {
           | age(.created_at) | select(. < 86400)] | max // 0 | floor) as $rust_wait
       | ([$all[] | select([.labels[] | ascii_downcase] | index("self-hosted-ovis-win") != null)
           | select(.status == "queued" or (.status == "in_progress" and age(.started_at) < $live))] | length) as $win
-      | "\($wait) \($running) \($rust_wait) \($win) \(preferred($all; $fast)) \(preferred($all; $integration)) \(preferred($all; $vm)) \(queued($all; $vm))"' <<<"$jobs") || return 1
-    read -r wait live rust win fw fl iw il vw vl vq <<<"$counts"
+      | "\($wait) \($running) \($rust_wait) \($win) \(preferred($all; $fast)) \(preferred($all; $integration)) \(preferred($all; $vm)) \(queued($all; $vm)) \(queued($all; $integration))"' <<<"$jobs") || return 1
+    read -r wait live rust win fw fl iw il vw vl vq iq <<<"$counts"
     if (( wait > longest )); then longest=$wait; fi
     if (( rust > rust_longest )); then rust_longest=$rust; fi
     running=$((running + live))
@@ -177,6 +178,7 @@ pool_jobs() {
     if (( vw > vm_wait )); then vm_wait=$vw; fi
     vm_live=$((vm_live + vl))
     vm_queued=$((vm_queued + vq))
+    integration_queued=$((integration_queued + iq))
     # the Rust route reads the scan only when opted in and the Windows route only while winvm waits; otherwise the
     # Linux route's answer is enough to stop
     if (( longest > queue_limit )) && { [[ "${RUST_SELF_HOSTED:-}" != true ]] || (( rust_longest > rust_queue_limit )); } \
@@ -185,7 +187,7 @@ pool_jobs() {
       && { [[ "$integration_prefer" == '[]' ]] || (( integration_wait > prefer_queue_limit )); } \
       && { [[ "$vm_labels" == '[]' ]] || (( vm_wait > vm_queue_limit )); }; then break; fi
   done
-  echo "$longest $running $rust_longest $winvm_taken $fast_wait $fast_live $integration_wait $integration_live $vm_wait $vm_live $vm_queued"
+  echo "$longest $running $rust_longest $winvm_taken $fast_wait $fast_live $integration_wait $integration_live $vm_wait $vm_live $vm_queued $integration_queued"
 }
 
 # pool_jobs once for the three routes, the Linux and Rust ones each in a subshell: its answer, or "failed". Without a
@@ -198,7 +200,7 @@ pool_counts() {
   # only a whole answer counts: a cache the disk would not take (empty, cut short) is a failed read
   local counts
   counts=$(cat "$pool_file")
-  [[ "$counts" =~ ^[0-9]+(\ [0-9]+){10}$ ]] && echo "$counts"
+  [[ "$counts" =~ ^[0-9]+(\ [0-9]+){11}$ ]] && echo "$counts"
 }
 
 # Why the VM runners cannot take a run now, or nothing when they can (their heartbeat only: the queue comes after).
@@ -233,7 +235,7 @@ route_pull_request() {
     echo "linux=$hosted"
     return
   fi
-  read -r waited running _ _ _ _ _ _ vm_wait vm_live vm_queued <<<"$counts"
+  read -r waited running _ _ _ _ _ _ vm_wait vm_live vm_queued _ <<<"$counts"
   local pool
   if (( waited > queue_limit )); then
     echo "Runner: ubuntu-24.04 (a self-hosted job has waited ${waited}s for a runner, $who)" >&2
@@ -270,8 +272,8 @@ route_pull_request() {
   elif [[ "$vm_first" != true ]]; then
     echo "linux=$pool"
   fi
-  if [[ "$vm_first" == true && -n "$free" ]] && (( free - 1 >= vm_reserve )); then
-    echo "herdr-core live contract: self-hosted $vm_labels (CI_VM_FIRST, $free VM runners free after this run's browser jobs)" >&2
+  if [[ "$vm_first" == true && -n "$free" ]] && (( free - vm_hc_jobs >= vm_reserve )); then
+    echo "herdr-core live contract: self-hosted $vm_labels (CI_VM_FIRST, $free VM runners free after this run's browser jobs for its $vm_hc_jobs jobs)" >&2
     echo "hc=$vm_labels"
   fi
 }
@@ -448,7 +450,25 @@ fi
 echo "fast=$fast"
 echo "$rust_line"
 echo "integration=$(prefer "Integration tests" CI_INTEGRATION_SELF_HOSTED_LABELS "${INTEGRATION_LABELS:-}" 6)"
-echo "hc=${hc_line:-$hosted}"
+# herdr-core live contract (a job for each supported hc) takes the fastest machines' labels like Integration tests, but
+# only while none of their jobs runs or waits: the workflow token cannot count their runners, and this run's own Fast
+# checks and Integration tests may already fill them. Otherwise it takes the VM runners when its jobs fit there
+# (hc_line), else GitHub-hosted. It never takes the shared pool, where it took a slot of every run.
+hc=$(prefer "herdr-core live contract" CI_INTEGRATION_SELF_HOSTED_LABELS "${INTEGRATION_LABELS:-}" 6)
+if [[ "$hc" != "$linux" ]]; then
+  # prefer read the jobs already, so this is its cached answer
+  read -r -a all <<<"$(pool_counts || true)"
+  # how many jobs wait, not the longest wait: a job queued less than a second ago, or with no time, waits 0 s
+  if (( ${#all[@]} < 12 || all[11] > 0 || all[7] > 0 )); then
+    echo "herdr-core live contract: the fastest machines' labels are in use (${all[11]:-unknown} queued, ${all[7]:-unknown} running)" >&2
+    hc=$linux
+  fi
+fi
+if [[ "$hc" == "$linux" ]]; then
+  hc=${hc_line:-$hosted}
+  echo "herdr-core live contract: $hc (not the fastest machines' labels, and never the shared pool)" >&2
+fi
+echo "hc=$hc"
 
 if [[ -n "$winvm_why" ]]; then
   why=$winvm_why

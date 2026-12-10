@@ -8,13 +8,21 @@ import {
 } from "./release-ci-reuse.ts";
 import { root, runScript } from "./shell-workflow-rules.ts";
 import { HOME, read, under } from "./source-scan.ts";
+import { evaluateValue, type Value } from "./workflow-expression.ts";
 
 const REPO = "ovis-sh/ovis";
 const SHA = "c99017754cb330143589afb2f74473828b86615e";
 const RUN = 42426987381;
 const commit = { repository: REPO, sha: SHA };
 const ONE_JOB = "Browser regression (other scripts)";
-const split = (names: string[]): string[] => names.flatMap((name) => (name === ONE_JOB ? [1, 2, 3].map((part) => `${ONE_JOB.slice(0, -1)} ${part}/3)`) : [name]));
+const split = (names: string[]): string[] => names.flatMap((name) => {
+  switch (name) {
+    case ONE_JOB: return [1, 2, 3].map((part) => `${ONE_JOB.slice(0, -1)} ${part}/3)`);
+    case "Integration tests": return ["Integration tests (1/3)", "Integration tests (2/3)", "Integration tests (3/3)"];
+    case "herdr-core live contract": return ["herdr-core live contract (0.1.17)", "herdr-core live contract (0.1.18)", "herdr-core live contract (0.1.23)"];
+    default: return [name];
+  }
+});
 const SELF_HOSTED = split([
   "Detect changes", "herdr-core live contract", "Browser regression (ui-regression)", "Native macOS session identity",
   ONE_JOB, "Integration tests", "Native Windows install", "Fast checks", "Rust PTY host", "Integration and browser",
@@ -170,7 +178,7 @@ describe("the run's jobs", () => {
     for (const answer of [null, undefined, [], {}, { jobs: [] }, { total_count: 10 }, { total_count: "0", jobs: [] }, { total_count: 0, jobs: {} }]) {
       expect(jobsFinding(answer, completed, commit)).toEqual({ answer: "no", why: `GitHub's list of the jobs of run ${RUN} is not { total_count, jobs }` });
     }
-    expect(jobsFinding({ total_count: 104, jobs: passed(SELF_HOSTED).jobs }, completed, commit)).toEqual({ answer: "no", why: `GitHub listed 12 of the 104 jobs of run ${RUN}` });
+    expect(jobsFinding({ total_count: 104, jobs: passed(SELF_HOSTED).jobs }, completed, commit)).toEqual({ answer: "no", why: `GitHub listed ${SELF_HOSTED.length} of the 104 jobs of run ${RUN}` });
     expect(jobsFinding({ total_count: 9, jobs: passed(SELF_HOSTED).jobs }, completed, commit).answer).toBe("no");
     for (const entry of [null, "job", { ...listedJob("Fast checks"), name: undefined }, { ...listedJob("Fast checks"), status: undefined }, { ...listedJob("Fast checks"), conclusion: undefined }, { ...listedJob("Fast checks"), conclusion: 0 }]) {
       expect(jobsFinding(jobs([...passed(SELF_HOSTED).jobs.slice(1), entry]), completed, commit)).toEqual({ answer: "no", why: `a job of run ${RUN} has no name, status or conclusion` });
@@ -186,14 +194,14 @@ describe("the run's jobs", () => {
     const wait: Finding = { answer: "wait", why: `main's run ${RUN} is in_progress and no job of it has failed` };
     expect(jobsFinding(jobs([]), running, commit)).toEqual(wait);
     expect(jobsFinding(withJob(SELF_HOSTED, { "Fast checks": { status: "in_progress", conclusion: null }, "Integration and browser": null }), running, commit)).toEqual(wait);
-    expect(jobsFinding(withJob(SELF_HOSTED, { "Integration tests": { status: "queued", conclusion: null } }), running, commit)).toEqual(wait);
+    expect(jobsFinding(withJob(SELF_HOSTED, { "Integration tests (1/3)": { status: "queued", conclusion: null } }), running, commit)).toEqual(wait);
     expect(jobsFinding(passed(SELF_HOSTED), running, commit)).toEqual(wait);
     expect(jobsFinding(jobs([]), { ...running, status: "queued" }, commit)).toEqual({ answer: "wait", why: `main's run ${RUN} is queued and no job of it has failed` });
   });
 
   it("stops waiting at the first job that ends without passing", () => {
     for (const conclusion of ["failure", "cancelled", "skipped"]) {
-      expect(jobsFinding(withJob(SELF_HOSTED, { "Native macOS session identity": { conclusion }, "Integration tests": { status: "in_progress", conclusion: null } }), running, commit))
+      expect(jobsFinding(withJob(SELF_HOSTED, { "Native macOS session identity": { conclusion }, "Integration tests (1/3)": { status: "in_progress", conclusion: null } }), running, commit))
         .toEqual({ answer: "no", why: `"Native macOS session identity" ended "${conclusion}" in main's run ${RUN}`, ...(conclusion === "failure" ? { failed: true as const } : {}) });
     }
   });
@@ -258,7 +266,7 @@ function github(answers: { runs: unknown[]; jobs?: unknown[] }) {
 
 const WAIT = 2_400_000;
 const going = runs(listedRun({ status: "in_progress", conclusion: null }));
-const some = withJob(SELF_HOSTED, { "Integration tests": { status: "in_progress", conclusion: null }, "Integration and browser": null });
+const some = withJob(SELF_HOSTED, { "Integration tests (1/3)": { status: "in_progress", conclusion: null }, "Integration and browser": null });
 
 describe("waiting for main's run", () => {
   it("takes a run that is already green without waiting", async () => {
@@ -639,11 +647,11 @@ describe("runs of ovis-sh/ovis", () => {
   };
   const all = (names: string[], changed: Record<string, string> = {}): Array<[string, string]> => names.map((name) => [name, changed[name] ?? "success"]);
 
-  it("takes 42426987381, green on its first attempt", () => {
+  it("takes a first-attempt green run with the current job names", () => {
     expect(real(RUN, SHA, "completed", "success", 1, all(SELF_HOSTED))).toEqual(yes);
   });
 
-  it("takes 42754144490, green on its second attempt: GitHub lists that attempt's jobs", () => {
+  it("takes a second-attempt green run with the current job names in a different order", () => {
     const order = split(["Browser regression (ui-regression)", "Detect changes", "Integration tests", "Rust PTY host", ONE_JOB, "Native macOS session identity", "herdr-core live contract", "Fast checks", "Native Windows install", "Integration and browser"]);
     expect(real(42754144490, "6cb6f6c787e6d02b55dfed36173cf9db5c7599c5", "completed", "success", 2, all(order))).toEqual({ answer: "yes", run: 42754144490 });
   });
@@ -667,7 +675,7 @@ describe("runs of ovis-sh/ovis", () => {
 
 describe("ci.yml", () => {
   interface CiStep { id?: string; name?: string; if?: string; run?: string; env?: Record<string, string> }
-  interface CiJob { name?: string; if?: string; uses?: string; outputs?: Record<string, string>; strategy?: { matrix?: Record<string, unknown> }; steps?: CiStep[] }
+  interface CiJob { name?: string; if?: string; uses?: string; outputs?: Record<string, string>; strategy?: { matrix?: Record<string, Value> }; steps?: CiStep[] }
   const ci = Bun.YAML.parse(readFileSync(join(root, CI_WORKFLOW), "utf8")) as { on: Record<string, unknown>; jobs: Record<string, CiJob> };
   const UPDATE = "Update CI_JOBS, CI_MATRIX_JOB or CI_SHARD_COUNTS in scripts/release-ci-reuse.ts to ci.yml's jobs, so a Release run can still take main's CI run";
 
@@ -676,17 +684,24 @@ describe("ci.yml", () => {
   });
 
   it("has exactly the jobs the check requires, under the names its runs list", () => {
-    const names = Object.entries(ci.jobs).map(([id, job]) => job.name ?? id);
-    expect([...names].sort(), UPDATE).toEqual([...CI_JOBS, CI_MATRIX_JOB].sort());
-    expect(new Set(names).size).toBe(names.length);
-    expect(names.filter((name) => name.includes("${{")), UPDATE).toEqual([CI_MATRIX_JOB]);
+    const names = Object.entries(ci.jobs).flatMap(([id, job]) => {
+      const matrix = job.strategy?.matrix;
+      // The route-dependent browser matrix is checked separately below.
+      if (matrix === undefined || id === "browser-other") return [job.name ?? id];
+      const parts = matrix["include"] ?? matrix["shard"];
+      if (!Array.isArray(parts)) throw new Error(`Unrecognized CI matrix for ${id}`);
+      return parts.map((part) => evaluateValue(job.name ?? id, {
+        matrix: matrix["include"] === undefined ? { shard: part } : part, strategy: { "job-total": parts.length },
+      }));
+    });
+    expect(names.sort(), UPDATE).toEqual([...CI_JOBS, CI_MATRIX_JOB].sort());
   });
 
-  it("has one matrix job, of three, four or five parts", () => {
-    const matrix = Object.values(ci.jobs).filter((job) => job.strategy !== undefined);
-    expect(matrix.map((job) => job.name), UPDATE).toEqual([CI_MATRIX_JOB]);
-    expect(Object.keys(matrix[0]!.strategy!.matrix!), UPDATE).toEqual(["shard"]);
-    const shard = matrix[0]!.strategy!.matrix!["shard"] as string;
+  it("splits the browser matrix into three, four or five parts", () => {
+    const browser = ci.jobs["browser-other"];
+    expect(browser?.name, UPDATE).toBe(CI_MATRIX_JOB);
+    const shard = browser?.strategy?.matrix?.["shard"];
+    if (typeof shard !== "string") throw new Error(UPDATE);
     const lists = [...shard.matchAll(/'(\[[\d,\s]*\])'/g)].map((match) => JSON.parse(match[1]!) as number[]);
     for (const list of lists) expect(list).toEqual(Array.from({ length: list.length }, (_, index) => index + 1));
     expect(lists.map((list) => list.length).sort(), UPDATE).toEqual([...CI_SHARD_COUNTS].sort());

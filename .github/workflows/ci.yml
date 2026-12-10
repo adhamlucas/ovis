@@ -332,29 +332,39 @@ jobs:
         run: bun test ./apps/host/pty/session.test.ts
   herdr-core-live:
     # hc is pinned by version and sha256 from herdr-core's
-    # release server, and only this step sees it: a failed download or checksum fails the job.
-    # Every supported hc runs in this one job: the oldest (0.1.17), 0.1.18, and the newest (0.1.23, what
-    # the installer and the desktop app ship and the generated types come from). It is not a matrix:
-    # a matrix would rename the job's check run, which scripts/release-ci-reuse.ts looks up by name.
-    name: herdr-core live contract
+    # release server, and only this job sees it: a failed download or checksum fails the job.
+    # Every supported hc runs in a job of its own, on its own runner: the oldest (0.1.17), 0.1.18, and the newest (0.1.23,
+    # what the installer and the desktop app ship and the generated types come from). scripts/release-ci-reuse.ts looks
+    # each version's job up by name (CI_JOBS), so a version added here is added there too.
+    name: herdr-core live contract (${{ matrix.version }})
     needs: changes
     if: needs.changes.outputs.code == 'true' && needs.changes.outputs.server != 'false'
-    # GitHub-hosted: it runs there faster than on the self-hosted pool, where it took a slot of every run. The repository
-    # variable CI_HC_LIVE_LABELS (a self-hosted label list) moves it back; without it the route's hc (the VM runners while
-    # CI_VM_FIRST is "true" and one is free, scripts/ci-runner-route.sh) or GitHub-hosted. Fork pull requests stay
-    # GitHub-hosted whatever either says (scripts/light-runner-workflow.test.ts)
+    # Never the shared self-hosted pool, where it took a slot of every run. The repository variable CI_HC_LIVE_LABELS (a
+    # self-hosted label list) moves it; without it the route's hc: the fastest machines' labels while their queue is
+    # short, else the VM runners while CI_VM_FIRST is "true" and one for each version is free, else GitHub-hosted
+    # (scripts/ci-runner-route.sh). Fork pull requests stay GitHub-hosted whatever either says
+    # (scripts/light-runner-workflow.test.ts)
     runs-on: ${{ inputs.hosted_only && 'ubuntu-24.04' || github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-24.04' || fromJSON(vars.CI_HC_LIVE_LABELS || needs.changes.outputs.hc || '"ubuntu-24.04"') }}
-    # a hang guard sized to the measured runtime, not a pass gate: the hc step took 7.2-7.5 min on GitHub-hosted with
-    # the 13 files before the hc contracts joined (143 s per hc on a VM), and those add 29 s per hc. The step prints
-    # each file's time, so a slowdown shows there before it eats the margin
-    timeout-minutes: 13
+    # every version runs and names its failed files, whichever version failed first
+    strategy:
+      fail-fast: false
+      matrix:
+        # a new hc is added by adding its version and the sha256 of its linux-x86_64 archive
+        include:
+          - version: '0.1.17'
+            sha256: 82ec44043f6894bfdb716b979b87cda43fd7fa46b0104e7b7bd93e64d1a9b877
+          - version: '0.1.18'
+            sha256: 5b2f97cb4b2a9d7a6b2cc5942628203ed9fbb7cc0c2b4b09ad8a6f5648e246b7
+          - version: '0.1.23'
+            sha256: c2779a183d8dae5183e08a3492b7fcb24e95d5da26386428365a884a9c02066d
+    # a hang guard sized to the measured runtime, not a pass gate: one hc's files took 184-189 s on GitHub-hosted and
+    # 170-173 s on a VM, and the job's setup about 30 s more. The step prints each file's time, so a slowdown shows
+    # there before it eats the margin
+    timeout-minutes: 6
     env:
       HERDR_TEST_MODE: unit
-      # "<version> <sha256 of its linux-x86_64 archive>", one per line: a new hc is added by adding its line
-      HC_RELEASES: |-
-        0.1.17 82ec44043f6894bfdb716b979b87cda43fd7fa46b0104e7b7bd93e64d1a9b877
-        0.1.18 5b2f97cb4b2a9d7a6b2cc5942628203ed9fbb7cc0c2b4b09ad8a6f5648e246b7
-        0.1.23 c2779a183d8dae5183e08a3492b7fcb24e95d5da26386428365a884a9c02066d
+      HC_VERSION: ${{ matrix.version }}
+      HC_SHA256: ${{ matrix.sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -378,26 +388,20 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/hc-archives
-          key: hc-linux-x86_64-${{ hashFiles('.github/workflows/ci.yml') }}
+          key: hc-linux-x86_64-${{ matrix.version }}-${{ matrix.sha256 }}
       - name: Download hc
         if: needs.changes.outputs.draft != 'true' && steps.hc-cache.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/hc-archives"
-          while read -r version sha256; do
-            [ -n "$version" ] || continue
-            curl -fsSL --retry 3 "https://releases.herdr.dev/core/$version/herdr-core-linux-x86_64.tar.gz" -o "$RUNNER_TEMP/hc-archives/$version.tar.gz"
-          done <<< "$HC_RELEASES"
+          curl -fsSL --retry 3 "https://releases.herdr.dev/core/$HC_VERSION/herdr-core-linux-x86_64.tar.gz" -o "$RUNNER_TEMP/hc-archives/$HC_VERSION.tar.gz"
       - name: Verify and unpack hc
         if: needs.changes.outputs.draft != 'true'
         run: |
           set -euo pipefail
-          while read -r version sha256; do
-            [ -n "$version" ] || continue
-            echo "$sha256  $RUNNER_TEMP/hc-archives/$version.tar.gz" | sha256sum -c -
-            mkdir -p "$RUNNER_TEMP/hc/$version"
-            tar -xzf "$RUNNER_TEMP/hc-archives/$version.tar.gz" -C "$RUNNER_TEMP/hc/$version" herdr-core
-          done <<< "$HC_RELEASES"
+          echo "$HC_SHA256  $RUNNER_TEMP/hc-archives/$HC_VERSION.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/hc/$HC_VERSION"
+          tar -xzf "$RUNNER_TEMP/hc-archives/$HC_VERSION.tar.gz" -C "$RUNNER_TEMP/hc/$HC_VERSION" herdr-core
       - run: bun install --frozen-lockfile
         if: needs.changes.outputs.draft != 'true'
       - name: hc client against a real hc
@@ -431,21 +435,18 @@ jobs:
           )
           # a failed file is named at the end, and every file still runs and tells its time
           failed=()
-          while read -r version sha256; do
-            [ -n "$version" ] || continue
-            export OVIS_TEST_HC_BIN="$RUNNER_TEMP/hc/$version/herdr-core"
-            "$OVIS_TEST_HC_BIN" --version | grep -Fx "hc $version"
-            for file in "${files[@]}"; do
-              started=$SECONDS
-              bun test "$file" || failed+=("hc $version $file")
-              echo "hc $version $file: $((SECONDS - started)) s"
-            done
-            for file in "${herdr_files[@]}"; do
-              started=$SECONDS
-              HERDR_TEST_MODE=integration HERDR_TEST_SESSION=ovis-hc-live bun test "$file" || failed+=("hc $version $file")
-              echo "hc $version $file: $((SECONDS - started)) s"
-            done
-          done <<< "$HC_RELEASES"
+          export OVIS_TEST_HC_BIN="$RUNNER_TEMP/hc/$HC_VERSION/herdr-core"
+          "$OVIS_TEST_HC_BIN" --version | grep -Fx "hc $HC_VERSION"
+          for file in "${files[@]}"; do
+            started=$SECONDS
+            bun test "$file" || failed+=("hc $HC_VERSION $file")
+            echo "hc $HC_VERSION $file: $((SECONDS - started)) s"
+          done
+          for file in "${herdr_files[@]}"; do
+            started=$SECONDS
+            HERDR_TEST_MODE=integration HERDR_TEST_SESSION=ovis-hc-live bun test "$file" || failed+=("hc $HC_VERSION $file")
+            echo "hc $HC_VERSION $file: $((SECONDS - started)) s"
+          done
           if [ "${#failed[@]}" -gt 0 ]; then printf 'failed: %s\n' "${failed[@]}"; exit 1; fi
   fast:
     name: Fast checks
@@ -518,11 +519,18 @@ jobs:
           include-hidden-files: true
           if-no-files-found: ignore
   integration:
-    name: Integration tests
+    name: Integration tests (${{ matrix.shard }}/${{ strategy.job-total }})
     needs: changes
     if: needs.changes.outputs.code == 'true'
     # the Linux jobs' runners, or CI_INTEGRATION_SELF_HOSTED_LABELS' while their queue is short; forks always hosted (scripts/ci-runner-route.sh)
     runs-on: ${{ inputs.hosted_only && 'ubuntu-24.04' || fromJSON(needs.changes.outputs.integration) }}
+    # One job running every file took about 10.5 minutes on the pool's runners, its two herdr sessions about 600 s each:
+    # three jobs, each on its own runner, take a third of the files by their seconds in scripts/ci-test-timings.json
+    # (scripts/ci-tests.ts's INTEGRATION_SHARD). scripts/release-ci-reuse.ts looks each part's job up by name (CI_JOBS)
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     # a wait for a slot counts against it
     timeout-minutes: 50
     env:
@@ -562,13 +570,14 @@ jobs:
       - name: Integration tests (updater restart and rollback included)
         if: needs.changes.outputs.draft != 'true'
         env:
+          INTEGRATION_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
           HERDR_TEST_SHARDS: ${{ runner.environment == 'self-hosted' && '4' || '1' }}
         run: bun run check integration
       - name: Preserve check report and verification logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: integration-logs-${{ github.run_id }}-${{ github.run_attempt }}
+          name: integration-logs-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             .ci/report.json
             .ci/**/*.log

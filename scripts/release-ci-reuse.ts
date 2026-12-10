@@ -26,9 +26,14 @@ export const CI_JOBS = [
   "Native Windows install",
   "Native macOS session identity",
   "Rust PTY host",
-  "herdr-core live contract",
+  // the fixed matrices' jobs by name: one per hc version, one per third of the integration files
+  "herdr-core live contract (0.1.17)",
+  "herdr-core live contract (0.1.18)",
+  "herdr-core live contract (0.1.23)",
   "Fast checks",
-  "Integration tests",
+  "Integration tests (1/3)",
+  "Integration tests (2/3)",
+  "Integration tests (3/3)",
   "Browser regression (ui-regression)",
   "Integration and browser",
 ];

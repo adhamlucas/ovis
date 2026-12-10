@@ -93,7 +93,7 @@ gh variable set CI_FAST_SELF_HOSTED_LABELS --body '["self-hosted","self-hosted-o
 gh variable delete CI_INTEGRATION_SELF_HOSTED_LABELS   # Integration tests back on the pool
 ```
 
-herdr-core live contract runs GitHub-hosted by default. `gh variable set CI_HC_LIVE_LABELS --body '["self-hosted","self-hosted-ovis"]'` moves it to the pool (a fork's run stays hosted); `gh variable delete CI_HC_LIVE_LABELS` returns it. Without that variable, `CI_VM_FIRST` ([Cloud VM runners](#cloud-vm-runners)) sends it to a free VM.
+herdr-core live contract runs GitHub-hosted by default, one job per supported hc version. `gh variable set CI_HC_LIVE_LABELS --body '["self-hosted","self-hosted-ovis"]'` moves it to the pool (a fork's run stays hosted); `gh variable delete CI_HC_LIVE_LABELS` returns it. Without that variable, `CI_VM_FIRST` ([Cloud VM runners](#cloud-vm-runners)) sends its jobs to free VMs, one each.
 
 ### The Rust PTY host job
 
