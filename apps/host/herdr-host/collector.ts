@@ -462,6 +462,9 @@ export function startStatusCollector(handlers: StatusCollectorHandlers, override
     }
     reconciling = true;
     const identity = lifetime.current();
+    // as HerdrLifetime.checkpoint: a herdr can be replaced and become unreadable again while a read is out
+    const epoch = boundary.epoch;
+    const stale = (): boolean => identity !== lifetime.current() || epoch !== boundary.epoch;
     const askedBeforeStructure = !structureLive;
     const resync = resyncFor;
     resyncFor = null;
@@ -473,7 +476,7 @@ export function startStatusCollector(handlers: StatusCollectorHandlers, override
       if (identity === null && boundary.known !== null) throw new Error("previously identified herdr is unavailable");
       const snapshot = await deps.snapshot();
       if (stopped) return;
-      if (identity !== lifetime.current()) { reconcilePending = true; return; }
+      if (stale()) { reconcilePending = true; return; }
       // an exit since the snapshot was asked for is newer than it too. A focus is not: work that
       // ended during a loss is still to be settled, or it would read as going on for good
       const newer = new Set([...lastEventOf, ...actedOn].filter(([, seq]) => seq > askedAt).map(([paneId]) => paneId));
@@ -541,7 +544,7 @@ export function startStatusCollector(handlers: StatusCollectorHandlers, override
         const generation = statusGeneration;
         await new Promise((resolve) => setTimeout(resolve, deps.replaySettleMs));
         if (stopped) return;
-        if (identity !== lifetime.current()) { reconcilePending = true; return; }
+        if (stale()) { reconcilePending = true; return; }
         const still = !recovering && generation === statusGeneration && statusSubscription !== null;
         for (const pane of still ? replays : []) {
           const before = heard.get(pane.pane_id);
@@ -566,12 +569,14 @@ export function startStatusCollector(handlers: StatusCollectorHandlers, override
         // A new status stream always asks again at start. An unchanged (including
         // empty) set needs its own follow-up when structure started during this read.
         if (askedBeforeStructure && structureLive) reconcilePending = true;
-        if (statusStarted || paneIds.length === 0) ready.resolve();
-        return;
+      } else {
+        closeStatusSubscription();
+        openStatusSubscription(paneIds);
+        if (paneIds.length === 0) gap = false;
       }
-      closeStatusSubscription();
-      openStatusSubscription(paneIds);
-      if (paneIds.length === 0) gap = false;
+      // Ready once caught up: the stream is live and the read its start owes was answered, not only one asked for
+      // before it started. An empty roster needs no stream, also once the one that held its last pane is closed.
+      if (paneIds.length === 0 || (statusStarted && !gap)) ready.resolve();
     } catch {
       if (!haveBaseline) refreshPending = true;
       if (identity !== lifetime.current()) { reconcilePending = true; return; }

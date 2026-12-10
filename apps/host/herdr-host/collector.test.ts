@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from "bun:test";
 import type { HerdrPane } from "../../../packages/protocol/protocol.ts";
 import { HerdrError, type EventFrame } from "../herdr/client.ts";
 import { parseFocusFrame, parseStatusFrame, parseStructureFrame, startStatusCollector, type StatusCollectorDeps, type StatusCollectorHandlers } from "./collector.ts";
+import { HerdrLifetime } from "./herdr-lifetime.ts";
 
 /**
  * Frame shapes are the live wire format observed against herdr protocol 22 (see
@@ -1380,6 +1381,108 @@ describe("startStatusCollector recovery", () => {
     expect(log.structure).toBe(1);
     expect(herdr.snapshotCalls()).toBeGreaterThan(calls);
     expect(herdr.status()?.paneIds).toEqual(["w1:p1", "w1:p2"]);
+    collector.stop();
+  });
+
+  it("is ready only once the read owed to the status subscription's start is answered, not on one asked for before it", async () => {
+    const herdr = fakeHerdr([paneOf("w1:p1", "idle")]);
+    const { log, handlers } = recorder();
+    const collector = startStatusCollector(handlers, herdr.deps);
+    let ready = false;
+    void collector.ready.then(() => { ready = true; });
+    await elapse();
+    herdr.hold();
+    // the lifecycle start rereads the startup roster; the status start comes while that read is out
+    herdr.lifecycle().start();
+    await elapse();
+    herdr.status()!.start();
+    herdr.answerAll();
+    await elapse();
+    expect(herdr.snapshotCalls()).toBe(3);
+    expect(ready).toBe(false);
+    // a change after ready is told by its event: the owed read must not see it and replay it
+    herdr.answerAll();
+    await elapse(20);
+    expect(ready).toBe(true);
+    expect(log.statuses).toEqual([]);
+    collector.stop();
+  });
+
+  it("is not ready on an empty roster read from a herdr replaced while it was out, only on one the replacement answered", async () => {
+    const herdr = fakeHerdr([]);
+    let identity: string | null = null;
+    const boundary = new HerdrLifetime(() => identity);
+    herdr.hold();
+    const collector = startStatusCollector({ ...recorder().handlers, herdrLive: { boundary, identity: () => identity, onChange() {} } }, herdr.deps);
+    let ready = false;
+    void collector.ready.then(() => { ready = true; });
+    await elapse();
+    expect(herdr.snapshotCalls()).toBe(1);
+    // herdr B is seen while the first read is out, then cannot be read again before that read answers
+    identity = "B";
+    boundary.observe();
+    identity = null;
+    herdr.answerAll();
+    await elapse(20);
+    expect(ready).toBe(false);
+    identity = "B";
+    await elapse(20);
+    herdr.answerAll();
+    await elapse(20);
+    expect(ready).toBe(true);
+    collector.stop();
+  });
+
+  it("is ready on the empty roster the start's own read answers, once it closed the stream that held the last pane, without another read", async () => {
+    const herdr = fakeHerdr([paneOf("w1:p1", "idle")]);
+    const collector = startStatusCollector(recorder().handlers, herdr.deps);
+    let ready = false;
+    void collector.ready.then(() => { ready = true; });
+    await elapse();
+    const stream = herdr.status()!;
+    herdr.setPanes([]);
+    stream.start();
+    await elapse(20);
+    expect(stream.closedByCollector).toBe(true);
+    expect(herdr.snapshotCalls()).toBe(2);
+    expect(ready).toBe(true);
+    collector.stop();
+  });
+
+  it("is ready on an empty roster after the last pane went before its subscription started", async () => {
+    const herdr = fakeHerdr([paneOf("w1:p1", "idle")]);
+    const collector = startStatusCollector(recorder().handlers, herdr.deps);
+    let ready = false;
+    void collector.ready.then(() => { ready = true; });
+    await elapse();
+    herdr.setPanes([]);
+    herdr.status()!.drop("pane_not_found");
+    await elapse(20);
+    expect(herdr.snapshotCalls()).toBeGreaterThan(1);
+    expect(ready).toBe(true);
+    collector.stop();
+  });
+
+  it("is not ready on a subscription lost while the owed read waited to replay, only once its replacement caught up", async () => {
+    const herdr = fakeHerdr([paneOf("w1:p1", "idle")]);
+    const collector = startStatusCollector(recorder().handlers, herdr.deps);
+    let ready = false;
+    void collector.ready.then(() => { ready = true; });
+    await elapse();
+    herdr.setPanes([paneOf("w1:p1", "working")]);
+    const first = herdr.status()!;
+    first.start();
+    await elapse();
+    // the owed read found a difference and waits for its event; the connection goes meanwhile
+    expect(herdr.snapshotCalls()).toBe(2);
+    first.drop();
+    await elapse(20);
+    const second = herdr.status()!;
+    expect(second).not.toBe(first);
+    expect(ready).toBe(false);
+    second.start();
+    await elapse(20);
+    expect(ready).toBe(true);
     collector.stop();
   });
 
