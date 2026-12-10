@@ -35,7 +35,7 @@ import { OpencodeSubagentStatus } from "../agents/opencode/opencode-subagents.ts
 import { openCodeServiceOptions, readOpenCodeService } from "../agents/opencode/opencode-service.ts";
 import { processStartUpperBoundAsync } from "../platform/process-start.ts";
 import type { DeviceStore } from "../services/access/devices.ts";
-import { createGjcStatus, gjcPanes, readOmoSnapshot, reconcileProviderStatus } from "../agents/gjc/gjc-status.ts";
+import { createGjcStatus, gjcPanes, gjcTurnAfter, readOmoSnapshot, reconcileProviderStatus } from "../agents/gjc/gjc-status.ts";
 import { createLettaStatus, lettaPanes, lettaTitleName, lettaTitleStatus } from "../agents/letta/letta-status.ts";
 import type { HerdrMachineProfile } from "../services/machines/herdr-profiles.ts";
 import { HerdrError, paneGet, sessionSnapshot } from "../herdr/client.ts";
@@ -200,7 +200,7 @@ export function createStatusHub<Owner, Lease>({ options, devices, preferences, c
       }
     },
     onFound: (paneId) => { if (current()) completions.adopt(paneId, "letta", []); },
-  }), next => { letta = next; if (!remoteHc) next.start(); }, old => old.stop());
+  }, gjcTurnAfter), next => { letta = next; if (!remoteHc) next.start(); }, old => old.stop());
   let ownStatus: ReturnType<typeof ownStatuses> = lifetime.store(() => ownStatuses([{ agent: "omo", status: omo, wraps: true }, { agent: "gjc", status: gjc, wraps: true }, { agent: "letta", status: letta, wraps: false }]), next => { ownStatus = next; });
   let waits: BackgroundWait = lifetime.store(() => new BackgroundWait(options.statusNow ?? Date.now, options.backgroundWait), next => { waits = next; });
   /**

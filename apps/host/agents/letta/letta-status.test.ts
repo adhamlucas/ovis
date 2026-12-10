@@ -6,6 +6,7 @@ import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { createLettaStatus, lettaMessagesFile, lettaPanes, lettaRefreshKey, lettaTitleStatus, lettaTurnAfter } from "./letta-status.ts";
 import { noTurn } from "../common/line-status.ts";
+import { gjcTurnAfter } from "../gjc/gjc-status.ts";
 import { withTempDir } from "../../../../packages/protocol/fs-test-helpers.ts";
 
 // One turn of letta-code 0.34.44's local backend (old-desktop, 2026-11-08): the prompt, a Bash call, its result, the answer
@@ -19,14 +20,14 @@ describe("a Letta pane's status from its local messages", () => {
   it("works from the prompt through each tool call and its result, and rests on the answer", () => {
     const seen: (string | null)[] = [];
     let state = noTurn();
-    for (const line of turn) { state = lettaTurnAfter(state, { text: line }); seen.push(state.status); }
+    for (const line of turn) { state = lettaTurnAfter(gjcTurnAfter)(state, { text: line }); seen.push(state.status); }
     expect(seen).toEqual(["working", "working", "working", "idle"]);
     expect(state.at).toBe(Date.parse("2026-11-08T02:29:09.323Z"));
   });
 
   it("takes no Letta tool for a prompt waiting on the user, whatever its name: only the approval title says Letta waits", () => {
     const ask = JSON.stringify({ type: "message", timestamp: "2026-11-08T02:29:01.501Z", message: { role: "assistant", stopReason: "toolUse", content: [{ type: "toolCall", id: "call-1", name: "ask", arguments: {} }] } });
-    const state = lettaTurnAfter(noTurn(), { text: ask });
+    const state = lettaTurnAfter(gjcTurnAfter)(noTurn(), { text: ask });
     expect(state.status).toBe("working");
     expect(state.asks).toEqual([]);
   });
@@ -119,7 +120,7 @@ describe("a Letta pane's status from its local messages", () => {
 
   it("looks a pane up again within its refresh interval only when its refresh key changes", async () => {
     let lookups = 0;
-    const tracker = createLettaStatus({ discover: async () => { lookups += 1; return new Map(); }, snapshot: async () => ({ panes: [] }) as never, onChange: () => {} });
+    const tracker = createLettaStatus({ discover: async () => { lookups += 1; return new Map(); }, snapshot: async () => ({ panes: [] }) as never, onChange: () => {} }, gjcTurnAfter);
     const titled = (title: string) => [{ ...pane("t1", "letta", "unknown"), terminal_title: title } as HerdrPane];
     await tracker.refresh(titled("Tutor"));
     await tracker.refresh(titled("Tutor"));

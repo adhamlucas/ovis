@@ -12,7 +12,6 @@
 import type { AgentStatus } from "../../../../packages/protocol/herdr-api.generated.ts";
 import type { HerdrPane } from "../../../../packages/protocol/protocol.ts";
 import { LETTA_ASKING_TITLE, LETTA_BUSY_TITLE, titleStatus } from "../../../../packages/hc/agent-identity.ts";
-import { gjcTurnAfter } from "../gjc/gjc-status.ts";
 import { lettaMessagesPath, resolveLettaTranscript } from "./letta-store.ts";
 import { closeSync, constants, fstatSync, lstatSync, openSync, realpathSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
@@ -22,11 +21,14 @@ import { OmoStatus, type OmoFile, type OmoPane, type OmoStatusDeps, type OmoTurn
 /**
  * Letta's local messages share gjc's record shape, so gjc's reducer reads their turns; but no Letta
  * tool is a prompt waiting on the user, whatever its name (gjc's `ask` is). That Letta waits shows
- * only in its title (titleStatus), so no question is ever opened from the file.
+ * only in its title (titleStatus), so no question is ever opened from the file. The caller, which builds both
+ * trackers, hands gjc's reducer in: an agent's folder imports no other agent's.
  */
-export function lettaTurnAfter(turn: OmoTurn, line: OmoLine): OmoTurn {
-  return { ...gjcTurnAfter(turn, line), asks: [] };
+export function lettaTurnAfter(gjcTurnAfter: TurnAfter): TurnAfter {
+  return (turn, line) => ({ ...gjcTurnAfter(turn, line), asks: [] });
 }
+
+type TurnAfter = (turn: OmoTurn, line: OmoLine) => OmoTurn;
 
 export const LETTA_MESSAGES_BYTES = 4 * 1024 * 1024;
 
@@ -163,14 +165,14 @@ export function lettaTitleName(pane: HerdrPane | undefined): string {
   return (pane?.terminal_title ?? "").replace(LETTA_ASKING_TITLE, "").replace(LETTA_BUSY_TITLE, "");
 }
 
-export function createLettaStatus(deps: Omit<OmoStatusDeps, "agent" | "aliases" | "turnAfter" | "ready" | "background" | "staleIsFailure" | "refreshMs" | "refreshKey" | "file">): OmoStatus {
+export function createLettaStatus(deps: Omit<OmoStatusDeps, "agent" | "aliases" | "turnAfter" | "ready" | "background" | "staleIsFailure" | "refreshMs" | "refreshKey" | "file">, gjcTurnAfter: TurnAfter): OmoStatus {
   return new OmoStatus({
     ...deps,
     refreshKey: lettaRefreshKey,
     file: lettaMessagesFile(),
     agent: "letta",
     aliases: [],
-    turnAfter: lettaTurnAfter,
+    turnAfter: lettaTurnAfter(gjcTurnAfter),
     ready: ({ turn, available, complete }) => turn.status !== null && available && complete,
     background: () => new Map(),
     staleIsFailure: true,
