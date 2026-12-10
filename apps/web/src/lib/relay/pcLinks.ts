@@ -1,17 +1,15 @@
 import { useEffect, useMemo, useReducer, useRef } from "react";
-import { machinePath, pcServerId, windowPcId, type Machine } from "../../../../../packages/protocol/machines.ts";
+import { machinePath, windowPcId } from "../../../../../packages/protocol/machines.ts";
 import { SERVER_ID_PATTERN } from "../../../../../packages/protocol/relay-id.ts";
-import { useLinkPcs, useMachineRow, usePagePcs } from "../../components/PagePcs.tsx";
 import { getTransport } from "../transport.ts";
 import { usePageVisible } from "../visibility.ts";
 import { otherPcId } from "./otherPcs.ts";
 import { PC_RECHECK_MS } from "./pcHub.ts";
 import { keepPcLinks, keptPcLinks, pcLinksAnswer, pcLinksRead, prunePcLinks, type KeptPcLinks, type PcLinksRead } from "./pcLinksCache.ts";
-import { reportRead, reportReached } from "./pcLinksReach.ts";
+import { reportReached } from "./pcLinksReach.ts";
 import type { PcRowWord } from "./pcRow.ts";
 
-
-interface Target { readonly server_id: string; readonly word: PcRowWord; readonly machineId: string | null }
+export interface Target { readonly server_id: string; readonly word: PcRowWord; readonly machineId: string | null }
 
 /**
  * One timer and one cancellation scope per visible On row, unaffected by changes to neighbouring rows. `shown`: a surface
@@ -99,33 +97,3 @@ export function usePcLinks(shown: boolean, targets: readonly Target[], selfDevic
   return read;
 }
 
-/**
- * The one reader of a page (PagePcs mounts it, reading while any surface shows other PCs' state): every On PC's answer
- * over the sessions this page already has, one request per PC a minute, which the list, the sidebar and the map all read (reached, usePageLinksRead).
- */
-export function PageLinksReader({ shown, machines }: { readonly shown: boolean; readonly machines: readonly Machine[] }) {
-  const read = useMapPcLinks(shown, machines, null);
-  useEffect(() => { reportRead(read); }, [read]);
-  useEffect(() => () => reportRead(null), []);
-  return null;
-}
-
-/**
- * The map supplies its roster and this device's pcLinksDeviceKey. Only the viewing device's own sessions are read. The
- * map's own PC is not read: its roster is its answer (orbitInventory projects it with pcLinks, as its server would).
- */
-export function useMapPcLinks(shown: boolean, machines: readonly Machine[], selfDeviceKey: string | null) {
-  const page = usePagePcs(), rowOf = useMachineRow(), links = useLinkPcs(machines);
-  const own = page.ownPc ?? page.ownId;
-  const ids = new Set([...page.account, ...(page.desktop?.pcs ?? []), ...(page.accountCheck?.pcs.directory ?? [])].map(pc => pc.server_id));
-  ids.delete(own ?? "");
-  const targets: Target[] = [];
-  for (const id of ids) {
-    const machineId = page.relayPage ? otherPcId(id) : windowPcId(id);
-    const machine = machines.find(m => m.id === machineId);
-    const listed = machine ?? machines.find(m => pcServerId(m) === id);
-    const row = listed ? rowOf(listed) : page.accountPcs.find(item => item.pc.server_id === id)?.row ?? links.rowOf(id);
-    targets.push({ server_id: id, word: row.word, machineId: machine ? machineId : null });
-  }
-  return usePcLinks(shown, targets, selfDeviceKey);
-}

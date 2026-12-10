@@ -1,17 +1,17 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { isWindowPc, type Machine } from "../../../../packages/protocol/machines.ts";
+import { isWindowPc, pcServerId, windowPcId, type Machine } from "../../../../packages/protocol/machines.ts";
 import { usePageAccountCheck, type ListedAccountPc, type AccountPcsSource } from "../lib/account/useAccountPcs.ts";
 import { useLiveAnswers } from "../lib/account/liveAnswers.ts";
 import { useDesktopKeyPcs, type DesktopKeyPcs } from "../lib/account/desktopPcs.ts";
-import { currentOtherPcs, otherPcServer, useAccountOtherPcs, useAccountPcsSettled, useOtherPcFailures, type AccountOtherPc, type OtherPcs } from "../lib/relay/otherPcs.ts";
+import { currentOtherPcs, otherPcId, otherPcServer, useAccountOtherPcs, useAccountPcsSettled, useOtherPcFailures, type AccountOtherPc, type OtherPcs } from "../lib/relay/otherPcs.ts";
 import { accountRowFacts, pcRow, sameMachine, type PcRow, type PcRowFacts } from "../lib/relay/pcRow.ts";
 import { connectedPcSessions, pcSession, sshRouteUp } from "../lib/relay/pcSession.ts";
 import { forgetAnswer, forgetOpenFailure, keepOpenFailure, keptOpenFailure, onKeptPcFacts } from "../lib/relay/keptPcFacts.ts";
 import { NO_ROSTER_MS } from "../lib/relay/pcHub.ts";
 import type { PcOpenReason } from "../lib/relay/pcOpenability.ts";
 import { pcRemoval, useRemovals } from "../lib/relay/removedPcs.ts";
-import { useReachedPcs } from "../lib/relay/pcLinksReach.ts";
-import { PageLinksReader } from "../lib/relay/pcLinks.ts";
+import { reportRead, useReachedPcs } from "../lib/relay/pcLinksReach.ts";
+import { usePcLinks, type Target } from "../lib/relay/pcLinks.ts";
 import type { RelayFailure } from "../lib/relay/shellState.ts";
 import { serverIdOfPath, serverScopePath, shellMode } from "../lib/shellMode.ts";
 import { otherPcRows, rowReach, useShellPcs, type ShellPcsView } from "./ShellPcs.tsx";
@@ -385,4 +385,35 @@ export function CheckOpenAgain({ retry }: { retry: (() => void) | undefined }) {
 export function AddBack({ run }: { run: (() => void) | undefined }) {
   const t = useT();
   return run ? <button type="button" className="btn shell-pc-check" onClick={run}>{t("Add back")}</button> : null;
+}
+
+/**
+ * The one reader of a page (PagePcs mounts it, reading while any surface shows other PCs' state): every On PC's answer
+ * over the sessions this page already has, one request per PC a minute, which the list, the sidebar and the map all read (reached, usePageLinksRead).
+ */
+export function PageLinksReader({ shown, machines }: { readonly shown: boolean; readonly machines: readonly Machine[] }) {
+  const read = useMapPcLinks(shown, machines, null);
+  useEffect(() => { reportRead(read); }, [read]);
+  useEffect(() => () => reportRead(null), []);
+  return null;
+}
+
+/**
+ * The map supplies its roster and this device's pcLinksDeviceKey. Only the viewing device's own sessions are read. The
+ * map's own PC is not read: its roster is its answer (orbitInventory projects it with pcLinks, as its server would).
+ */
+export function useMapPcLinks(shown: boolean, machines: readonly Machine[], selfDeviceKey: string | null) {
+  const page = usePagePcs(), rowOf = useMachineRow(), links = useLinkPcs(machines);
+  const own = page.ownPc ?? page.ownId;
+  const ids = new Set([...page.account, ...(page.desktop?.pcs ?? []), ...(page.accountCheck?.pcs.directory ?? [])].map(pc => pc.server_id));
+  ids.delete(own ?? "");
+  const targets: Target[] = [];
+  for (const id of ids) {
+    const machineId = page.relayPage ? otherPcId(id) : windowPcId(id);
+    const machine = machines.find(m => m.id === machineId);
+    const listed = machine ?? machines.find(m => pcServerId(m) === id);
+    const row = listed ? rowOf(listed) : page.accountPcs.find(item => item.pc.server_id === id)?.row ?? links.rowOf(id);
+    targets.push({ server_id: id, word: row.word, machineId: machine ? machineId : null });
+  }
+  return usePcLinks(shown, targets, selfDeviceKey);
 }
