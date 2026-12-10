@@ -11,7 +11,10 @@ export async function navigatePiAsk(initial: ParsedPrompt, target: number, io: {
   read(): Promise<ParsedPrompt | null>;
   send(key: string, from: (shown: ParsedPrompt) => boolean): Promise<void>;
   active(): boolean;
+  /** the move's deadline, on its request's clock: `now` reads that clock, `sleep` waits on it */
   deadline: number;
+  now(): number;
+  sleep(ms: number): Promise<void>;
 }, tabsOf: (prompt: ParsedPrompt) => Tabs | undefined = (prompt) => prompt.piAskForm): Promise<ParsedPrompt | null> {
   const form = tabsOf(initial);
   if (!form || !Number.isInteger(target) || target < 0 || target === form.index
@@ -19,11 +22,11 @@ export async function navigatePiAsk(initial: ParsedPrompt, target: number, io: {
   let previous = initial;
   let index = form.index;
   while (index !== target) {
-    if (!io.active() || Date.now() >= io.deadline) return null;
+    if (!io.active() || io.now() >= io.deadline) return null;
     // The request's first read can already be stale; recheck before the first arrow too.
     let before = await io.read();
-    while (before && tabsOf(before) === undefined && initial.claudeTabs !== undefined && io.active() && Date.now() < io.deadline) {
-      await Bun.sleep(Math.min(50, Math.max(0, io.deadline - Date.now())));
+    while (before && tabsOf(before) === undefined && initial.claudeTabs !== undefined && io.active() && io.now() < io.deadline) {
+      await io.sleep(Math.min(50, Math.max(0, io.deadline - io.now())));
       before = await io.read();
     }
     if (!before || tabsOf(before)?.identity !== form.identity || tabsOf(before)!.index !== index
@@ -37,7 +40,7 @@ export async function navigatePiAsk(initial: ParsedPrompt, target: number, io: {
     const expected = index + direction;
     let moved = false;
     let litOverOld: number | undefined;
-    while (io.active() && Date.now() < io.deadline) {
+    while (io.active() && io.now() < io.deadline) {
       const shown = await io.read();
       if (!shown) return null;
       const tabs = tabsOf(shown);
@@ -45,22 +48,22 @@ export async function navigatePiAsk(initial: ParsedPrompt, target: number, io: {
       // either way, so look again; pi's reads stop as before
       if (tabs === undefined) {
         if (initial.claudeTabs === undefined) return null;
-        await Bun.sleep(Math.min(50, Math.max(0, io.deadline - Date.now())));
+        await io.sleep(Math.min(50, Math.max(0, io.deadline - io.now())));
         continue;
       }
       if (tabs.identity !== form.identity) return null;
       if (tabs.index === expected) {
         // the bar can light the new tab before the question under it is redrawn
-        litOverOld ??= Date.now();
-        if (questionOf(shown) !== questionOf(previous) || Date.now() - litOverOld >= SAME_QUESTION_SETTLE_MS) {
+        litOverOld ??= io.now();
+        if (questionOf(shown) !== questionOf(previous) || io.now() - litOverOld >= SAME_QUESTION_SETTLE_MS) {
           previous = shown; index = expected; moved = true; break;
         }
-        await Bun.sleep(Math.min(50, Math.max(0, io.deadline - Date.now())));
+        await io.sleep(Math.min(50, Math.max(0, io.deadline - io.now())));
         continue;
       }
       litOverOld = undefined;
       if (tabs.index !== index || shown.id !== previous.id) return null;
-      await Bun.sleep(Math.min(50, Math.max(0, io.deadline - Date.now())));
+      await io.sleep(Math.min(50, Math.max(0, io.deadline - io.now())));
     }
     if (!moved) return null;
   }

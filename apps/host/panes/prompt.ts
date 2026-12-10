@@ -58,6 +58,7 @@ import { SUGGESTION_READ_MS, claudeHeldIsGrey, claudeInputBoxContent, claudeInpu
 import { parseGjcSuggestion, parseOmpSuggestion } from "../agents/omp/omp-input.ts";
 import { OMO_FORM_RE, omoAskOf, omoAsksFor } from "../agents/omo/omo-questions.ts";
 import { answerOmoPending } from "../agents/omo/omo-answer.ts";
+import { type AnswerClock, answerTime } from "./answer-time.ts";
 import { omoPaneSocket } from "./omo-pane-socket.ts";
 import { codexQueuedPrompt, queuedQuestionCount, type QueueFront } from "../agents/codex/codex-queue.ts";
 import { OpenCodePromptState } from "../agents/opencode/opencode-prompt.ts";
@@ -814,9 +815,9 @@ const openCodeClosed = new Map<string, { sessionID: string; at: number }>();
 let defaultOpenCodeState = new OpenCodePromptState();
 
 /** Whether herdr reports the pane running OpenCode on this session now: a card's binding, read again after an awaited lookup. */
-async function openCodePaneOn(paneId: string, sessionID: string, openCodeState: OpenCodePromptState, deadlineAt: number): Promise<boolean> {
+async function openCodePaneOn(paneId: string, sessionID: string, openCodeState: OpenCodePromptState, budgetMs: number): Promise<boolean> {
   const before = openCodeState.checkpoint();
-  const snapshot = await openCodeState.snapshot(Math.max(1, deadlineAt - Date.now())).catch(() => null);
+  const snapshot = await openCodeState.snapshot(Math.max(1, budgetMs)).catch(() => null);
   if (!snapshot) return false;
   openCodeState.reconcile(snapshot.panes, before);
   const live = snapshot.panes.find((candidate) => candidate.pane_id === paneId);
@@ -1731,6 +1732,7 @@ export interface PromptRequestOptions {
   /** the approvals an agent this server started holds through its hook */
   approvals?: ApprovalHub;
   answerDeadlineMs?: number;
+  clock?: AnswerClock;
   beforeKey?: (paneId: string, agent: string, deadline: AbortSignal) => Promise<void>;
 }
 
@@ -2008,15 +2010,13 @@ async function answerPrompt(request: Pick<Request, "signal">, body: PromptAnswer
     for (const listener of answeringListeners) answering.push(listener(body.pane_id));
     const response = await serialize(body.pane_id, async () => {
       if (request.signal.aborted) return promptChanged();
-      const deadlineMs = options.answerDeadlineMs ?? 4_000;
-      const deadlineAt = Date.now() + deadlineMs;
-      const deadline = AbortSignal.any([request.signal, AbortSignal.timeout(deadlineMs)]);
+      const { now, sleep, until, lapsesIn, deadlineAt, deadline, left } = answerTime(options.clock, options.answerDeadlineMs ?? 4_000, request.signal);
       const keyGuard = options.beforeKey ?? beforeKey;
       const openCodeState = options.openCodeState ?? defaultOpenCodeState;
       const first = readPrompt(body.pane_id, options.codexHome, options.openCodeStateDir, openCodeState, deadline);
       first.catch(() => undefined);
-      const firstRead = await Promise.race([first, Bun.sleep(Math.max(0, deadlineAt - Date.now())).then(() => null)]);
-      if (!firstRead || Date.now() > deadlineAt) return promptChanged();
+      const firstRead = await Promise.race([first, until(deadlineAt).then(() => null)]);
+      if (!firstRead || now() > deadlineAt) return promptChanged();
       const { prompt, agent, pane, panes, inputUnverified } = firstRead;
       if (inputUnverified || !prompt) return promptChanged();
       // a plan card's id carries its plan file's revision: the file as it is now must match too. A command approval's
@@ -2058,20 +2058,20 @@ async function answerPrompt(request: Pick<Request, "signal">, body: PromptAnswer
         const guarding = guardKey(body.pane_id, agent, look);
         guarding.catch(() => undefined);
         const guarded = guardUntil === null ? await guarding.then(() => true)
-          : await Promise.race([guarding.then(() => true), Bun.sleep(Math.max(0, guardUntil - Date.now())).then(() => false)]);
+          : await Promise.race([guarding.then(() => true), until(guardUntil).then(() => false)]);
         if (!guarded) throw new KeyRefused();
         if (parsedPrompt?.gjcCall !== undefined && screenOnly === "editor") {
           const checking = gjcCallStillOpen(body.pane_id, parsedPrompt.gjcCall);
           checking.catch(() => undefined);
-          const open = await Promise.race([checking, Bun.sleep(Math.max(0, readUntil - Date.now())).then(() => false)]);
-          if (!open || Date.now() > readUntil) throw new KeyRefused();
+          const open = await Promise.race([checking, until(readUntil).then(() => false)]);
+          if (!open || now() > readUntil) throw new KeyRefused();
         }
         const reading = readKnownPrompt(body.pane_id, pane, agent, options.codexHome, panes, options.openCodeStateDir, openCodeState,
-          AbortSignal.timeout(Math.max(1, readUntil - Date.now())),
+          lapsesIn(Math.max(1, readUntil - now())),
           agent === "gjc" ? parsedPrompt?.gjcCall !== undefined : true,
           typeof screenOnly === "string" ? screenOnly : !screenOnly);
         reading.catch(() => undefined);
-        const read = await Promise.race([reading, Bun.sleep(Math.max(0, readUntil - Date.now())).then(() => null)]);
+        const read = await Promise.race([reading, until(readUntil).then(() => null)]);
         const shown = read?.prompt ? parsedByPublicPrompt.get(read.prompt) ?? null : null;
         const settled = read?.settled ? parsedByPublicPrompt.get(read.settled) ?? null : null;
         // a stale read (an OpenCode lookup another session overtook) authorizes nothing: it is refused before any
@@ -2080,13 +2080,13 @@ async function answerPrompt(request: Pick<Request, "signal">, body: PromptAnswer
         const refreshGjcScreen = read !== null && parsedPrompt?.gjcCall !== undefined && screenOnly === true;
         const readsLive = refreshGjcScreen || (read?.screen === undefined && screenOnly === true && parsedPrompt?.responder.startsWith("fallback") === true);
         const screen = refreshGjcScreen
-          ? await Promise.race([liveScreen(body.pane_id).catch(() => null), Bun.sleep(Math.max(0, readUntil - Date.now())).then(() => null)])
+          ? await Promise.race([liveScreen(body.pane_id).catch(() => null), until(readUntil).then(() => null)])
           : (read?.screen ?? (read && readsLive
-            ? await Promise.race([liveScreen(body.pane_id).catch(() => null), Bun.sleep(Math.max(0, readUntil - Date.now())).then(() => null)])
+            ? await Promise.race([liveScreen(body.pane_id).catch(() => null), until(readUntil).then(() => null)])
             : null));
         if (readsLive && request.signal.aborted) throw new KeyRefused();
         if (!read || read.inputUnverified || ((screenOnly === "editor" || refreshGjcScreen) && (!screen || read.suppressFallback))
-          || Date.now() > readUntil || !same(shown, screen ?? "", settled)) throw new KeyRefused();
+          || now() > readUntil || !same(shown, screen ?? "", settled)) throw new KeyRefused();
         // a card showing its record's command goes to that request only: after the screen's last read, the record must
         // still hold it open, so another request that opened meanwhile with the same command takes none of its keys
         if (parsedPrompt?.record !== undefined && (await recordRequest(body.pane_id, agent))?.id !== parsedPrompt.record.id) throw new RecordChanged();
@@ -2094,8 +2094,8 @@ async function answerPrompt(request: Pick<Request, "signal">, body: PromptAnswer
         // messages file synchronously with no further yield before write, so a cursor move during the lookup cannot
         // commit the wrong option and a record change during the final screen read cannot take the key either.
         if (parsedPrompt?.responder === "kiro-approval" && parsedPrompt.record !== undefined) {
-          const afterRecord = await Promise.race([liveScreen(body.pane_id).catch(() => null), Bun.sleep(Math.max(0, readUntil - Date.now())).then(() => null)]);
-          if (request.signal.aborted || afterRecord === null || Date.now() > readUntil) throw new KeyRefused();
+          const afterRecord = await Promise.race([liveScreen(body.pane_id).catch(() => null), until(readUntil).then(() => null)]);
+          if (request.signal.aborted || afterRecord === null || now() > readUntil) throw new KeyRefused();
           const reparsed = parsePrompt("kiro", afterRecord);
           const rebound = reparsed?.responder === "kiro-approval" ? withRecord(reparsed, parsedPrompt.record, afterRecord, kiroRecord) : null;
           if (!same(rebound, afterRecord, rebound)) throw new KeyRefused();
@@ -2134,7 +2134,7 @@ async function answerPrompt(request: Pick<Request, "signal">, body: PromptAnswer
         if (decision === undefined || body.option_indices !== undefined || body.custom_text !== undefined || body.step_back !== undefined
           || body.step_index !== undefined || body.draft !== undefined) return badRequest("invalid_answer", "A valid option index is required.");
         const asking = askings.get(body.pane_id);
-        if (!(await openCodePaneOn(body.pane_id, sessionID, openCodeState, deadlineAt)) || deadline.aborted) return promptChanged();
+        if (!(await openCodePaneOn(body.pane_id, sessionID, openCodeState, left())) || deadline.aborted) return promptChanged();
         // the service as it is right before the reply: still the one service.json names, and still a 2.x one
         const service = await openCodeService(options.openCodeStateDir, deadline, { onWindows: true });
         const config = service && openCodePermissionsRead(service.version) ? service.config : null;
@@ -2164,7 +2164,7 @@ async function answerPrompt(request: Pick<Request, "signal">, body: PromptAnswer
           && askings.get(body.pane_id) === asking && asking?.content === parsedPrompt.id;
         // The lookup above awaited HTTP. Neither its pane nor its form is a live binding now.
         const stillBound = async (): Promise<boolean> =>
-          current() && await openCodePaneOn(body.pane_id, openCodeForm.sessionID, openCodeState, deadlineAt) && current();
+          current() && await openCodePaneOn(body.pane_id, openCodeForm.sessionID, openCodeState, left()) && current();
         if (!(await stillBound())) return promptChanged();
         const navigating = body.step_back === true || body.step_index !== undefined;
         const supplied = [
@@ -2313,9 +2313,8 @@ async function answerPrompt(request: Pick<Request, "signal">, body: PromptAnswer
         answersUnderWay.add(body.pane_id);
         answerTurns.set(body.pane_id, (answerTurns.get(body.pane_id) ?? 0) + 1);
         let pressed = false;
-        const left = (): number => Math.max(0, deadlineAt - Date.now());
         const send = async (key: string, from: (shown: ParsedPrompt) => boolean): Promise<void> => {
-          const inTime = (): boolean => active() && Date.now() < deadlineAt;
+          const inTime = (): boolean => active() && now() < deadlineAt;
           if (!inTime()) throw new MoveLapsed();
           const { sending } = await verifyThenSend(deadline, deadlineAt, deadlineAt,
             (shown) => shown !== null && from(shown) && inTime(),
@@ -2324,7 +2323,7 @@ async function answerPrompt(request: Pick<Request, "signal">, body: PromptAnswer
           });
           sending.catch(() => undefined);
           let sent: boolean;
-          try { sent = await Promise.race([sending.then(() => true), Bun.sleep(left()).then(() => false)]); }
+          try { sent = await Promise.race([sending.then(() => true), sleep(left()).then(() => false)]); }
           catch (error) {
             const before = error instanceof HerdrError && (error.code === "cancelled" || error.code === "connect_failed");
             if (!before) pressed = true;
@@ -2337,7 +2336,7 @@ async function answerPrompt(request: Pick<Request, "signal">, body: PromptAnswer
           if (!active()) return null;
           const reading = readPrompt(body.pane_id, options.codexHome, options.openCodeStateDir, openCodeState, deadline);
           reading.catch(() => undefined);
-          const live = await Promise.race([reading, Bun.sleep(left()).then(() => null)]);
+          const live = await Promise.race([reading, sleep(left()).then(() => null)]);
           return live && active() ? live : null;
         };
         let done = false;
@@ -2362,7 +2361,7 @@ async function answerPrompt(request: Pick<Request, "signal">, body: PromptAnswer
         if (typeof target === "string") return badRequest("invalid_answer", target);
         if (!draftKept(parsedPrompt, body.draft)) return badRequest("invalid_answer", "Submit or clear edits before switching questions.");
         return await moveBetweenQuestions(({ active, send, read }) => navigateNativeSteps(parsedPrompt, target, {
-          deadline: deadlineAt, active, send,
+          deadline: deadlineAt, now, sleep, active, send,
           read: async () => {
             const live = await read();
             const shown = live && !live.inputUnverified && live.prompt ? parsedByPublicPrompt.get(live.prompt) ?? null : null;
@@ -2406,7 +2405,7 @@ async function answerPrompt(request: Pick<Request, "signal">, body: PromptAnswer
           }
         }
         return await moveBetweenQuestions(({ active, send, read }) => navigatePiAsk(parsedPrompt, target, {
-          deadline: deadlineAt, active, send,
+          deadline: deadlineAt, now, sleep, active, send,
           read: async () => {
             const live = await read();
             if (!live) return null;
@@ -2452,7 +2451,7 @@ async function answerPrompt(request: Pick<Request, "signal">, body: PromptAnswer
       // an OmO question asked alone that does not wait: its answer, one the keys would take, goes as data on the pane's
       // own OmO control socket; one that may already have gone that way takes no key
       if (parsedPrompt?.omoData !== undefined) {
-        const omoData = await answerOmoPending(await omoPaneSocket(pane), parsedPrompt, body, () => !deadline.aborted, deadlineAt);
+        const omoData = await answerOmoPending(await omoPaneSocket(pane), parsedPrompt, body, () => !deadline.aborted, Date.now() + left());
         if (omoData === "gone") return promptChanged();
         if (omoData === "sent") {
           delivered = "native";
@@ -2640,8 +2639,8 @@ async function answerPrompt(request: Pick<Request, "signal">, body: PromptAnswer
           }
         };
         const sendStep = async (step: AnswerStep, move: boolean, more: boolean): Promise<void> => {
-          const readUntil = Date.now() + SETTLE_MS;
-          const look = agent === "pi" ? deadline : AbortSignal.timeout(SETTLE_MS);
+          const readUntil = now() + SETTLE_MS;
+          const look = agent === "pi" ? deadline : lapsesIn(SETTLE_MS);
           const write = async (expected?: ParsedPrompt | null): Promise<void> => {
             const first = !move && !committed;
             if (!move) committed = true;
@@ -2649,7 +2648,7 @@ async function answerPrompt(request: Pick<Request, "signal">, body: PromptAnswer
             // key (a move keeps its own cancellation boundaries)
             const call = parsed.copilotAsk;
             const asked = (): boolean => asks() && !request.signal.aborted
-              && (!call || (call.foregroundUnchanged?.() === true && call.unchanged?.() === true && Date.now() < readUntil))
+              && (!call || (call.foregroundUnchanged?.() === true && call.unchanged?.() === true && now() < readUntil))
               && (parsed.gjcCall === undefined || gjcCallStillOpenInFile(parsed.gjcCall));
             let confirmationRefused = false;
             const guard = call ? () => {
@@ -2679,7 +2678,7 @@ async function answerPrompt(request: Pick<Request, "signal">, body: PromptAnswer
               throw error;
             }
           };
-          const guardUntil = agent === "pi" ? null : Date.now() + SETTLE_MS;
+          const guardUntil = agent === "pi" ? null : now() + SETTLE_MS;
           const lettaTyping = committed && responder === "letta-model" && body.custom_text !== undefined;
           const claudeDown = responder === "claude-question" && parsed.multi_select && step.keys?.[0] === KEY.down;
           const gjcEditorPaste = committed && !customTyped && responder === "fallback-gjc-menu" && step.text !== undefined && parsed.gjcCall !== undefined;
@@ -2731,7 +2730,7 @@ async function answerPrompt(request: Pick<Request, "signal">, body: PromptAnswer
             const guarding = guardKey(body.pane_id, agent, look);
             guarding.catch(() => undefined);
             const guarded = guardUntil === null ? await guarding.then(() => true)
-              : await Promise.race([guarding.then(() => true), Bun.sleep(Math.max(0, guardUntil - Date.now())).then(() => false)]);
+              : await Promise.race([guarding.then(() => true), until(guardUntil).then(() => false)]);
             if (!guarded) throw new KeyRefused();
             await write();
           }

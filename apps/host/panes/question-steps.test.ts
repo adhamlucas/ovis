@@ -6,9 +6,17 @@ import { join } from "node:path";
 import type { InteractivePrompt, PromptAnswer } from "../../../packages/protocol/protocol.ts";
 import { handlePromptRequest, KeyRefused, type OmpLookups, OpenCodePromptState, parseInteractivePrompt, type PromptRequestOptions, shownPromptText } from "./prompt.ts";
 import { sessionSnapshot } from "../herdr/client.ts";
+import { TestClock } from "../relay/test-helpers.ts";
 
-/** A deadline a move that cannot finish reaches at once, so no test waits out the real 4 s */
-const SHORT: PromptRequestOptions = { answerDeadlineMs: 300 };
+/**
+ * An answer's deadline on a clock of the test's own: it passes only when `lapse()` says so, at the exact call the test
+ * holds, so no run races the real clock and none waits out the real 4 s.
+ */
+function lapsing(): { options: PromptRequestOptions; lapse: () => void; clock: TestClock } {
+  const clock = new TestClock();
+  const deadlineMs = 300;
+  return { options: { clock, answerDeadlineMs: deadlineMs }, lapse: () => clock.advance(deadlineMs), clock };
+}
 import { omoAskOf } from "../agents/omo/omo-questions.ts";
 import { ANSI_RE, type OmoAsk, parsedByPublicPrompt } from "../dialogs/shared.ts";
 import * as conversation from "./conversation.ts";
@@ -208,7 +216,7 @@ describe("Hermes's open-ended question in a batch", () => {
   });
 });
 
-interface Pane { agent: string; screen: string; sent: string[]; visible?: string; foreground?: string; ompCall?: (id: string, changed?: "question" | "option") => void; onSent?: (key: string) => void; onRpc?: (method: string) => number | void; cwd?: string; omo?: { pid: number; path: string } }
+interface Pane { agent: string; screen: string; sent: string[]; visible?: string; foreground?: string; ompCall?: (id: string, changed?: "question" | "option") => void; onSent?: (key: string) => void; onRpc?: (method: string) => "no reply" | void; cwd?: string; omo?: { pid: number; path: string } }
 
 async function withPane(agent: string, screen: string, run: (pane: Pane) => Promise<void>, questions = QUESTIONS, formHtml?: string): Promise<void> {
   const root = mkdtempSync(join(tmpdir(), "question-steps-"));
@@ -237,11 +245,10 @@ async function withPane(agent: string, screen: string, run: (pane: Pane) => Prom
       input += chunk.toString();
       if (!input.includes("\n")) return;
       const request = JSON.parse(input.split("\n")[0]!) as { id: string; method: string; params: { keys?: string[]; text?: string; format?: string } };
-      const stall = pane.onRpc?.(request.method);
+      // a call held with no reply stays open until the teardown destroys its socket
+      const held = pane.onRpc?.(request.method) === "no reply";
       const answer = (result: unknown) => {
-        const reply = () => socket.end(`${JSON.stringify({ id: request.id, result })}\n`);
-        if (typeof stall === "number") setTimeout(reply, stall);
-        else reply();
+        if (!held) socket.end(`${JSON.stringify({ id: request.id, result })}\n`);
       };
       if (request.method === "session.snapshot") return answer({ snapshot: { panes: [{ pane_id: "p_1", agent: pane.agent, agent_status: "blocked", cwd: pane.cwd ?? (pane.agent === "omp" ? root : undefined), ...(pane.omo ? { agent_session: { agent: "omo", kind: "path", value: pane.omo.path } } : {}) }], layouts: [] } });
       if (request.method === "pane.read") return answer({ read: { text: pane.agent === "omp" ? request.params.format === "ansi" ? pane.visible ?? pane.screen : pane.screen.replace(ANSI_RE, "") : pane.screen } });
@@ -1049,11 +1056,29 @@ describe("the answer route moves between questions, one key at a time, each seen
 
   test.skipIf(process.platform !== "linux")("OmO: a form that does not move stops after its first key", async () => {
     await withOmoPane(omo(0), async (pane) => {
+      const { options, lapse, clock } = lapsing();
+      // the key is answered, the read after it still shows the first question, and the deadline passes while the move
+      // waits on its clock to look again: the move ends on that look, not on the key
+      let keyOut = false;
+      let readsAfterKey = 0;
+      let lapsedOnLook = false;
+      pane.onSent = () => { keyOut = true; };
+      pane.onRpc = (method) => { if (keyOut && method === "pane.read") readsAfterKey += 1; };
+      const setTimer = clock.setTimeout.bind(clock);
+      clock.setTimeout = (callback, ms) => {
+        const cancel = setTimer(callback, ms);
+        if (readsAfterKey > 0 && !lapsedOnLook) {
+          lapsedOnLook = true;
+          lapse();
+        }
+        return cancel;
+      };
       const first = await card();
-      expect(await move(first.id, { step_index: 2 }, SHORT)).toEqual({ status: 409, code: "prompt_changed" });
+      expect(await move(first.id, { step_index: 2 }, options)).toEqual({ status: 409, code: "prompt_changed" });
       expect(pane.sent).toEqual(["tab"]);
+      expect(lapsedOnLook).toBe(true);
       expect((await card()).id).not.toBe(first.id);
-      expect(await move(first.id, { step_index: 1 }, SHORT)).toEqual({ status: 409, code: "prompt_changed" });
+      expect(await move(first.id, { step_index: 1 }, options)).toEqual({ status: 409, code: "prompt_changed" });
       expect(pane.sent).toEqual(["tab"]);
     });
   });
@@ -1098,11 +1123,22 @@ describe("the answer route moves between questions, one key at a time, each seen
   test.skipIf(process.platform !== "linux")("OmO: a guard that outlasts the request's deadline sends no further key", async () => {
     await withOmoPane(omo(0), async (pane) => {
       follows(pane, omo, 4, "tab", "shift+tab");
-      // the second key's look never comes back (herdr holding its reply): the deadline ends it, 300 ms here, 4 s in the server
+      // the second key's look never comes back (herdr holding its reply), and the deadline passes while it is out: the
+      // look's signal is the deadline's, aborted then, so a look that awaits a call with it is ended there too
+      const { options, lapse } = lapsing();
       let looks = 0;
-      const beforeKey = (): Promise<void> => ++looks === 2 ? new Promise<void>(() => undefined) : Promise.resolve();
-      expect(await move((await card()).id, { step_index: 2 }, { ...SHORT, beforeKey })).toEqual({ status: 409, code: "prompt_changed" });
+      const look: { signal?: AbortSignal; abortedBefore?: boolean; abortedAfter?: boolean } = {};
+      const beforeKey = (_paneId: string, _agent: string, signal: AbortSignal): Promise<void> => {
+        if (++looks !== 2) return Promise.resolve();
+        look.signal = signal;
+        look.abortedBefore = signal.aborted;
+        lapse();
+        look.abortedAfter = signal.aborted;
+        return new Promise<void>(() => undefined);
+      };
+      expect(await move((await card()).id, { step_index: 2 }, { ...options, beforeKey })).toEqual({ status: 409, code: "prompt_changed" });
       expect(pane.sent).toEqual(["tab"]);
+      expect([look.abortedBefore, look.abortedAfter, (look.signal?.reason as DOMException | undefined)?.name]).toEqual([false, true, "TimeoutError"]);
     });
   });
 
@@ -1169,8 +1205,14 @@ describe("the answer route moves between questions, one key at a time, each seen
   test("an answer whose first read outlasts the deadline sends nothing", async () => {
     await withPane("hermes", hermes(0), async (pane) => {
       const first = await card();
-      pane.onRpc = (method) => method === "pane.read" ? 600 : undefined;
-      expect(await move(first.id, { option_index: 1 }, SHORT)).toEqual({ status: 409, code: "prompt_changed" });
+      const { options, lapse } = lapsing();
+      // the read's reply never comes, and the deadline passes while it is out
+      pane.onRpc = (method) => {
+        if (method !== "pane.read") return undefined;
+        lapse();
+        return "no reply";
+      };
+      expect(await move(first.id, { option_index: 1 }, options)).toEqual({ status: 409, code: "prompt_changed" });
       expect(pane.sent).toEqual([]);
     });
   });
@@ -1179,8 +1221,14 @@ describe("the answer route moves between questions, one key at a time, each seen
     await withOmoPane(omo(0), async (pane) => {
       follows(pane, omo, 4, "tab", "shift+tab");
       const first = await card();
-      pane.onRpc = (method) => method === "pane.send_keys" ? 60_000 : undefined;
-      expect(await move(first.id, { step_index: 2 }, SHORT)).toEqual({ status: 409, code: "prompt_changed" });
+      const { options, lapse } = lapsing();
+      // the key's reply never comes, and the deadline passes while it is out
+      pane.onRpc = (method) => {
+        if (method !== "pane.send_keys") return undefined;
+        lapse();
+        return "no reply";
+      };
+      expect(await move(first.id, { step_index: 2 }, options)).toEqual({ status: 409, code: "prompt_changed" });
       expect(pane.sent).toEqual(["tab"]);
     });
   });

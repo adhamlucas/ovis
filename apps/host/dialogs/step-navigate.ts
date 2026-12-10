@@ -45,13 +45,16 @@ export async function navigateNativeSteps(initial: ParsedPrompt, target: number,
   read(): Promise<ParsedPrompt | null>;
   send(key: string, from: (shown: ParsedPrompt) => boolean): Promise<void>;
   active(): boolean;
+  /** the move's deadline, on its request's clock: `now` reads that clock, `sleep` waits on it */
   deadline: number;
+  now(): number;
+  sleep(ms: number): Promise<void>;
 }): Promise<ParsedPrompt | null> {
   const form = initial.nativeSteps!;
   let previous = initial;
   let index = form.index;
   while (index !== target) {
-    if (!io.active() || Date.now() >= io.deadline) return null;
+    if (!io.active() || io.now() >= io.deadline) return null;
     const before = await io.read();
     if (!before || before.nativeSteps?.identity !== form.identity || before.nativeSteps.index !== index
       || before.id !== previous.id || !io.active()) return null;
@@ -62,7 +65,7 @@ export async function navigateNativeSteps(initial: ParsedPrompt, target: number,
       (shown) => shown.nativeSteps?.identity === form.identity && shown.nativeSteps.index === at && shown.id === from.id && io.active());
     const expected = index + direction;
     let moved = false;
-    while (io.active() && Date.now() < io.deadline) {
+    while (io.active() && io.now() < io.deadline) {
       const shown = await io.read();
       const steps = shown?.nativeSteps;
       if (shown && steps?.identity === form.identity && steps.index === expected) {
@@ -74,7 +77,7 @@ export async function navigateNativeSteps(initial: ParsedPrompt, target: number,
       if (shown && steps !== undefined && (steps.identity !== form.identity || steps.index !== index || shown.id !== previous.id)) return null;
       if (shown && steps === undefined && shown.agent === "omp" && ((shown.ompCall !== undefined && shown.ompCall !== initial.ompCall)
         || (shown.steps !== undefined && JSON.stringify(shown.steps.map(step => step.label)) !== JSON.stringify(initial.steps?.map(step => step.label))))) return null;
-      await Bun.sleep(Math.min(50, Math.max(0, io.deadline - Date.now())));
+      await io.sleep(Math.min(50, Math.max(0, io.deadline - io.now())));
     }
     if (!moved) return null;
   }
