@@ -5,8 +5,11 @@ import type { ConversationResponse } from "../../../../packages/protocol/protoco
 import { paneSendText, workspaceClose, workspaceCreate } from "../../herdr/client.ts";
 import { shellQuote } from "../../services/access/machine-security.ts";
 
-export function testTmuxOwnAppServers({ enabled, root, socket, home, rollout, tmux, port }: {
+export function testTmuxOwnAppServers({ enabled, peers, root, socket, home, rollout, tmux, port }: {
   readonly enabled: boolean;
+  /** this kernel names a unix stream connection's peer to `ss` (apps/host/platform/unix-peer.ts): without it, Ovis cannot
+   * pair a TUI with its own app server, and the child and sibling cases expect its scrollback fallback instead */
+  readonly peers: boolean;
   readonly root: string;
   readonly socket: string;
   readonly home: string;
@@ -14,10 +17,9 @@ export function testTmuxOwnAppServers({ enabled, root, socket, home, rollout, tm
   readonly tmux: (...args: string[]) => Promise<string>;
   readonly port: () => number | undefined;
 }): void {
-  it.skipIf(!enabled).each([
-    ["child", "codex-transcript"], ["sibling", "codex-transcript"],
-    ["shared", "scrollback"], ["disconnected", "scrollback"],
-  ] as const)("shows the right history for a remote tmux TUI with a %s app server", async (relation, source) => {
+  const paired = peers ? "codex-transcript" : "scrollback";
+  const cases = [["child", paired], ["sibling", paired], ["shared", "scrollback"], ["disconnected", "scrollback"]] as const;
+  const shows = async (relation: (typeof cases)[number][0], source: "codex-transcript" | "scrollback") => {
     const endpoint = `unix://${join(root, `${relation}.sock`)}`;
     const lockDir = join(home, "thread-writer-locks");
     mkdirSync(lockDir, { recursive: true });
@@ -95,5 +97,6 @@ else:
         if (remoteWorkspace !== undefined) await workspaceClose(remoteWorkspace);
       } finally { await tmux("kill-session", "-t", relation); }
     }
-  }, 15_000);
+  };
+  it.skipIf(!enabled).each(cases)("shows the right history (%s app server: %s) for a remote tmux TUI", shows, 15_000);
 }

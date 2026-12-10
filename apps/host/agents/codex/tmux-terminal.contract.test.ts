@@ -17,6 +17,25 @@ const missing = linux ? [
   !Bun.which("python3") && "python3", !Bun.which("ss") && "iproute2",
 ].filter(Boolean) : [];
 const native = linux && (missing.length === 0 || Boolean(process.env.CI));
+// Whether this kernel names a unix stream connection's peer to `ss` (one built without unix_diag's peer answer prints 0):
+// a connected pair, then the line `ss` prints for its first end, `u_str <recv-q> <send-q> <path or *> <inode> <peer path
+// or *> <peer inode>`, inodes read mod 2^32 as apps/host/platform/unix-peer.ts does. The other end named: peers; 0:
+// none; anything else (no ss answer, no line, another inode) is no answer, and the test fails rather than guess.
+function kernelNamesUnixPeers(): boolean {
+  const probe = Bun.spawnSync(["python3", "-c", [
+    "import os, socket, subprocess",
+    "a, b = socket.socketpair(socket.AF_UNIX, socket.SOCK_STREAM)",
+    "mine, theirs = os.fstat(a.fileno()).st_ino % 2**32, os.fstat(b.fileno()).st_ino % 2**32",
+    "out = subprocess.run(['ss', '-xHn', 'state', 'established'], capture_output=True, text=True, check=True).stdout",
+    "rows = [f for f in (l.split() for l in out.splitlines()) if len(f) == 7 and f[4].lstrip('-').isdigit() and int(f[4]) % 2**32 == mine]",
+    "peer = rows[0][6] if len(rows) == 1 and rows[0][6].lstrip('-').isdigit() else None",
+    "print('peers' if peer is not None and int(peer) % 2**32 == theirs else 'none' if peer == '0' else 'unknown ' + repr(rows))",
+  ].join("\n")], { stdout: "pipe", stderr: "pipe" });
+  const answer = probe.stdout.toString().trim();
+  if (probe.exitCode === 0 && (answer === "peers" || answer === "none")) return answer === "peers";
+  throw new Error(`could not tell whether this kernel names unix peers: ${answer} ${probe.stderr.toString().trim()}`);
+}
+const unixPeers = native && kernelNamesUnixPeers();
 const root = mkdtempSync(join(tmpdir(), "ovis-tmux-"));
 const socket = join(root, "tmux.sock");
 const home = join(root, "store");
@@ -219,7 +238,7 @@ it.skipIf(!native)("keeps scrollback for a shared-daemon TUI even when its scree
   expect(JSON.stringify(conversation)).not.toContain("Read the daemon chat");
 });
 
-testTmuxOwnAppServers({ enabled: native, root, socket, home, rollout, tmux, port: () => server?.port });
+testTmuxOwnAppServers({ enabled: native, peers: unixPeers, root, socket, home, rollout, tmux, port: () => server?.port });
 
 it.skipIf(!native)("serves native turns behind a foreground shell launcher instead of its tmux terminal chrome", async () => {
   const pid = Number(readFileSync(join(root, "ready"), "utf8"));
