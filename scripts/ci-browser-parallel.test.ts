@@ -576,8 +576,8 @@ describe("browser flake quarantine", () => {
   });
 
   /** The lane over one script that is not quarantined, whose stand-in fails its first run and passes after, or fails both. */
-  async function flakyLane(event: string, failsTwice = false, actions = false) {
-    const script = serialBrowserScripts().find((name) => !(name in QUARANTINE))!;
+  async function flakyLane(event: string, failsTwice = false, actions = false, soak = false, quarantined = false) {
+    const script = serialBrowserScripts().find((name) => quarantined === name in QUARANTINE)!;
     const name = script.replace(/^scripts\//, "").replace(/\.ts$/, "");
     const dir = mkdtempSync(join(tmpdir(), "browser-parallel-test-"));
     const bin = join(dir, "bin");
@@ -587,7 +587,7 @@ describe("browser flake quarantine", () => {
     try {
       const child = Bun.spawn([process.execPath, "scripts/ci-browser-parallel.ts"], {
         cwd: join(import.meta.dir, ".."),
-        env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, BROWSER_SCRIPTS: script, BROWSER_EXCLUDE: "", BROWSER_SHARD: "", BROWSER_RETRY: "", CHECK_DIR: dir, GITHUB_ACTIONS: actions ? "true" : "", GITHUB_STEP_SUMMARY: "", GITHUB_EVENT_NAME: event, GITHUB_RUN_ID: "", GITHUB_RUN_ATTEMPT: "", GITHUB_SHA: "", RUNNER_NAME: "", GITHUB_JOB: "", OVIS_SOAK: "" },
+        env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, BROWSER_SCRIPTS: script, BROWSER_EXCLUDE: "", BROWSER_SHARD: "", BROWSER_RETRY: "", CHECK_DIR: dir, GITHUB_ACTIONS: actions ? "true" : "", GITHUB_STEP_SUMMARY: "", GITHUB_EVENT_NAME: event, GITHUB_RUN_ID: "", GITHUB_RUN_ATTEMPT: "", GITHUB_SHA: "", RUNNER_NAME: "", GITHUB_JOB: "", OVIS_SOAK: soak ? "1" : "" },
         stdin: "ignore", stdout: "pipe", stderr: "pipe", timeout: 15_000,
       });
       const [text, , code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
@@ -629,6 +629,20 @@ describe("browser flake quarantine", () => {
       suite: "browser", file: script, tests: [], retry: "passed", run: null, attempt: null, event: "merge_group", sha: null, runner: null, job: null,
       resources: expect.objectContaining({ seconds: expect.any(Number), infraSuspect: expect.any(Boolean) }),
     }]);
+  });
+
+  // quarantine entries come and go: with none, there is nothing to excuse
+  it.skipIf(Object.keys(QUARANTINE).length === 0)("fails a soak run's lane over a quarantined script that passes only on its second run, and records it", async () => {
+    const { script, code, records, text } = await flakyLane("workflow_dispatch", false, true, true, true);
+    expect(script in QUARANTINE).toBe(true);
+    expect(code).toBe(1);
+    expect(text).toContain("A soak run of main excuses nothing");
+    expect(text).not.toContain("so it does not fail the lane");
+    expect(text).toContain("1 of them in a soak run, which excuses none (!), which fails the lane");
+    // its record is in the log as soon as the script settled, before the summary and the warnings at the end
+    expect(text.indexOf("ovis-flake: ")).toBeGreaterThan(-1);
+    expect(text.indexOf("ovis-flake: ")).toBeLessThan(text.indexOf("Browser script summary"));
+    expect(records).toMatchObject([{ suite: "browser", file: script, retry: "passed", event: "workflow_dispatch" }]);
   });
 
   it("fails a merge queue run's lane over a script that fails its second run too", async () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import {
   BOT, LEDGER_LABEL, MAX_TESTS_A_RUN, OWNER_LABEL, accepted, commentBody, hostType, issueBody, issueByTest, issueMark, jobRerunSightings, keyOf, logSightings, missing,
-  openedAndLinked, owned, queueIssueSightings, reportBody, sightingsIn, sightingsOf, staleItems, weekGroups, type LedgerIssue, type Origin, type Sighting,
+  openedAndLinked, owned, queueIssueSightings, ranTests, reportBody, sightingsIn, sightingsOf, soakDays, staleItems, weekGroups, type LedgerIssue, type Origin, type Sighting,
 } from "./flake-ledger.ts";
 import { mergeRecords } from "./flake-runs.ts";
 import { flakeRecord } from "./queue-flakes.ts";
@@ -159,6 +159,43 @@ describe("the reports", () => {
     const body = reportBody(huge, wide, REPO, 7, AT);
     expect(body.length).toBeLessThanOrEqual(60_000);
     expect(body).toContain("Open flakes older than 72 hours with no linked pull request: 2000");
+  });
+});
+
+describe("the soak's runs", () => {
+  it("count a run only when a soak job of it ran: not one refused, nor one whose admission failed", () => {
+    const run = (id: number, conclusion: string) => ({ id, created_at: "2026-12-10T01:00:00Z", conclusion });
+    const job = (name: string, conclusion: string | null, started = true) => ({ name, conclusion, started_at: started ? "2026-12-10T01:01:00Z" : null });
+    const jobs = new Map([
+      [1, [job("Admit the soak", "success"), job("Soak (unit)", "failure")]],
+      [2, [job("Admit the soak", "failure"), job("Soak (unit)", "skipped", false)]],
+      [3, [job("Admit the soak", "success"), job("Soak (unit)", "success")]],
+    ]);
+    expect(ranTests([run(1, "failure"), run(2, "failure"), run(3, "success")], jobs).map(({ conclusion }) => conclusion)).toEqual(["failure", "success"]);
+  });
+
+  it("count a run once by the latest attempt that ran tests: a later refused attempt does not undo it", () => {
+    const at = (name: string, conclusion: string | null, attempt: number, started = true) => ({ name, conclusion, started_at: started ? "2026-12-10T01:01:00Z" : null, run_attempt: attempt });
+    const jobs = new Map([[1, [at("Admit the soak", "success", 1), at("Soak (unit)", "failure", 1), at("Admit the soak", "success", 2), at("Soak (unit)", "skipped", 2, false)]],
+      [2, [at("Soak (unit)", "failure", 1), at("Soak (unit)", "success", 2)]]]);
+    expect(ranTests([{ id: 1, created_at: "2026-12-10T01:00:00Z" }, { id: 2, created_at: "2026-12-10T02:00:00Z" }], jobs).map(({ conclusion }) => conclusion)).toEqual(["failure", "success"]);
+  });
+});
+
+describe("the soak's numbers", () => {
+  it("count each day's finished soak runs and the tests the soak saw before any other run did", () => {
+    const now = Date.parse("2026-12-11T12:00:00Z");
+    const runs = [
+      { created_at: "2026-12-10T01:00:00Z", conclusion: "success" }, { created_at: "2026-12-10T05:00:00Z", conclusion: "failure" },
+      { created_at: "2026-12-11T01:00:00Z", conclusion: "success" }, { created_at: "2026-12-11T11:00:00Z", conclusion: null },
+    ];
+    const soak = (test: string, at: string): Sighting => ({ ...sighting(test, 1, at), source: "soak" });
+    const list = [soak("scripts/new.test.ts", "2026-12-10T05:10:00Z"), soak("scripts/new.test.ts", "2026-12-11T01:10:00Z"), sighting("scripts/old.test.ts", 1, "2026-12-10T00:00:00Z"), soak("scripts/old.test.ts", "2026-12-11T01:20:00Z")];
+    expect(soakDays(runs, list, 2, now)).toEqual([
+      { day: "2026-12-10", runs: 2, failedRuns: 1, newFlakes: 1 },
+      { day: "2026-12-11", runs: 1, failedRuns: 0, newFlakes: 0 },
+    ]);
+    expect(reportBody([], weekGroups([], AT), "o/r", 7, AT, soakDays(runs, list, 2, now))).toContain("| 2026-12-10 | 2 | 1 | 1 |");
   });
 });
 

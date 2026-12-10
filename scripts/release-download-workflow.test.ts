@@ -24,6 +24,7 @@ const allowed: Record<string, string> = {
     'echo "$RUNNER_TEMP/herdr-bin" >> "$GITHUB_PATH"',
   ].join("\n"),
   "ci.yml/browser-other/Pinned ffmpeg for the relay media run": "bash scripts/ci-ffmpeg.sh --pinned",
+  "soak.yml/soak/Pinned ffmpeg for the relay media run": "bash scripts/ci-ffmpeg.sh --pinned",
   "windows-terminal-qa.yml/qa/Install checksum-pinned herdr 0.9.3": [
     "$zip = Join-Path $env:RUNNER_TEMP 'herdr-windows-x86_64.zip'",
     "$dir = Join-Path $env:RUNNER_TEMP 'herdr-bin'",
@@ -103,6 +104,7 @@ const otherUses = [
   "queue-flakes.yml/import/Fold the old tracking issue in and close it",
   "queue-flakes.yml/record/Look for anything to record",
   "queue-flakes.yml/record/Record the run's flakes in the ledger",
+  "soak.yml/admit/Ask the runners again",
   "release-validate.yml/reuse/Ask whether main's CI already passed this commit",
   "release-validate.yml/render/Find the last published Ovis release",
   "release.yml/publish/Publish the validated commit",

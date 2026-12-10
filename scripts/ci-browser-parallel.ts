@@ -8,7 +8,7 @@ import { basename, dirname, join, relative, resolve } from "node:path";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { QUARANTINE, QUARANTINE_MAX_DAYS, type QuarantineEntry } from "./ci-browser-quarantine.ts";
-import { flakeRecord, passesOnRetry, recordsFlakes, reportFlakes, soakRun, workflowData } from "./queue-flakes.ts";
+import { flakeRecord, passesOnRetry, recordLines, recordsFlakes, reportFlakes, soakRun, workflowData } from "./queue-flakes.ts";
 import { refuseHeavyHere } from "./no-heavy-here.ts";
 import { reportResources, resourceClock, type Resources } from "./runner-resources.ts";
 
@@ -229,7 +229,8 @@ export function quarantineNote(status: QuarantineStatus): string {
 }
 
 /** What a script that passed only on its second run means for the lane: in a merge queue run it never fails it (scripts/queue-flakes.ts). */
-export function secondRunNote(status: QuarantineStatus, queueRun: boolean): string {
+export function secondRunNote(status: QuarantineStatus, queueRun: boolean, soak = false): string {
+  if (soak) return "A soak run of main excuses nothing, quarantined or not: it fails the lane, and it is recorded so that it gets fixed.";
   if (!queueRun || status.state === "quarantined") return quarantineNote(status);
   return "In a merge queue run that does not fail the lane: it is recorded so that it gets fixed (scripts/queue-flakes.ts).";
 }
@@ -533,7 +534,7 @@ async function main(): Promise<void> {
   const queueRun = passesOnRetry();
   const today = new Date().toISOString().slice(0, 10);
   const quarantine = (script: string): QuarantineStatus => quarantineStatus(script, QUARANTINE, today);
-  const note = (script: string): string => secondRunNote(quarantine(script), queueRun);
+  const note = (script: string): string => secondRunNote(quarantine(script), queueRun, soakRun());
   const timeoutSeconds = scriptTimeoutSeconds(process.env.BROWSER_SCRIPT_TIMEOUT_SECONDS);
   const queue = process.env.BROWSER_ORDER === "listed" ? [...scripts] : longestFirst(scripts, timings);
   const untimed = scripts.filter((script) => !Number.isFinite(timings[script]));
@@ -595,7 +596,12 @@ async function main(): Promise<void> {
       }
       results.push(result);
       const failure = outcome === "fail" ? ` exit=${result.code}, log ${log}`
-        : outcome === "flaky" ? `, failed once: ${result.firstLog}; ${quarantine(script).state === "quarantined" ? "quarantined" : queueRun ? "a merge queue run, so it does not fail the lane" : "not quarantined, so the lane fails"}` : "";
+        : outcome === "flaky" ? `, failed once: ${result.firstLog}; ${soakRun() ? "a soak run, so the lane fails" : quarantine(script).state === "quarantined" ? "quarantined" : queueRun ? "a merge queue run, so it does not fail the lane" : "not quarantined, so the lane fails"}` : "";
+      // a soak's record goes in the log as soon as the script is settled, so that a later one running the job out of
+      // time cannot keep it from the flake ledger (the warnings come at the end, with every record)
+      if (outcome !== "pass" && soakRun() && recordsFlakes() && process.env.GITHUB_ACTIONS) {
+        for (const line of recordLines(flakeRecord("browser", script, [], process.env, result.firstResources ?? null, outcome === "flaky" ? "passed" : result.firstLog === undefined ? "not-rerun" : "failed"))) console.log(line);
+      }
       console.log(`[worker-${workerId}] ${outcome.toUpperCase()} ${script} (${result.seconds.toFixed(1)}s)${failure}`);
       lock.active--;
     }
@@ -614,7 +620,8 @@ async function main(): Promise<void> {
   const ordered = scripts.map((s) => results.find((r) => r.script === s)!).filter(Boolean);
   const flaky = ordered.filter((r) => scriptOutcome(r.code, r.firstLog !== undefined) === "flaky");
   const notQuarantined = flaky.filter((r) => quarantine(r.script).state !== "quarantined");
-  const unexcused = queueRun ? [] : notQuarantined;
+  // a soak run of main excuses nothing, quarantined or not: finding these is what it is for
+  const unexcused = soakRun() ? flaky : queueRun ? [] : notQuarantined;
   for (const result of ordered) {
     const outcome = scriptOutcome(result.code, result.firstLog !== undefined);
     const status = outcome === "flaky" && unexcused.includes(result) ? "!" : { pass: " ", flaky: "~", fail: "!" }[outcome];
@@ -626,7 +633,7 @@ async function main(): Promise<void> {
   const failed = results.filter((r) => r.code !== 0);
 
   console.log("-".repeat(80));
-  const flakyNote = flaky.length === 0 ? "" : `, ${flaky.length} only on a second run (~)${unexcused.length > 0 ? `, ${unexcused.length} of them not quarantined (!), which fails the lane` : ""}`;
+  const flakyNote = flaky.length === 0 ? "" : `, ${flaky.length} only on a second run (~)${unexcused.length > 0 ? `, ${unexcused.length} of them ${soakRun() ? "in a soak run, which excuses none" : "not quarantined"} (!), which fails the lane` : ""}`;
   console.log(`Total: ${passed}/${results.length} passed in ${totalSeconds.toFixed(1)}s with ${workers} workers${flakyNote}`);
 
   writeFileSync(join(logDir, "summary.json"), JSON.stringify({

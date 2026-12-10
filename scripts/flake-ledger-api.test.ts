@@ -140,6 +140,17 @@ describe("recording sightings", () => {
     expect(gh.comments.get(42)?.length).toBe(1);
   });
 
+  it("comments each seed that broke a property file on its one issue, and nothing more when the run is recorded again", async () => {
+    const gh = new FakeGitHub();
+    const seeded = (seed: string) => sightingsOf({ ...flakeRecord("unit", "apps/tui/model/keymap.property.test.ts", ["keymap > holds"], {}), retry: "not-rerun", seed }, "soak", origin(9))[0]!;
+    const both = [seeded("MODEL_SEED=1"), seeded("MODEL_SEED=2")];
+    expect(await record(REPO, both, { dryRun: false, cap: null }, quiet, gh.api)).toBe(0);
+    expect(gh.issues.length).toBe(1);
+    expect(sightingsIn(gh.comments.get(100)!, "apps/tui/model/keymap.property.test.ts").map(({ seed }) => seed)).toEqual(["MODEL_SEED=1", "MODEL_SEED=2"]);
+    await record(REPO, both, { dryRun: false, cap: null }, quiet, gh.api);
+    expect(gh.comments.get(100)!.length).toBe(2);
+  });
+
   it("writes no sighting on an issue it could not reopen, so that a replay reopens it and writes it then", async () => {
     const gh = new FakeGitHub();
     Object.assign(owned(gh, 41, "scripts/a.test.ts"), { state: "closed" });
@@ -174,6 +185,18 @@ describe("reading a run", () => {
     expect(sightings).toEqual([expect.objectContaining({
       test: "scripts/a.test.ts > t", run: `https://github.com/${REPO}/actions/runs/7/attempts/1`, attempt: 1, event: "pull_request", sha: "def", runner: "vm-pen-cc-05", hostType: "pen-vm", at: "2026-12-10T10:00:00Z", source: "ci",
     })]);
+  });
+
+  it("takes a failed soak job's records from its log when its warnings cannot be read", async () => {
+    const gh = new FakeGitHub();
+    gh.runs.set("7", run({ name: "Soak", event: "workflow_dispatch", head_branch: "main" }));
+    gh.jobs.set("7/1", [...Array.from({ length: 10 }, (_, n) => job(20 + n, `Soak (browser ${n})`, "failure")), job(11, "Soak (zoom card)", "failure")]);
+    for (let n = 0; n < 10; n++) gh.logs.set(20 + n, "nothing recorded");
+    gh.annotations.set(11, new Error("HTTP 502"));
+    gh.logs.set(11, `2026-12-10T00:00:00Z [zoom] ${recordLines(flakeRecord("browser", "scripts/composer-draft-demo-regression.ts", [], {}, null, "failed"))[0]}`);
+    const { sightings, partial, soak } = await runSightings(REPO, "7", 1, quiet, gh.api);
+    expect([soak, partial]).toEqual([true, 1]);
+    expect(sightings.map(({ test, source }) => [test, source])).toEqual([["scripts/composer-draft-demo-regression.ts", "soak"]]);
   });
 
   it("reads nothing of a fork's run, nor of a soak run that is not main's", async () => {

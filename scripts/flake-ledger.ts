@@ -7,6 +7,8 @@
  *       (.github/workflows/queue-flakes.yml)
  *   bun scripts/flake-ledger.ts week [--repo owner/name] [--days 7]
  *       the sightings of the last days, grouped by test and by host type
+ *   bun scripts/flake-ledger.ts soak [--repo owner/name] [--days 7]
+ *       soak runs of main a day, and the flaky tests the soak saw first, a day
  *   bun scripts/flake-ledger.ts daily --repo owner/name [--dry-run]
  *       rewrites the daily report issue: open flakes older than STALE_HOURS with no linked pull request, then the week
  *       (.github/workflows/ci-flakes.yml)
@@ -57,6 +59,8 @@ export interface Sighting {
    * rerun, or reported by hand on the old tracking issue
    */
   readonly retry: "passed" | "failed" | "not-rerun" | "job-rerun" | "reported";
+  /** a soak's property-test seed, `<variable>=<value>`: the file's issue, and this, replays the failure */
+  readonly seed?: string | null;
   /** the comment a sighting folded in from the old tracking issue came from, and every one when several made it */
   readonly link?: string | null;
   readonly links?: readonly string[];
@@ -113,6 +117,8 @@ const fromOrigin = (origin: Origin) => ({ ...origin, hostType: hostType(origin.r
 /** A record's sightings: one per failed test, or one of the whole file when it named none or more than MAX_TESTS_A_SIGHTING. */
 export function sightingsOf(record: FlakeRecord, source: Source, origin: Origin): Sighting[] {
   const base = { file: record.file, suite: record.suite, retry: record.retry, ...fromOrigin(origin), ...fromResources(record.resources), source };
+  // a seeded property test is one issue whatever seed broke it; the seed, and the tests it failed, are the sighting's
+  if (record.seed !== undefined) return [{ ...base, test: record.file, tests: record.tests.slice(0, 10), testCount: record.tests.length, seed: record.seed }];
   if (record.tests.length === 0 || record.tests.length > MAX_TESTS_A_SIGHTING) return [{ ...base, test: record.file, tests: record.tests.slice(0, 10), testCount: record.tests.length }];
   return record.tests.map((test) => ({ ...base, test: `${record.file} > ${test}`, tests: [test] }));
 }
@@ -181,7 +187,8 @@ export function commentBody(sighting: Sighting, repo: string): string {
   const count = sighting.testCount ?? sighting.tests.length;
   return [
     `Seen in ${run} (attempt ${sighting.attempt ?? "-"}, ${sighting.event === null ? "-" : code(sighting.event)}): ${outcome(sighting)}.${sighting.link ? ` From ${sighting.link}.` : ""} Runner ${sighting.runner === null ? "-" : code(sighting.runner)} (${sighting.hostType}); as it reported them, ${throttle}; ${memory}.${sighting.infraSuspect ? " **infra-suspect**" : ""}`,
-    ...(count > 1 ? ["", `Failed tests: ${sighting.tests.map(code).join(", ")}${count > sighting.tests.length ? `, and ${count - sighting.tests.length} more` : ""}`] : []),
+    ...(sighting.seed ? ["", `Seed: ${code(sighting.seed)}; run the file again with it to replay the inputs.`] : []),
+    ...(count > 1 || sighting.seed ? ["", `Failed tests: ${sighting.tests.map(code).join(", ")}${count > sighting.tests.length ? `, and ${count - sighting.tests.length} more` : ""}`] : []),
     "",
     SIGHTING_MARK,
     "```json",
@@ -219,7 +226,7 @@ export function isSighting(value: unknown): value is Sighting {
     && SOURCES.includes(v["source"] as string) && str(v["at"]) && !Number.isNaN(Date.parse(v["at"] as string))
     && absentOr(v["memoryScope"], (scope) => scope === null || scope === "cgroup" || scope === "host")
     && absentOr(v["testCount"], (count) => Number.isInteger(count) && (count as number) >= 0)
-    && absentOr(v["link"], strOrNull) && absentOr(v["links"], (links) => Array.isArray(links) && links.every(str));
+    && absentOr(v["seed"], strOrNull) && absentOr(v["link"], strOrNull) && absentOr(v["links"], (links) => Array.isArray(links) && links.every(str));
 }
 
 /**
@@ -239,7 +246,7 @@ export function sightingsIn(comments: readonly IssueComment[], key: string | nul
 
 /** One sighting is one test seen in one attempt of one run, whatever the outcome it was written with. */
 const sameSighting = (a: Sighting, b: Sighting): boolean =>
-  a.test === b.test && (a.run ?? a.link ?? null) === (b.run ?? b.link ?? null) && a.attempt === b.attempt;
+  a.test === b.test && (a.run ?? a.link ?? null) === (b.run ?? b.link ?? null) && a.attempt === b.attempt && (a.seed ?? null) === (b.seed ?? null);
 
 export interface LedgerIssue {
   readonly number: number;
@@ -444,13 +451,13 @@ interface RunInfo {
  * `partial` counts what could not be read whole (a job's warnings or log, a log past the budget, a record in no shape
  * the reader takes); what was read is still recorded.
  */
-export async function runSightings(repo: string, runId: string, attempt: number, log: (line: string) => void = console.log, api: Api = githubApi): Promise<{ sightings: Sighting[]; partial: number }> {
+export async function runSightings(repo: string, runId: string, attempt: number, log: (line: string) => void = console.log, api: Api = githubApi): Promise<{ sightings: Sighting[]; partial: number; soak: boolean }> {
   const run = JSON.parse(await api(["api", `repos/${repo}/actions/runs/${runId}`])) as RunInfo;
   // a fork's run writes nothing into the ledger: its warnings and logs are text anyone could have written
-  if (run.head_repository?.full_name !== repo || run.repository.full_name !== repo) return { sightings: [], partial: 0 };
+  if (run.head_repository?.full_name !== repo || run.repository.full_name !== repo) return { sightings: [], partial: 0, soak: false };
   // a soak run is main's only (.github/workflows/soak.yml)
   const soak = run.name === "Soak";
-  if (soak && (run.head_branch !== "main" || run.event !== "workflow_dispatch")) return { sightings: [], partial: 0 };
+  if (soak && (run.head_branch !== "main" || run.event !== "workflow_dispatch")) return { sightings: [], partial: 0, soak: false };
   const source: Source = soak ? "soak" : "ci";
   const jobsOf = async (n: number): Promise<Job[]> => (JSON.parse(await api(["api", `repos/${repo}/actions/runs/${runId}/attempts/${n}/jobs?per_page=100`, "--paginate", "--slurp"])) as { jobs: Job[] }[]).flatMap((page) => page.jobs);
   const origin = (job: Job, n: number): Origin => ({
@@ -468,19 +475,27 @@ export async function runSightings(repo: string, runId: string, attempt: number,
     return logs.get(job.id)!;
   };
   const downloadLog = async (job: Job): Promise<string | null> => {
+    // a soak run of main reads every failed job's log whole: each of its parts is one, and its records are what it is for
+    if (soak) return api(["api", `repos/${repo}/actions/jobs/${job.id}/logs`]);
     if (logReads >= MAX_LOG_READS) { note(`Job ${job.id}'s log was not read: ${MAX_LOG_READS} logs were read for this run`); return null; }
     logReads++;
     const text = await api(["api", `repos/${repo}/actions/jobs/${job.id}/logs`], { maxBytes: MAX_LOG_BYTES });
     if (text.endsWith(CUT_MARK)) note(`Job ${job.id}'s log was read to ${MAX_LOG_BYTES} bytes only`);
     return text;
   };
+  // the warnings and the log are read apart: either one that can be read gives its records, whatever the other does
   const jobRecords = async (job: Job): Promise<FlakeRecord[]> => {
-    // one page: GitHub keeps at most 50 annotations a check run
-    const annotations = JSON.parse(await api(["api", `repos/${repo}/check-runs/${job.id}/annotations?per_page=100`])) as Annotation[];
-    const fromWarnings = annotations.map(recordsOf);
-    const records = fromWarnings.flatMap(({ records: found }) => found);
-    let unreadable = fromWarnings.reduce((sum, { unreadable: count }) => sum + count, 0);
-    if (morePastWarnings(annotations)) {
+    const records: FlakeRecord[] = [];
+    let unreadable = 0;
+    let annotations: Annotation[] | null = null;
+    try {
+      // one page: GitHub keeps at most 50 annotations a check run
+      annotations = JSON.parse(await api(["api", `repos/${repo}/check-runs/${job.id}/annotations?per_page=100`])) as Annotation[];
+      for (const read of annotations.map(recordsOf)) { records.push(...read.records); unreadable += read.unreadable; }
+    } catch (error) { note(`Job ${job.id}'s warnings could not be read`, error); }
+    // past the warnings' room, or a failed soak job, which may have ended (timed out) before writing them; or warnings
+    // that could not be read at all
+    if (annotations === null || morePastWarnings(annotations) || (soak && job.conclusion !== "success")) {
       try {
         const text = await jobLog(job);
         // both channels, joined: a log cut short may hold fewer records than the warnings, a whole one holds them all
@@ -489,7 +504,7 @@ export async function runSightings(repo: string, runId: string, attempt: number,
           records.push(...fromLog.records);
           unreadable += fromLog.unreadable;
         }
-      } catch (error) { note(`Job ${job.id}'s log could not be read, so only its warnings' records are taken`, error); }
+      } catch (error) { note(`Job ${job.id}'s log could not be read`, error); }
     }
     if (unreadable > 0) note(`Job ${job.id} wrote ${unreadable} record lines in no shape the ledger reads`);
     return mergeRecords(records);
@@ -514,7 +529,7 @@ export async function runSightings(repo: string, runId: string, attempt: number,
       } catch (error) { note(`Job ${job.id} of attempt ${attempt - 1} could not be read`, error); }
     }
   }
-  return { sightings, partial };
+  return { sightings, partial, soak };
 }
 
 /** pr-merge's flakes.log, a line per job it reran: time, repository, run, attempt, job, file:line or -, head. */
@@ -648,10 +663,35 @@ export function openedAndLinked(issue: LedgerIssue, timeline: readonly TimelineE
   return { openedAt, linked };
 }
 
+export interface SoakDay {
+  readonly day: string;
+  readonly runs: number;
+  readonly failedRuns: number;
+  readonly newFlakes: number;
+}
+
+/**
+ * The soak runs of each day of the last `days` (UTC), and the tests whose earliest sighting in those days was a soak
+ * run's that day: one a pull request's run saw before, in the same days, does not count as the soak's.
+ */
+export function soakDays(runs: readonly { readonly created_at: string; readonly conclusion: string | null }[], sightings: readonly Sighting[], days: number, now: number): SoakDay[] {
+  const first = new Map<string, Sighting>();
+  for (const sighting of sightings) {
+    const seen = first.get(sighting.test);
+    if (seen === undefined || sighting.at < seen.at) first.set(sighting.test, sighting);
+  }
+  return Array.from({ length: days }, (_, back) => new Date(now - (days - 1 - back) * 86_400_000).toISOString().slice(0, 10)).map((day) => ({
+    day,
+    runs: runs.filter((run) => run.created_at.startsWith(day) && (run.conclusion === "success" || run.conclusion === "failure")).length,
+    failedRuns: runs.filter((run) => run.created_at.startsWith(day) && run.conclusion === "failure").length,
+    newFlakes: [...first.values()].filter((sighting) => sighting.source === "soak" && sighting.at.startsWith(day)).length,
+  }));
+}
+
 const cell = (value: string): string => code(value).replaceAll("|", "\\|");
 
 /** The daily report, its rows cut until it fits MAX_REPORT characters, with what was left out counted. */
-export function reportBody(stale: readonly Stale[], groups: ReturnType<typeof weekGroups>, repo: string, days: number, until: string): string {
+export function reportBody(stale: readonly Stale[], groups: ReturnType<typeof weekGroups>, repo: string, days: number, until: string, soak: readonly SoakDay[] = []): string {
   const render = (rows: number): string => {
     const table = (list: readonly Grouped[], head: string, other: string): string[] => list.length === 0 ? ["None."] : [
       `| ${head} | Sightings | Infra-suspect | ${other} |`, "|---|---:|---:|---|",
@@ -674,6 +714,12 @@ export function reportBody(stale: readonly Stale[], groups: ReturnType<typeof we
       `### The last ${days} days by host type`,
       "",
       ...table(groups.byHost, "Host type", "Tests"),
+      "",
+      "### Soak runs of main (.github/workflows/soak.yml)",
+      "",
+      "| Day (UTC) | Runs | Of them failed | Flaky tests first seen by the soak |",
+      "|---|---:|---:|---:|",
+      ...soak.map((row) => `| ${row.day} | ${row.runs} | ${row.failedRuns} | ${row.newFlakes} |`),
     ].join("\n");
   };
   for (const rows of [100, 50, 25, 10, 5]) {
@@ -683,12 +729,51 @@ export function reportBody(stale: readonly Stale[], groups: ReturnType<typeof we
   return render(0);
 }
 
-async function loadSightings(repo: string, issues: readonly LedgerIssue[], since: string, api: Api = githubApi): Promise<Sighting[]> {
+async function loadSightings(repo: string, issues: readonly LedgerIssue[], since?: string, api: Api = githubApi): Promise<Sighting[]> {
   const all: Sighting[] = [];
   for (const issue of issues) all.push(...sightingsIn(await commentsOf(api, repo, issue.number, since), keyOf(issue.body)));
   // a closed twin may still hold a sighting that was moved to the issue kept: each counts once
   return all.filter((sighting, index) => all.findIndex((other) => sameSighting(other, sighting)) === index);
 }
+
+interface SoakJob {
+  readonly name: string;
+  readonly conclusion: string | null;
+  readonly started_at: string | null;
+  readonly run_attempt?: number;
+}
+
+/**
+ * Soak runs of main (dispatched, on main) that ran tests in some attempt, each once, with the outcome of the latest
+ * attempt that ran them: failure when one of its soak jobs failed. An attempt whose soak jobs all were skipped or never
+ * started (refused, or its admission failed) ran nothing, and a run with no other is no run.
+ */
+export function ranTests(runs: readonly { readonly id: number; readonly created_at: string }[], jobs: ReadonlyMap<number, readonly SoakJob[]>): { created_at: string; conclusion: string }[] {
+  return runs.flatMap((run) => {
+    const ran = (jobs.get(run.id) ?? []).filter((job) => job.name.startsWith("Soak (") && job.started_at !== null && job.conclusion !== "skipped" && job.conclusion !== null);
+    if (ran.length === 0) return [];
+    const last = Math.max(...ran.map((job) => job.run_attempt ?? 1));
+    const failed = ran.some((job) => (job.run_attempt ?? 1) === last && job.conclusion !== "success");
+    return [{ created_at: run.created_at, conclusion: failed ? "failure" : "success" }];
+  });
+}
+
+const soakRuns = async (repo: string, since: string): Promise<{ created_at: string; conclusion: string }[]> => {
+  let runs: { id: number; created_at: string; status: string }[];
+  try {
+    runs = (JSON.parse(await gh(["api", `repos/${repo}/actions/workflows/soak.yml/runs?per_page=100&branch=main&event=workflow_dispatch&created=>=${since.slice(0, 10)}`, "--paginate", "--slurp"])) as { workflow_runs: { id: number; created_at: string; status: string }[] }[]).flatMap((page) => page.workflow_runs);
+  } catch (error) {
+    // no soak.yml on the default branch yet: no runs; any other failure stays one
+    if (/HTTP 404/.test(String(error))) return [];
+    throw error;
+  }
+  const jobs = new Map<number, SoakJob[]>();
+  // every attempt's jobs: a later attempt that was refused does not undo an earlier one that ran
+  for (const run of runs.filter(({ status }) => status === "completed")) {
+    jobs.set(run.id, (JSON.parse(await gh(["api", `repos/${repo}/actions/runs/${run.id}/jobs?filter=all&per_page=100`, "--paginate", "--slurp"])) as { jobs: SoakJob[] }[]).flatMap((page) => page.jobs));
+  }
+  return ranTests(runs, jobs);
+};
 
 const defaultRepo = async (): Promise<string> => (await gh(["repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner"])).trim();
 
@@ -706,9 +791,10 @@ async function main(): Promise<void> {
   switch (command) {
     case "record": {
       if (!values.run || !/^\d+$/.test(values.run) || !/^\d+$/.test(values.attempt)) throw new Error("Usage: bun scripts/flake-ledger.ts record --repo owner/name --run <id> [--attempt <n>] [--dry-run]");
-      const { sightings, partial } = await runSightings(repo, values.run, Number(values.attempt));
+      const { sightings, partial, soak } = await runSightings(repo, values.run, Number(values.attempt));
       console.log(`Run ${values.run}, attempt ${values.attempt}: ${sightings.length} sightings${partial > 0 ? `; ${partial} things were not read whole` : ""}.`);
-      finish(await record(repo, sightings, { dryRun, cap: MAX_TESTS_A_RUN }) + partial);
+      // a soak run of main keeps every failing test it found; other runs keep to the cap
+      finish(await record(repo, sightings, { dryRun, cap: soak ? null : MAX_TESTS_A_RUN }) + partial);
       return;
     }
     case "week": {
@@ -719,13 +805,22 @@ async function main(): Promise<void> {
       for (const row of groups.byHost) console.log(`  ${String(row.sightings).padStart(4)}  ${row.key}  (${row.others.length} tests${row.infraSuspect > 0 ? `, ${row.infraSuspect} infra-suspect` : ""})`);
       return;
     }
+    case "soak": {
+      // the whole history: a test is the soak's find only when nothing saw it before, however long ago
+      const rows = soakDays(await soakRuns(repo, since), await loadSightings(repo, await ledgerIssues(repo)), days, Date.now());
+      console.log("Day (UTC)   runs  failed  new flakes");
+      for (const row of rows) console.log(`${row.day}  ${String(row.runs).padStart(4)}  ${String(row.failedRuns).padStart(6)}  ${String(row.newFlakes).padStart(10)}`);
+      return;
+    }
     case "daily": {
       const issues = await ledgerIssues(repo);
       const states: { issue: LedgerIssue; openedAt: string; linked: boolean }[] = [];
       for (const issue of issues.filter((candidate) => candidate.state === "open")) {
         states.push({ issue, ...openedAndLinked(issue, await pages<TimelineEvent>(githubApi, `repos/${repo}/issues/${issue.number}/timeline?per_page=100`), repo) });
       }
-      const body = reportBody(staleItems(states, Date.now()), weekGroups(await loadSightings(repo, issues, since), since), repo, days, new Date().toISOString());
+      // the whole history, which the week's tables filter and the soak's first sightings need
+      const sightings = await loadSightings(repo, issues);
+      const body = reportBody(staleItems(states, Date.now()), weekGroups(sightings, since), repo, days, new Date().toISOString(), soakDays(await soakRuns(repo, since), sightings, days, Date.now()));
       const open = await pages<{ number: number; title: string; user: { login: string } | null; pull_request?: unknown }>(githubApi, `repos/${repo}/issues?state=open&per_page=100&creator=${encodeURIComponent(BOT)}`);
       const report = open.filter((issue) => issue.pull_request === undefined && issue.title === REPORT_TITLE && issue.user?.login === BOT).map((issue) => issue.number).sort((a, b) => a - b)[0];
       if (dryRun) { console.log(`Would ${report === undefined ? "create" : `replace the body of #${report} with`}:\n${body}`); return; }
@@ -764,7 +859,7 @@ async function main(): Promise<void> {
       return;
     }
     default:
-      throw new Error("Usage: bun scripts/flake-ledger.ts record | week | daily | import-log | import-issue (see the comment at the top of scripts/flake-ledger.ts)");
+      throw new Error("Usage: bun scripts/flake-ledger.ts record | week | soak | daily | import-log | import-issue (see the comment at the top of scripts/flake-ledger.ts)");
   }
 }
 
