@@ -9,6 +9,7 @@ import { createTerminalRegistry } from "../core/terminals.ts";
 import { ping, workspaceCreate } from "../herdr/client.ts";
 import { resetPtyHostForTests, rustSidecar } from "../pty/host.ts";
 import { attachableIdentity, sidecarAvailable } from "../pty/sidecar.ts";
+import { CoreAttachSession } from "./attach-session.ts";
 import { hcVersion } from "./discovery.ts";
 import { startRuntime } from "./runtime.ts";
 
@@ -46,12 +47,18 @@ describe.skipIf(!bin || process.platform === "win32")("a herdr-core attach where
   }, TEST_MS);
 
   afterAll(async () => {
-    await runtime?.stop();
-    const { killed, unproven, socketsLeft } = await stopTestCores(bin!, [{ env, pids }]);
+    // each stop is tried whatever the other did; the folder goes only when no core was made in it, or its stop
+    // proved nothing left there: a core whose stop did not answer keeps its socket and folder for a later cleanup
+    const coreMade = Boolean(env["HC_SOCKET"]);
+    let stopped: Awaited<ReturnType<typeof stopTestCores>> | null = null;
+    let failed: unknown = null;
+    try { await runtime?.stop(); } catch (error) { failed = error; }
+    try { if (coreMade) stopped = await stopTestCores(bin!, [{ env, pids }]); } catch (error) { failed ??= error; }
     for (const [name, value] of Object.entries(saved)) if (value === undefined) delete process.env[name]; else process.env[name] = value;
     resetPtyHostForTests();
-    rmSync(root, { recursive: true, force: true });
-    expect({ killed, unproven, socketsLeft }).toEqual({ killed: [], unproven: [], socketsLeft: [] });
+    if (!coreMade || (stopped !== null && stopped.unproven.length === 0 && stopped.socketsLeft.length === 0)) rmSync(root, { recursive: true, force: true });
+    if (failed !== null) throw failed;
+    if (stopped !== null) expect({ killed: stopped.killed, unproven: stopped.unproven, socketsLeft: stopped.socketsLeft }).toEqual({ killed: [], unproven: [], socketsLeft: [] });
   }, TEST_MS);
 
   it("finds no PTY host", () => {
@@ -67,8 +74,14 @@ describe.skipIf(!bin || process.platform === "win32")("a herdr-core attach where
 
     const made = await workspaceCreate({ cwd: join(root, "home"), label: "no-host" });
     const paneId = made.root_pane.pane_id;
+    // one deadline for its exit and its error output, read while it runs; past it the process is killed
     const typed = Bun.spawn([bin!, "send", paneId, `printf 'H05-%s\\n' ready`], { env, stdout: "ignore", stderr: "pipe" });
-    expect({ exit: await typed.exited, stderr: await new Response(typed.stderr).text() }).toEqual({ exit: 0, stderr: "" });
+    const late = Promise.withResolvers<never>();
+    const deadline = setTimeout(() => { typed.kill("SIGKILL"); late.reject(new Error(`hc send did not end within ${WAIT_MS}ms`)); }, WAIT_MS);
+    try {
+      const [exit, stderr] = await Promise.race([Promise.all([typed.exited, new Response(typed.stderr).text()]), late.promise]);
+      expect({ exit, stderr }).toEqual({ exit: 0, stderr: "" });
+    } finally { clearTimeout(deadline); }
 
     const frames: ServerMessage[] = [];
     const painted = () => frames.flatMap((frame) => frame.type === "pty-data" ? [frame.data] : []).join("");
@@ -95,6 +108,8 @@ describe.skipIf(!bin || process.platform === "win32")("a herdr-core attach where
       const deadline = setTimeout(() => shown.reject(new Error(`no ${MARK} within ${WAIT_MS}ms; painted: ${JSON.stringify(painted().slice(-400))}`)), WAIT_MS);
       try { await shown.promise; } finally { clearTimeout(deadline); }
       expect(frames.filter((frame) => frame.type === "error" || frame.type === "pty-exit")).toEqual([]);
+      // a stream on the server's hc connection, not a mirror of the pane's screen, which would show the same text
+      expect(registry.sight(client, paneId).pty).toBeInstanceOf(CoreAttachSession);
     } finally {
       registry.closeAttachment(paneId);
       registry.conversations.stop();

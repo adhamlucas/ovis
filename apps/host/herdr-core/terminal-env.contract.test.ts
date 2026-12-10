@@ -47,11 +47,17 @@ describe.skipIf(!bin || process.platform === "win32")("terminals Ovis starts on 
 
   afterAll(async () => {
     // a core that had to be killed, a pid left that is not proven its own, or a socket left, is a leak: it fails the suite (the hook outlasts the stop's 10 s wait)
-    const { killed, unproven, socketsLeft } = await stopTestCores(bin!, [{ env, pids }]);
+    // each stop is tried whatever the other did; the folder goes only when no core was made in it, or its stop
+    // proved nothing left there: a core whose stop did not answer keeps its socket and folder for a later cleanup
+    const coreMade = Boolean(env["HC_SOCKET"]);
+    let stopped: Awaited<ReturnType<typeof stopTestCores>> | null = null;
+    let failed: unknown = null;
+    try { if (coreMade) stopped = await stopTestCores(bin!, [{ env, pids }]); } catch (error) { failed ??= error; }
     for (const [name, value] of Object.entries(saved)) if (value === undefined) delete process.env[name]; else process.env[name] = value;
     resetPtyHostForTests();
-    rmSync(root, { recursive: true, force: true });
-    expect({ killed, unproven, socketsLeft }).toEqual({ killed: [], unproven: [], socketsLeft: [] });
+    if (!coreMade || (stopped !== null && stopped.unproven.length === 0 && stopped.socketsLeft.length === 0)) rmSync(root, { recursive: true, force: true });
+    if (failed !== null) throw failed;
+    if (stopped !== null) expect({ killed: stopped.killed, unproven: stopped.unproven, socketsLeft: stopped.socketsLeft }).toEqual({ killed: [], unproven: [], socketsLeft: [] });
   }, TEST_MS);
 
   async function paneEnv(address: string): Promise<Record<string, string>> {
