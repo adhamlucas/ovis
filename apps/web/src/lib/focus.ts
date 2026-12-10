@@ -17,3 +17,26 @@ export function focusWorkspaceListToggle(when: "always" | "lost" = "always"): vo
 export function modalOpen(): boolean {
   return document.querySelector("[aria-modal='true'], dialog[open]") !== null;
 }
+
+export interface FocusWatch {
+  /** the keyboard moved since the watch began, and a control holds it now */
+  moved(): boolean;
+  stop(): void;
+}
+
+/**
+ * Watches, from now until `stop`, for the keyboard moving: a terminal that takes the keyboard once something
+ * it waited for lands (its font) must not take it from what the user pressed meanwhile, as the usage popover
+ * the press opened closes when its button loses the focus. Every move counts, not only where the focus ends:
+ * it can leave a button and come back to it, as a pane switched to from the button takes the keyboard and a
+ * press on the button takes it back. A move into the terminal counts too, and it holds the keyboard then.
+ */
+export function watchFocusMoves(): FocusWatch {
+  let moved = false;
+  const seen = (): void => { moved = true; };
+  document.addEventListener("focusin", seen, true);
+  return {
+    moved: () => moved && document.activeElement !== null && document.activeElement !== document.body,
+    stop: () => document.removeEventListener("focusin", seen, true),
+  };
+}

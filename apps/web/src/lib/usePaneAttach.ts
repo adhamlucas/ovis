@@ -5,7 +5,7 @@ import { EMPTY_DRAFT, holdBefore, restoreDraft, type InputDraft } from "./draft.
 import { paneStorageId } from "../../../../packages/protocol/machines.ts";
 import { paneLifetimes } from "./paneLifetime.ts";
 import { holdViews, inUse } from "./paneTerminalShared.ts";
-import { modalOpen } from "./focus.ts";
+import { modalOpen, watchFocusMoves } from "./focus.ts";
 import type { PendingMessageView } from "./pendingMessages.ts";
 import { FONT_LOAD_TIMEOUT_MS, type FontSettled } from "./fontFamily.ts";
 import { typeAheadFocused } from "./typeAhead.ts";
@@ -129,7 +129,7 @@ export function usePaneAttach(deps: PaneAttachDeps): void {
     if (deferAttachRef.current(paneId)) return leavePane;
     // the hidden tabs' views start or stop once this pane drew: herdr serves its attach first (paneTerminalShared.ts)
     if (presented) holdViews();
-    const attach = (): void => {
+    const attach = (focusMoved = false): void => {
       const held = keyboardHoldsRef.current(true);
       if (!held) {
         try {
@@ -147,7 +147,8 @@ export function usePaneAttach(deps: PaneAttachDeps): void {
       if (away) leaveRef.current();
       // the chat lens covers the grid and its composer takes the keyboard: focusing the hidden
       // grid sent the keys straight to the pane, and showed a phone's IME text mid-screen
-      if (activeRef.current && !chatViewRef.current && !autoSelected && !coarseRef.current && !modalOpen() && !findOpenRef.current && !typeAheadFocused()) term.focus();
+      // nor when the keyboard moved while the font was loading (`focusMoved`): the user pressed another control
+      if (activeRef.current && !chatViewRef.current && !autoSelected && !coarseRef.current && !modalOpen() && !findOpenRef.current && !typeAheadFocused() && !focusMoved) term.focus();
     };
     const font = fontSettledRef.current;
     if (font.done) {
@@ -160,15 +161,19 @@ export function usePaneAttach(deps: PaneAttachDeps): void {
     let gone = false;
     let attached = false;
     let backstop: ReturnType<typeof setTimeout> | undefined;
+    const watch = watchFocusMoves();
     void Promise.race([font.settled, new Promise<void>((resolve) => { backstop = setTimeout(resolve, FONT_LOAD_TIMEOUT_MS + 1000); })]).then(() => {
       clearTimeout(backstop);
+      const focusMoved = watch.moved();
+      watch.stop();
       if (gone || termRef.current !== term || socketRef.current !== socket) return;
       if (cachedRef.current || releasedRef.current || socket.isAttached(paneId)) return;
       attached = true;
-      attach();
+      attach(focusMoved);
     });
     return () => {
       gone = true;
+      watch.stop();
       clearTimeout(backstop);
       if (attached || socket.isAttached(paneId) || watchingRef.current) leavePane();
     };
