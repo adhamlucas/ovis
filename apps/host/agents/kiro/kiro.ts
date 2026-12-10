@@ -4,7 +4,7 @@ import { open, readdir, readFile, realpath } from "node:fs/promises";
 import { basename, isAbsolute, join, relative, resolve } from "node:path";
 import type { ConversationPart, ConversationTurn } from "../../../../packages/protocol/protocol.ts";
 import { ConversationUnavailable, paginateTurns, TRANSCRIPT_WINDOW_BYTES, type ConversationPage, type RecognizedConversation } from "../common/conversation-shared.ts";
-import { ompProcessMemory } from "../omp/omp-process.ts";
+import { ompProcessMemory } from "../common/process-memory.ts";
 import { processStartedAt, processStartUpperBound } from "../../platform/process-start.ts";
 import { trimOutput } from "../common/tool-output.ts";
 

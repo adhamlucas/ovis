@@ -5,7 +5,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
 import type { ConversationPart, ConversationTurn } from "../../../../packages/protocol/protocol.ts";
 import { ConversationNotStarted, ConversationUnavailable, paginateTurns, TRANSCRIPT_WINDOW_BYTES, type ConversationPage, type RecognizedConversation } from "../common/conversation-shared.ts";
 import { jobProcessesBelow } from "../../platform/foreground-job.ts";
-import { ompProcessMemory, processStartTicks } from "../omp/omp-process.ts";
+import { ompProcessMemory, processStartTicks } from "../common/process-memory.ts";
 import { processAlive } from "../../platform/process-start.ts";
 import { trimOutput } from "../common/tool-output.ts";
 

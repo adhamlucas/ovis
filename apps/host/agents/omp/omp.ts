@@ -6,7 +6,7 @@ import { darwinProcess } from "../claude/claude-store.ts";
 import { darwinStartTime } from "../../platform/darwin-process.ts";
 import { paneProcessInfo, processInfoAskedAt, type ProcessInfo } from "../../herdr/client.ts";
 import { heldTranscript, runsAgent, storeRelative, type StoreRoots, transcriptHeader } from "../gjc/gjc-runtime.ts";
-import { ompProcessMemory, ompRoutingEnviron, processStartTicks } from "./omp-process.ts";
+import { ompProcessMemory, ompRoutingEnviron, processStartTicks } from "../common/process-memory.ts";
 import { processStartIdentity } from "../../platform/process-start.ts";
 import { windowsHeldFile } from "../../platform/windows-held-file.ts";
 import { userHome } from "../../../../packages/protocol/user-home.ts";

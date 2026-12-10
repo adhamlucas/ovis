@@ -14,7 +14,7 @@ import { HERDR, HERDR_CORE } from "../../runtime/capabilities.ts";
 import { terminalBreadcrumb } from "../gjc/gjc-runtime.ts";
 import { isOmpHelper, isOmpProcess, ompConfigDir, ompHeldOpen, ompLaunch, ompLaunchDir, ompLoadsIntegration, ompPaneRoute, ompRouteTranscript, ompStoreLayout, readOmpHeldFilesSetting } from "./omp.ts";
 import layouts from "../../fixtures/omp-18.8.7-store-layouts.json";
-import * as ompProbe from "./omp-process.ts";
+import * as ompProbe from "../common/process-memory.ts";
 import * as omo from "../omo/omo.ts";
 
 /** The transcript a pane's omp holds open: its route, the files the route's processes hold, then the transcript among them. */
