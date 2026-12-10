@@ -1,19 +1,22 @@
+// Ovis fork of getpaseo/paseo@1aef1ec6 packages/relay/src/noise/index.ts (Apache-2.0), modified by Ovis: the handshake pattern is data, with the Noise HFS tokens e1 and ekem1 and the NKhfs pattern over ML-KEM-768.
 /**
- * Conforming Noise_NK_25519_ChaChaPoly_SHA256 (Noise Protocol Framework rev 34).
+ * Conforming Noise_NK_25519_ChaChaPoly_SHA256 (Noise Protocol Framework rev 34),
+ * and Noise_NKhfs_25519+MLKEM768_ChaChaPoly_SHA256: NK with the `hfs` modifier
+ * from "KEM-based Hybrid Forward Secrecy for Noise" (revision 1), ML-KEM-768 as the KEM.
  *
  * The pattern is executed token by token from its definition, so the vector
- * tests exercise the same code path as production. Only NK is provided; the
- * daemon's static X25519 key is the responder's `s`, known to the initiator
- * from pairing.
+ * tests exercise the same code path as production. The daemon's static X25519
+ * key is the responder's `s`, known to the initiator from pairing.
  *
- *   NK:
- *     <- s
- *     ...
- *     -> e, es
- *     <- e, ee
+ *   NK:                NKhfs:
+ *     <- s               <- s
+ *     ...                ...
+ *     -> e, es           -> e, es, e1
+ *     <- e, ee           <- e, ee, ekem1
  */
 import { x25519 } from "@noble/curves/ed25519.js";
-import { CipherState, NoiseProtocolError, NOISE_MAX_MESSAGE_BYTES } from "./cipher-state.js";
+import { ml_kem768 } from "@noble/post-quantum/ml-kem.js";
+import { CipherState, NoiseProtocolError, NOISE_MAX_MESSAGE_BYTES, NOISE_TAG_BYTES } from "./cipher-state.js";
 import { SymmetricState, concat } from "./symmetric-state.js";
 
 export {
@@ -24,7 +27,12 @@ export {
 } from "./cipher-state.js";
 
 export const NOISE_NK_PROTOCOL_NAME = "Noise_NK_25519_ChaChaPoly_SHA256";
+export const NOISE_NKHFS_PROTOCOL_NAME = "Noise_NKhfs_25519+MLKEM768_ChaChaPoly_SHA256";
 export const DH_BYTES = 32;
+export const KEM_PUBLIC_KEY_BYTES = 1184;
+export const KEM_CIPHERTEXT_BYTES = 1088;
+
+export type NoisePatternName = "NK" | "NKhfs";
 
 export interface NoiseKeyPair {
   publicKey: Uint8Array;
@@ -37,6 +45,10 @@ export interface NoiseInitiatorOptions {
   prologue: Uint8Array;
   /** Test injection only; production generates a fresh ephemeral. */
   ephemeral?: NoiseKeyPair;
+  /** Defaults to NK. */
+  pattern?: NoisePatternName;
+  /** Test injection only: the 64-byte ML-KEM key generation seed for `e1`; production draws a fresh one. */
+  kemSeed?: Uint8Array;
 }
 
 export interface NoiseResponderOptions {
@@ -44,6 +56,10 @@ export interface NoiseResponderOptions {
   prologue: Uint8Array;
   /** Test injection only; production generates a fresh ephemeral. */
   ephemeral?: NoiseKeyPair;
+  /** Defaults to NK. */
+  pattern?: NoisePatternName;
+  /** Test injection only: the 32-byte ML-KEM encapsulation randomness for `ekem1`; production draws a fresh one. */
+  kemMessage?: Uint8Array;
 }
 
 export interface TransportKeys {
@@ -65,11 +81,27 @@ export interface NoiseHandshake {
   split(): { send: CipherState; receive: CipherState };
 }
 
-type Token = "e" | "es" | "ee";
-const NK_MESSAGES: ReadonlyArray<ReadonlyArray<Token>> = [
-  ["e", "es"],
-  ["e", "ee"],
-];
+type Token = "e" | "es" | "ee" | "e1" | "ekem1";
+interface Pattern {
+  protocolName: string;
+  messages: ReadonlyArray<ReadonlyArray<Token>>;
+}
+const PATTERNS: Readonly<Record<NoisePatternName, Pattern>> = {
+  NK: {
+    protocolName: NOISE_NK_PROTOCOL_NAME,
+    messages: [
+      ["e", "es"],
+      ["e", "ee"],
+    ],
+  },
+  NKhfs: {
+    protocolName: NOISE_NKHFS_PROTOCOL_NAME,
+    messages: [
+      ["e", "es", "e1"],
+      ["e", "ee", "ekem1"],
+    ],
+  },
+};
 
 export function generateNoiseKeyPair(): NoiseKeyPair {
   const secretKey = x25519.utils.randomSecretKey();
@@ -84,6 +116,8 @@ export function createNoiseInitiator(options: NoiseInitiatorOptions): NoiseHands
     s: null,
     rs: options.remoteStatic,
     ephemeral: options.ephemeral ?? null,
+    pattern: PATTERNS[options.pattern ?? "NK"],
+    kemSeed: options.kemSeed,
   });
 }
 
@@ -96,16 +130,25 @@ export function createNoiseResponder(options: NoiseResponderOptions): NoiseHands
     s: options.localStatic,
     rs: null,
     ephemeral: options.ephemeral ?? null,
+    pattern: PATTERNS[options.pattern ?? "NK"],
+    kemMessage: options.kemMessage,
   });
 }
 
 class HandshakeState implements NoiseHandshake {
-  private readonly symmetric = new SymmetricState(NOISE_NK_PROTOCOL_NAME);
+  private readonly symmetric: SymmetricState;
+  private readonly messages: ReadonlyArray<ReadonlyArray<Token>>;
+  private readonly kemSeed: Uint8Array | undefined;
+  private readonly kemMessage: Uint8Array | undefined;
   private readonly initiator: boolean;
   private readonly s: NoiseKeyPair | null;
   private e: NoiseKeyPair | null;
   private rs: Uint8Array | null;
   private re: Uint8Array | null = null;
+  /** This side's ML-KEM key pair (`e1`), held from message 1 until message 2 is read. */
+  private e1: NoiseKeyPair | null = null;
+  /** The peer's ML-KEM public key (`re1`). */
+  private re1: Uint8Array | null = null;
   private messageIndex = 0;
   private finished = false;
 
@@ -115,7 +158,14 @@ class HandshakeState implements NoiseHandshake {
     s: NoiseKeyPair | null;
     rs: Uint8Array | null;
     ephemeral: NoiseKeyPair | null;
+    pattern: Pattern;
+    kemSeed?: Uint8Array;
+    kemMessage?: Uint8Array;
   }) {
+    this.symmetric = new SymmetricState(params.pattern.protocolName);
+    this.messages = params.pattern.messages;
+    this.kemSeed = params.kemSeed;
+    this.kemMessage = params.kemMessage;
     this.initiator = params.initiator;
     this.s = params.s;
     this.rs = params.rs;
@@ -144,6 +194,25 @@ class HandshakeState implements NoiseHandshake {
         case "ee":
           this.mixDh(this.e, this.re);
           break;
+        case "e1": {
+          const kem = ml_kem768.keygen(this.kemSeed);
+          this.e1 = kem;
+          parts.push(this.symmetric.encryptAndHash(kem.publicKey));
+          break;
+        }
+        case "ekem1": {
+          if (!this.re1) throw new NoiseProtocolError("missing KEM public key");
+          let encapsulated: { cipherText: Uint8Array; sharedSecret: Uint8Array };
+          try {
+            encapsulated = ml_kem768.encapsulate(this.re1, this.kemMessage);
+          } catch {
+            throw new NoiseProtocolError("invalid KEM public key");
+          }
+          parts.push(this.symmetric.encryptAndHash(encapsulated.cipherText));
+          this.symmetric.mixKey(encapsulated.sharedSecret);
+          encapsulated.sharedSecret.fill(0);
+          break;
+        }
       }
     }
     parts.push(this.symmetric.encryptAndHash(payload));
@@ -178,6 +247,25 @@ class HandshakeState implements NoiseHandshake {
         case "ee":
           this.mixDh(this.e, this.re);
           break;
+        case "e1": {
+          const field = this.takeEncrypted(message, offset, KEM_PUBLIC_KEY_BYTES);
+          offset += field.byteLength;
+          this.re1 = this.symmetric.decryptAndHash(field);
+          break;
+        }
+        case "ekem1": {
+          if (!this.e1) throw new NoiseProtocolError("missing KEM key pair");
+          const field = this.takeEncrypted(message, offset, KEM_CIPHERTEXT_BYTES);
+          offset += field.byteLength;
+          const cipherText = this.symmetric.decryptAndHash(field);
+          // A wrong ciphertext decapsulates to another secret (implicit rejection): the payload then fails to authenticate.
+          const shared = ml_kem768.decapsulate(cipherText, this.e1.secretKey);
+          this.symmetric.mixKey(shared);
+          shared.fill(0);
+          this.e1.secretKey.fill(0);
+          this.e1 = null;
+          break;
+        }
       }
     }
     const payload = this.symmetric.decryptAndHash(message.slice(offset));
@@ -186,7 +274,7 @@ class HandshakeState implements NoiseHandshake {
   }
 
   isComplete(): boolean {
-    return this.messageIndex >= NK_MESSAGES.length;
+    return this.messageIndex >= this.messages.length;
   }
 
   handshakeHash(): Uint8Array {
@@ -200,6 +288,8 @@ class HandshakeState implements NoiseHandshake {
     const [c1, c2] = this.symmetric.split();
     this.e?.secretKey.fill(0);
     this.e = null;
+    this.e1?.secretKey.fill(0);
+    this.e1 = null;
     return this.initiator ? { send: c1, receive: c2 } : { send: c2, receive: c1 };
   }
 
@@ -209,7 +299,14 @@ class HandshakeState implements NoiseHandshake {
     if (writerIsInitiator !== expectedWriterIsInitiator) {
       throw new NoiseProtocolError("handshake message out of turn");
     }
-    return NK_MESSAGES[this.messageIndex];
+    return this.messages[this.messageIndex];
+  }
+
+  /** The next `EncryptAndHash` field of `length` plaintext bytes: with its tag once a key is set. */
+  private takeEncrypted(message: Uint8Array, offset: number, length: number): Uint8Array {
+    const end = offset + length + (this.symmetric.cipher.hasKey() ? NOISE_TAG_BYTES : 0);
+    if (message.byteLength < end) throw new NoiseProtocolError("handshake message truncated");
+    return message.slice(offset, end);
   }
 
   private advance(): void {

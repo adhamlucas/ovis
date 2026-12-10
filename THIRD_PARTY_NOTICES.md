@@ -20,13 +20,28 @@ The MIT license text below applies, with these copyright notices:
 - `@noble/ciphers` 2.4.0: `Copyright (c) 2022 Paul Miller (https://paulmillr.com)` and
   `Copyright (c) 2016 Thomas Pornin <pornin@bolet.org>`
 - `@noble/curves` 2.4.0 and `@noble/hashes` 2.4.0: `Copyright (c) 2022 Paul Miller (https://paulmillr.com)`
-- `@noble/post-quantum` 0.7.1 (installed for a planned ML-KEM-768 hybrid key exchange; no shipped code imports it
-  yet): `Copyright (c) 2024 Paul Miller (https://paulmillr.com)`
+- `@noble/post-quantum` 0.7.1 (ML-KEM-768 for the forked Noise code's NKhfs pattern; no connection uses that
+  pattern yet): `Copyright (c) 2024 Paul Miller (https://paulmillr.com)`
 - `base64-js` 1.5.1: `Copyright (c) 2014 Jameson Little`
 - `jsonc-parser` 3.3.1: `Copyright (c) Microsoft`
 
 It also bundles `tweetnacl` 1.0.3, which its authors released into the public domain (the
 Unlicense).
+
+## NIST ACVP ML-KEM-768 test vectors
+
+`packages/crypto/fixtures/acvp-ml-kem-768.json` holds the ML-KEM-768 test cases of NIST's
+[ACVP-Server](https://github.com/usnistgov/ACVP-Server/tree/c719d09ba78c58c8a2083f0967c23fafb2e088bc/gen-val/json-files)
+at commit `c719d09ba78c58c8a2083f0967c23fafb2e088bc` (`ML-KEM-keyGen-FIPS203` and `ML-KEM-encapDecap-FIPS203`).
+Source: the National Institute of Standards and Technology. Ovis changed it on 2026-12-10: it kept only the
+ML-KEM-768 groups and, of each test, the fields its test uses, in one file; `scripts/acvp-ml-kem-fixture.ts`
+repeats the cut. The ACVP-Server repository's terms:
+
+NIST-developed software is provided by NIST as a public service. You may use, copy, and distribute copies of the software in any medium, provided that you keep intact this entire notice. You may improve, modify, and create derivative works of the software or any portion of the software, and you may copy and distribute such modifications or works. Modified works should carry a notice stating that you changed the software and should note the date and nature of any such change. Please explicitly acknowledge the National Institute of Standards and Technology as the source of the software.
+
+NIST-developed software is expressly provided "AS IS." NIST MAKES NO WARRANTY OF ANY KIND, EXPRESS, IMPLIED, IN FACT, OR ARISING BY OPERATION OF LAW, INCLUDING, WITHOUT LIMITATION, THE IMPLIED WARRANTY OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, NON-INFRINGEMENT, AND DATA ACCURACY. NIST NEITHER REPRESENTS NOR WARRANTS THAT THE OPERATION OF THE SOFTWARE WILL BE UNINTERRUPTED OR ERROR-FREE, OR THAT ANY DEFECTS WILL BE CORRECTED. NIST DOES NOT WARRANT OR MAKE ANY REPRESENTATIONS REGARDING THE USE OF THE SOFTWARE OR THE RESULTS THEREOF, INCLUDING BUT NOT LIMITED TO THE CORRECTNESS, ACCURACY, RELIABILITY, OR USEFULNESS OF THE SOFTWARE.
+
+You are solely responsible for determining the appropriateness of using and distributing the software and you assume all risks associated with its use, including but not limited to the risks and costs of program errors, compliance with applicable laws, damage to or loss of data, programs or equipment, and the unavailability or interruption of operation. This software is not intended to be used in any situation where a failure could cause risk of injury or damage to property. The software developed by NIST employees is not subject to copyright protection within the United States.
 
 ## Herdr app tab bar and status line
 

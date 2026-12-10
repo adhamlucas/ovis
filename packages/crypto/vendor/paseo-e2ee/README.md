@@ -23,7 +23,7 @@ applying its stricter indexing policy.
 | `encrypted-channel.ts` | `2b0d31520917d24993644fc30f065be4d46d3517475f8821388a2263ced3e6a6` | identical |
 | `crypto.ts` | `309d5cb94ceb236ced93a188d0a0bc3b42a0e347815b4dbe6679374d810db845` | identical |
 | `base64.ts` | `74d69461af9727aa3fb70b37ee50ae54e467e1eebf26fb0356453557094137e7` | identical |
-| `noise/index.ts` | `24faa17b926bf7b994ce4370f3d36d15f95c135c32fb479fc38f00e62c5f858e` | identical |
+| `noise/index.ts` | `24faa17b926bf7b994ce4370f3d36d15f95c135c32fb479fc38f00e62c5f858e` | `27f2aec06ccd60b41cf344deb858ec8a9903b6cf33881e796a932d7290dc5532` |
 | `noise/cipher-state.ts` | `51283ef7f08e427f5bd5c28e3168e61e2f32e57c479af80d9cfe3d1340357aaf` | identical |
 | `noise/symmetric-state.ts` | `a3ae574c7667c44ba9bb784dd2313d705c507ef8ab741e7f111560939126b4c6` | identical |
 | `noise/fixtures/nk-25519-chachapoly-sha256.json` | `83d375592fa04ac47fc933ccad71974a397002c04b9ac6ae360db0921343d1d5` | identical |
