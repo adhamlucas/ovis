@@ -4,7 +4,7 @@ import { FILE_PREVIEW_KEY, WEB_PANEL_BELOW_KEY, sheetStep, webPagesBelow, withou
 import type { FilePresentation } from "./filePresentation.ts";
 import { backUnderCurrentEntry } from "./historyNavigation.ts";
 
-interface FilePreview {
+export interface FilePreview {
   path: string;
   paneId: string | null;
   machineId: string;

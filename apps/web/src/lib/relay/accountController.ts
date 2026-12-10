@@ -47,7 +47,7 @@ export const FRESH_KEY_WAIT_MS = 2_000;
  * From then on the enrollment sends nothing more to the PC or the account service and writes nothing: every step
  * checks it as it checks the pairing it belongs to.
  */
-interface EnrollOptions { readonly consent?: PairingConsent; readonly settled?: () => void; readonly signal?: AbortSignal }
+export interface EnrollOptions { readonly consent?: PairingConsent; readonly settled?: () => void; readonly signal?: AbortSignal }
 /** Waits `ms`, or less when `signal` aborts, which it then throws. */
 const wait = (ms: number, signal?: AbortSignal): Promise<void> => new Promise((resolve, reject) => {
   signal?.throwIfAborted();
