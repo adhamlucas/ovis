@@ -16,7 +16,7 @@ import { visitPcList } from "./relay-qa-list.ts";
  *
  * The shell is dist-shell/ (`bun run build:shell`), or the folder given as the first argument, served as Cloudflare Pages
  * serves it on https://app.ovis.sh (routed here); the account service is the in-memory fake with the directory answered
- * from this file; the relay is relay/bun.ts and the PCs are real createServers. A server finds herdr by its environment,
+ * from this file; the relay is apps/relay/bun.ts and the PCs are real createServers. A server finds herdr by its environment,
  * so this refuses to start outside `bun run check run`, which gives it a herdr of its own:
  *
  *   bun run build:shell && UI_EVIDENCE_DIR=<dir> bun run check run bun scripts/relay-offline-reasons-regression.ts [shell dir]
@@ -25,8 +25,8 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Browser, Page } from "playwright-core";
-import { startBunRelay } from "../relay/bun.ts";
-import { MAX_PENDING } from "../relay/core.ts";
+import { startBunRelay } from "../apps/relay/bun.ts";
+import { MAX_PENDING } from "../apps/relay/core.ts";
 import { liveSessionsRefused } from "../packages/hc/test-session.ts";
 import { createServer } from "../apps/host/index.ts";
 import { RelayService } from "../apps/host/relay/service.ts";
@@ -165,7 +165,7 @@ try {
       const stopped = allArrived.promise.then(() => pcA.stop());
       /**
        * A connection to stopped pc-a waits at the relay for it, and the relay turns the oldest away past MAX_PENDING waiting
-       * (relay/core.ts): the walks side by side wait in turn, so each check and Open meets the PC's absence, not that crowd.
+       * (apps/relay/core.ts): the walks side by side wait in turn, so each check and Open meets the PC's absence, not that crowd.
        */
       let waitingForA = 0;
       const turns: (() => void)[] = [];

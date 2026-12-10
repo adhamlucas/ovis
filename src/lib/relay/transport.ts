@@ -229,7 +229,7 @@ function eventProperties(target: EventTarget, names: readonly string[]): void {
 
 /**
  * How long a reconnect waits at the relay for a PC that is away, under the relay's own 30 s hold
- * (relay/core.ts OFFLINE_WAIT_MS): with the one-second pause between such waits, a phone opens
+ * (apps/relay/core.ts OFFLINE_WAIT_MS): with the one-second pause between such waits, a phone opens
  * about two relay sockets a minute while its PC is away, well under the relay's per-address limit.
  */
 export const RECONNECT_PC_ANSWER_MS = 25_000;
@@ -241,7 +241,7 @@ export const RECONNECT_PC_ANSWER_MS = 25_000;
  * tried at once, so it cannot hammer the relay. From the 2 s step on, each pause is
  * `step * (0.5 + random)`, so the phones one relay restart dropped together do not try again in lockstep. In its first
  * minute down that is about eight attempts, each one socket per relay raced, well under the relay's per-address limit
- * (relay/bun-limits.ts, 120 a minute). A retry armed while the page is hidden waits 1 s at least: nobody is looking, and
+ * (apps/relay/bun-limits.ts, 120 a minute). A retry armed while the page is hidden waits 1 s at least: nobody is looking, and
  * showing it reconnects at once (wake).
  */
 export const RETRY_FIRST_MS = 250;

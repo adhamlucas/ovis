@@ -19,7 +19,7 @@ import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Browser, BrowserContext, ConsoleMessage, Page, Request, Response, WebSocket } from "playwright-core";
-import { startBunRelay } from "../relay/bun.ts";
+import { startBunRelay } from "../apps/relay/bun.ts";
 import { createServer } from "../apps/host/index.ts";
 import { RelayService } from "../apps/host/relay/service.ts";
 import { UsageService } from "../apps/host/services/usage/usage.ts";

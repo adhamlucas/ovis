@@ -182,7 +182,7 @@ export class RelayService {
     this.approvals = new RelayPairingApprovals({ path: join(options.stateDir, "relay", "pairing-window.json") });
     const named = options.relay ?? process.env["OVIS_RELAY_URL"];
     const origin = named === undefined ? undefined : relayEndpoint(named, "wss:");
-    // A test PC on a staging copy of Ovis's relay (relay/README.md, "Staging"), and only with Ovis's staging account
+    // A test PC on a staging copy of Ovis's relay (apps/relay/README.md, "Staging"), and only with Ovis's staging account
     // service, matched as such: that relay alone, and the staging service's passes go there only.
     const asked = origin !== undefined && process.env["OVIS_RELAY_STAGING"] === "1";
     const service = options.accountService;

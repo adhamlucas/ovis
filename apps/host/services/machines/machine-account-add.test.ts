@@ -9,7 +9,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { startBunRelay } from "../../../../relay/bun.ts";
+import { startBunRelay } from "../../../relay/bun.ts";
 import { BRIDGE_PROTOCOL, REMOTE_BUNDLE_VERSION, type BridgeIdentity, type SetupJob, type SetupRequest } from "../../../../packages/protocol/machines.ts";
 import { importPublicKey } from "../../../../packages/mux/relay-e2ee.ts";
 import type { BridgeDescriptor } from "./bridge.ts";

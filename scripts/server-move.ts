@@ -283,7 +283,7 @@ for (const file of tracked) {
     for (const edit of edits) {
       const original = next.slice(edit.start, edit.end);
       if (edit.text !== original) specifiers++;
-      const placeholder = map ? `\uE020${protectedEdits.push(edit.text) - 1}${original.replace(/[^\n]/g, "")}\uE021` : edit.text;
+      const placeholder = `\uE020${protectedEdits.push(edit.text) - 1}${original.replace(/[^\n]/g, "")}\uE021`;
       next = next.slice(0, edit.start) + placeholder + next.slice(edit.end);
     }
   }
@@ -310,7 +310,6 @@ for (const file of tracked) {
       const update = mentionsOf(file, next);
       next = update.text; mentions += update.mentions;
     }
-    next = next.replace(/\uE020(\d+)\n*\uE021/g, (_, index) => protectedEdits[Number(index)]!);
   } else if (token !== null) next = next.replace(token, (path: string) => { mentions++; return formTo.get(path)!; });
   // a shell pattern's * crosses folders, so a move never changes what it matches
   if (!map && !/\.(?:sh|ps1)$/.test(file)) next = next.replace(GLOB, (glob: string) => {
@@ -320,6 +319,7 @@ for (const file of tracked) {
     if (rewritten !== glob) mentions++;
     return rewritten;
   });
+  next = next.replace(/\uE020(\d+)\n*\uE021/g, (_, index) => protectedEdits[Number(index)]!);
   if (aside) next = next.replace(ASIDE, (_, index: string) => KEEP[Number(index)]![0]);
   if (file === SORTED_LISTS && next !== text) next = `${JSON.stringify((JSON.parse(next) as string[][]).map((list) => list.sort()), null, 2)}\n`;
   if (next !== text) outputs.set(file, next);

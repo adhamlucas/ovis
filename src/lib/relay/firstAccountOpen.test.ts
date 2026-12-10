@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { isValidElement, type ReactNode } from "react";
-import { startBunRelay } from "../../../relay/bun.ts";
+import { startBunRelay } from "../../../apps/relay/bun.ts";
 import { unitHerdrOnly } from "../../../scripts/test-herdr.ts";
 import { ACCOUNT, pressInto } from "../../../apps/host/account/listed-pc.test-helpers.ts";
 import { RelayService } from "../../../apps/host/relay/service.ts";

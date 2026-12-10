@@ -1,12 +1,12 @@
 /**
- * The telemetry counts (telemetry/README.md, "Reading the counts", says how to run it) as one markdown report, plus
+ * The telemetry counts (apps/telemetry/README.md, "Reading the counts", says how to run it) as one markdown report, plus
  * daily active installs per country and per terminal runtime (herdr, herdr-core) for the last 28 days, and the last 7 finished days' button counts
  * (the counts table): for each counter and width, the share of installs that used it and the median
  * range of the middle install among those that did, never a mean, beside the share that were shown the control at all.
  *
  *   bun scripts/telemetry-report.ts --out <file.md> [--html <file.html>]
  *
- * Runs \`bunx wrangler d1 execute herdr-web-ui-telemetry --remote --json\` from telemetry/, so it
+ * Runs \`bunx wrangler d1 execute herdr-web-ui-telemetry --remote --json\` from apps/telemetry/, so it
  * needs \`bunx wrangler login\` once with the account that owns the database. It only reads.
  */
 import { writeFileSync } from "node:fs";
@@ -90,7 +90,7 @@ export function table(rows: ReadonlyArray<Record<string, unknown>>): string {
 }
 
 async function d1(sql: string): Promise<Array<Record<string, unknown>> | null> {
-  const child = Bun.spawn(["bunx", "wrangler", "d1", "execute", "herdr-web-ui-telemetry", "--remote", "--json", "--command", sql], { cwd: join(import.meta.dir, "..", "telemetry"), stdout: "pipe", stderr: "pipe", stdin: "ignore" });
+  const child = Bun.spawn(["bunx", "wrangler", "d1", "execute", "herdr-web-ui-telemetry", "--remote", "--json", "--command", sql], { cwd: join(import.meta.dir, "../apps/telemetry"), stdout: "pipe", stderr: "pipe", stdin: "ignore" });
   const [out, , code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
   if (code !== 0) return null;
   try {
@@ -121,7 +121,7 @@ if (import.meta.main) {
   for (const query of QUERIES) {
     const rows = await d1(atDay(query.sql, today));
     if (rows === null) {
-      console.error(`telemetry report: "${query.title}" failed: run bunx wrangler login first (in telemetry/), with the account that owns herdr-web-ui-telemetry`);
+      console.error(`telemetry report: "${query.title}" failed: run bunx wrangler login first (in apps/telemetry/), with the account that owns herdr-web-ui-telemetry`);
       process.exit(1);
     }
     results.push({ title: query.title, rows });
@@ -130,7 +130,7 @@ if (import.meta.main) {
   results.push({ title: COUNTER_SHARES, rows: counterShares(rowsOf(COUNTS_INSTALLS), rowsOf(COUNTS_BUCKETS), rowsOf(COUNTS_PER_INSTALL)) });
   const shown = results.filter(({ title }) => !QUERIES.find((query) => query.title === title)?.hidden);
   const heading = "Telemetry report";
-  const note = `Run at ${new Date().toISOString()}. Counts are a trend, not an audit (telemetry/README.md).`;
+  const note = `Run at ${new Date().toISOString()}. Counts are a trend, not an audit (apps/telemetry/README.md).`;
   writeFileSync(out, [`# ${heading}\n\n${note}`, ...shown.map(({ title, rows }) => `## ${title}\n\n${table(rows)}`)].join("\n\n") + "\n");
   if (page) writeFileSync(page, html(`${heading} · ${note}`, shown));
   console.log(`telemetry report: ${shown.length} tables written to ${out}${page ? ` and ${page}` : ""}`);

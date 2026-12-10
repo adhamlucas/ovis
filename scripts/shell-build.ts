@@ -218,7 +218,7 @@ export function shellCaddyfile(site: string, root = "/opt/ovis-shell/current"): 
     `\t@missingasset {\n\t\tpath /assets/*\n\t\tnot file\n\t}`,
     // what the headers below read: a file missing, unreadable or empty is no value (null) or an empty one
     `\t@nopolicy expression \`[${Object.values(SHELL_POLICY_FILES).map((name) => `"file.${root}/${name}"`).join(", ")}].exists(p, ph(req, p) in [null, ""])\``,
-    // read on every answer from the copy served (relay/shell-mirror.ts writes them), never written in here: the site is
+    // read on every answer from the copy served (apps/relay/shell-mirror.ts writes them), never written in here: the site is
     // written once, and a policy it held stayed when a later release changed it (no WebAssembly, so no terminal, #5174)
     `\theader @notrender Content-Security-Policy "{file.${root}/${SHELL_POLICY_FILES.page}}"`,
     `\theader @render Content-Security-Policy "{file.${root}/${SHELL_POLICY_FILES.render}}"`,
@@ -237,7 +237,7 @@ export function shellCaddyfile(site: string, root = "/opt/ovis-shell/current"): 
     `\thandle @manifest {\n\t\trewrite * /manifest.webmanifest\n\t}`,
     `\thandle @worker {\n\t\trewrite * /sw.js\n\t}`,
     `\thandle_path /s/* {\n\t\trewrite * /index.html\n\t}`,
-    // relay/shell-mirror.ts drops the precompressed copies, which Pages never serves as files
+    // apps/relay/shell-mirror.ts drops the precompressed copies, which Pages never serves as files
     `\tencode zstd gzip`,
     `\tfile_server`,
     "}",

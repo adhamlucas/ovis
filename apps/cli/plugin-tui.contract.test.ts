@@ -5,7 +5,7 @@ import { basename, join } from "node:path";
 import { cleanUpAll, coreStops } from "../../scripts/test-cleanup.ts";
 import { coreFolder, IsolatedCore } from "../../scripts/test-hc.ts";
 import { buildBinary } from "../../scripts/server-artifact.ts";
-import { runOnPty, stopAllPtyRuns, type PtyRun } from "../../tui/testing/pty.ts";
+import { runOnPty, stopAllPtyRuns, type PtyRun } from "../tui/testing/pty.ts";
 
 // `ovis tui` run as a user runs it: the real apps/cli/plugin.ts (and the compiled binary) on a pseudo-terminal, in a
 // folder of the user's own that holds `.env` files and a `bunfig.toml`, against a herdr-core of the test's own. The hc
@@ -137,7 +137,7 @@ function screenPid(at: Scene): number {
   const pids = readdirSync("/proc").filter((name) => /^\d+$/.test(name)).map(Number).filter((pid) => {
     try {
       const argv = argvOf(pid);
-      return argv[0] !== "/bin/sh" && readFileSync(`/proc/${pid}/environ`, "utf8").includes(`PLUGIN_TUI_MARK=${at.mark}`) && (argv.some((word) => word.endsWith("tui/main.ts")) || argv[1] === "tui");
+      return argv[0] !== "/bin/sh" && readFileSync(`/proc/${pid}/environ`, "utf8").includes(`PLUGIN_TUI_MARK=${at.mark}`) && (argv.some((word) => word.endsWith("apps/tui/main.ts")) || argv[1] === "tui");
     } catch {
       return false;
     }
@@ -356,7 +356,7 @@ describe.skipIf(process.platform !== "linux")("ovis tui takes only a line sent a
     const driver = join(at.root, "gap.ts");
     writeFileSync(driver, `import { FFIType } from "bun:ffi";
 import { callerEnv, kernelEnv, launchTui, systemParts } from ${JSON.stringify(join(ROOT, "apps", "cli", "plugin-tui.ts"))};
-import { openLibc } from ${JSON.stringify(join(ROOT, "tui", "host", "libc.ts"))};
+import { openLibc } from ${JSON.stringify(join(ROOT, "apps", "tui", "host", "libc.ts"))};
 const caller = callerEnv({ kernel: kernelEnv, env: process.env, cwd: process.cwd() });
 const parts = systemParts(caller, caller.HOME ?? "/");
 const libc = openLibc({ poll: { args: [FFIType.ptr, FFIType.u64, FFIType.i32], returns: FFIType.i32 } });

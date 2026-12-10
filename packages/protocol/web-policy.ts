@@ -200,7 +200,7 @@ export const pagePolicy = (mediaSource: string | null): string => [
 /**
  * The two policies a dist-shell's `_headers` gives (scripts/shell-build.ts shellHeaders): `page` on every path,
  * `render` alone on a PC's render host, the first detached there. Read from the copy served, so the Android app
- * (app/scripts/bundled-shell.ts) and the regional copy (relay/shell-mirror.ts) send what Pages sends for that very
+ * (app/scripts/bundled-shell.ts) and the regional copy (apps/relay/shell-mirror.ts) send what Pages sends for that very
  * copy; anything else in that place throws.
  */
 export function shellPoliciesOf(headers: string): { page: string; render: string } {
@@ -222,7 +222,7 @@ export function shellPoliciesOf(headers: string): { page: string; render: string
 }
 
 /**
- * Where the regional copy keeps those two policies, beside the files it serves: relay/shell-mirror.ts writes them
+ * Where the regional copy keeps those two policies, beside the files it serves: apps/relay/shell-mirror.ts writes them
  * from the copy's `_headers`, and its Caddy site (scripts/shell-build.ts shellCaddyfile) reads them on every answer,
  * so a policy changes there with the copy, as it does on Pages.
  */

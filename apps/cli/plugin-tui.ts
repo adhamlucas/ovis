@@ -1,5 +1,5 @@
 /**
- * `ovis tui`: Ovis's own screen of herdr-core's terminals (tui/main.ts, the entry `tui`) in this terminal.
+ * `ovis tui`: Ovis's own screen of herdr-core's terminals (apps/tui/main.ts, the entry `tui`) in this terminal.
  * apps/cli/plugin.ts hands the command here before its own work at import, so this launcher only reads the settings
  * it needs and never migrates config or opens lifecycle state. Its `--help` is the command line's own.
  *
@@ -17,10 +17,10 @@ import { COMPILED, entryCommand, ROOT } from "../host/platform/entries.ts";
 import { adoptLegacyEnv } from "../host/platform/legacy-env.ts";
 import { coreLaunchEnv, withoutAskpass } from "../host/herdr-core/core-env.ts";
 import { coreSocket } from "../../packages/hc/core-socket.ts";
-import { type Held, undoHeld } from "../../tui/host/guard.ts";
-import { makeHold, readHold, SCREEN_HOLD } from "../../tui/host/hold.ts";
-import { EXIT_FAILED, parseArgs, SCREEN_DESKTOP_IDENTITY, SCREEN_DESKTOP_RECORD, SCREEN_FOLDER, SCREEN_SERVER, targetEnv } from "../../tui/start.ts";
-import { openLibc } from "../../tui/host/libc.ts";
+import { type Held, undoHeld } from "../tui/host/guard.ts";
+import { makeHold, readHold, SCREEN_HOLD } from "../tui/host/hold.ts";
+import { EXIT_FAILED, parseArgs, SCREEN_DESKTOP_IDENTITY, SCREEN_DESKTOP_RECORD, SCREEN_FOLDER, SCREEN_SERVER, targetEnv } from "../tui/start.ts";
+import { openLibc } from "../tui/host/libc.ts";
 import { loopbackOrigin } from "../../packages/protocol/loopback-origin.ts";
 import { appOrigin } from "./plugin-port.ts";
 import { execWaiter } from "./plugin-tui-waiter.ts";
@@ -39,7 +39,7 @@ const TUI_BIN_VARIABLE = "OVIS_TUI_BIN";
 const OVIS_OWN = /^(?:OVIS_|HERDR_WEB_)/;
 
 /**
- * The Ovis names the screen reads itself: where it keeps its state (tui/start.ts), and the switch of the guard that
+ * The Ovis names the screen reads itself: where it keeps its state (apps/tui/start.ts), and the switch of the guard that
  * keeps a test off the user's own core (packages/hc/test-session.ts). The folder and the hold file it is handed are
  * the launcher's to name, never the caller's.
  */
@@ -185,7 +185,7 @@ export function screenStart(compiled: boolean = COMPILED, root: string = ROOT): 
   return compiled ? { command: [bin, entry], cwd: root, file: null } : { command: [bin, "--no-env-file", entry], cwd: root, file: entry };
 }
 
-/** The launcher's own file in which the screen says which of the terminal's modes it holds (tui/host/hold.ts). */
+/** The launcher's own file in which the screen says which of the terminal's modes it holds (apps/tui/host/hold.ts). */
 export interface HoldFile {
   readonly path: string;
   /** what the screen last said it holds */

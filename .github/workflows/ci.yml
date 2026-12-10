@@ -408,22 +408,22 @@ jobs:
           # OVIS_TEST_HC_BIN is named in this job, or it skips in CI without a word (the hc-live-files guard test)
           files=(
             ./apps/cli/plugin-tui.contract.test.ts
-            ./tui/entry.contract.test.ts
+            ./apps/tui/entry.contract.test.ts
             ./apps/host/herdr-core/live.test.ts
             ./packages/hc/socket-transport.live.test.ts
             ./packages/hc/core.fake.live.test.ts
             ./apps/host/agents/common/resume-report.live.test.ts
             ./apps/host/herdr-core/terminal-env.contract.test.ts
             ./apps/host/herdr-core/attach-session.contract.test.ts
-            ./tui/testing/with-core.contract.test.ts
-            ./tui/core/link.live.test.ts
-            ./tui/core/pane.live.test.ts
-            ./tui/core/layout.live.test.ts
-            ./tui/display.live.test.ts
-            ./tui/loop.live.test.ts
-            ./tui/fidelity.live.test.ts
-            ./tui/coexist.live.test.ts
-            ./tui/view/mouse.live.test.ts
+            ./apps/tui/testing/with-core.contract.test.ts
+            ./apps/tui/core/link.live.test.ts
+            ./apps/tui/core/pane.live.test.ts
+            ./apps/tui/core/layout.live.test.ts
+            ./apps/tui/display.live.test.ts
+            ./apps/tui/loop.live.test.ts
+            ./apps/tui/fidelity.live.test.ts
+            ./apps/tui/coexist.live.test.ts
+            ./apps/tui/view/mouse.live.test.ts
           )
           # these read herdr's session as well: the test herdr's own isolated session (the test-herdr preload), never the browser scripts'
           herdr_files=(

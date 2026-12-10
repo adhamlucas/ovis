@@ -6,7 +6,7 @@ import { files, isTestCode, ofRoles, resolveSource, roleOf, rolesOf, under, with
 
 describe("isTestCode", () => {
   it("tells tests, fakes, fixtures and test helpers from the code they test", () => {
-    const test = ["apps/host/a.test.ts", "src/b.live.test.tsx", "apps/host/core/status.fake.ts", "packages/mux/account-service-fake.ts", "src/lib/settings.legacy-fixture.ts", "apps/host/relay/test-helpers.ts", "src/lib/x/fixture.test-support.ts", "apps/host/fixtures/launcher.ts", "tui/testing/pty.ts"];
+    const test = ["apps/host/a.test.ts", "src/b.live.test.tsx", "apps/host/core/status.fake.ts", "packages/mux/account-service-fake.ts", "src/lib/settings.legacy-fixture.ts", "apps/host/relay/test-helpers.ts", "src/lib/x/fixture.test-support.ts", "apps/host/fixtures/launcher.ts", "apps/tui/testing/pty.ts"];
     expect(test.filter((file) => !isTestCode(file))).toEqual([]);
     expect(["apps/host/a.ts", "src/testing.tsx", "apps/host/test-session.ts", "src/lib/fixtureRows.ts"].filter(isTestCode)).toEqual([]);
   });

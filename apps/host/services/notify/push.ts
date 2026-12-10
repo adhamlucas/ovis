@@ -111,7 +111,7 @@ const PROMPT_SUMMARY_LINES = 4;
 const PROMPT_SUMMARY_MAX = 300;
 const DEFAULT_SUBJECT = "https://github.com/ovis-sh/ovis";
 /**
- * The largest encrypted body the phone app's push relay passes on (push-relay/worker.ts `push`): it
+ * The largest encrypted body the phone app's push relay passes on (apps/push-relay/worker.ts `push`): it
  * base64s the body into `{"aps":{"alert":{"body":FALLBACK_BODY},"mutable-content":1},"ovis":"…"}`,
  * 74 bytes besides the base64, and answers 413 when that is over MAX_APNS_BYTES, 4,096 (FCM's
  * limit too). floor((4096 - 74) / 4) * 3 = 3,015.

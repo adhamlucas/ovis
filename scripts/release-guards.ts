@@ -2,7 +2,7 @@
  *   bun scripts/release-guards.ts --base <sha>      CI (ci.yml, Fast checks): a remote-vN tag may still be unpublished
  *   bun scripts/release-guards.ts --release X.Y.Z   release.yml preflight: remote-vN must be published from this tree,
  *                                                   its manifest and archives downloadable, not only tagged
- *   bun scripts/release-guards.ts --worker-deployed after `wrangler deploy`: records the Worker in telemetry/deployed.json
+ *   bun scripts/release-guards.ts --worker-deployed after `wrangler deploy`: records the Worker in apps/telemetry/deployed.json
  *
  * Reads tags, so a shallow checkout fetches them first (ci.yml does).
  */
@@ -118,8 +118,8 @@ export async function publishedProblems(version: number, get: Get = fetch): Prom
   return unreachable.length > 0 ? [`remote-v${version} is not published: ${unreachable.join("; ")}. ${wait}`] : [];
 }
 
-export const WORKER_SOURCES = ["telemetry/worker.ts", "packages/protocol/telemetry.ts"];
-export const DEPLOYED_FILE = "telemetry/deployed.json";
+export const WORKER_SOURCES = ["apps/telemetry/worker.ts", "packages/protocol/telemetry.ts"];
+export const DEPLOYED_FILE = "apps/telemetry/deployed.json";
 /**
  * A relative import's folders say where a file sits, not what the Worker runs, so it counts as `./<file name>`:
  * moving the sources keeps the fingerprint, while any other edit, an import of a different file included, changes it.
@@ -150,7 +150,7 @@ export const workerFingerprint = (sources: string[]): string => {
 /** The strict Worker refuses a settings snapshot whose keys or values it does not know, so an app that sends a newer one loses its events. */
 export function workerProblems(current: string, deployed: string | undefined): string[] {
   if (current === deployed) return [];
-  return [`${WORKER_SOURCES.join(" or ")} changed since the Worker was last deployed (${DEPLOYED_FILE}). The deployed Worker refuses a settings snapshot with a key or value it does not know, so this release's events would be lost. Any edit to those files counts, comments and client-only exports included; a redeploy that changes nothing is the expected cost. Deploy the Worker first (telemetry/README.md: database columns, then \`bunx wrangler deploy\` from telemetry/), then run \`bun scripts/release-guards.ts --worker-deployed\` and commit ${DEPLOYED_FILE} in the release PR (or a follow-up PR when it already merged).`];
+  return [`${WORKER_SOURCES.join(" or ")} changed since the Worker was last deployed (${DEPLOYED_FILE}). The deployed Worker refuses a settings snapshot with a key or value it does not know, so this release's events would be lost. Any edit to those files counts, comments and client-only exports included; a redeploy that changes nothing is the expected cost. Deploy the Worker first (apps/telemetry/README.md: database columns, then \`bunx wrangler deploy\` from apps/telemetry/), then run \`bun scripts/release-guards.ts --worker-deployed\` and commit ${DEPLOYED_FILE} in the release PR (or a follow-up PR when it already merged).`];
 }
 
 export function metadataProblems(read: (path: string) => string, version: string): string[] {

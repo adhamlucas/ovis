@@ -51,7 +51,7 @@ export class RelayUnreachableError extends Error {
 }
 
 /**
- * The relay's closes that turn a client away (relay/core.ts CLOSE): TRY_AGAIN (busy: too many clients for the PC) and
+ * The relay's closes that turn a client away (apps/relay/core.ts CLOSE): TRY_AGAIN (busy: too many clients for the PC) and
  * POLICY. Only before the relay assigns a socket are they read as its refusal; a close after it is read as any other.
  */
 const RELAY_REFUSALS: ReadonlySet<number> = new Set([1008, 1013]);
@@ -67,7 +67,7 @@ export class RelayRefusedError extends RelayUnreachableError {
 
 /**
  * The relay closed this client RELAY_NEW_SESSIONS_CLOSE: the PC named it as a device new to it while its relay pass
- * allows no new sessions (relay/README.md, "New sessions"). Only a device that was pairing hears it; ones the PC
+ * allows no new sessions (apps/relay/README.md, "New sessions"). Only a device that was pairing hears it; ones the PC
  * knows still sign in.
  */
 export class RelayNewSessionsRefusedError extends Error {
@@ -619,7 +619,7 @@ function clientUrl(relay: string, serverId: string, channel?: "control"): string
   return url.href;
 }
 
-/** The relay's own keepalive (relay/README.md): the relay answers it itself and passes nothing on to the PC. */
+/** The relay's own keepalive (apps/relay/README.md): the relay answers it itself and passes nothing on to the PC. */
 const RELAY_PING = '{"type":"ping"}';
 const RELAY_PONG = '{"type":"pong"}';
 
@@ -881,7 +881,7 @@ export async function openRelayChannelWithFallback<O extends Pick<RelayChannelOp
     },
     // a relay with no PC is left at once while there is another to try: the last one keeps its full wait, so a phone
     // waiting for its PC opens a few relay sockets a minute (transport.ts RECONNECT_PC_ANSWER_MS), far under the relay's
-    // per-address limit (relay/bun-limits.ts)
+    // per-address limit (apps/relay/bun-limits.ts)
     leavePcOffline: () => mayFallBack() && Boolean(nextAfter(told)) });
     return told?.relay ? { channel, relay: told.relay, candidates: told.candidates } : { channel, relay: first, candidates: [first] };
   } catch (error) {

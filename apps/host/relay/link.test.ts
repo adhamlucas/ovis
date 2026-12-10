@@ -449,7 +449,7 @@ it("holds a renewal that follows another within the relay's minute, then sends t
   pass = "pass-1";
   relay.link.renewPass(pass);
   expect(renewals()).toEqual(["pass-1"]);
-  // the relay would drop these two without a word and keep the PC to pass-1 (relay/core.ts RENEWAL_GAP_MS)
+  // the relay would drop these two without a word and keep the PC to pass-1 (apps/relay/core.ts RENEWAL_GAP_MS)
   pass = "pass-2";
   relay.link.renewPass(pass);
   pass = "pass-3";

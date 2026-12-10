@@ -2,7 +2,7 @@ import { visitPcList } from "./relay-qa-list.ts";
 /**
  * The hosted shell in a real browser against a real PC: dist-shell/ served as Cloudflare Pages
  * would serve it (pages-static.ts) under its enforced policy, a real `createServer` on the
- * isolated herdr test session with its relay turned on, and the Bun relay (relay/bun.ts) between
+ * isolated herdr test session with its relay turned on, and the Bun relay (apps/relay/bun.ts) between
  * them.
  *
  * The shell accepts only a wss: relay, and the PC's server only a wss: relay origin, so both name
@@ -26,8 +26,8 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { chromium } from "playwright-core";
 import type { Browser, BrowserContext, Locator, Page } from "playwright-core";
-import { startBunRelay } from "../relay/bun.ts";
-import type { BunRelay } from "../relay/bun.ts";
+import { startBunRelay } from "../apps/relay/bun.ts";
+import type { BunRelay } from "../apps/relay/bun.ts";
 import { herdrRpc, workspaceClose, workspaceCreate } from "../apps/host/herdr/client.ts";
 import { startFakePushService } from "../apps/host/services/notify/push.fake.ts";
 import type { FakePushService } from "../apps/host/services/notify/push.fake.ts";

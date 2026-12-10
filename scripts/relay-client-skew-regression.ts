@@ -21,7 +21,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { $ } from "bun";
-import { startBunRelay } from "../relay/bun.ts";
+import { startBunRelay } from "../apps/relay/bun.ts";
 import { paneRead } from "../apps/host/herdr/client.ts";
 import { createServer } from "../apps/host/index.ts";
 import { MIN_SUPPORTED_CLIENT_VERSION } from "../apps/host/relay/client-floor.ts";

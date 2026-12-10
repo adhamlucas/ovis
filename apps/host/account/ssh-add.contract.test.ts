@@ -7,7 +7,7 @@ import { afterEach, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { startBunRelay, type BunRelay } from "../../../relay/bun.ts";
+import { startBunRelay, type BunRelay } from "../../relay/bun.ts";
 import { importPublicKey } from "../../../packages/mux/relay-e2ee.ts";
 import { deriveServerId } from "../../../packages/crypto/relay-server-proof.ts";
 import { handleRequest } from "../routes/dispatch.ts";

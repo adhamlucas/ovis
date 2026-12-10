@@ -2,7 +2,7 @@ import { afterEach, expect, it } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { startBunRelay } from "../../../../relay/bun.ts";
+import { startBunRelay } from "../../../relay/bun.ts";
 import type { Machine } from "../../../../packages/protocol/machines.ts";
 import { GLOBAL_RELAY } from "../../../../packages/protocol/relay-regions.ts";
 import type { CompletionTracker } from "../../panes/completion.ts";

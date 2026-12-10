@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSy
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { startBunRelay } from "../../../../relay/bun.ts";
+import { startBunRelay } from "../../../relay/bun.ts";
 import { FakeAccountService } from "../../../../packages/mux/account-service-fake.ts";
 import { AccountService } from "../../../../src/lib/account/service.ts";
 import { memoryAccountStore } from "../../../../src/lib/account/store.ts";

@@ -255,6 +255,7 @@ describe("agent command catalog conventions", () => {
 
   it("finds a forbidden command route, not an unrelated route", () => {
     expect(forbiddenBoundaryLiterals('const route = "/tui/command";')).toEqual(["/tui/command"]);
+    expect(forbiddenBoundaryLiterals(`const entries = ["${HOME.tui}/main.ts", "/tui/command"];`, `${HOME.host}/platform/entries.ts`)).toEqual(["/tui/command"]);
     expect(forbiddenBoundaryLiterals('const route = "/tui/command";', undefined, "moved/tui")).toEqual(["/tui/command"]);
     expect(forbiddenBoundaryLiterals('const entries = ["moved/tui/main.ts", "../../moved/tui/x.ts"];', undefined, "moved/tui")).toEqual([]);
     expect(forbiddenBoundaryLiterals('const route = "http://x/moved/tui/command";', undefined, "moved/tui")).toEqual(["http://x/moved/tui/command"]);

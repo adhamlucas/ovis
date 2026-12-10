@@ -38,7 +38,7 @@ describe("telemetry report tables", () => {
 describe("telemetry report queries", () => {
   it("count each screen and way in once per install over 30 days, and add up each day's answers and alerts", () => {
     const db = new Database(":memory:");
-    db.exec(readFileSync(join(import.meta.dir, "..", "telemetry", "schema.sql"), "utf8"));
+    db.exec(readFileSync(join(import.meta.dir, "../apps/telemetry/schema.sql"), "utf8"));
     const today = db.query<{ day: string }, []>("SELECT date('now') AS day").get()!.day;
     const day = (back: number) => db.query<{ day: string }, [string, string]>("SELECT date(?, ?) AS day").get(today, `-${back} days`)!.day;
     const insert = db.prepare("INSERT INTO active (day, install_id, version, os, arch, install_method, country, harnesses, usage) VALUES (?, ?, '0.4.20', 'linux', 'x64', 'source', 'KR', '[]', ?)");
@@ -62,7 +62,7 @@ describe("telemetry report queries", () => {
 
   it("count each day's installs per terminal runtime over 28 days, with each one's share of that day", () => {
     const db = new Database(":memory:");
-    db.exec(readFileSync(join(import.meta.dir, "..", "telemetry", "schema.sql"), "utf8"));
+    db.exec(readFileSync(join(import.meta.dir, "../apps/telemetry/schema.sql"), "utf8"));
     const today = db.query<{ day: string }, []>("SELECT date('now') AS day").get()!.day;
     const day = (back: number) => db.query<{ day: string }, [string, string]>("SELECT date(?, ?) AS day").get(today, `-${back} days`)!.day;
     const insert = db.prepare("INSERT INTO active (day, install_id, version, os, arch, install_method, harnesses, runtime) VALUES (?, ?, '0.5.16', 'linux', 'x64', 'managed', '[]', ?)");
@@ -86,7 +86,7 @@ describe("telemetry report queries", () => {
 describe("telemetry report: button counts", () => {
   it("count per width over the last 7 finished days, by kind of agent and by version, from stored rows", () => {
     const db = new Database(":memory:");
-    db.exec(readFileSync(join(import.meta.dir, "..", "telemetry", "schema.sql"), "utf8"));
+    db.exec(readFileSync(join(import.meta.dir, "../apps/telemetry/schema.sql"), "utf8"));
     const today = db.query<{ day: string }, []>("SELECT date('now') AS day").get()!.day;
     const day = (back: number) => db.query<{ day: string }, [string, string]>("SELECT date(?, ?) AS day").get(today, `-${back} days`)!.day;
     const counts = db.prepare("INSERT INTO counts (day, install_id, version, narrow, wide) VALUES (?, ?, ?, ?, ?)");
@@ -139,7 +139,7 @@ describe("telemetry report: button counts", () => {
 
   it("counts an install as running an agent when its counts name it, though its visit named none yet", () => {
     const db = new Database(":memory:");
-    db.exec(readFileSync(join(import.meta.dir, "..", "telemetry", "schema.sql"), "utf8"));
+    db.exec(readFileSync(join(import.meta.dir, "../apps/telemetry/schema.sql"), "utf8"));
     const today = db.query<{ day: string }, []>("SELECT date('now') AS day").get()!.day;
     const day = db.query<{ day: string }, [string, string]>("SELECT date(?, ?) AS day").get(today, "-1 days")!.day;
     const counts = db.prepare("INSERT INTO counts (day, install_id, version, narrow, wide) VALUES (?, ?, '0.5.6', NULL, ?)");
@@ -193,8 +193,8 @@ describe.skipIf(process.platform === "win32")("telemetry report", () => {
       ...[COUNTS_INSTALLS, COUNTS_BUCKETS, COUNTS_SHOWN, COUNTS_PER_INSTALL, SWITCHES_BY_AGENT, SWITCH_DAYS_BY_VERSION].map((title) => QUERIES.find((query) => query.title === title)!.sql),
     ]);
     expect(QUERIES).toHaveLength(17);
-    // from telemetry/, where wrangler finds wrangler.toml and the database's id
-    const telemetry = join(import.meta.dir, "..", "telemetry");
+    // from apps/telemetry/, where wrangler finds wrangler.toml and the database's id
+    const telemetry = join(import.meta.dir, "../apps/telemetry");
     expect(new Set(result.dirs)).toEqual(new Set([telemetry]));
     expect(existsSync(join(telemetry, "wrangler.toml"))).toBe(true);
     for (const call of result.calls) expect(call).toStartWith("wrangler d1 execute herdr-web-ui-telemetry --remote --json --command ");

@@ -1,8 +1,8 @@
 /** Replace the launcher with a small waiter, without putting the screen's environment in argv. */
 import { FFIType, ptr } from "bun:ffi";
-import { undoHeld } from "../../tui/host/guard.ts";
-import { HOLD_BYTES } from "../../tui/host/hold.ts";
-import { openLibc } from "../../tui/host/libc.ts";
+import { undoHeld } from "../tui/host/guard.ts";
+import { HOLD_BYTES } from "../tui/host/hold.ts";
+import { openLibc } from "../tui/host/libc.ts";
 
 export const waiterCommand = (command: readonly string[], hold: string): string[] => [
   "/bin/sh", "-c", [

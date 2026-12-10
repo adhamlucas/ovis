@@ -13,7 +13,7 @@ import { LIGHT_ANSI_ROLES, ROLES } from "../src/lib/themeRoles.ts";
 export const SOURCE = "src/styles.css";
 export const OUTPUTS = {
   module: "src/lib/themes.generated.ts",
-  tui: "tui/theme.generated.ts",
+  tui: "apps/tui/theme.generated.ts",
   design: "DESIGN.md",
   index: "index.html",
   manifest: "public/manifest.webmanifest",
@@ -254,7 +254,7 @@ export function renderManifest(css: string, json: string, theme = resolveTheme(p
   return text;
 }
 
-/** The tokens the terminal screen's chrome reads from the default dark and light themes (tui/theme.generated.ts). */
+/** The tokens the terminal screen's chrome reads from the default dark and light themes (apps/tui/theme.generated.ts). */
 const TUI_ROLES: readonly (readonly [name: string, token: string])[] = [
   ["bg", "--bg"],
   ["bgPanel", "--bg-panel"],

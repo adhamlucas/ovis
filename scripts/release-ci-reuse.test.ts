@@ -7,7 +7,7 @@ import {
   outputLines, pushRun, type Run, reuse, runProblem, runsPath,
 } from "./release-ci-reuse.ts";
 import { root, runScript } from "./shell-workflow-rules.ts";
-import { files, read } from "./source-scan.ts";
+import { HOME, read, under } from "./source-scan.ts";
 
 const REPO = "ovis-sh/ovis";
 const SHA = "c99017754cb330143589afb2f74473828b86615e";
@@ -822,7 +822,7 @@ describe("ci.yml", () => {
   ];
 
   it("reads the event from the runner's environment only where a push run may differ from Release's own", () => {
-    const reading = [...new Set(["packages/{protocol,crypto,mux,ghostty-wasm,hc}/**/*.{ts,tsx,js,mjs,cjs,sh}", "{src,server,scripts,telemetry,push-relay,relay,integrations,tui}/**/*.{ts,tsx,js,mjs,cjs,sh}", "apps/host/agents/**/*.{ts,tsx,js,mjs,cjs,sh}", "apps/host/services/**/*.{ts,tsx,js,mjs,cjs,sh}", "apps/host/account/**/*.{ts,tsx,js,mjs,cjs,sh}", "apps/host/panes/**/*.{ts,tsx,js,mjs,cjs,sh}", "apps/host/platform/**/*.{ts,tsx,js,mjs,cjs,sh}", "apps/host/dialogs/**/*.{ts,tsx,js,mjs,cjs,sh}", "apps/host/core/**/*.{ts,tsx,js,mjs,cjs,sh}", "apps/host/*.{ts,tsx,js,mjs,cjs,sh}", "apps/host/routes/**/*.{ts,tsx,js,mjs,cjs,sh}", "apps/host/relay/**/*.{ts,tsx,js,mjs,cjs,sh}", "apps/host/herdr-core/**/*.{ts,tsx,js,mjs,cjs,sh}", "apps/host/skills/**/*.{ts,tsx,js,mjs,cjs,sh}", "apps/cli/*.{ts,tsx,js,mjs,cjs,sh}", "apps/host/approvals/**/*.{ts,tsx,js,mjs,cjs,sh}", "apps/host/terminal/**/*.{ts,tsx,js,mjs,cjs,sh}", "apps/host/herdr-host/**/*.{ts,tsx,js,mjs,cjs,sh}", "apps/host/pane-models/**/*.{ts,tsx,js,mjs,cjs,sh}", "apps/host/herdr/**/*.{ts,tsx,js,mjs,cjs,sh}", "apps/host/integrations/**/*.{ts,tsx,js,mjs,cjs,sh}", "apps/host/pty/**/*.{ts,tsx,js,mjs,cjs,sh}", "apps/host/skill-invocations/**/*.{ts,tsx,js,mjs,cjs,sh}", "apps/host/fixtures/**/*.{ts,tsx,js,mjs,cjs,sh}", "apps/host/runtime/**/*.{ts,tsx,js,mjs,cjs,sh}"].flatMap((pattern) => files(pattern)))].sort()
+    const reading = [...new Set(under([HOME.web, HOME.shared, HOME.hc, HOME.host, HOME.scripts, HOME.telemetry, HOME.pushRelay, HOME.relay, HOME.integrations, HOME.tui], "**/*.{ts,tsx,js,mjs,cjs,sh}"))].sort()
       .filter((file) => file !== "scripts/release-ci-reuse.test.ts" && /\bGITHUB_EVENT_(?:NAME|PATH)\b/.test(read(file)));
     expect(reading, "A script or a test reads the event from the runner's environment somewhere new, or no longer where it did. What it does with it differs between main's push run and the Release run's own ci.yml: list the file in EVENT_VARIABLE_READS with why a Release run may still take main's run").toEqual([...EVENT_VARIABLE_READS].sort());
     expect(read(".github/actions/setup-ci/action.yml")).not.toMatch(/\bgithub\.event|\bGITHUB_EVENT_/);

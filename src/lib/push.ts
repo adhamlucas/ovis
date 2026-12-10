@@ -8,7 +8,7 @@ import { recordConfirmation, recordTestFailure } from "./pushConfirm.ts";
  * A browser needs a service worker and PushManager, which exist only in secure contexts (https or
  * localhost) - and on iPhone only in the app added to the home screen. The phone app's web view
  * has neither: there the app's push plugin (lib/nativeApp.ts) makes the subscription. Its endpoint
- * is on the push relay (push-relay/) and only the app holds its keys; it has the shape a browser
+ * is on the push relay (apps/push-relay/) and only the app holds its keys; it has the shape a browser
  * hands over, so the server takes it as one more browser's.
  */
 

@@ -2,7 +2,7 @@ import { afterEach, expect, it, jest } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { startBunRelay } from "../../../../relay/bun.ts";
+import { startBunRelay } from "../../../relay/bun.ts";
 import { exportPublicKey, generateKeyPair, importPublicKey } from "../../../../packages/mux/relay-e2ee.ts";
 import type { RelaySocket } from "../../../../packages/mux/relay-channel.ts";
 import { PC_ANSWER_MS } from "../../../../packages/mux/relay-channel.ts";

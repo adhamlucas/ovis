@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
-import { startBunRelay, type BunRelay } from "../../../relay/bun.ts";
-import { ATTEMPT_BYTES } from "../../../relay/pair-room.ts";
+import { startBunRelay, type BunRelay } from "../../../apps/relay/bun.ts";
+import { ATTEMPT_BYTES } from "../../../apps/relay/pair-room.ts";
 import { PairCodeHost, normalizePairCode, splitPairCode } from "../../../packages/crypto/relay-pair-code.ts";
 import type { RelayOffer } from "../../../packages/mux/relay-offer.ts";
 import { exportPublicKey, generateKeyPair } from "../../../packages/mux/relay-e2ee.ts";

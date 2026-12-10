@@ -200,7 +200,7 @@ public class OvisPushPlugin extends Plugin {
         }
     }
 
-    /** POST /v1/register on the relay (push-relay/worker.ts): this FCM token gets a new endpoint, pinned to the PC's key. */
+    /** POST /v1/register on the relay (apps/push-relay/worker.ts): this FCM token gets a new endpoint, pinned to the PC's key. */
     private String registerWithRelay(String token, String vapidKey) throws IOException, JSONException {
         String relay = getContext().getString(R.string.ovis_push_relay);
         HttpURLConnection connection = (HttpURLConnection) new URL(relay + "/v1/register").openConnection();

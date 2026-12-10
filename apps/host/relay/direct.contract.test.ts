@@ -21,7 +21,7 @@ import { loadRelayIdentity } from "./identity.ts";
 import { MIN_SUPPORTED_CLIENT_VERSION } from "./client-floor.ts";
 import { RelayService } from "./service.ts";
 import { bounded, deferred, relayConnection, relayDevice, relayFixture, TestClock } from "./test-helpers.ts";
-import { startBunRelay } from "../../../relay/bun.ts";
+import { startBunRelay } from "../../relay/bun.ts";
 
 const cleanup: (() => unknown)[] = [];
 afterEach(async () => { for (const step of cleanup.splice(0).reverse()) await step(); });

@@ -49,7 +49,7 @@ describe("a pull request's reach into the browser jobs", () => {
     ["the wire contract", [["packages/protocol/protocol.ts"]]],
     ["a browser script", [["scripts/sidebar-filter-demo-regression.ts"]]],
     ["the demo", [["site/demo/transport.ts"]]],
-    ["the relay", [["relay/src/worker.ts"]]],
+    ["the relay", [["apps/relay/worker.ts"]]],
     ["the desktop app", [["app/electron/src/main.ts"]]],
     ["the PTY host", [["crates/pty-sidecar/src/main.rs"]]],
     ["a dependency", [["bun.lock"]]],
@@ -61,14 +61,14 @@ describe("a pull request's reach into the browser jobs", () => {
     ["the release summaries the server reads for its update notes", [["release-summaries.json"]]],
     ["a docs page a browser script reads its example from, beside a unit test", [["docs/themes.md", "apps/host/services/access/access.test.ts"]]],
     ["the notices the client build bundles", [["THIRD_PARTY_NOTICES.md", "apps/host/services/access/access.test.ts"]]],
-    ["the worker folder a browser script copies", [["telemetry/src/worker.ts"]]],
+    ["the worker folder a browser script copies", [["apps/telemetry/worker.ts"]]],
     ["the attributes that decide how every script is checked out", [[".gitattributes"]]],
     ["a folder the list does not name", [["plugins/new/index.ts"]]],
     ["a test file in a folder a browser script takes in whole", [["scripts/skill-menu-cases/codex-helper.test.ts"], ["public/render.html/example.test.ts"], ["public/demo-transport.js/smoke.test.ts"]]],
     ["a test file outside the folders unit tests live in", [[".env-cache.test.ts"], ["packages/protocol/copy.test.tsx"], ["app/electron/src/tabs.test.ts"], ["site/demo/transport.test.ts"]]],
-    ["a folder's own name, which is no path inside it", [["push-relay"]]],
+    ["a folder's own name, which is no path inside it", [["apps/push-relay"]]],
     ["a name git quotes", [["\"docs/\\303\\251.md\""]]],
-    ["one reaching path among others that do not", [["push-relay/src/index.ts", "changelog.d/fix.md", "src/lib/api.ts"]]],
+    ["one reaching path among others that do not", [["apps/push-relay/worker.ts", "changelog.d/fix.md", "src/lib/api.ts"]]],
     ["no path at all", [[]]],
   ];
   it.each(KEPT)("keeps them for %s", (_, lists) => {
@@ -77,8 +77,8 @@ describe("a pull request's reach into the browser jobs", () => {
 
   it.each([
     ["unit tests", ["apps/host/relay/service.test.ts", "src/components/Sidebar.test.tsx", "scripts/ci-runner-route.test.ts", "apps/host/integrations/gjc.test.ts"]],
-    ["the terminal client", ["tui/main.ts", "tui/view/paint.ts"]],
-    ["the push worker and the site", ["push-relay/src/index.ts", "ovis-site/index.html"]],
+    ["the terminal client", ["apps/tui/main.ts", "apps/tui/view/paint.ts"]],
+    ["the push worker and the site", ["apps/push-relay/worker.ts", "ovis-site/index.html"]],
     ["the phone apps' own folders", ["app/android/app/build.gradle", "app/ios/App/Info.plist", "app/store/listing.json"]],
     ["the installers", ["install.sh", "install.ps1"]],
     ["the runner launcher", ["scripts/self-hosted-runner/run.sh"]],
@@ -92,13 +92,13 @@ describe("a pull request's reach into the browser jobs", () => {
     ["the server", ["apps/host/index.ts"]],
     ["the hc package", ["packages/hc/connection.ts"]],
     ["a helper of tests a live script may load", ["apps/host/relay/test-helpers.ts"]],
-    ["the server beside paths that cannot reach the jobs", ["push-relay/src/index.ts", "apps/host/platform/http.ts", "changelog.d/fix.md", "apps/host/platform/http.test.ts"]],
+    ["the server beside paths that cannot reach the jobs", ["apps/push-relay/worker.ts", "apps/host/platform/http.ts", "changelog.d/fix.md", "apps/host/platform/http.test.ts"]],
   ])("runs only the scripts that can load the server for %s", (_, paths) => {
     expect(reach(...paths)).toBe("browser=live\n");
   });
 
   it("reads a last line that has no newline", () => {
-    const result = spawnSync("bash", [join(root, "scripts/ci-browser-reach.sh")], { input: "push-relay/src/index.ts\nsrc/App.tsx", encoding: "utf8" });
+    const result = spawnSync("bash", [join(root, "scripts/ci-browser-reach.sh")], { input: "apps/push-relay/worker.ts\nsrc/App.tsx", encoding: "utf8" });
     expect(result.stdout).toBe("browser=true\n");
   });
 

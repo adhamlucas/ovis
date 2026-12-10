@@ -1,7 +1,7 @@
 # ovis-push: Android push through FCM
 
-The Android half of the phone app's push (push-relay/README.md). The PC's
-`apps/host/services/notify/push.ts` sends Web Push as it does to a browser; the push relay (`push-relay/`) hands
+The Android half of the phone app's push (apps/push-relay/README.md). The PC's
+`apps/host/services/notify/push.ts` sends Web Push as it does to a browser; the push relay (`apps/push-relay/`) hands
 each push to Firebase Cloud Messaging (FCM) as a data message holding the PC's ciphertext; this
 module receives it, decrypts it with keys only the phone holds, and shows it. Neither the relay
 nor Google can read a push.
@@ -29,14 +29,14 @@ The module is wired in from `app/android/settings.gradle`, which includes it and
    values.
 4. **Relay credentials**: Firebase console > Project settings > Service accounts > Generate new
    private key. That JSON is a secret: it goes only into the relay, as
-   `wrangler secret put FCM_SERVICE_ACCOUNT < key.json` (push-relay/README.md), then delete
+   `wrangler secret put FCM_SERVICE_ACCOUNT < key.json` (apps/push-relay/README.md), then delete
    the downloaded file.
 5. **Relay address**: the app registers with `https://push.ovis.sh`
    (`res/values/strings.xml`, `ovis_push_relay`); a self-hosted relay goes there.
 
 ## Privacy
 
-The phone's FCM token goes to the relay, which keeps it to forward pushes (push-relay/README.md,
+The phone's FCM token goes to the relay, which keeps it to forward pushes (apps/push-relay/README.md,
 "What it keeps"). Google Play's Data safety answers declare it under Device or other IDs
 (`app/store/android.md`), and the privacy policy says the same. Firebase's own automatic token
 is off until a PC or the account's doorbell subscribes (`firebase_messaging_auto_init_enabled`), so a

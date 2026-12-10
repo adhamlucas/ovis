@@ -13,7 +13,7 @@ This page is the detail behind [Through the Ovis relay](guide.md#through-the-ovi
 guide: what the relay and `app.ovis.sh` can see, who gets in, and the protocol the phone and the PC
 speak. There are three parts:
 
-- **The relay service**, [`relay/`](../relay/README.md), pairs a PC's WebSockets with a phone's and
+- **The relay service**, [`apps/relay/`](../apps/relay/README.md), pairs a PC's WebSockets with a phone's and
   passes frames on as they came. `relay.ovis.sh` runs it on Cloudflare; anyone can run it with Bun.
 - **The PC's side**, [`apps/host/relay/`](../apps/host/relay), keeps a connection to the relay while the
   relay is on, admits paired phones and runs their requests through the same code as a direct
@@ -38,7 +38,7 @@ compressed size; what that can and cannot reveal is in
 `relay.ovis.sh` writes no logs and uses the address only to rate-limit connections. It keeps only
 usage counters for capacity planning: per PC (under a hash of its relay ID), bytes each way, time
 connected and sessions, kept three months; no content, address or device identity
-([what it keeps](../relay/README.md#what-it-sees-and-keeps)). That is how
+([what it keeps](../apps/relay/README.md#what-it-sees-and-keeps)). That is how
 it's run, not something you can check from outside, so assume that whoever runs a relay, and the
 network in front of it (Cloudflare, for `relay.ovis.sh`), can record everything above.
 
@@ -223,7 +223,7 @@ device pairs with the six-digit code in it as a scanned QR code does: nothing el
 [`src/lib/relay/pairCode.ts`](../src/lib/relay/pairCode.ts)).
 
 1. Its first three characters are a public **nameplate**: the PC holds a rendezvous for it on
-   `relay.ovis.sh` (`/v1/pair`, [relay/README.md](../relay/README.md#what-it-answers)), and the
+   `relay.ovis.sh` (`/v1/pair`, [apps/relay/README.md](../apps/relay/README.md#what-it-answers)), and the
    device joins it. The PC proves its relay key for that nameplate before the relay lets it hold
    one, and sends its [relay pass](#relay-pass) there as on its other sockets. The other seven (35 bits) are the **password**, which never leaves either end.
 2. The two run CPace ([draft-irtf-cfrg-cpace-21](https://datatracker.ietf.org/doc/draft-irtf-cfrg-cpace/),
@@ -748,7 +748,7 @@ it, and the identity reset is refused.
    Only a control-socket `4401` with `server key does not match server_id` or `invalid server key`
    stops the PC retrying, and its relay status shows that error. A refused data
    socket only ends that phone's connection: the status stays online and gives no reason (`packages/crypto/relay-server-proof.ts`,
-   [the relay's side](../relay/README.md#what-it-answers)). The PC then sends a keepalive every 10 seconds
+   [the relay's side](../apps/relay/README.md#what-it-answers)). The PC then sends a keepalive every 10 seconds
    and counts the relay gone after 30 seconds without an answer. It reconnects after 1 second, then
    1 second longer each time up to 30 seconds, each wait varied by up to 20%. A wall-clock vs
    monotonic-clock wake detector ([`packages/mux/relay-wake.ts`](../packages/mux/relay-wake.ts)) watches for OS
@@ -766,7 +766,7 @@ it, and the identity reset is refused.
 2. **The phone connects.** The app opens the same address with `role=client`. The relay gives the
    connection a random ID and tells the PC, which opens a data WebSocket for it, and from then on the
    relay passes frames between the two sockets byte for byte
-   ([what it answers](../relay/README.md#what-it-answers)). So that a phone does not wait for that
+   ([what it answers](../apps/relay/README.md#what-it-answers)). So that a phone does not wait for that
    socket to open and prove itself, a PC whose relay says it takes one (`"warm":"<generation>"` in
    `sync`, new for each control socket) keeps one data socket proven in advance
    (`role=server&warm=<generation>`), which goes with that control socket. The next phone takes it at once:
@@ -1011,7 +1011,7 @@ the engine's limits in [`packages/mux/relay-mux-engine.ts`](../packages/mux/rela
 | Closing a WebSocket | 5 seconds to finish | the socket is torn down |
 
 The relay service has limits of its own (frame size, phones per PC, connections per address):
-[relay/README.md](../relay/README.md#limits-and-close-codes).
+[apps/relay/README.md](../apps/relay/README.md#limits-and-close-codes).
 
 ## Errors and close codes
 
@@ -1069,7 +1069,7 @@ The encryption closes its connection with `1008` when the other end won't use pr
 the phone's side it closes with `4002` when the handshake fails and `4003` when a record fails its
 check; on the PC's side a record that fails closes the connection with `1011` (in
 [`packages/crypto/vendor/paseo-e2ee/secure-channel.ts`](../packages/crypto/vendor/paseo-e2ee/secure-channel.ts)). The
-relay service's own close codes are in [relay/README.md](../relay/README.md#limits-and-close-codes).
+relay service's own close codes are in [apps/relay/README.md](../apps/relay/README.md#limits-and-close-codes).
 
 What the app on the phone shows when a connection doesn't come up, for the commonest cases
 ([`src/lib/relay/shellState.ts`](../src/lib/relay/shellState.ts); every screen's title and words are in
@@ -1122,7 +1122,7 @@ can be apart.
 
 Ovis's own relays (`relay.ovis.sh` and the regional ones) may let in only PCs whose owner has an
 Ovis account. They check a **relay pass**, a short-lived token the account service signs for the PC
-([relay/README.md](../relay/README.md#relay-pass) has the format and the relay's side). Only the PC
+([apps/relay/README.md](../apps/relay/README.md#relay-pass) has the format and the relay's side). Only the PC
 needs one: phones and browsers never sign in for the relay, pairing works as before, and the frames
 stay end-to-end encrypted. Direct connections on the same network or Tailscale, SSH, and a relay you
 run yourself need no account and no pass.
@@ -1177,7 +1177,7 @@ run yourself need no account and no pass.
   goes to the relays of the service that signed it. For testing only, `OVIS_RELAY_STAGING=1` with
   `OVIS_ACCOUNT_SERVICE_URL` naming Ovis's staging account service makes the relay `OVIS_RELAY_URL`
   names the only one the PC uses and sends the staging service's pass to
-  ([relay/README.md](../relay/README.md#staging)); with any other service it does nothing.
+  ([apps/relay/README.md](../apps/relay/README.md#staging)); with any other service it does nothing.
 - **When it is refused.** A relay that asks for a pass closes a PC socket without one `4402`. The PC
   then stops reconnecting until it gets a pass, and reconnects as soon as it does. `GET /api/relay`
   says where it stands in `pass`: `state` (`ok`, `no_account`, `not_listed`, `limit` or
@@ -1207,11 +1207,11 @@ is always up.
 
 - **`relay.ovis.sh`** is a Cloudflare Worker with one Durable Object per PC. Only the Relay deploy
   workflow (`.github/workflows/relay-deploy.yml`), on GitHub-hosted runners, deploys it after a change
-  to `relay/`, `packages/crypto/relay-server-proof.ts` or `packages/protocol/relay-pass.ts` reaches main
+  to `apps/relay/`, `packages/crypto/relay-server-proof.ts` or `packages/protocol/relay-pass.ts` reaches main
   and passes CI or when run by hand from main, and always with the maintainer's approval. A deploy
   drops every connection; PCs and phones reconnect by themselves, and nothing is sent again. Workers
   Logs are off and the relay stores only its usage counters
-  ([relay/README.md](../relay/README.md#usage-counters)).
+  ([apps/relay/README.md](../apps/relay/README.md#usage-counters)).
 - **`app.ovis.sh`** is a Cloudflare Pages project. The Release workflow deploys it from each release
   tag, and [Releasing](development.md#releasing) has its one-time setup. A build of main can be
   deployed by hand to `preview.ovis-app.pages.dev` to try before a release; it never changes `app.ovis.sh`.
@@ -1230,18 +1230,18 @@ past its outbound queue budget closes with `1013`. Tune the limits with
 also support optional per-PC monthly byte caps (`--max-bytes-per-pc`, `--meter-state`,
 `--control-burst-bytes`, `--control-rate-bytes-per-sec`), closing metered clients with `4430` at the
 cap while keeping PC control and `?channel=control` sockets alive within their free control bucket
-([relay/README.md](../relay/README.md#running-your-own)). Behind a TLS proxy on the same machine every
+([apps/relay/README.md](../apps/relay/README.md#running-your-own)). Behind a TLS proxy on the same machine every
 connection comes from the proxy's address, so size the per-address limit for the whole deployment
 and limit addresses at the proxy instead.
 
 To run your own relay, or your own copy of the app, see
 [Running your own relay](guide.md#running-your-own-relay) and
-[relay/README.md](../relay/README.md#running-your-own).
+[apps/relay/README.md](../apps/relay/README.md#running-your-own).
 
 ## Regional relays
 
 `relay.ovis.sh` runs on Cloudflare, which serves some networks from far away (from Korea, from Los
-Angeles). Regional relay endpoints run the same relay (`relay/bun.ts` behind a TLS proxy) closer to
+Angeles). Regional relay endpoints run the same relay (`apps/relay/bun.ts` behind a TLS proxy) closer to
 them; the list is `REGIONAL_RELAYS` in [`packages/protocol/relay-regions.ts`](../packages/protocol/relay-regions.ts), now
 `relay-ap.ovis.sh` in Seoul.
 
@@ -1301,7 +1301,7 @@ them; the list is `REGIONAL_RELAYS` in [`packages/protocol/relay-regions.ts`](..
   (each lists the PCs paired on it). The iOS and Android apps stay on `app.ovis.sh`. The page moves
   only once the copy answers with the build `app.ovis.sh` serves, so a copy that is down or a
   release behind is never moved to. Each file of the copy is checked byte for byte against
-  `app.ovis.sh` before it is served ([relay/README.md](../relay/README.md#a-regional-copy-of-the-app)),
+  `app.ovis.sh` before it is served ([apps/relay/README.md](../apps/relay/README.md#a-regional-copy-of-the-app)),
   but the box still delivers the code that holds the phone's keys: whoever controls it is a trust
   root, as Cloudflare Pages is for `app.ovis.sh`
   ([The hosted app is a trust root](#the-hosted-app-is-a-trust-root)).
@@ -1426,7 +1426,7 @@ plugin; a browser stays on the relay.
 
 | Path | What it does |
 | --- | --- |
-| [`relay/`](../relay/README.md) | the relay service: routing core, Cloudflare Worker, Bun server |
+| [`apps/relay/`](../apps/relay/README.md) | the relay service: routing core, Cloudflare Worker, Bun server |
 | [`apps/host/relay/`](../apps/host/relay) | the PC's side: identity, link to the relay, direct carrier and LAN mDNS (`mdns.ts`), sessions, WebSockets over the mux, the switch and its routes |
 | [`packages/mux/relay-wake.ts`](../packages/mux/relay-wake.ts) | OS sleep/wake clock-jump detection for immediate PC and client redial |
 | [`packages/mux/relay-e2ee.ts`](../packages/mux/relay-e2ee.ts) | the encryption, from Ovis's fork of paseo's code in `packages/crypto/vendor/paseo-e2ee/` (its README lists every file and whether it still matches upstream) |

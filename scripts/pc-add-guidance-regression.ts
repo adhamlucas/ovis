@@ -7,7 +7,7 @@ import { chromium } from "playwright-core";
 import { createServer } from "../apps/host/index.ts";
 import { PcAccountState } from "../apps/host/account/pc-binding.ts";
 import { RelayService } from "../apps/host/relay/service.ts";
-import { startBunRelay } from "../relay/bun.ts";
+import { startBunRelay } from "../apps/relay/bun.ts";
 import { FakeAccountService } from "../packages/mux/account-service-fake.ts";
 import { chromePath } from "./chrome-path.ts";
 import { openSettingsPage, sheetRisen } from "./settings-page.ts";

@@ -2,15 +2,15 @@ import { afterEach, expect, it, spyOn } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
-import { startBunRelay } from "../../../relay/bun.ts";
-import { Room } from "../../../relay/core.ts";
+import { startBunRelay } from "../../relay/bun.ts";
+import { Room } from "../../relay/core.ts";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { importPublicKey, openClientSecureChannel } from "../../../packages/mux/relay-e2ee.ts";
 import type { Transport } from "../../../packages/mux/relay-e2ee.ts";
 import { decodeOffer, validateOffer } from "../../../packages/mux/relay-offer.ts";
 import { GLOBAL_APP, GLOBAL_RELAY } from "../../../packages/protocol/relay-regions.ts";
 import { normalizePairCode, PairCodeExpiredError, PairCodeGuest, splitPairCode } from "../../../packages/crypto/relay-pair-code.ts";
-import { PAIR_CLOSE } from "../../../relay/pair-room.ts";
+import { PAIR_CLOSE } from "../../relay/pair-room.ts";
 import { offerFromCode } from "../../../src/lib/relay/pairCode.ts";
 import { fetchMachines } from "../../../src/lib/api.ts";
 import { openRelayChannel } from "../../../src/lib/relay/channel.ts";
@@ -66,7 +66,7 @@ async function fixture(serveOnly?: boolean, options: Partial<RelayServiceOptions
       opened.push({ kind, socket });
       if (kind !== "control") {
         // A data socket serves its client once it sent the PC's proof: the relay ignores the close of one still
-        // proving (relay/core.ts finish), so a client must not be timed out before that.
+        // proving (apps/relay/core.ts finish), so a client must not be timed out before that.
         const proved = kind === "warm" ? warmOpened[opened.filter((entry) => entry.kind === "warm").length - 1] : dataServed;
         const send = socket.send.bind(socket);
         socket.send = (data) => {

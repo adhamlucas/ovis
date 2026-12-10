@@ -135,7 +135,7 @@ of the developer's runs on them and the developer keeps no log of them.
 One route does reach the developer: the app tells the PC the settings chosen in it
 (`TelemetryNotice` in `src/components/TelemetryControls.tsx`), and the Ovis server on the PC puts
 the settings of the last browser or phone that opened it into its anonymous usage counts, which it
-sends to the developer's telemetry Worker (`apps/host/services/telemetry.ts`, stored by `telemetry/worker.ts`).
+sends to the developer's telemetry Worker (`apps/host/services/telemetry.ts`, stored by `apps/telemetry/worker.ts`).
 They are on by default (opt-out), start only after the client has shown its notice, and stop when
 turned off under Settings > About > Anonymous usage counts (in the app or on the PC), or with
 `OVIS_TELEMETRY=0` on the PC. They hold a random ID made on the PC, the settings snapshot and how

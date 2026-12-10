@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DeviceGoneError, DeviceStore } from "../services/access/devices.ts";
-import { PAIR_CLOSE } from "../../../relay/pair-room.ts";
+import { PAIR_CLOSE } from "../../relay/pair-room.ts";
 import { RelayPairCodes } from "./pair-code.ts";
 import { loadRelayIdentity } from "./identity.ts";
 

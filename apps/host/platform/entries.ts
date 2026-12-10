@@ -19,7 +19,7 @@ export const ENTRIES = {
   askpass: "apps/host/ssh-askpass.ts",
   "windows-launch": "apps/host/windows-launch.ts",
   "approval-hook": "apps/host/approvals/relay.ts",
-  tui: "tui/main.ts",
+  tui: "apps/tui/main.ts",
 } as const;
 
 export type EntryName = keyof typeof ENTRIES;

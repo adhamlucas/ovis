@@ -1,6 +1,6 @@
 /**
  * The code is Crockford base32. Its first NAMEPLATE_CHARS characters are a public rendezvous name
- * (the relay sees them and pairs the two sockets by them, relay/pair-room.ts); the rest is the
+ * (the relay sees them and pairs the two sockets by them, apps/relay/pair-room.ts); the rest is the
  * password, which never leaves either end. The password keys CPace (draft-irtf-cfrg-cpace-21,
  * cipher suite CPACE-RISTR255-SHA512, initiator-responder), a balanced PAKE: someone who reads the
  * frames, the relay included, cannot test password guesses offline, and an active attacker gets one
@@ -33,7 +33,7 @@ export const NAMEPLATE_PATTERN = /^[0-9A-HJKMNP-TV-Z]{3}$/;
 export const PAIR_CODE_TRIES = 3;
 export const PAIR_CODE_MAX_FRAME = 4096;
 
-/** the relay's attempt id that scopes each frame on the rendezvous (relay/pair-room.ts) */
+/** the relay's attempt id that scopes each frame on the rendezvous (apps/relay/pair-room.ts) */
 export const PAIR_ATTEMPT_BYTES = 16;
 
 export const PAIR_CLOSE = {

@@ -12,7 +12,7 @@ import type { RelayOffer } from "../../../packages/mux/relay-offer.ts";
 import { exportPublicKey, generateKeyPair, openDaemonSecureChannel } from "../../../packages/mux/relay-e2ee.ts";
 import type { SecureChannel, Transport } from "../../../packages/mux/relay-e2ee.ts";
 import { decodeFrame, encodeFrame, FrameType, LIMITS_V1, MuxProtocolError } from "../../../packages/mux/relay-mux.ts";
-import { KEEPALIVE_PING, KEEPALIVE_PONG } from "../../../relay/core.ts";
+import { KEEPALIVE_PING, KEEPALIVE_PONG } from "../../../apps/relay/core.ts";
 import type { MuxFrame } from "../../../packages/mux/relay-mux.ts";
 import { MuxEngine } from "../../../packages/mux/relay-mux-engine.ts";
 import type { RelayChannelOptions } from "../../../packages/mux/relay-channel.ts";
@@ -61,7 +61,7 @@ class FakeSocket implements RelaySocket {
     if (this.closing) return;
     if (typeof data !== "string" && !(data instanceof ArrayBuffer)) throw new Error("Unexpected carrier type");
     this.sentAt.push(this.clock());
-    // the relay answers its own keepalive (relay/core.ts), and the PC behind it never sees it
+    // the relay answers its own keepalive (apps/relay/core.ts), and the PC behind it never sees it
     if (data === KEEPALIVE_PING) { this.pings += 1; queueMicrotask(() => this.deliver(KEEPALIVE_PONG)); return; }
     this.daemon.onmessage?.({ data, isBinary: typeof data !== "string" });
   }

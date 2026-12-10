@@ -56,7 +56,7 @@ In scope, for example:
   device's key, anyone taking a PC's place on the relay without that PC's secret key, and a revoke or relay identity reset that leaves a phone connected. That covers
   `packages/crypto/relay-server-proof.ts`, `packages/mux/relay-e2ee.ts` and the paseo code it wraps (`packages/crypto/vendor/paseo-e2ee/`),
   `packages/mux/relay-mux.ts`, `packages/mux/relay-mux-engine.ts`, `apps/host/relay/`, the relay parts of
-  `apps/host/services/access/devices.ts` and `apps/host/services/access/access.ts`, and the relay service itself (`relay/`,
+  `apps/host/services/access/devices.ts` and `apps/host/services/access/access.ts`, and the relay service itself (`apps/relay/`,
   `relay.ovis.sh`);
 - the hosted app at `app.ovis.sh` (`src/lib/relay/`, `scripts/shell-build.ts`): script injection,
   anything that lets a file shown from one PC reach a device key or another PC's connection, and

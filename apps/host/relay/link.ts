@@ -17,9 +17,9 @@ import { startWakeDetector, type WakeDetector } from "../../../packages/mux/rela
 
 export type LinkErrorCode = Extract<RelayErrorCode, "relay_unreachable" | "server_key_refused" | "pass_required">;
 
-/** Signed-in sessions this PC serves at once, as many as the relay lets in (relay/core.ts MAX_CLIENTS). */
+/** Signed-in sessions this PC serves at once, as many as the relay lets in (apps/relay/core.ts MAX_CLIENTS). */
 const MAX_SESSIONS = 8;
-/** Clients still signing in beyond those, as many as the relay holds waiting (relay/core.ts MAX_PENDING). */
+/** Clients still signing in beyond those, as many as the relay holds waiting (apps/relay/core.ts MAX_PENDING). */
 const MAX_PENDING = 4;
 /** A relay control message is a short JSON object (a sync names at most 8 ids). */
 const CONTROL_MESSAGE_BYTES = 4096;
@@ -29,7 +29,7 @@ const PASS_REFUSED_RETRY_MS = 30 * 60_000;
 const NEW_SESSION_CLOSE_MS = 2_000;
 /**
  * The least time between two pass renewals on one control socket. The relay checks one a minute per socket and drops
- * any sooner without a word (relay/core.ts RENEWAL_GAP_MS), counted from when each reached it: 5 s more covers a first
+ * any sooner without a word (apps/relay/core.ts RENEWAL_GAP_MS), counted from when each reached it: 5 s more covers a first
  * one that travelled longer than the second.
  */
 const RENEWAL_GAP_MS = 65_000;
@@ -312,7 +312,7 @@ export class RelayLink {
     this.cancelRetry = this.clock.setTimeout(() => this.openControl(), delay);
   }
 
-  /** Whether one more client may start signing in; the relay bounds who reaches this PC (relay/core.ts: MAX_CLIENTS answered, MAX_PENDING waiting). */
+  /** Whether one more client may start signing in; the relay bounds who reaches this PC (apps/relay/core.ts: MAX_CLIENTS answered, MAX_PENDING waiting). */
   private hasRoom(id: string): boolean {
     if (this.stopped || this.data.has(id)) return false;
     // a client still signing in holds no session place and is closed at its deadline (serveData)
@@ -487,7 +487,7 @@ export class RelayLink {
   /**
    * A pairing on this client's session would make a device new to this PC (RelaySession refuseNewDevice). While the
    * relay refuses new sessions, the PC names the client on its control socket and the relay closes it `4403`
-   * (relay/README.md, "New sessions"); the PC makes no device either way, and closes the data socket itself should
+   * (apps/relay/README.md, "New sessions"); the PC makes no device either way, and closes the data socket itself should
    * the relay not. Nothing is said before that: a client that only knows the server_id learns nothing of the pass.
    */
   private refuseNewDevice(id: string, entry: DataConnection): boolean {

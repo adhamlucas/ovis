@@ -4,6 +4,17 @@ import { join } from "node:path";
 import { FILES, git, LAYERS, move, read, repoOf, tree } from "./server-move.fixture.ts";
 
 describe("server-move", () => {
+  it("leaves a simulated importer's relative specifier for manual review", () => {
+    const file = "apps/host/bundle.test.ts";
+    const source = 'leavesBundle("apps/host/account/mailbox.ts", "../relay/identity.ts");\nconst self = import(`./bundle.test.ts?case=${name}`);\n';
+    const root = repoOf({ [file]: source, "apps/host/relay/identity.ts": "", "relay/worker.ts": "" });
+    const { code, out } = move(root, "--only", "relay");
+    expect(read(root, file)).toBe(source);
+    expect(code).toBe(2);
+    expect(out).toContain(`${file}:1:`);
+    expect(out).toContain("../relay/identity.ts");
+  });
+
   it("moves only the selected root and preserves imports across both sides, including directory imports", () => {
     // a directory import, written out of a literal so this file's own import rule (extensions required) does not read it
     const directory = "../src/lib";

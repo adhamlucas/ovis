@@ -40,17 +40,20 @@
     "apps/host/integrations/gjc.ts",
     "apps/host/integrations/pi-ai.d.ts",
     "apps/host/integrations/pi-ask.test.ts",
-    "apps/host/integrations/pi-ask.ts"
+    "apps/host/integrations/pi-ask.ts",
+    "apps/push-relay/package.json",
+    "apps/relay/package.json",
+    "apps/telemetry/package.json"
   ],
   "include": [
     "src",
     "apps/host",
     "apps/cli/main.ts",
     "packages",
-    "telemetry",
-    "push-relay",
-    "relay",
+    "apps/telemetry",
+    "apps/push-relay",
+    "apps/relay",
     "vite.config.ts",
-    "tui/emulator/wasm.d.ts"
+    "apps/tui/emulator/wasm.d.ts"
   ]
 }

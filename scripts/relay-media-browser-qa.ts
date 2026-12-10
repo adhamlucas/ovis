@@ -4,7 +4,7 @@ import { Database } from "bun:sqlite";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { BrowserContext, Page } from "playwright-core";
-import { startBunRelay } from "../relay/bun.ts";
+import { startBunRelay } from "../apps/relay/bun.ts";
 import { fileInfo, fileResponse, pagePolicy } from "../apps/host/services/files/file-view.ts";
 import { herdrRpc, sessionSnapshot, workspaceClose } from "../apps/host/herdr/client.ts";
 import { opencodeImage } from "../apps/host/agents/opencode/opencode.ts";

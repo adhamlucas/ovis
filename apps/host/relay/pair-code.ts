@@ -1,7 +1,7 @@
 /**
  * The PC's side of pairing with a typed code (shared/relay-pair-code.ts, docs/relay.md "Pairing
  * with a typed code"). Minting a code starts a fresh six-digit pairing code, holds the code's
- * nameplate on the relay (relay/pair-room.ts) and answers each device that joins with one CPace
+ * nameplate on the relay (apps/relay/pair-room.ts) and answers each device that joins with one CPace
  * exchange. A device that knew the code gets the pairing offer the QR code shows, with that
  * six-digit code in it, and pairs with it as a scanned QR code does (DeviceStore.pairRelay): the
  * typed code only delivers the offer, it admits nobody.
@@ -25,7 +25,7 @@ import type { RelayIdentity } from "./identity.ts";
 export const PAIR_CODE_ATTEMPT_MS = 20_000;
 const NAMEPLATE_TRIES = 5;
 const REOPEN_MS = 1000;
-/** under the relay's 120 s idle close (relay/core.ts IDLE_MS), so a code nobody tries keeps its nameplate */
+/** under the relay's 120 s idle close (apps/relay/core.ts IDLE_MS), so a code nobody tries keeps its nameplate */
 const KEEPALIVE_MS = 30_000;
 const PAIR_CODE_HOLD_MS = 60_000;
 const KEEPALIVE_PING = '{"type":"ping"}';
@@ -36,7 +36,7 @@ export interface RelayPairCodesOptions {
   readonly relay: string;
   readonly devices: DeviceStore;
   readonly offer: (code: string) => RelayOffer;
-  /** this PC's relay key, which it proves to hold a nameplate (relay/pair-room.ts) */
+  /** this PC's relay key, which it proves to hold a nameplate (apps/relay/pair-room.ts) */
   readonly identity: () => RelayIdentity;
   /** this PC's relay pass, sent in a header on Ovis's relays only */
   readonly pass?: () => string | null;
