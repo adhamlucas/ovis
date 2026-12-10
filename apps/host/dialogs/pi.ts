@@ -1,5 +1,6 @@
 import type { DialogReader } from "./registry.ts";
-import { ANSI_RE, dialogReader, menuPickerInteraction, onePerPass, plainLines, PI_MODEL_HINT_RE, PI_ROW_RE, type ParsedPrompt, cleanLine, findLastIndex, finishPrompt, isDivider, own, piModelRows, wrapped } from "./shared.ts";
+import { ANSI_RE, dialogReader, onePerPass, plainLines, PI_MODEL_HINT_RE, PI_ROW_RE, type ParsedPrompt, cleanLine, findLastIndex, finishPrompt, isDivider, own, piModelRows, wrapped } from "./shared.ts";
+import { menuPickerInteraction } from "./interaction-plan.ts";
 
 /**
  * pi draws one menu widget for its dialogs — an extension's `ctx.ui.select`, `confirm` and

@@ -62,10 +62,6 @@
     "apps/host/agents/claude/claude-subagents.ts"
   ],
   [
-    "apps/host/dialogs/interaction-plan.ts",
-    "apps/host/dialogs/shared.ts"
-  ],
-  [
     "packages/hc/layout-doc.ts",
     "packages/hc/snapshot.ts"
   ],

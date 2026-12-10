@@ -1,4 +1,4 @@
-import { KEY, type AnswerStep, type ParsedPrompt } from "./shared.ts";
+import { KEY, keySteps, navigationKeys, type AnswerStep, type ParsedPrompt } from "./shared.ts";
 
 export interface InteractionPlan {
   cursor: number;
@@ -35,6 +35,23 @@ export function pickerPlan(
     terminalFallback: (answer) => plan.commit(answer).pick === true,
   };
   return plan;
+}
+
+/** Standard arrow-key picker interaction verifying the option label under the cursor before Enter. */
+export function menuPickerInteraction(parse: (screen: string) => ParsedPrompt | null): (parsed: ParsedPrompt) => InteractionPlan {
+  return (parsed) => pickerPlan(
+    parsed, parse,
+    parsed.options.map((_, index) => keySteps([...navigationKeys(index - parsed.selectedIndex), KEY.enter])),
+    (shown, cursor) => shown.options[cursor]?.label,
+  );
+}
+
+/** Picker interaction driven by `parsed.optionSteps`, verifying a label function under the cursor. */
+export function stepsPickerInteraction(
+  parse: (screen: string) => ParsedPrompt | null,
+  label: (shown: ParsedPrompt, cursor: number, toggles: number) => string | undefined = (shown, cursor) => shown.menuLabels[cursor],
+): (parsed: ParsedPrompt) => InteractionPlan {
+  return (parsed) => pickerPlan(parsed, parse, parsed.optionSteps ?? [], label);
 }
 
 export async function executeInteractionPlan(

@@ -3,7 +3,7 @@ import { type CardTextKey } from "../../../packages/protocol/card-text.ts";
 import { type OpenCodeFormFieldOption, type OpenCodeFormInfo, type OpenCodePermissionDecision, type OpenCodePermissionRequest } from "../agents/opencode/opencode-service.ts";
 import { createHash } from "node:crypto";
 import type { ReaderContext } from "./registry.ts";
-import { pickerPlan, type InteractionPlan } from "./interaction-plan.ts";
+import type { InteractionPlan } from "./interaction-plan.ts";
 import type { PiAskUserForm } from "../agents/pi/pi-ask-bridge.ts";
 import type { NativeSteps } from "./step-navigate.ts";
 import type { RecordRequest } from "./record.ts";
@@ -32,23 +32,6 @@ export function dialogReader(
       return parsed?.responder === id ? parsed : null;
     },
   };
-}
-
-/** Standard arrow-key picker interaction verifying the option label under the cursor before Enter. */
-export function menuPickerInteraction(parse: (screen: string) => ParsedPrompt | null): (parsed: ParsedPrompt) => InteractionPlan {
-  return (parsed) => pickerPlan(
-    parsed, parse,
-    parsed.options.map((_, index) => keySteps([...navigationKeys(index - parsed.selectedIndex), KEY.enter])),
-    (shown, cursor) => shown.options[cursor]?.label,
-  );
-}
-
-/** Picker interaction driven by `parsed.optionSteps`, verifying a label function under the cursor. */
-export function stepsPickerInteraction(
-  parse: (screen: string) => ParsedPrompt | null,
-  label: (shown: ParsedPrompt, cursor: number, toggles: number) => string | undefined = (shown, cursor) => shown.menuLabels[cursor],
-): (parsed: ParsedPrompt) => InteractionPlan {
-  return (parsed) => pickerPlan(parsed, parse, parsed.optionSteps ?? [], label);
 }
 
 export function onePerPass<T>(parse: (screen: string, ctx: ReaderContext) => T): (screen: string, ctx: ReaderContext) => T {

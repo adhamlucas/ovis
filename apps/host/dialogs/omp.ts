@@ -1,7 +1,8 @@
 import type { DialogReader } from "./registry.ts";
 import { piActiveTab } from "./pi-ask-tabs.ts";
 import { type InteractivePromptAnswer } from "../../../packages/protocol/protocol.ts";
-import { ANSI_RE, KEY, dialogReader, menuPickerInteraction, plainLines, type MenuRow, type ParsedPrompt, type TypedEditorAnswer, cleanLine, editorRowsMatch, findLastIndex, finishPrompt, isDivider, own, keySteps, navigationKeys, nearestQuestion, normalizeText, toggleMultiSelectKeys, wrapped } from "./shared.ts";
+import { ANSI_RE, KEY, dialogReader, plainLines, type MenuRow, type ParsedPrompt, type TypedEditorAnswer, cleanLine, editorRowsMatch, findLastIndex, finishPrompt, isDivider, own, keySteps, navigationKeys, nearestQuestion, normalizeText, toggleMultiSelectKeys, wrapped } from "./shared.ts";
+import { menuPickerInteraction } from "./interaction-plan.ts";
 
 /** the option markers: unicode, and the Nerd Font preset's icons (checkbox \uf096/\uf14a, radio \uf10c/\uf192, cursor \uf054) (#3282) */
 const OMP_MARKERS = "○●◉◯☐☑☒✓\uf096\uf14a\uf10c\uf192";
