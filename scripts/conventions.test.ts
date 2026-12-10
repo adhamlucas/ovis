@@ -527,10 +527,21 @@ describe("long files", () => {
   type LongFiles = { limit: number; roles: string[]; files: Record<string, number> };
   const record = JSON.parse(read(LONG_FILES)) as LongFiles;
   const ceiling = (at: LongFiles, file: string): number => at.files[file] ?? at.limit;
-  /** The entries and limit of `now` above those of `base`, a renamed file's taken from its old path. */
-  const raised = (now: LongFiles, base: LongFiles, renames: ReadonlyMap<string, string>): string[] => [
+  /** Each role's folders, as a revision's ratchets/roots.json writes them. */
+  type Roots = Readonly<Record<string, string | readonly string[]>>;
+  const ROOTS = `${scripts}/ratchets/roots.json`;
+  const roots: Roots = Object.fromEntries(Object.entries(HOME).map(([role, home]) => [role, folders(home)]));
+  /**
+   * Whether the check of `at` read `file`, through the folders `table` gave its roles in that revision (a role's folder
+   * may move since): one in a folder of a role it did not name enters at its size when that role is added.
+   */
+  const readBy = (at: LongFiles, table: Roots, file: string): boolean =>
+    at.roles.some((role) => [table[role] ?? []].flat().some((folder) => file.startsWith(`${folder}/`)));
+  /** The entries, limit and roles of `now` that loosen those of `base`, a renamed file's entry taken from its old path in the base's folders. */
+  const raised = (now: LongFiles, base: LongFiles, renames: ReadonlyMap<string, string>, baseRoots: Roots = roots): string[] => [
     ...now.limit > base.limit ? [`limit: ${now.limit}, the base has ${base.limit}`] : [],
-    ...Object.entries(now.files).filter(([file, lines]) => lines > ceiling(base, renames.get(file) ?? file))
+    ...base.roles.filter((role) => !now.roles.includes(role)).map((role) => `roles: ${role} is no longer read, the base reads it`),
+    ...Object.entries(now.files).filter(([file, lines]) => readBy(base, baseRoots, renames.get(file) ?? file) && lines > ceiling(base, renames.get(file) ?? file))
       .map(([file, lines]) => `${file}: ${lines}, the base allows ${ceiling(base, renames.get(file) ?? file)}`),
   ];
 
@@ -553,14 +564,32 @@ describe("long files", () => {
     const base = ratchetBase();
     const text = base === null ? null : atBase(base, LONG_FILES);
     if (base === null || text === null) return;
-    fail(raised(record, JSON.parse(text) as LongFiles, renamesSince(base)),
-      `${LONG_FILES} may only shrink: split the file instead of raising its entry. A file renamed with git mv takes its entry along with the same count.`);
+    const baseRoots = atBase(base, ROOTS);
+    fail(raised(record, JSON.parse(text) as LongFiles, renamesSince(base), baseRoots === null ? roots : JSON.parse(baseRoots) as Roots),
+      `${LONG_FILES} may only shrink: split the file instead of raising its entry, and keep every role the base reads. A file renamed with git mv takes its entry along with the same count; a role added to "roles" lists its files at their sizes.`);
   });
 
   it("lets a lower limit list the files it takes in, and nothing past the base's ceilings", () => {
     const base: LongFiles = { limit: 1500, roles: ["host"], files: { [`${host}/a.ts`]: 2000 } };
     expect(raised({ limit: 1000, roles: ["host"], files: { [`${host}/moved.ts`]: 2000, [`${host}/b.ts`]: 1200 } }, base, new Map([[`${host}/moved.ts`, `${host}/a.ts`]]))).toEqual([]);
     expect(raised({ limit: 1500, roles: ["host"], files: { [`${host}/a.ts`]: 2001, [`${host}/b.ts`]: 1600 } }, base, new Map())).toEqual([`${host}/a.ts: 2001, the base allows 2000`, `${host}/b.ts: 1600, the base allows 1500`]);
+  });
+
+  it("lets a role the base did not read list its files at their sizes, and no role the base reads go", () => {
+    const base: LongFiles = { limit: 1500, roles: ["host"], files: {} };
+    expect(raised({ limit: 1500, roles: ["host", "site"], files: { [`${site}/big.ts`]: 2983, [`${host}/new.ts`]: 1600 } }, base, new Map()))
+      .toEqual([`${host}/new.ts: 1600, the base allows 1500`]);
+    expect(raised({ limit: 1500, roles: ["site"], files: {} }, base, new Map())).toEqual(["roles: host is no longer read, the base reads it"]);
+    expect(raised({ limit: 1500, roles: ["host"], files: { [`${integrations}/big.ts`]: 1600 } }, base, new Map())).toEqual([`${integrations}/big.ts: 1600, the base allows 1500`]);
+  });
+
+  it("holds a file whose role's folder moved to the entry it had in the base's folder", () => {
+    // made-up folders: the role's folder moves from before/ to after/, and its file with it
+    const base: LongFiles = { limit: 1500, roles: ["host"], files: { "before/host/store.ts": 1675 } };
+    const moved = new Map([["after/host/store.ts", "before/host/store.ts"]]);
+    expect(raised({ limit: 1500, roles: ["host"], files: { "after/host/store.ts": 1676 } }, base, moved, { host: "before/host" }))
+      .toEqual(["after/host/store.ts: 1676, the base allows 1675"]);
+    expect(raised({ limit: 1500, roles: ["host"], files: { "after/host/store.ts": 1675 } }, base, moved, { host: "before/host" })).toEqual([]);
   });
 });
 
