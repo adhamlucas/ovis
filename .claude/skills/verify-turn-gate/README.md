@@ -107,6 +107,10 @@ behave differently, say so to the maintainer first.
 
 ## What the check assumes
 
+When a run permits the pane to end, it also permits replacement of the whole herdr. That
+step calls the real `PendingInputs.replaced`, retires every old row and invalidates the
+old delivery leases. It does not count a replacement as evidence that a turn finished.
+
 - **Bounds.** One pane, and in `gate-two-pages` and `turns-moved` the id it gets when herdr moves
   it once. Three messages from one page, or two messages from two pages in those two runs, each
   sent to queue or to hold. One time the agent stops to

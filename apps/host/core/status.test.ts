@@ -8,6 +8,7 @@ import * as claudeStore from "../agents/claude/claude-store.ts";
 import * as conversation from "../panes/conversation.ts";
 import { CopilotActivity } from "../panes/copilot-activity.ts";
 import * as copilot from "../agents/copilot/copilot-foreground.ts";
+import * as documents from "../platform/state-document.ts";
 import * as herdr from "../herdr/client.ts";
 import * as gjc from "../agents/gjc/gjc-status.ts";
 import * as omo from "../agents/omo/omo.ts";
@@ -22,8 +23,10 @@ import type { StatusCollectorDeps } from "../herdr-host/collector.ts";
 import { noteSubmitted } from "../panes/prompt.ts";
 import { connectionData, type Client } from "./connections.ts";
 import { createPendingDelivery } from "./pending.ts";
-import { at, claude, collectorSnapshot, handlers, hub, line, opencode, originalCollector, root, workingClaude } from "./status.fake.ts";
+import { useStatusFixtures, claude, collectorSnapshot, handlers, line, opencode, originalCollector } from "./status.fake.ts";
 import { notePaneFolders, otherHostsShare } from "../platform/windows-share.ts";
+
+const { at, hub, root, workingClaude } = useStatusFixtures();
 
 it("does not leave the first client showing work that ends before the collector baseline", async () => {
   const h = hub();
@@ -93,6 +96,253 @@ function startupReads(identity?: () => string) {
   };
 }
 
+it("does not replay a finish across a herdr replacement during the first collector read", async () => {
+  let identity = "original";
+  const { h, pane, source, holdCollectorRead } = startupReads(() => identity);
+  const first = holdCollectorRead();
+  let initial = true;
+  const collector = originalCollector(handlers, {
+    snapshot: () => {
+      if (!initial) return collectorSnapshot();
+      initial = false;
+      return first.read;
+    },
+    subscribe: (_subscriptions, callbacks) => {
+      queueMicrotask(() => callbacks.onStarted?.());
+      return { close() {} };
+    },
+  });
+  try {
+    await collector.structureReady;
+    handlers.onStatus(pane.pane_id, "working", "aider");
+    const changes = h.sessionChanges();
+    identity = "replacement";
+    pane.agent_status = "idle";
+    first.resolve();
+    await collector.ready;
+    const snapshot = await h.status.clientSnapshot();
+    expect({
+      event: h.last().status,
+      status: snapshot.panes[0]?.agent_status,
+      finish: snapshot.panes[0]?.finish_id,
+      alerts: h.alerts,
+      refreshes: h.sessionChanges() - changes,
+    }).toEqual({ event: "working", status: "idle", finish: 0, alerts: ["working"], refreshes: 1 });
+  } finally {
+    collector.stop();
+    source.mockRestore();
+  }
+});
+
+it.each([null, "aider"])("refreshes once for a missed startup pane (agent %s)", async (agent) => {
+  const h = hub(undefined, undefined, undefined, () => "same");
+  const pane: HerdrPane = {
+    pane_id: "w1:p1", terminal_id: "t1", workspace_id: "w1", tab_id: "w1:t1",
+    agent, agent_status: "working", focused: false, revision: 0,
+  };
+  const structure = Promise.withResolvers<void>();
+  const reconciled = Promise.withResolvers<void>();
+  let statusLive = false;
+  const collector = originalCollector({
+    ...handlers,
+    onReconciled: (...args) => { const news = handlers.onReconciled(...args); if (statusLive) reconciled.resolve(); return news; },
+  }, {
+    snapshot: collectorSnapshot,
+    subscribe: (subscriptions, callbacks) => {
+      if (subscriptions[0]?.type === "workspace.created") void structure.promise.then(() => callbacks.onStarted?.());
+      else queueMicrotask(() => {
+        if (subscriptions[0]?.type === "pane.agent_status_changed") statusLive = true;
+        callbacks.onStarted?.();
+      });
+      return { close() {} };
+    },
+  });
+  try {
+    await collector.ready; // Empty roster; the structure subscription is still starting.
+    h.herdrSays(pane);
+    const firstPaint = await h.status.clientSnapshot();
+    expect(firstPaint.panes[0]?.agent_status).toBe("working");
+    h.herdrSays({ ...pane, agent_status: "done" });
+    structure.resolve();
+    await reconciled.promise;
+    expect(h.sessionChanges()).toBe(1);
+    expect((await h.status.clientSnapshot()).panes[0]?.agent_status).toBe("done");
+    expect(h.last().status).toBeUndefined();
+    expect(h.alerts).toEqual([]);
+  } finally {
+    collector.stop();
+  }
+});
+
+it.each(["idle frame", "finish frame", "gap"] as const)("recovers only work of the replacement herdr (%s)", async (mode) => {
+  let identity = "original";
+  const { h, pane, source, holdCollectorRead } = startupReads(() => identity);
+  const first = holdCollectorRead();
+  let initial = true;
+  const collector = originalCollector(handlers, {
+    snapshot: () => {
+      if (!initial) return collectorSnapshot();
+      initial = false;
+      return first.read;
+    },
+    subscribe: (subs, callbacks) => {
+      queueMicrotask(() => {
+        if (subs[0]?.type === "pane.agent_status_changed") pane.agent_status = "idle";
+        callbacks.onStarted?.();
+        if (mode !== "gap" && subs[0]?.type === "pane.agent_status_changed") {
+          callbacks.onEvent({ event: "pane.agent_status_changed", data: { ...pane } });
+        }
+      });
+      return { close() {} };
+    },
+  });
+  try {
+    await collector.structureReady;
+    handlers.onStatus(pane.pane_id, "working", "aider");
+    identity = "replacement";
+    pane.agent_status = mode === "idle frame" ? "idle" : "working";
+    first.resolve();
+    await collector.ready;
+    const expected = mode === "idle frame" ? "idle" : "done";
+    expect(h.last().status).toBe(expected);
+    expect(h.alerts).toEqual(["working", expected]);
+    expect((await h.status.clientSnapshot()).panes[0]?.finish_id).toBe(expected === "done" ? 1 : 0);
+  } finally {
+    collector.stop();
+    source.mockRestore();
+  }
+});
+
+it("announces one catch-up after the first read fails and herdr is replaced", async () => {
+  let identity = "old";
+  const { h, pane, source, holdCollectorRead } = startupReads(() => identity);
+  pane.agent = null;
+  const first = holdCollectorRead();
+  let initial = true;
+  const reopen = Promise.withResolvers<() => void>();
+  const caughtUp = Promise.withResolvers<void>();
+  let structureAttempts = 0, restarted = false;
+  const collector = originalCollector({ ...handlers, onReconciled: (...args) => {
+    const found = handlers.onReconciled(...args);
+    if (restarted) caughtUp.resolve();
+    return found;
+  } }, {
+    snapshot: () => { if (!initial) return collectorSnapshot(); initial = false; return first.read; },
+    subscribe: (subs, cb) => {
+      if (subs[0]?.type === "workspace.created" && ++structureAttempts === 2) reopen.resolve(() => cb.onStarted?.());
+      else queueMicrotask(() => cb.onStarted?.());
+      return { close() {} };
+    },
+  });
+  try {
+    await collector.structureReady;
+    first.reject(new Error("baseline failed"));
+    await first.read.catch(() => undefined);
+    identity = "new";
+    collector.refresh();
+    await collector.ready;
+    const start = await reopen.promise;
+    restarted = true;
+    start();
+    await caughtUp.promise;
+    expect(h.sessionChanges()).toBe(1);
+  } finally { collector.stop(); source.mockRestore(); }
+});
+
+it("shows an unnamed read-only roster when the known herdr can no longer be identified", async () => {
+  let identity: string | null = "known";
+  const h = hub(undefined, undefined, undefined, () => identity);
+  const named = { ...claude, agent: "aider", agent_session: null };
+  h.herdrSays({ ...named, agent_status: "working" });
+  await h.status.clientSnapshot();
+  handlers.onStatus(named.pane_id, "working", "aider");
+  identity = null;
+  h.herdrSays({ ...named, agent_status: "idle" });
+  const anonymous = await h.status.clientSnapshot();
+  expect(anonymous.herdr_lifetime).toBeUndefined();
+  expect(anonymous.panes[0]?.agent_status).toBe("idle");
+  expect(anonymous.panes[0]?.finish_id).toBeUndefined();
+  expect(h.alerts).toEqual(["working"]);
+  await expect(h.status.deliverySnapshot()).rejects.toThrow();
+});
+
+it("never persists an old reply when it first observes a replacement herdr", async () => {
+  let identity = "old";
+  const h = hub(undefined, undefined, undefined, () => identity);
+  const pane = { ...claude, agent: "aider", agent_session: null, agent_status: "idle" };
+  h.herdrSays(pane);
+  handlers.onStatus(pane.pane_id, "working", "aider");
+  const release = await h.heldSnapshot();
+  const writes = spyOn(documents, "writeStateDocument");
+  try {
+    identity = "new";
+    h.herdrSays({ ...pane, agent_status: "working" });
+    await release();
+    const saved = writes.mock.calls.filter(([file]) => file.endsWith("completions.json")).map(([, text]) => JSON.parse(text));
+    expect(saved.filter(state => state.herdr === "new").flatMap(state => state.finished)).toEqual([]);
+  } finally { writes.mockRestore(); }
+});
+
+it("does not carry a Copilot stop or queued input into a replacement herdr", async () => {
+  let identity = "old";
+  const h = hub(undefined, undefined, undefined, () => identity);
+  const pane = { ...claude, agent: "copilot", agent_session: null, agent_status: "working" };
+  const path = join(root, "copilot-replacement.jsonl");
+  writeFileSync(path, "{}\n");
+  h.herdrSays(pane);
+  handlers.onStatus(pane.pane_id, "working", "copilot");
+  h.status.hookTurn(pane.pane_id, "copilot", { turn: "began", prompt: null });
+  h.status.hookTurn(pane.pane_id, "copilot", { turn: "ended", prompt: null, transcript: path });
+  expect(h.status.queueHeld(pane.pane_id, true)).toBe(true);
+  h.pending.enqueue("owner", pane.pane_id, 1, "old input", null, { agent: "copilot", terminalId: "test", session: null });
+  identity = "new";
+  const shown = await h.status.clientSnapshot();
+  expect({ status: shown.panes[0]?.agent_status, held: h.status.queueHeld(pane.pane_id, true), queued: h.pending.list("owner", pane.pane_id).length })
+    .toEqual({ status: "working", held: false, queued: 0 });
+});
+
+it("preserves a new OpenCode verification made before the collector notices replacement", async () => {
+  let identity = "old";
+  const h = hub(undefined, undefined, undefined, () => identity);
+  const pane: HerdrPane = { ...claude, ...opencode("ses_parent"), focused: false, revision: 0, terminal_id: "term" };
+  const serviceLookup = spyOn(service, "openCodeService").mockResolvedValue({ version: "2.0.32", config: { baseUrl: "http://127.0.0.1:1", port: 1, pid: process.pid, password: "fixture" } });
+  const session = spyOn(service, "openCodeHasSession").mockResolvedValue(true);
+  const stream = spyOn(service, "subscribeOpenCodeEvents").mockImplementation(() => ({ close() {} }));
+  h.herdrSays(pane);
+  let applied = Promise.withResolvers<void>();
+  const collector = originalCollector({ ...handlers, onReconciled: (...args) => { handlers.onReconciled(...args); applied.resolve(); } }, {
+    snapshot: collectorSnapshot, subscribe: (_subs, cb) => { queueMicrotask(() => cb.onStarted?.()); return { close() {} }; },
+  });
+  const handed: string[] = [];
+  const untrack = trackVerifiedOpenCodePanes(id => { handed.push(identity); collector.trackPane(id); }, collector.refresh);
+  try {
+    await collector.ready;
+    expect(await openCodePaneService(pane)).not.toBeNull();
+    identity = "new";
+    const next = { ...pane, ...opencode("ses_after"), agent_status: "idle" as const };
+    h.herdrSays(next);
+    expect((await openCodePaneService(next))?.sessionID).toBe("ses_after");
+    applied = Promise.withResolvers<void>();
+    collector.refresh();
+    await applied.promise;
+    expect({ verified: openCodeNativeState().panes, handed, ended: h.ended() }).toEqual({ handed: ["old", "new"], verified: [pane.pane_id], ended: { push: [], frames: 0 } });
+  } finally { untrack(); collector.stop(); closeOpenCodeNative(); stream.mockRestore(); session.mockRestore(); serviceLookup.mockRestore(); }
+});
+
+it("does not seed replacement work from an old client read released after the new baseline", async () => {
+  let identity = "old";
+  const h = hub(undefined, undefined, undefined, () => identity);
+  const pane = { ...claude, agent: "aider", agent_session: null };
+  h.herdrSays({ ...pane, agent_status: "working" });
+  const release = await h.heldSnapshot();
+  identity = "new";
+  h.herdrSays();
+  expect((await h.status.clientSnapshot()).panes).toHaveLength(0);
+  h.herdrSays({ ...pane, agent_status: "idle" });
+  await release();
+  expect((await h.status.clientSnapshot()).panes[0]).toMatchObject({ agent_status: "idle", finish_id: 0 });
+});
+
 it("startup snapshot does not overwrite a completion observed before the client read", async () => {
   const { h, pane, source, holdCollectorRead } = startupReads();
   const first = holdCollectorRead();
@@ -114,30 +364,28 @@ it("startup snapshot does not overwrite a completion observed before the client 
 });
 
 it("startup snapshot reads independently when the first collector read fails", async () => {
-  const { h, pane, source, holdCollectorRead } = startupReads();
+  const { h, pane, source, holdCollectorRead } = startupReads(() => "same");
   const first = holdCollectorRead();
+  let initial = true;
+  const collector = originalCollector(handlers, {
+    snapshot: () => { if (!initial) return collectorSnapshot(); initial = false; return first.read; },
+    subscribe: (_subs, cb) => { queueMicrotask(() => cb.onStarted?.()); return { close() {} }; },
+  });
   const joining = h.status.clientSnapshot();
   try {
     const results = Promise.allSettled([first.read, joining]);
     first.reject(new Error("first collector read failed"));
     const [baseline, client] = await results;
     expect(baseline.status).toBe("rejected");
+    expect(client.status === "fulfilled" && client.value.panes[0]?.agent_status).toBe("working");
     expect((await h.status.clientSnapshot()).panes[0]?.agent_status).toBe("working");
     pane.agent_status = "done";
-    const retry = await collectorSnapshot();
-    expect({
-      client: client.status === "fulfilled" ? client.value.panes[0]?.agent_status : client.status,
-      collectorRetry: retry.panes[0]?.agent_status,
-    }).toEqual({ client: "working", collectorRetry: "done" });
     expect(h.sessionChanges()).toBe(0);
-    handlers.onBaseline(retry.panes);
-    expect(h.sessionChanges()).toBe(1);
+    collector.refresh();
+    await collector.ready;
     expect((await h.status.clientSnapshot()).panes[0]?.agent_status).toBe("done");
-    handlers.onBaseline((await collectorSnapshot()).panes);
     expect(h.sessionChanges()).toBe(1);
-  } finally {
-    source.mockRestore();
-  }
+  } finally { collector.stop(); source.mockRestore(); }
 });
 
 it("startup snapshot does not wait again when the herdr identity changes", async () => {

@@ -4,8 +4,10 @@ import { join } from "node:path";
 import * as codex from "../agents/codex/codex.ts";
 import * as served from "../approvals/codex.ts";
 import * as conversation from "../panes/conversation.ts";
-import { handlers, hub, root } from "./status.fake.ts";
+import { useStatusFixtures, handlers } from "./status.fake.ts";
 import { HERDR_CORE, serveRuntime } from "../runtime/capabilities.ts";
+
+const { hub, root } = useStatusFixtures();
 
 // codex-cli 0.167.0 at its usage limit, as recorded: the turn's end carries the error, and no answer
 const failed = readFileSync(join(import.meta.dir, "..", "fixtures", "codex-usage-limit-0.167.0-rollout.jsonl"), "utf8");

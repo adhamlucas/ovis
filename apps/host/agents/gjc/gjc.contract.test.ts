@@ -2,12 +2,12 @@ import { afterAll, expect, it } from "bun:test";
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 
 import { GJC_NATIVE_DIRECTORY, GJC_NATIVE_LEASE_MS, type GjcNativeBinding } from "../../../../packages/protocol/gjc-native.ts";
 import { processStartedAt } from "../../platform/process-start.ts";
 import { ConversationUnavailable, paneConversation } from "../../panes/conversation.ts";
-import { herdrRpc, herdrSocketPath, paneRead, sessionSnapshot, workspaceClose, workspaceCreate } from "../../herdr/client.ts";
+import { herdrRpc, herdrSocketPath, paneRead, paneSendText, sessionSnapshot, workspaceClose, workspaceCreate } from "../../herdr/client.ts";
 import { gjcTranscriptForPane, isGjcProcess } from "./gjc-runtime.ts";
 import { startShellAgent } from "../common/shell-agent.ts";
 import { createServer } from "../../index.ts";
@@ -362,7 +362,11 @@ it("starts the GJC executable found on the server PATH by absolute path", async 
     const missing = await workspaceCreate({ cwd: home, label: "ovis-test-gjc-missing" }, socketPath);
     workspaces.push(missing.workspace.workspace_id);
     await expect(startShellAgent("gjc", missing.root_pane.pane_id, [], { timeoutMs: 1500 })).rejects.toThrow("not on this server's PATH");
-    expect((await paneRead({ paneId: missing.root_pane.pane_id }, socketPath)).text.replaceAll(home, "")).not.toContain("gjc");
+    // the shell takes keys in order: once a line typed after the failed start has run, anything that start typed is on screen
+    await paneSendText(missing.root_pane.pane_id, "printf 'ovis-%s\\n' typed-after\r", socketPath);
+    await waitForScreen(missing.root_pane.pane_id, "ovis-typed-after");
+    // the shell's prompt shows the fixture folder's name (herdr-gjc-native-binding-…), not only its full path
+    expect((await paneRead({ paneId: missing.root_pane.pane_id }, socketPath)).text.replaceAll(home, "").replaceAll(basename(home), "")).not.toContain("gjc");
   } finally {
     if (previousPath === undefined) delete process.env["PATH"]; else process.env["PATH"] = previousPath;
   }

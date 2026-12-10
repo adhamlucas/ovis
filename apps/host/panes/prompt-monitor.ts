@@ -8,6 +8,8 @@ const READS_AT_ONCE = 4;
 export interface PromptReader {
   snapshot(): Promise<SessionSnapshot>;
   read(pane: HerdrPane, panes: HerdrPane[]): Promise<string | null | undefined>;
+  /** the herdr this read starts on: the check at its end is false once another herdr answers the socket */
+  capture(): () => boolean;
 }
 
 interface WatchedPrompt { shown?: string; signature?: string; failures: number; wakes: number }
@@ -18,7 +20,8 @@ interface WatchedPrompt { shown?: string; signature?: string; failures: number; 
  * herdr reports blocked is read too: a form of several steps moves to its next one while the pane stays blocked, with
  * no pane-status to say so. A working pane is read: Codex asks the questions in its queue while it works. A snapshot
  * herdr does not answer (a restart) skips the tick and ends no watch; only reads of the pane itself count. A pane whose
- * agent says its prompt changed (`wake`) is read at once, without waiting for the next tick.
+ * agent says its prompt changed (`wake`) is read at once, without waiting for the next tick. A pane ID names a pane of
+ * one herdr only: when another herdr answers, every watch ends (`replaced`) and no read begun before is told.
  */
 export class PromptMonitor {
   private readonly panes = new Map<string, WatchedPrompt>();
@@ -74,6 +77,12 @@ export class PromptMonitor {
     if (!this.ticking) void this.tick(this.takeWoken());
   }
 
+  /** Another herdr answers the socket: the panes watched were the old one's, whatever IDs the new one reuses. */
+  replaced(): void {
+    this.woken.clear();
+    for (const paneId of [...this.panes.keys()]) this.end(paneId);
+  }
+
   stop(): void {
     this.stopped = true;
     this.panes.clear();
@@ -104,20 +113,22 @@ export class PromptMonitor {
   private async readAll(only?: ReadonlySet<string>): Promise<void> {
     const watched = [...this.panes].filter(([paneId]) => !only || only.has(paneId));
     if (watched.length === 0) return;
+    const current = this.reader.capture();
     let snapshot: SessionSnapshot;
     try {
       snapshot = await this.reader.snapshot();
     } catch {
       return;
     }
+    if (!current()) return;
     const queue = [...watched];
     const worker = async (): Promise<void> => {
-      for (let next = queue.shift(); next; next = queue.shift()) await this.readOne(next[0], next[1], snapshot, only === undefined);
+      for (let next = queue.shift(); next; next = queue.shift()) await this.readOne(next[0], next[1], snapshot, only === undefined, current);
     };
     await Promise.all(Array.from({ length: Math.min(READS_AT_ONCE, queue.length) }, worker));
   }
 
-  private async readOne(paneId: string, state: WatchedPrompt, snapshot: SessionSnapshot, counted: boolean): Promise<void> {
+  private async readOne(paneId: string, state: WatchedPrompt, snapshot: SessionSnapshot, counted: boolean, current: () => boolean): Promise<void> {
     if (this.panes.get(paneId) !== state) return;
     const pane = snapshot.panes.find((candidate) => candidate.pane_id === paneId);
     if (!pane) {
@@ -132,7 +143,7 @@ export class PromptMonitor {
       if (counted) this.failed(paneId, state);
       return;
     }
-    if (this.panes.get(paneId) !== state || state.wakes !== wakes) return;
+    if (!current() || this.panes.get(paneId) !== state || state.wakes !== wakes) return;
     state.failures = 0;
     if (shown !== undefined) this.publish(paneId, state, shown ?? "");
   }

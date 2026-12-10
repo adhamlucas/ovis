@@ -57,5 +57,5 @@ export class OpenCodePromptState {
   }
 
   forget(paneId: string): void { this.entries.delete(paneId); }
-  clear(): void { this.entries.clear(); }
+  clear(): void { this.entries.clear(); this.latestSnapshot = null; this.snapshotApplied = ++this.snapshotIssued; }
 }

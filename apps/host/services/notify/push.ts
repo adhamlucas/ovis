@@ -216,6 +216,7 @@ export interface PushService {
   gone(panes: readonly HerdrPane[], newer: ReadonlySet<string>, machineId?: string): void;
   /** a pane closed with no exit of its own: its alerts are called off, silently (an exit's alert is `onEnded`'s) */
   closed(paneId: string, machineId?: string): void;
+  resetLocal(): void;
   /** herdr gave a pane a new ID: carry its alert unless the move says it resumed work after a question */
   moved(from: string, to: string, status: AgentStatus, machineId?: string): void;
   /** A local roster shows the same terminal waiting under a new pane ID, not a lifecycle move for other alerts. */
@@ -238,6 +239,7 @@ export interface PushService {
 export interface PushServiceOptions {
   stateDir: string;
   subject?: string;
+  localLifetime?: () => () => boolean;
   lookupPane?: (paneId: string) => Promise<{ title: string; agent_kind?: string } | undefined>;
   lookupPrompt?: (paneId: string, signal: AbortSignal) => Promise<{ prompt: InteractivePrompt; screen?: string } | null>;
   /** whether a subscription's device may answer a prompt (not one paired to watch only): only it gets the buttons */
@@ -801,13 +803,14 @@ export function createPushService(options: PushServiceOptions): PushService {
   const changes = new Map<string, symbol>();
 
   function tellWebhook(key: string, machineId: string, paneId: string, message: PushPayload, generation?: number, presenceAt?: symbol): void {
+    const current = machineId === "local" ? options.localLifetime?.() : undefined;
     const workspace = workspaces.get(key);
     const at = epochs.get(key) ?? 0;
     hooked.set(key, { machineId, paneId, ...(presenceAt === undefined ? {} : { deferredKind: message.kind }) });
     options.webhook?.send({
       kind: message.kind ?? "input", title: message.title, body: message.body, pane_id: paneId,
       // a terminal that ended stays ended: what changes the pane after it (closed, gone from a snapshot) does not call it off
-      current: () => (message.kind === "ended" || (epochs.get(key) ?? 0) === at) && !muted(machineId, paneId)
+      current: () => current?.() !== false && (message.kind === "ended" || (epochs.get(key) ?? 0) === at) && !muted(machineId, paneId)
         && (presenceAt === undefined ? options.inUse?.() !== true : changes.get(key) === presenceAt),
       ...(machineId === "local" ? { pc: pcKeys(machineId)[0] } : { machine_id: machineId }),
       ...(workspace ? { workspace_id: workspace } : {}),
@@ -895,6 +898,7 @@ export function createPushService(options: PushServiceOptions): PushService {
   }
 
   function schedule(key: string, machineId: string, paneId: string, groups: Map<number, PushSubscriptionRecord[]>, send: (to: PushSubscriptionRecord[], silenced: () => boolean, delay: number, pane: Scheduled, ignorePresence: boolean) => Promise<"defer" | void>, questionAt?: symbol, presenceDeadline?: number): void {
+    const current = machineId === "local" ? options.localLifetime?.() : undefined;
     const cancels: Array<() => void> = [];
     const deferredCancels = new Set<() => void>();
     let deferralAllowed = true;
@@ -917,9 +921,9 @@ export function createPushService(options: PushServiceOptions): PushService {
         function fire(ignorePresence: boolean): void {
           timer = undefined;
           deferredCancels.delete(cancel);
-          if (entry.silenced) { resolve(); return; }
+          if (current?.() === false || entry.silenced) { resolve(); return; }
           if (presenceDeadline !== undefined && !ignorePresence && options.inUse?.()) { defer(); return; }
-          send(to, () => entry.silenced || (ignorePresence && !deferralAllowed), delay, entry, ignorePresence).then((result) => {
+          send(to, () => current?.() === false || entry.silenced || (ignorePresence && !deferralAllowed), delay, entry, ignorePresence).then((result) => {
             if (result === "defer") defer();
             else resolve();
           }, (error: unknown) => {
@@ -1173,6 +1177,13 @@ export function createPushService(options: PushServiceOptions): PushService {
 
     gone(panes, newer, machineId = "local") {
       gone(panes, newer, machineId);
+    },
+
+    resetLocal() {
+      for (const entry of unsent) if (entry.machineId === "local") { entry.silenced = true; entry.cancel(); }
+      for (const store of [lastStatus, lastReported, titles, windows, workspaces, kinds, turnStart, turnWorked, waiting, changes, epochs, hooked]) {
+        for (const key of store.keys()) if (!key.startsWith("remote:")) store.delete(key);
+      }
     },
 
     closed(paneId, machineId = "local") {

@@ -659,7 +659,7 @@ interface AnsweredAsking { readonly content: string; readonly altContent?: strin
 interface Asking { content: string | null; n: number; queued: boolean; call?: string; gjcCall?: string; picked?: string; answered?: AnsweredAsking }
 const askings = new Map<string, Asking>();
 const askingByPublicPrompt = new WeakMap<InteractivePrompt, Asking>();
-let askingCount = 0;
+let askingCount = 0, promptEpoch = 0;
 // A read begun before a redraw can finish after the refreshed approval has been shown.
 const appliedClaudeReads = new Map<string, number>();
 let claudeReads = 0;
@@ -721,9 +721,13 @@ function askingAnswered(paneId: string, asking: Asking | undefined, parsed: Pars
   }
 }
 
-/** The pane ended or closed: its asking history belongs to no future pane that may reuse its id. */
-export function forgetPromptAsking(paneId: string): void {
-  askings.delete(paneId);
+/** On replacement no pane ID keeps an asking; on an exit only that pane loses it. */
+export function forgetPromptAsking(paneId?: string): void {
+  if (paneId !== undefined) { askings.delete(paneId); return; }
+  promptEpoch++;
+  for (const cache of [askings, heldCandidates, chatSent, hookHeard, fallbackLogged, queueFronts, appliedClaudeReads,
+    answersUnderWay, answerTurns, formsAnswered, trustsAnswered, openCodeClosed, queueRollouts, agyAskSeen]) cache.clear();
+  defaultOpenCodeState = new OpenCodePromptState(); ompLookups = new Map();
 }
 
 /** Whether `entry` describes the same card as `content`/`call`/`gjcCall` (mirroring `asked()`). */
@@ -738,7 +742,6 @@ function sameAskingCard(
     && entry.gjcCall === gjcCall;
 }
 
-/** Stable per-asking identity carried from a matched prompt to `CardWaits` (`apps/host/panes/card-waits.ts`). */
 function promptAskingId(prompt: InteractivePrompt, parsed: ParsedPrompt | undefined): string | undefined {
   if (parsed?.openCodePermission) return `opencode-permission:${parsed.openCodePermission.sessionID}:${parsed.openCodePermission.requestID}`;
   if (parsed?.openCodeForm) return `opencode-form:${parsed.openCodeForm.sessionID}:${parsed.openCodeForm.formId}`;
@@ -808,7 +811,7 @@ const trustsAnswered = new Map<string, { content: string; at: number }>();
 /** each pane's OpenCode session whose permission request or form a read last saw go, and when */
 const openCodeClosed = new Map<string, { sessionID: string; at: number }>();
 
-const defaultOpenCodeState = new OpenCodePromptState();
+let defaultOpenCodeState = new OpenCodePromptState();
 
 /** Whether herdr reports the pane running OpenCode on this session now: a card's binding, read again after an awaited lookup. */
 async function openCodePaneOn(paneId: string, sessionID: string, openCodeState: OpenCodePromptState, deadlineAt: number): Promise<boolean> {
@@ -858,27 +861,24 @@ function claudeInputBoxEndsScreen(screen: string): boolean {
 }
 
 async function readPrompt(paneId: string, codexHome?: string, openCodeStateDir?: string, openCodeState = defaultOpenCodeState, signal?: AbortSignal, settling?: (prompt: InteractivePrompt | null) => boolean): Promise<{ agent: string; status: string; prompt: InteractivePrompt | null; pane: HerdrPane; panes: HerdrPane[]; snapshot: SessionSnapshot; screen?: string; stale?: boolean; inputUnverified?: true }> {
-  const before = openCodeState.checkpoint();
+  const epoch = promptEpoch, before = openCodeState.checkpoint();
   const snapshot = await openCodeState.snapshot();
+  if (epoch !== promptEpoch) throw new HerdrError("pane_not_found", "The terminal server was replaced");
   const { panes } = snapshot;
-  for (const logged of fallbackLogged) if (!panes.some((candidate) => candidate.pane_id === logged)) fallbackLogged.delete(logged);
-  for (const known of askings.keys()) if (!panes.some((candidate) => candidate.pane_id === known)) askings.delete(known);
-  for (const known of appliedClaudeReads.keys()) if (!panes.some((candidate) => candidate.pane_id === known)) appliedClaudeReads.delete(known);
-  for (const known of answerTurns.keys()) if (!panes.some((candidate) => candidate.pane_id === known)) answerTurns.delete(known);
-  for (const known of heldCandidates.keys()) if (!panes.some((candidate) => candidate.pane_id === known)) heldCandidates.delete(known);
-  for (const known of chatSent.keys()) if (!panes.some((candidate) => candidate.pane_id === known)) chatSent.delete(known);
-  for (const known of agyAskSeen.keys()) if (!panes.some((candidate) => candidate.pane_id === known)) agyAskSeen.delete(known);
+  for (const store of [fallbackLogged, askings, appliedClaudeReads, answerTurns, heldCandidates, chatSent, agyAskSeen]) {
+    for (const id of store.keys()) if (!panes.some(pane => pane.pane_id === id)) store.delete(id);
+  }
   openCodeState.reconcile(panes, before);
   const pane = panes.find((candidate) => candidate.pane_id === paneId);
   if (!pane) throw new HerdrError("pane_not_found", `pane ${paneId} not found`);
   const agent = labelledAgent(pane.agent) ?? "";
   const status = waitStatus(pane, agent);
-  const turns = answerTurns.get(paneId) ?? 0;
-  const claudeRead = agent === "claude" ? ++claudeReads : 0;
+  const turns = answerTurns.get(paneId) ?? 0, claudeRead = agent === "claude" ? ++claudeReads : 0;
   const occurrence = claudeRead === 0 ? undefined : askings.get(paneId)?.n;
   const known = await readKnownPrompt(paneId, pane, agent, codexHome, panes, openCodeStateDir, openCodeState, signal, true);
-  if (known.stale) return { agent, status, prompt: null, pane, panes, snapshot, stale: true };
+  if (epoch !== promptEpoch || known.stale) return { agent, status, prompt: null, pane, panes, snapshot, stale: true };
   const fallback = await fallbackCard(paneId, agent, status, known);
+  if (epoch !== promptEpoch) return { agent, status, prompt: null, pane, panes, snapshot, stale: true };
   if (claudeRead !== 0) {
     let obsolete = signal?.aborted === true;
     if (!obsolete && claudeRead < (appliedClaudeReads.get(paneId) ?? 0)) {
@@ -1141,7 +1141,7 @@ async function ompCallStillOpen(paneId: string, cwd: string, call: string, deadl
 const ompAskReader = new OmoAskReader(ompAsksAfter);
 
 export type OmpLookups = Map<string, { path: string; open: OmoAsks; failures: number }>;
-const ompLookups: OmpLookups = new Map();
+let ompLookups: OmpLookups = new Map();
 const OMP_LOOKUP_FAILURES = 3;
 
 async function withOmpMarkdown(paneId: string, cwd: string, prompt: InteractivePrompt, markdown: boolean, lookups: OmpLookups): Promise<{ prompt: InteractivePrompt | null; unverified?: true; rebind: (prompt: InteractivePrompt) => InteractivePrompt | null }> {
@@ -1846,11 +1846,11 @@ export async function waitingCard(pane: HerdrPane, panes: HerdrPane[], options: 
   if (cmd) return { kind: cmd.question ? "question" : "permission", id: cmd.id, asking: cmd.id };
   const agent = pane.agent;
   if (!agent || agent === "pi") return undefined;
-  const turns = answerTurns.get(pane.pane_id) ?? 0;
+  const epoch = promptEpoch, turns = answerTurns.get(pane.pane_id) ?? 0;
   const prior = askings.get(pane.pane_id);
   const before = prior === undefined ? undefined : { asking: prior, content: prior.content, call: prior.call, gjcCall: prior.gjcCall };
   const known = await readKnownPrompt(pane.pane_id, pane, agent, options.codexHome, panes, options.openCodeStateDir, options.openCodeState, undefined, false, false, options.ompLookups).catch(() => undefined);
-  if (known === undefined || known.stale || known.inputUnverified) return undefined;
+  if (epoch !== promptEpoch || known === undefined || known.stale || known.inputUnverified) return undefined;
   const clearAnswered = (): void => {
     const current = askings.get(pane.pane_id);
     if (current?.answered !== undefined && !answersUnderWay.has(pane.pane_id) && (answerTurns.get(pane.pane_id) ?? 0) === turns) {

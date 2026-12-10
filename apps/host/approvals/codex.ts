@@ -1409,9 +1409,11 @@ export class CodexServers {
     if (basename(dir).startsWith(LAUNCH_PREFIX) && privateFolder(this.options.tmp ?? tmpdir()) === dirname(dir)) rmSync(dir, { recursive: true, force: true });
   }
 
+  forgetPanes(): void { for (const paneId of [...this.panes.keys()]) this.forget(paneId); }
+
   stop(): void {
     this.stopped = true;
-    for (const paneId of [...this.panes.keys()]) this.forget(paneId);
+    this.forgetPanes();
     instances.delete(this);
   }
 }

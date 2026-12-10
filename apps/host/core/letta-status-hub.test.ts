@@ -5,7 +5,9 @@ import * as lettaStore from "../agents/letta/letta-store.ts";
 import * as served from "../runtime/capabilities.ts";
 import { HERDR, HERDR_CORE } from "../runtime/capabilities.ts";
 import { lettaMessagesPath } from "../agents/letta/letta-store.ts";
-import { handlers, hub, root } from "./status.fake.ts";
+import { useStatusFixtures, handlers } from "./status.fake.ts";
+
+const { hub, root } = useStatusFixtures();
 
 // A herdr-core Letta pane: Letta sends no report, so herdr gives it no status (letta-code 0.34.44, hc 0.1.17)
 const letta = (title: string, status = "unknown") => ({ pane_id: "w1:p1", workspace_id: "w1", tab_id: "w1:t1", agent: "letta", agent_status: status, cwd: root, foreground_cwd: root, terminal_title: title, title });

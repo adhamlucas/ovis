@@ -7,10 +7,10 @@
   "apps/host/core/composer.ts#lease": "19bd8131b29066412d78851e2d583f8c94ec4267b316b994da3b89b683dd3a95",
   "apps/host/agents/opencode/opencode-skill-attach.ts#lease": "5a2381d280c3d6679d51a0fc91dec54730e28c106625632825dc439be42b26f0",
   "apps/host/core/input.ts#serialize": "5a19063395476d450f7b0db6b26979c7bf50fa1be2a3b733d1f54dcf5d345504",
-  "apps/host/core/pending.ts#lease-calls": "f152f1a09cd8346e8034d9fd468e5bfb3813b0cf6d584cd35dd3cee5023bfdc6",
+  "apps/host/core/pending.ts#lease-calls": "c2bde0ca16c772b4093033674b290ee6137d0daa16b5759e77305905b3d9508e",
   "apps/host/core/terminals.ts#lease-calls": "22a432ea32ab74f3935188536b9932d5203162691b8fa16cf3b09cf0b8c71e5d",
   "apps/host/core/terminal-process.ts#lease-calls": "90855c9fa218c73e584280af88f3fb8bcbbe73b427d90cfccd9108bae96743a2",
   "apps/host/core/socket.ts#lease-calls": "ee99f5da4d0ea99d4a4cf73e3a7128f75837b740da5d902fb4c41500a29a904c",
-  "apps/host/core/server-core.ts#lease-calls": "e4101620c29f3872dc0fa56ca74a311f9bcd32fa5afaab6425e4e8e091ef47f8",
+  "apps/host/core/server-core.ts#lease-calls": "a3987ff8046cd5c0b8cd4e6b10d0bea9d05c241e0fd9e56eb69a00c213d557ac",
   "apps/host/routes/workspace-routes.ts#lease-calls": "715c544f4992546bc31d4b4f3a48ac50e40f15c1a17f1eb1d502739915f38ae0"
 }

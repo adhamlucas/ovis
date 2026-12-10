@@ -54,7 +54,7 @@ import { herdrSkillAttachIo, type PromptPiece, type SkillAttachIo, typeWithSkill
 
 type Frame<T extends ClientMessage["type"]> = Extract<ClientMessage, { type: T }>;
 
-type PendingLease = { sighting: TerminalSighting; authority: object };
+type PendingLease = { sighting: TerminalSighting; authority: object; current?: () => boolean };
 export type FirstMessageOwner = { readonly firstMessages: true };
 export const FIRST_MESSAGE_OWNER: FirstMessageOwner = { firstMessages: true };
 export type PendingOwner = Client | FirstMessageOwner;
@@ -142,7 +142,7 @@ const LAUNCH_GONE = { code: "first_message_launch_ended", message: "The agent st
 const TYPED_WHILE_WAITING = { code: "typed_while_waiting", message: "Something was typed in this terminal while omp was starting. Check its input line there, then send this message" };
 const FIRST_MESSAGE_RECEIPTS = 8;
 
-export function createPendingDelivery({ options, clients, attachments, sight, serialize, lastTyped, typedInto = () => 0, submitText, authorizeSocket, clientSnapshot, omo, queueHeld = () => false, cardWaiting = () => false, SUBMIT_DEADLINE_MS, SUBMIT_DELAY_MS, TYPED_SETTLE_MS }: {
+export function createPendingDelivery({ options, clients, attachments, sight, serialize, lastTyped, typedInto = () => 0, captureLifetime, submitText, authorizeSocket, clientSnapshot, omo, queueHeld = () => false, cardWaiting = () => false, SUBMIT_DEADLINE_MS, SUBMIT_DELAY_MS, TYPED_SETTLE_MS }: {
   options: { pendingStartTimeoutMs?: number; piReceiptLimit?: number; submitDeadlineMs?: number; submitDelayMs?: number; ompReportPollMs?: number; ompStartupMs?: number; claudeDialogPollMs?: number; openCodeStateDir?: string; codexHome?: string;
     codexServers?: Pick<CodexServers, "steerTarget">; stateDir?: string; herdrFailure?: HerdrFailureView };
   clients: Set<Client>;
@@ -151,6 +151,7 @@ export function createPendingDelivery({ options, clients, attachments, sight, se
   serialize: <T>(paneId: string, task: () => T | Promise<T>) => Promise<T>;
   lastTyped: ReadonlyMap<string, number>;
   typedInto?: (paneId: string) => number;
+  captureLifetime?: () => () => boolean;
   submitText: ReturnType<typeof createSubmitText>;
   authorizeSocket: (client: Client) => void;
   clientSnapshot: () => Promise<SessionSnapshot>;
@@ -483,12 +484,11 @@ export function createPendingDelivery({ options, clients, attachments, sight, se
     if (!authorities) { authorities = new Map(); pendingAuthorities.set(owner, authorities); }
     let authority = authorities.get(paneId);
     if (!authority) { authority = {}; authorities.set(paneId, authority); }
-    const lease = { sighting, authority };
+    const lease = { sighting, authority, current: captureLifetime?.() };
     authorizePending(owner, paneId, lease);
     return lease;
   }
-  // Losing authority cancels already-running checks too. Rejoining the same shared
-  // attachment or returning to interact must never revive a captured lease.
+  // Rejoining the attachment must never revive a captured lease.
   function holdPending(owner: Client, paneId?: string): void {
     if (paneId === undefined) pendingAuthorities.delete(owner);
     else pendingAuthorities.get(owner)?.delete(paneId);
@@ -578,7 +578,7 @@ export function createPendingDelivery({ options, clients, attachments, sight, se
   function authorizePending(owner: Client, paneId: string, lease: PendingLease): void {
     authorizeSocket(owner);
     if (!clients.has(owner) || connectionOf(owner).closing) throw new HerdrError("disconnected", "The pending message's connection closed");
-    if (pendingAuthorities.get(owner)?.get(paneId) !== lease.authority) throw new HerdrError("pending_lease_lost", "The pending message's authority changed; review it before sending again");
+    if (lease.current?.() === false || pendingAuthorities.get(owner)?.get(paneId) !== lease.authority) throw new HerdrError("pending_lease_lost", "The pending message's authority changed; review it before sending again");
     const facts = lease.sighting.facts();
     if (facts.currentHeld) throw new HerdrError("attach_held", ATTACH_HELD_MESSAGE);
     if (!typingGuards.pendingLease(facts)) throw new HerdrError("input_not_ready", "The pending message's pane connection changed");

@@ -74,6 +74,7 @@ export class PendingInputError extends Error {
 const BEHIND_PASTE = { code: "pending_held", message: "An earlier message is in the terminal's input line; send this one after it is cleared or sent" };
 
 export class PendingInputs<Owner, Lease> {
+  private lifetime = 0;
   private readonly records = new Map<string, PendingRecord<Owner, Lease>>();
   private readonly statuses = new Map<string, AgentStatus>();
   private readonly events = new Map<string, number>();
@@ -138,9 +139,11 @@ export class PendingInputs<Owner, Lease> {
     if (outcome?.paneId === paneId) return Promise.resolve({ ok: true });
     if (previous) return previous.reply;
     if (this.resends.size >= MAX_PENDING_TOTAL) throw new PendingInputError("pending_limit", "Too many held-copy sends are still retained; try again later");
+    const lifetime = this.lifetime;
     const entry: { id: string; paneId: string; fingerprint: string; settledAt: number | null; uncertain: boolean; reply: Promise<HeldCopyReply> } = {
       id, paneId, fingerprint, settledAt: null, uncertain: false,
-      reply: Promise.resolve().then(task).then((reply) => {
+      reply: Promise.resolve().then(() => this.lifetime === lifetime ? task() : { ok: false, code: "pane_replaced" }).then((reply) => {
+        if (this.lifetime !== lifetime) return reply;
         entry.uncertain = !reply.ok && ambiguous(reply.code ?? ""); entry.settledAt = this.elapsed();
         const item = this.records.get(id);
         const paneId = entry.paneId;
@@ -445,6 +448,16 @@ export class PendingInputs<Owner, Lease> {
   waiting(paneId: string): boolean {
     return this.gates.get(paneId)?.committed === true || this.turns.has(paneId)
       || [...this.records.values()].some((item) => item.paneId === paneId && (item.inFlight || item.message.state === "queued" || this.blocksQueue(item)));
+  }
+
+  /** Publish held/uncertain copies before retiring their leases. No receipt, claim or
+   * automatic retry under an old pane ID authorizes input on its replacement. */
+  replaced(revoke: (paneId: string, fault: Fault) => void): void {
+    this.lifetime++;
+    const ids = new Set([...this.statuses.keys(), ...this.gates.keys(), ...[...this.records.values()].map(item => item.paneId)]);
+    const fault = { code: "pane_not_found", message: "The terminal server was replaced; its pending messages were not sent" };
+    for (const id of ids) { this.holdPane(id, fault); revoke(id, fault); }
+    for (const store of [this.records, this.statuses, this.events, this.gates, this.turns, this.waits, this.readAt, this.readBy, this.resends, this.removed]) store.clear();
   }
 
   forget(paneId: string): void { this.statuses.delete(paneId); this.events.delete(paneId); this.gates.delete(paneId); this.turns.delete(paneId); this.waits.delete(paneId); this.readAt.delete(paneId); this.readBy.delete(paneId); }

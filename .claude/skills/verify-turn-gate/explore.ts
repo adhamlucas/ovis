@@ -40,6 +40,7 @@ interface Inst {
   resend(paneId: string, id: string, fingerprint: string, task: () => Promise<Reply>, generation?: number): Promise<Reply>;
   waiting(paneId: string): boolean;
   forget(paneId: string): void;
+  replaced(revoke: (paneId: string, fault: Fault) => void): void;
   hold(owner: string, paneId?: string, fault?: Fault): void;
   holdPane(paneId: string, fault: Fault): void;
   move(from: string, to: string, fault: Fault): void;
@@ -494,6 +495,12 @@ export async function explore(config: Config, limit = 60_000_000): Promise<Resul
       // status.ts paneGone: holdPendingPane, then pending.forget
       inst.holdPane(w.pane, F("pane_not_found")); inst.forget(w.pane);
       w.gone = true; w.told = null; for (const task of w.tasks) task.lost = true;
+      handOver(w, inst);
+    }]);
+    if (config.gone && live) out.push(["herdr is replaced: retire the old pane's input and leases", (w, inst) => {
+      inst.replaced((pane, fault) => inst.holdPane(pane, fault));
+      w.gone = true; w.told = null; w.base = null; w.q = [];
+      for (const task of w.tasks) task.lost = true;
       handOver(w, inst);
     }]);
     if (config.moves && live && !w0.moved) out.push(["herdr moves the pane under a new id", (w, inst) => {

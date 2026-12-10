@@ -40,7 +40,7 @@ function agentModelsHandler(detector: AgentDetector): ReturnType<typeof createAg
 export async function askedRoutes(route: RouteRequest): Promise<RouteAnswer> {
   const { request, url, pathname, ctx, access, bridgeAuthorized, forwarded, requestHost, client, readOnly } = route;
   const { options, shellAgents, agentDetector, agentOffered, agentInstaller, openCodeState, approvals, piReader, orderSequence } = ctx.services;
-  const { serialize, settleAfterTyping, personTyped, omo, gjc, claudeAgents, opencodeAgents, taskAgents, plans, machines, broadcastAll, queueFirstMessage, askFirstMessage } = ctx.services.core;
+  const { serialize, settleAfterTyping, personTyped, machines, broadcastAll, queueFirstMessage, askFirstMessage } = ctx.services.core;
   // A PC proxy sends its full token for watchers too, with an opt-out from profile refresh.
   const checkAgentProfile = !readOnly && url.searchParams.get("profile-recheck") !== "0";
   const agentsResponse = await handleAgentsRequest(request, pathname, shellAgents, (kind) => agentOffered(kind, checkAgentProfile));
@@ -70,6 +70,7 @@ export async function askedRoutes(route: RouteRequest): Promise<RouteAnswer> {
   const paneResponse = await handlePaneRequest(request, url, pathname, { ...options, approvals, serialize, settleAfterTyping, personTyped });
   if (paneResponse) return paneResponse;
 
+  const { omo, gjc, claudeAgents, opencodeAgents, taskAgents, plans } = ctx.services.core.readPaneServices();
   const tasksResponse = await handleTasksRequest(request, url, pathname, { omo, claudeAgents, opencodeAgents, taskAgents, gjc });
   if (tasksResponse) return tasksResponse;
 

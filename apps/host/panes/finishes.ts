@@ -1,3 +1,4 @@
+import { HerdrLifetime } from "../herdr-host/herdr-lifetime.ts";
 import { createHash } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
 import type { AgentStatus, HerdrPane, SessionSnapshot } from "../../../packages/protocol/protocol.ts";
@@ -40,30 +41,22 @@ export function herdrLifetime(identity: string): string {
 }
 
 export class Finishes {
-  private generation = crypto.randomUUID();
-  private identity: string | null;
-  private readonly panes = new Map<string, { status: AgentStatus; id: number }>();
-  private readonly movedTo = new Map<string, string>();
+  private readonly lifetime: HerdrLifetime;
+  private readonly standalone: boolean;
+  private readonly panes: Map<string, { status: AgentStatus; id: number }>;
+  private readonly movedTo: Map<string, string>;
 
-  constructor(private readonly herdr: () => string | null = finishHerdrIdentity) {
-    this.identity = herdr();
+  constructor(source: HerdrLifetime | (() => string | null) = finishHerdrIdentity) {
+    this.standalone = typeof source === "function";
+    this.lifetime = typeof source === "function" ? new HerdrLifetime(source) : source;
+    this.panes = this.lifetime.map();
+    this.movedTo = this.lifetime.map();
   }
 
-  herdrIdentity(): string | null { return this.herdr(); }
-
-  get epoch(): string {
-    const identity = this.herdr();
-    if (identity !== null) {
-      if (this.identity !== null && identity !== this.identity) {
-        this.generation = crypto.randomUUID();
-        this.panes.clear();
-      }
-      this.identity = identity;
-    }
-    return this.generation;
-  }
+  get epoch(): string { return this.lifetime.epoch; }
 
   status(paneId: string, status: AgentStatus): { finish_epoch: string; finish_id: number } {
+    if (this.standalone) this.lifetime.observe();
     const finish_epoch = this.epoch;
     return { finish_epoch, finish_id: this.observe(paneId, status) };
   }
@@ -80,6 +73,7 @@ export class Finishes {
   }
 
   snapshot(snapshot: SessionSnapshot, completions: CompletionTracker): SessionSnapshot {
+    if (this.standalone) this.lifetime.observe();
     const finish_epoch = this.epoch;
     const live = new Set(snapshot.panes.map((pane) => pane.pane_id));
     for (const paneId of this.panes.keys()) {

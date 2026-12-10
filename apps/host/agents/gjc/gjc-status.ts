@@ -205,10 +205,11 @@ export function createGjcStatus(deps: Omit<OmoStatusDeps, "agent" | "aliases" | 
   });
 }
 
-export async function readOmoSnapshot(snapshot: OmoStatusDeps["snapshot"], omo: OmoStatus): Promise<SessionSnapshot> {
+export async function readOmoSnapshot(snapshot: OmoStatusDeps["snapshot"], omo: OmoStatus, current?: () => boolean): Promise<SessionSnapshot> {
   const raw = await snapshot();
+  if (current?.() === false) return raw;
   await omo.refresh(raw.panes);
-  return omo.apply(raw);
+  return current?.() === false ? raw : omo.apply(raw);
 }
 
 /** Provider labels cannot revoke native OmO; only discovery can. */

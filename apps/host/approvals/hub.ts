@@ -935,6 +935,15 @@ export class ApprovalHub {
     if (dropped) this.saveLaunches();
   }
 
+  forgetPanes(): void {
+    this.contexts.clear(); // No context-changed event for a pane of the old herdr.
+    this.sessions.clear();
+    this.modes.clear();
+    for (const list of [...this.pending.values()]) for (const entry of [...list]) entry.settle(null);
+    for (const digest of [...this.launches.keys()]) this.dropLaunch(digest, false);
+    this.saveLaunches();
+  }
+
   /** Replaying a shell history line is another process, even before the old key has been reaped. */
   private bindCmdProcess(launch: Launch, pid: number): boolean {
     const start = processStartIdentity(pid);

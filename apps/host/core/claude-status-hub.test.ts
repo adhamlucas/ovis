@@ -4,7 +4,9 @@ import { join } from "node:path";
 import * as conversation from "../panes/conversation.ts";
 import { claudeApprovals } from "../approvals/claude.ts";
 import * as served from "../approvals/codex.ts";
-import { claude, handlers, hub, line, root, workingClaude } from "./status.fake.ts";
+import { useStatusFixtures, claude, handlers, line } from "./status.fake.ts";
+
+const { hub, root, workingClaude } = useStatusFixtures();
 
 // Claude Code 2.1.321 at an API rate limit, as recorded: the turn's answer entry is the error (isApiErrorMessage)
 const failed = readFileSync(join(import.meta.dir, "..", "fixtures", "claude-api-error-2.1.321.jsonl"), "utf8");

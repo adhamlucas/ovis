@@ -6,10 +6,10 @@ import { type Client, connectionOf, send } from "./connections.ts";
 
 const PROMPT_WATCHES = 32;
 
-export function createPromptWatch({ clients, read }: { clients: Set<Client>; read: PromptReader["read"] }) {
+export function createPromptWatch({ clients, read, capture }: { clients: Set<Client>; read: PromptReader["read"]; capture: PromptReader["capture"] }) {
   const open = (client: Client): boolean => !connectionOf(client).closing && client.readyState === WebSocket.OPEN;
 
-  const monitor = new PromptMonitor({ snapshot: () => sessionSnapshot(), read }, (paneId, signature) => {
+  const monitor = new PromptMonitor({ snapshot: () => sessionSnapshot(), read, capture }, (paneId, signature) => {
     for (const client of clients) {
       if (open(client) && client.data.promptWatches.has(paneId)) send(client, { type: "prompt-changed", pane_id: paneId, signature });
     }
@@ -41,6 +41,9 @@ export function createPromptWatch({ clients, read }: { clients: Set<Client>; rea
           release(message.pane_id);
           return;
         }
+        // the herdr answering now, first: a replacement nobody observed yet ends the old herdr's watches and drops what
+        // they cached, before this watch is registered or told a prompt
+        capture();
         if (!watches.has(message.pane_id) && watches.size >= PROMPT_WATCHES) {
           send(client, { type: "error", code: "too_many_prompt_watches", message: `at most ${PROMPT_WATCHES} prompt watches per connection`, pane_id: message.pane_id });
           return;
@@ -56,6 +59,8 @@ export function createPromptWatch({ clients, read }: { clients: Set<Client>; rea
       client.data.promptWatches.clear();
       for (const paneId of watched) release(paneId);
     },
+    /** each watch ends with `prompt_watch_ended`: its pane was the herdr before's */
+    replaced(): void { monitor.replaced(); },
     stop(): void { stopOpenCodeWakes(); monitor.stop(); },
   };
 }

@@ -8,10 +8,12 @@ import * as served from "../runtime/capabilities.ts";
 import { HERDR, HERDR_CORE } from "../runtime/capabilities.ts";
 import { connectionData, type Client } from "./connections.ts";
 import { createPendingDelivery } from "./pending.ts";
-import { handlers, hub } from "./status.fake.ts";
+import { useStatusFixtures, handlers } from "./status.fake.ts";
 import type { CardRead } from "../panes/card-waits.ts";
 import { shouldNotifyStatus } from "../../../packages/protocol/notify-policy.ts";
 import type { AgentStatus, InteractivePrompt, ServerMessage, SessionSnapshot } from "../../../packages/protocol/protocol.ts";
+
+const { hub } = useStatusFixtures();
 
 const spies: { mockRestore(): void }[] = [];
 afterEach(() => { for (const spy of spies.splice(0)) spy.mockRestore(); });

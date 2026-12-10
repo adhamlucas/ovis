@@ -1,3 +1,4 @@
+import { AgentNews } from "./agent-news.ts";
 import { authenticatedWebSocket } from "../../platform/remote-websocket.ts";
 import { randomBytes, randomUUID } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
@@ -363,33 +364,7 @@ export class MachineActionRequired extends Error {
 }
 
 
-export class AgentNews {
-  private heard = new Map<string, string | null>();
-  hear(panes: readonly Pick<HerdrPane, "pane_id" | "agent">[]): boolean {
-    let news = false;
-    for (const pane of panes) {
-      const agent = pane.agent ?? null;
-      const before = this.heard.get(pane.pane_id);
-      this.heard.set(pane.pane_id, agent);
-      if (before !== agent && !(before === undefined && agent === null)) news = true;
-    }
-    return news;
-  }
-  forget(paneId: string): void { this.heard.delete(paneId); }
-  keepOnly(panes: readonly Pick<HerdrPane, "pane_id">[]): void {
-    const open = new Set(panes.map((pane) => pane.pane_id));
-    for (const paneId of [...this.heard.keys()]) if (!open.has(paneId)) this.heard.delete(paneId);
-  }
-}
-
-export function bridgeAgentNews(tell: () => void) {
-  const news = new AgentNews();
-  return {
-    status(panes: readonly Pick<HerdrPane, "pane_id" | "agent">[]): void { news.hear(panes); },
-    reconciled(panes: readonly Pick<HerdrPane, "pane_id" | "agent">[]): void { if (news.hear(panes)) tell(); },
-    ended(paneId: string): void { news.forget(paneId); },
-  };
-}
+export { AgentNews, bridgeAgentNews } from "./agent-news.ts";
 
 export class MachineManager {
   private machines = new Map<string, Runtime>();
@@ -838,6 +813,14 @@ export class MachineManager {
     this.emit({ type: "machine-message", machine_id: LOCAL_MACHINE, message });
     if (message.type === "session-changed" || message.type === "pane-exited") void this.refreshLocal();
   }
+  resetLocalPanes(): void {
+    this.localRevision++;
+    this.heardAgents = new AgentNews();
+    this.localFinishes = new FinishEpochLedger();
+    this.local.snapshot = null;
+    this.agentChanges.forget(LOCAL_MACHINE);
+  }
+
   /**
    * Which agent local panes run, as the status collector heard it: in an event (that pane), or
    * in the snapshot it reconciles from. The roster is read on a timer and patched by status
@@ -845,8 +828,10 @@ export class MachineManager {
    * that opens the pane meanwhile takes it for a shell: it opens the terminal lens, and attaching
    * there fits the shared grid to that page. Read again now.
    */
-  localAgents(panes: readonly Pick<HerdrPane, "pane_id" | "agent">[]): void {
-    if (this.heardAgents.hear(panes)) void this.refreshLocal();
+  localAgents(panes: readonly Pick<HerdrPane, "pane_id" | "agent">[], refresh = true): boolean {
+    const news = this.heardAgents.hear(panes);
+    if (news && refresh) void this.refreshLocal();
+    return news;
   }
   async refreshLocal(): Promise<void> {
     if (this.stopped) return;

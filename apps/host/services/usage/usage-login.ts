@@ -202,6 +202,12 @@ export class UsageLoginService {
     return provider;
   }
 
+  /** Only herdr tabs are replaced; followed private sign-ins and their credential locks stay. */
+  forgetPanes(): void {
+    for (const [home, holder] of this.logins) if (isTab(holder)) this.release(home, holder);
+    this.panes.clear();
+  }
+
   persistTo(stateDir: string): void { this.file = join(stateDir, "usage-logins.json"); }
 
   /**

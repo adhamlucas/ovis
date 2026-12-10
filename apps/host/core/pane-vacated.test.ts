@@ -5,7 +5,9 @@ import { join } from "node:path";
 import { ApprovalHub } from "../approvals/hub.ts";
 import { ompApprovals } from "../approvals/omp.ts";
 import { relay, relayOptions } from "../approvals/relay.ts";
-import { handlers, hub, root } from "./status.fake.ts";
+import { useStatusFixtures, handlers } from "./status.fake.ts";
+
+const { hub, root } = useStatusFixtures();
 
 // the adversarial review of #4480: a Claude's hook requests were held under the pane ID it was started in, which herdr
 // moves and reuses (apps/host/approvals/hub.ts forget)
