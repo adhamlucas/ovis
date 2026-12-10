@@ -108,7 +108,8 @@ export const OFFER_CHANGED_CLOSE = 4012;
  * never retried: its code is one the transport already ends an attempt on.
  */
 export class SecurityOfferChangedError extends MuxProtocolError {
-  constructor() {
+  /** `path`: the carrier it came on, a relay's or one of the PC's direct carriers on the network */
+  constructor(readonly path: "relay" | "network") {
     super("unsupported_transport", "The connection changed the security offer on its way to the PC");
     this.name = "SecurityOfferChangedError";
   }
@@ -638,7 +639,7 @@ export async function openRelayChannel(offer: RelayOffer, options: RelayChannelO
         if (payload.features.includes(E2EE_SUITE)) throw new MuxProtocolError("protocol_error", "The PC selected the strip check without hello_sha256");
         return;
       }
-      if (!secure || payload.hello_sha256 !== helloDigest(secure)) throw new SecurityOfferChangedError();
+      if (!secure || payload.hello_sha256 !== helloDigest(secure)) throw new SecurityOfferChangedError(direct === undefined ? "relay" : "network");
       stated = { record: payload.suite_record };
     };
     const receive = async (data: string | ArrayBuffer): Promise<void> => {

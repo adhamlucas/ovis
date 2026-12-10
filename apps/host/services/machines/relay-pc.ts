@@ -12,11 +12,14 @@ import { importPublicKey, importSecretKey } from "../../../../packages/mux/relay
 import { answerServerChallenge } from "../../../../packages/crypto/relay-server-proof.ts";
 import type { RelayIdentity } from "../../relay/identity.ts";
 import { discoverDirectMdns } from "../../relay/mdns.ts";
-import { DirectCarrierUnusableError, openRelayChannel, openRelayChannelWithFallback, orderDirectRoutes, probeDirect, RelayPcOfflineError, SUITE_APPLIED_MAX, UnsafeRelayDestinationError } from "../../../../packages/mux/relay-channel.ts";
+import { DirectCarrierUnusableError, openRelayChannel, openRelayChannelWithFallback, orderDirectRoutes, probeDirect, RelayPcOfflineError, SecurityOfferChangedError, SUITE_APPLIED_MAX, UnsafeRelayDestinationError } from "../../../../packages/mux/relay-channel.ts";
 import type { RelayChannelOptions } from "../../../../packages/mux/relay-channel.ts";
 import type { RelayChannel, RelaySocket } from "../../../../packages/mux/relay-channel.ts";
 import { base64url, ServerIdentityChangedError } from "../../../../packages/mux/relay-device.ts";
 import type { RelayDevice, RelayDeviceStore, SuiteObservation } from "../../../../packages/mux/relay-device.ts";
+import type { Machine } from "../../../../packages/protocol/machines.ts";
+import { join } from "node:path";
+import { fileSuiteHistory } from "./suite-history.ts";
 import { accountDeviceId } from "../../../../packages/crypto/account-records.ts";
 import { verifySuiteRecord } from "../../../../packages/crypto/suite-record.ts";
 import { MuxStreamError } from "../../../../packages/mux/relay-mux-engine.ts";
@@ -28,6 +31,44 @@ import { hintedRelays } from "../../../../packages/protocol/relay-regions.ts";
 import { OUTPUT_STALLED_CLOSE_CODE } from "../../../../packages/protocol/terminal-flow.ts";
 import { OUTPUT_HARD_BYTES } from "../../terminal/output-window.ts";
 import { writePrivateState } from "../../platform/private-state.ts";
+
+/**
+ * The suite history of the PCs the desktop window opens with its sign-in key (WindowRelayPcKey.suites): that key's row is
+ * made fresh on every open, so its history lives in a file of its own. A key this server saved keeps it on its row.
+ */
+export function windowPcSuites(stateDir: string): NonNullable<RelayDeviceStore["suites"]> {
+  return fileSuiteHistory(join(stateDir, "relay-pc-suites.json"));
+}
+
+/**
+ * The routes of one PC that refused for a changed security offer (DESIGN 2.3), kept by the owner of its tunnels
+ * (MachineManager, one per PC) across every tunnel it opens. `relay`: the relay's refusal, after which no tunnel opens
+ * the PC by itself, so a direct recovery that drops later is not followed by the same refusal again. `routes`: the
+ * direct addresses whose own admission refused, which no race, probe or move tries again. Only a person clears it:
+ * turning the PC on again, or the window's Check again (`pressed`).
+ */
+export class RouteRefusals {
+  relay: SecurityOfferChangedError | undefined;
+  readonly routes = new Set<string>();
+}
+export function routeRefusalsOf(owned: Map<string, RouteRefusals>, serverId: string): RouteRefusals {
+  let kept = owned.get(serverId);
+  if (!kept) owned.set(serverId, kept = new RouteRefusals());
+  return kept;
+}
+
+/** A refusal for a changed security offer (DESIGN 2.3): final, and nothing to update on either PC. */
+export function offerChanged(error: unknown): error is RelayPcRefused {
+  return error instanceof RelayPcRefused && error.cause instanceof SecurityOfferChangedError;
+}
+
+/** How a connected relay PC is reached now, and the downgrade its carrier names (Machine.route, security_notice). */
+export function routeFrom(machine: Machine, tunnel: RelayPcTunnel): void {
+  machine.route = tunnel.route;
+  if (tunnel.directVia === undefined) delete machine.direct_via; else machine.direct_via = tunnel.directVia;
+  if (tunnel.security?.notice === undefined) { delete machine.security_notice; delete machine.security_carrier; }
+  else { machine.security_notice = tunnel.security.notice; machine.security_carrier = tunnel.carrier; }
+}
 
 /** The other PC refused this one for good (revoked, never paired, a new identity or protocol): retrying cannot help. */
 export class RelayPcRefused extends Error {
@@ -220,6 +261,8 @@ export class WindowRelayPcKey implements RelayDeviceStore {
   get direct(): readonly string[] { return this.device.direct ?? []; }
   /** the window's sign-in key this PC is opened with */
   get publicSpki(): string { return this.device.public_spki; }
+  /** the PC key's suite history (windowPcSuites): this row lives only as long as its open */
+  suites: RelayDeviceStore["suites"];
   async get(serverId: string): Promise<RelayDevice | undefined> {
     return serverId === this.device.server_id ? this.device : undefined;
   }
@@ -250,6 +293,17 @@ export interface RelayPcTunnel {
   readonly directVia: "lan" | "tailscale" | undefined;
   /** what that PC admitted this one as: `watch` for a PC of the account joined through it (a vouched join) */
   readonly role: "drive" | "watch";
+  /** the suite of the carrier up now, and the downgrade notice its history write named (DESIGN 2.3) */
+  readonly security: RelayChannel["security"];
+  /** the id of the carrier up now (Machine.security_carrier): a new one for each carrier installed */
+  readonly carrier: string;
+  /**
+   * A device showed the notice of carrier `carrier`: a `pc_suite_off` owed in the PC key's history is no longer owed, and
+   * that carrier names it no more (told through onNotice). False when the carrier up now is another, or names no
+   * `pc_suite_off`; a write that fails rejects, and the notice stays owed. This server passes no onSecurityNotice, since
+   * only a device that draws the row can say it was shown.
+   */
+  noticeSeen(carrier: string): Promise<boolean>;
   close(): void;
 }
 
@@ -310,7 +364,14 @@ export async function openRelayPcTunnel(offer: RelayOffer, key: RelayPcKey | Win
    * ends the comparison. The caller never aborts it once the tunnel is open: it would end the admitted channel too.
    */
   pairing?: { identity: RelayIdentity; waiting(): void; signal: AbortSignal };
+  /** the carrier's notice may have changed: its observation is in the history (RelayChannel historySaved) */
+  onNotice?: () => void;
+  /** the PC's refused routes, kept by the owner of its tunnels across them (RouteRefusals); a fresh one by default */
+  refusals?: RouteRefusals;
 }): Promise<RelayPcTunnel> {
+  const refusals = options.refusals ?? new RouteRefusals();
+  // the relay refused this PC for a changed offer before: no tunnel opens it by itself, and no relay is dialed for it
+  if (refusals.relay !== undefined) throw new RelayPcRefused(refusal(refusals.relay, false), { cause: refusals.relay });
   const readNetwork = options.network ?? networkNow;
   const networkCheckMs = options.networkCheckMs ?? NETWORK_CHECK_MS;
   const probes = options.probes ?? newRouteProbes();
@@ -325,6 +386,9 @@ export async function openRelayPcTunnel(offer: RelayOffer, key: RelayPcKey | Win
   let closed = false;
   let lost = (error: Error): void => { void error; };
   let current: RelayChannel | undefined;
+  // the installed carrier's id (Machine.security_carrier), and the carrier whose one-time notice a device's OK used up
+  let carrier = "";
+  let noticeUsed: RelayChannel | undefined;
   const ending = new AbortController();
   let moving: Promise<void> | undefined;
   let replaced: Error | undefined;
@@ -340,7 +404,7 @@ export async function openRelayPcTunnel(offer: RelayOffer, key: RelayPcKey | Win
    * The deadline is the admission's only:
    * an aborted signal ends an admitted channel too, so it is never handed to the channel itself.
    */
-  const openOn = async (direct: string | undefined, ms = 0, useOffer = false, raceSignal?: AbortSignal): Promise<RelayChannel> => {
+  const dial = async (direct: string | undefined, ms = 0, useOffer = false, raceSignal?: AbortSignal): Promise<RelayChannel> => {
     let channel: RelayChannel | undefined;
     const settings: RelayChannelOptions = { ...base(), onClose: (error) => {
       if (channel === undefined || channel !== current) return;
@@ -397,6 +461,13 @@ export async function openRelayPcTunnel(offer: RelayOffer, key: RelayPcKey | Win
     }
     return channel;
   };
+  // every open of a carrier goes through here, whatever offered it (the race, LAN discovery, a check's move): an address
+  // that refused for a changed offer is never dialed again, and each refusal is recorded with the owner
+  const openOn = (direct: string | undefined, ms = 0, useOffer = false, raceSignal?: AbortSignal): Promise<RelayChannel> =>
+    direct !== undefined && refusals.routes.has(direct) ? Promise.reject(new DirectCarrierUnusableError()) : dial(direct, ms, useOffer, raceSignal).catch((error: unknown) => {
+      if (error instanceof SecurityOfferChangedError) { if (direct === undefined) refusals.relay ??= error; else refusals.routes.add(direct); }
+      throw error;
+    });
   let paired = false;
   let learned: readonly string[] = [...new Set([...key.direct, ...(offer.direct ?? []).filter(serverDialable)])];
   let worked: string | undefined;
@@ -501,16 +572,20 @@ export async function openRelayPcTunnel(offer: RelayOffer, key: RelayPcKey | Win
     if (raceSignal?.aborted) abortAll();
     else raceSignal?.addEventListener("abort", abortAll, { once: true });
     const relay = openOn(undefined, 0, false, relayRace.signal).then((channel) => ({ channel }), (error: Error) => ({ error }));
-    const lan = lanFound.then((fresh) => won || fresh.length === 0 ? undefined : tryCarriers(fresh, performance.now() + DIRECT_BUDGET_MS, false, lanRace.signal)).catch(() => undefined);
+    let lanRefusal: SecurityOfferChangedError | undefined;
+    const lan = lanFound.then((fresh) => won || fresh.length === 0 ? undefined : tryCarriers(fresh, performance.now() + DIRECT_BUDGET_MS, false, lanRace.signal))
+      .catch((error: unknown) => { if (error instanceof SecurityOfferChangedError) lanRefusal = error; return undefined; });
     const dropLan = (): void => { won = true; lanRace.abort(); void lan.then((channel) => channel?.close()); };
     try {
       const first = await Promise.race([relay, lan.then((direct) => ({ direct }))]);
       if ("channel" in first) { dropLan(); return first.channel; }
       if ("error" in first) {
-        if (fatal(first.error)) { dropLan(); throw first.error; }
+        // a changed security offer ends the relay alone: the LAN look under way is the one direct try (DESIGN 2.3)
+        if (fatal(first.error) && !(first.error instanceof SecurityOfferChangedError)) { dropLan(); throw first.error; }
         const direct = await lan;
         if (direct) return direct;
-        throw first.error;
+        // the relay could not be reached and the LAN changed the offer: the refusal is the answer, not a reason to retry
+        throw first.error instanceof SecurityOfferChangedError || lanRefusal === undefined ? first.error : lanRefusal;
       }
       if (first.direct) {
         won = true;
@@ -519,7 +594,7 @@ export async function openRelayPcTunnel(offer: RelayOffer, key: RelayPcKey | Win
         return first.direct;
       }
       const late = await relay;
-      if ("error" in late) throw late.error;
+      if ("error" in late) throw fatal(late.error) || lanRefusal === undefined ? late.error : lanRefusal;
       return late.channel;
     } finally {
       raceSignal?.removeEventListener("abort", abortAll);
@@ -528,7 +603,13 @@ export async function openRelayPcTunnel(offer: RelayOffer, key: RelayPcKey | Win
   /** Sign-in: give direct carriers a short head start, then overlap them with the relay (and any mDNS LAN discovery). */
   const openSignIn = async (): Promise<RelayChannel> => {
     const known = due() ? routes() : [];
-    if (known.length === 0) return openRaced();
+    // a probe that failed lately keeps the direct routes out of the race, but not out of the one try a changed offer gets
+    if (known.length === 0) return openRaced().catch(async (error: unknown) => {
+      const recovered = error instanceof SecurityOfferChangedError && routes().length > 0 ? await tryCarriers(routes(), performance.now() + DIRECT_BUDGET_MS, false).catch(() => undefined) : undefined;
+      // the relay's refusal stays the answer, whatever the direct try met
+      if (recovered) return recovered;
+      throw error;
+    });
     const directRace = new AbortController();
     const relayRace = new AbortController();
     let settled = false;
@@ -537,6 +618,8 @@ export async function openRelayPcTunnel(offer: RelayOffer, key: RelayPcKey | Win
     let directOutcome: "pending" | "won" | "failed" = "pending";
     let relayError: unknown = undefined;
     let relayFailed = false;
+    // a direct try refused for a changed offer while a relay sign-in runs: that sign-in settles it, the refusal if it fails
+    let directRefusal: SecurityOfferChangedError | undefined;
     return new Promise<RelayChannel>((resolve, reject) => {
       const finish = (cb: () => void): void => {
         if (settled) return;
@@ -558,13 +641,26 @@ export async function openRelayPcTunnel(offer: RelayOffer, key: RelayPcKey | Win
           });
         }, (error: unknown) => {
           if (settled) return;
+          // a changed security offer ends the relay alone: the direct try under way goes on, and with none under way the
+          // PC's direct routes are tried once more, alone; the refusal is the answer if none connects (DESIGN 2.3)
+          if (error instanceof SecurityOfferChangedError) {
+            relayFailed = true;
+            relayError = error;
+            if (directOutcome === "failed" && directRefusal !== undefined) finish(() => reject(error));
+            else if (directOutcome === "failed") {
+              tryCarriers(known, performance.now() + DIRECT_BUDGET_MS, false, directRace.signal).then(
+                (channel) => { if (channel && settled) channel.close(); else if (channel) finish(() => resolve(channel)); else finish(() => reject(error)); },
+                () => finish(() => reject(error)));
+            }
+            return;
+          }
           if (fatal(error)) {
-            finish(() => { directRace.abort(); reject(error); });
+            finish(() => { directRace.abort(); reject(directRefusal ?? error); });
             return;
           }
           relayFailed = true;
           relayError = error;
-          if (directOutcome === "failed") finish(() => reject(error));
+          if (directOutcome === "failed") finish(() => reject(directRefusal ?? error));
         });
       };
       headStart = setTimeout(startRelay, DIRECT_HEAD_START_MS);
@@ -585,7 +681,9 @@ export async function openRelayPcTunnel(offer: RelayOffer, key: RelayPcKey | Win
       }, (error: unknown) => {
         directOutcome = "failed";
         if (settled) return;
-        finish(() => { relayRace.abort(); reject(error); });
+        if (error instanceof SecurityOfferChangedError && relayAttempt !== undefined && !relayFailed) { directRefusal = error; return; }
+        // once the relay changed the security offer, that refusal is the answer, whatever the direct try met
+        finish(() => { relayRace.abort(); reject(relayError instanceof SecurityOfferChangedError ? relayError : error); });
       });
     });
   };
@@ -602,9 +700,12 @@ export async function openRelayPcTunnel(offer: RelayOffer, key: RelayPcKey | Win
   let sentAt = -Infinity;
   const install = (channel: RelayChannel): void => {
     current = channel;
+    carrier = crypto.randomUUID();
     learned = (channel.directCarriers ?? learned).filter(serverDialable);
     if (channel.direct !== undefined) worked = channel.direct;
     channel.mux.onStreamAvailable = () => { for (const wake of [...waiting]) wake(); };
+    // its notice is named once its observation is in the history, after admission
+    void channel.historySaved?.then(() => { if (current === channel && !closed) options.onNotice?.(); });
   };
   install(current);
   const opened = async <T>(open: () => T, signal: AbortSignal): Promise<T> => {
@@ -725,8 +826,9 @@ export async function openRelayPcTunnel(offer: RelayOffer, key: RelayPcKey | Win
   let checking = false;
   let recheck = false;
   let nextCheck: ReturnType<typeof setTimeout> | undefined;
+  // a probe stops before HELLO, so an address that refused for a changed offer would still answer it: none is probed
   const earlier = (): string[] => {
-    const order = routes();
+    const order = routes().filter((route) => !refusals.routes.has(route));
     const at = current?.direct === undefined ? -1 : order.indexOf(current.direct);
     return at < 0 ? (current?.direct === undefined ? order : []) : order.slice(0, at);
   };
@@ -747,6 +849,7 @@ export async function openRelayPcTunnel(offer: RelayOffer, key: RelayPcKey | Win
     moving = settled.promise;
     replaced = undefined;
     let next: RelayChannel | undefined;
+    // a changed offer on this route leaves it out of routes() from now on (openOn), and the healthy route stays as it is
     try { next = await openOn(direct, DIRECT_BUDGET_MS * 4); } catch { next = undefined; }
     const gone = replaced;
     moving = undefined;
@@ -842,6 +945,18 @@ export async function openRelayPcTunnel(offer: RelayOffer, key: RelayPcKey | Win
   return {
     endpoint: { url: `http://127.0.0.1:${server.port}`, token },
     get route() { return current?.direct === undefined ? "relay" : "direct"; },
+    // a carrier whose one-time notice a device's OK used up names its suite alone
+    get security() { const security = current?.security; return security !== undefined && current === noticeUsed ? { suite: security.suite } : security; },
+    get carrier() { return carrier; },
+    noticeSeen: async (shown) => {
+      const channel = current;
+      if (shown !== carrier || channel === undefined || channel === noticeUsed || channel.security?.notice !== "pc_suite_off") return false;
+      await ((key as RelayDeviceStore).suites
+        ? (key as RelayDeviceStore).suites!.update(offer.server_id, offer.server_public_key, (kept) => kept?.unshown === undefined ? undefined : withoutUnshown(kept))
+        : key.update(offer.server_id, (row) => row?.suite?.unshown === undefined ? row! : { ...row, suite: withoutUnshown(row.suite) }));
+      if (current === channel && !closed) { noticeUsed = channel; options.onNotice?.(); }
+      return true;
+    },
     get directVia() { return current?.direct === undefined ? undefined : isTailnetCarrier(current.direct) ? "tailscale" : "lan"; },
     get role() { return current?.role ?? "drive"; },
     close,
@@ -889,7 +1004,15 @@ export async function vouchedSupport(offer: RelayOffer, options: { socket?: (url
   }
 }
 
+/** A PC key's suite history with its owed notice taken out: it was shown. */
+function withoutUnshown(suite: NonNullable<RelayDevice["suite"]>): NonNullable<RelayDevice["suite"]> {
+  const { unshown: _shown, ...rest } = suite;
+  return rest;
+}
+
 function refusal(error: Error, pairing: boolean): string {
+  // no update on either PC helps: something on the way edited what this PC offered
+  if (error instanceof SecurityOfferChangedError) return `Connection blocked: the ${error.path === "relay" ? "relay" : "network"} changed the security offer, so no session was opened. Try again later, or from another network.`;
   const code = "code" in error ? error.code : undefined;
   if (code === "auth_revoked" || code === "auth_failed" && !pairing) return "That PC removed this PC's access. Add it again with a new pairing link.";
   if (code === "auth_failed") return "That PC did not accept this PC. The pairing link may be used or expired; copy a new one.";

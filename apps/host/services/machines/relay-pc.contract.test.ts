@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from "bun:test";
+import { afterEach, expect, it, spyOn } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
@@ -9,7 +9,7 @@ import { createServer } from "../../index.ts";
 import { handleRequest } from "../../routes/dispatch.ts";
 import { bindTestPc, expectPcAddRefused, pcAddCases, type PcAddMode } from "../access/pc-add-policy.test-helpers.ts";
 import { RelayService } from "../../relay/service.ts";
-import { newRouteProbes, openRelayPcTunnel, RelayPcKey } from "./relay-pc.ts";
+import { newRouteProbes, offerChanged, openRelayPcTunnel, RelayPcKey, RouteRefusals, routeFrom } from "./relay-pc.ts";
 import { decodeOffer } from "../../../../packages/mux/relay-offer.ts";
 import type { RelayOffer } from "../../../../packages/mux/relay-offer.ts";
 import { bounded, deferred } from "../../relay/test-helpers.ts";
@@ -763,4 +763,258 @@ it("races Tailscale alongside a blackholed LAN route and overlaps direct sign-in
   cleanup.push(() => slowDirect.close());
   expect(slowDirect.route).toBe("direct");
   expect(slowDirect.directVia).toBe("tailscale");
+}, 60_000);
+
+/**
+ * DESIGN 2.3, the guard on 4012, in this server's own tunnel to another PC (the desktop window's account PCs and the PCs
+ * added through the relay): a relay that changes the hello on its way, by one space, so the PC answers another hello's
+ * digest and this PC closes the relay with 4012. `refused` settles once it did.
+ */
+function offerChanging(local: (url: string) => WebSocket) {
+  const refused = deferred<void>();
+  const socket = (url: string): WebSocket => {
+    const relay = local(url);
+    const send = relay.send.bind(relay);
+    let edited = false;
+    relay.send = (data) => {
+      if (!edited && typeof data === "string" && data.startsWith("{") && !data.includes('"ping"')) { edited = true; return send(`{ ${data.slice(1)}`); }
+      return send(data);
+    };
+    const close = relay.close.bind(relay);
+    relay.close = (code, reason) => { if (code === 4012) refused.resolve(); return close(code, reason); };
+    return relay;
+  };
+  return { socket, refused: refused.promise };
+}
+
+it("keeps a direct sign-in under way running when the relay changes the security offer, and comes up on it", async () => {
+  let holdNow = false;
+  const changing = { refused: Promise.resolve() };
+  const { link, local, onLan } = await twoPcs({ direct: { reachable: () => true, held: () => holdNow ? changing.refused : undefined } });
+  const offer = withoutDirect(decodeOffer(link)!);
+  const key = await RelayPcKey.create(join(stateDir(), "key.json"), offer, () => true);
+  (await openRelayPcTunnel(offer, key, { socket: local as never, directSocket: onLan as never, onLost: () => {} })).close();
+  const { code: _code, ...signIn } = offer;
+  const relay = offerChanging(local);
+  changing.refused = relay.refused;
+  holdNow = true;
+  const tunnel = await bounded(openRelayPcTunnel(signIn, key, { socket: relay.socket as never, directSocket: onLan as never, onLost: () => {} }), 20_000);
+  cleanup.push(() => tunnel.close());
+  expect(tunnel.route).toBe("direct");
+}, 60_000);
+
+it("tries the direct route once more, alone, when the relay changes the offer after it failed, and then refuses for good with no update advice", async () => {
+  const { link, local, onLan } = await twoPcs({ direct: { reachable: () => true } });
+  const offer = withoutDirect(decodeOffer(link)!);
+  const key = await RelayPcKey.create(join(stateDir(), "key.json"), offer, () => true);
+  (await openRelayPcTunnel(offer, key, { socket: local as never, directSocket: onLan as never, onLost: () => {} })).close();
+  const { code: _code, ...signIn } = offer;
+  let directDials = 0;
+  const refusing = (): WebSocket => { directDials++; return new WebSocket("ws://127.0.0.1:1/"); };
+  const relay = offerChanging(local);
+  const refusal = await bounded(openRelayPcTunnel(signIn, key, { socket: relay.socket as never, directSocket: refusing as never, onLost: () => {} }).then(() => null, (error: unknown) => error), 20_000);
+  expect(offerChanged(refusal)).toBe(true);
+  expect((refusal as Error).message).not.toMatch(/update/i);
+  // the sign-in's direct lane, then the one direct-only try after the relay's refusal
+  expect(directDials).toBe(2 * key.direct.length);
+}, 60_000);
+
+it("names a PC that chose suite 1 after a kept best of 2 on its machine row once its history has it, and owes the notice until a device saw it", async () => {
+  const { link, local } = await twoPcs();
+  const offer = decodeOffer(link)!;
+  const key = await RelayPcKey.create(join(stateDir(), "key.json"), offer, () => true);
+  (await openRelayPcTunnel(offer, key, { socket: local as never, onLost: () => {} })).close();
+  // a stronger suite this server had with that PC before, kept on its key's row
+  await key.update(offer.server_id, (row) => ({ ...row!, suite: { best: 2 } }));
+  // the PC chooses suite 1 now: its kill switch, read as the next hello arrives (apps/host/relay/suites.ts pcSuites)
+  process.env["OVIS_RELAY_SUITE2"] = "0";
+  cleanup.push(() => { delete process.env["OVIS_RELAY_SUITE2"]; });
+  const { code: _code, ...signIn } = offer;
+  const named = deferred<void>();
+  const tunnel = await openRelayPcTunnel(signIn, key, { socket: local as never, onLost: () => {}, onNotice: () => named.resolve() });
+  cleanup.push(() => tunnel.close());
+  await bounded(named.promise);
+  const machine = { id: "relay-1", name: "B", kind: "relay", enabled: true, state: "connected", error: null, snapshot: null } as Machine;
+  routeFrom(machine, tunnel);
+  expect(machine.security_notice).toBe("pc_suite_off");
+  // this server passes no onSecurityNotice: the notice stays owed until a device that draws the row saw it
+  expect((await key.get(offer.server_id))?.suite).toMatchObject({ best: 1, unshown: "pc_suite_off" });
+  // only the OK on this carrier's notice uses it up
+  expect(await tunnel.noticeSeen(`${machine.security_carrier}-before`)).toBe(false);
+  expect((await key.get(offer.server_id))?.suite?.unshown).toBe("pc_suite_off");
+  expect(await tunnel.noticeSeen(machine.security_carrier!)).toBe(true);
+  expect((await key.get(offer.server_id))?.suite?.unshown).toBeUndefined();
+  // and the carrier names it no more
+  routeFrom(machine, tunnel);
+  expect({ notice: machine.security_notice, carrier: machine.security_carrier }).toEqual({ notice: undefined, carrier: undefined });
+}, 60_000);
+
+// Astra A2 on #5878: a probe stops before the protected HELLO, so it answers on a route whose full admission changes the
+// offer; that refusal ends the route's automatic moves, and the healthy relay route stays
+it("moves no more to a direct route whose full admission changed the security offer, though its probe still answers", async () => {
+  const lanUp = { now: false };
+  const { link, local, onLan } = await twoPcs({ direct: { reachable: () => lanUp.now } });
+  const offer = decodeOffer(link)!;
+  const key = await RelayPcKey.create(join(stateDir(), "key.json"), offer, () => true);
+  const network = { now: "192.168.1.5" };
+  let reads = 0;
+  const readers: (() => void)[] = [];
+  /** settles once this PC's addresses were read `count` more times: each read is one look of the tunnel's watcher */
+  const looks = (count: number): Promise<void> => new Promise((resolve) => {
+    const target = reads + count;
+    const look = (): void => { if (reads >= target) resolve(); else readers.push(look); };
+    look();
+  });
+  const refused = deferred<void>();
+  let directDials = 0;
+  // the sockets this PC closed with 4012: one per refused admission, however often its close is called
+  const refusals = new Set<WebSocket>();
+  const changing = (url: string): WebSocket => {
+    directDials++;
+    const socket = onLan(url);
+    const send = socket.send.bind(socket);
+    let edited = false;
+    socket.send = (data) => {
+      if (lanUp.now && !edited && typeof data === "string" && data.startsWith("{") && !data.includes('"ping"')) { edited = true; return send(`{ ${data.slice(1)}`); }
+      return send(data);
+    };
+    const close = socket.close.bind(socket);
+    socket.close = (code, reason) => { if (code === 4012) { refusals.add(socket); refused.resolve(); } return close(code, reason); };
+    return socket;
+  };
+  const lost: Error[] = [];
+  const warn = spyOn(console, "warn").mockImplementation(() => {});
+  cleanup.push(() => warn.mockRestore());
+  const tunnel = await openRelayPcTunnel(offer, key, { socket: local as never, directSocket: changing as never, onLost: (error) => lost.push(error),
+    network: () => { reads++; for (const look of readers.splice(0)) look(); return network.now; }, networkCheckMs: 50 });
+  cleanup.push(() => tunnel.close());
+  expect(tunnel.route).toBe("relay");
+  lanUp.now = true;
+  network.now = "10.99.0.20";
+  await bounded(refused.promise);
+  await bounded(looks(2));
+  const dials = directDials;
+  network.now = "10.99.0.21";
+  await bounded(looks(3));
+  expect({ route: tunnel.route, refusals: refusals.size, dials: directDials - dials, lost }).toEqual({ route: "relay", refusals: 1, dials: 0, lost: [] });
+}, 60_000);
+
+// Sol, PR 11 final review: a probe that failed lately keeps the direct routes out of the race, not out of the one try a
+// changed offer gets; the relay is opened once
+it("tries the known direct route once after the relay changes the offer, though a recent probe of it failed on this network", async () => {
+  const { link, local, onLan } = await twoPcs({ direct: { reachable: () => true } });
+  const offer = withoutDirect(decodeOffer(link)!);
+  const key = await RelayPcKey.create(join(stateDir(), "key.json"), offer, () => true);
+  (await openRelayPcTunnel(offer, key, { socket: local as never, directSocket: onLan as never, onLost: () => {} })).close();
+  expect(key.direct.length).toBeGreaterThan(0);
+  const { code: _code, ...signIn } = offer;
+  // the route's last check failed just now, on the network this PC is on: no direct race at sign-in
+  const probes = Object.assign(newRouteProbes(), { failed: true, at: performance.now(), wallAt: Date.now(), network: "home" });
+  let relayOpens = 0;
+  const relay = offerChanging((url) => { relayOpens++; return local(url); });
+  const tunnel = await bounded(openRelayPcTunnel(signIn, key, { socket: relay.socket as never, directSocket: onLan as never, onLost: () => {}, probes, network: () => "home" }), 20_000);
+  cleanup.push(() => tunnel.close());
+  await bounded(relay.refused);
+  expect({ route: tunnel.route, relayOpens }).toEqual({ route: "direct", relayOpens: 1 });
+}, 60_000);
+
+// Sol, PR 11 final check: a direct route refused for a changed offer is final at once only with no relay behind it; a
+// relay sign-in already under way settles the open
+it("comes up on a relay sign-in under way when the known direct route is refused for a changed offer", async () => {
+  const { link, local, onLan } = await twoPcs({ direct: { reachable: () => true } });
+  const offer = withoutDirect(decodeOffer(link)!);
+  const key = await RelayPcKey.create(join(stateDir(), "key.json"), offer, () => true);
+  (await openRelayPcTunnel(offer, key, { socket: local as never, directSocket: onLan as never, onLost: () => {} })).close();
+  const { code: _code, ...signIn } = offer;
+  const relayDialed = deferred<void>();
+  const directRefused = deferred<void>();
+  // the relay sign-in starts, and its answers wait until the direct route refused: the refusal comes while it is under way
+  const relay = (url: string): WebSocket => {
+    relayDialed.resolve();
+    const socket = local(url);
+    const answer = Object.getOwnPropertyDescriptor(WebSocket.prototype, "onmessage")!;
+    let handler: ((event: MessageEvent) => void) | null = null;
+    answer.set!.call(socket, (event: MessageEvent) => { void directRefused.promise.then(() => handler?.(event)); });
+    Object.defineProperty(socket, "onmessage", { get: () => handler, set: (next) => { handler = next; } });
+    return socket;
+  };
+  // the direct route answers only once the relay sign-in started, and its hello was changed on the way
+  const direct = (url: string): WebSocket => {
+    const socket = onLan(url);
+    const send = socket.send.bind(socket);
+    let edited = false;
+    socket.send = (data) => {
+      if (!edited && typeof data === "string" && data.startsWith("{") && !data.includes('"ping"')) { edited = true; return send(`{ ${data.slice(1)}`); }
+      return send(data);
+    };
+    const close = socket.close.bind(socket);
+    socket.close = (code, reason) => { if (code === 4012) directRefused.resolve(); return close(code, reason); };
+    const answer = Object.getOwnPropertyDescriptor(WebSocket.prototype, "onmessage")!;
+    let handler: ((event: MessageEvent) => void) | null = null;
+    answer.set!.call(socket, (event: MessageEvent) => { void relayDialed.promise.then(() => handler?.(event)); });
+    Object.defineProperty(socket, "onmessage", { get: () => handler, set: (next) => { handler = next; } });
+    return socket;
+  };
+  const tunnel = await bounded(openRelayPcTunnel(signIn, key, { socket: relay as never, directSocket: direct as never, onLost: () => {} }), 20_000);
+  cleanup.push(() => tunnel.close());
+  await bounded(directRefused.promise);
+  expect(tunnel.route).toBe("relay");
+}, 60_000);
+
+// Sol, PR 11 final check 3: the owner of the PC's tunnels keeps its refusals (RouteRefusals) across them
+it("opens no tunnel by itself again once a direct recovery after the relay's refusal drops, and dials no relay for it", async () => {
+  const { link, local, onLan } = await twoPcs({ direct: { reachable: () => true } });
+  const offer = withoutDirect(decodeOffer(link)!);
+  const key = await RelayPcKey.create(join(stateDir(), "key.json"), offer, () => true);
+  (await openRelayPcTunnel(offer, key, { socket: local as never, directSocket: onLan as never, onLost: () => {} })).close();
+  const { code: _code, ...signIn } = offer;
+  const refusals = new RouteRefusals();
+  let relayOpens = 0;
+  const relay = offerChanging((url) => { relayOpens++; return local(url); });
+  // the relay answers first (the direct route's last check failed just now), refuses, and the direct try recovers
+  const probes = Object.assign(newRouteProbes(), { failed: true, at: performance.now(), wallAt: Date.now(), network: "home" });
+  const tunnel = await bounded(openRelayPcTunnel(signIn, key, { socket: relay.socket as never, directSocket: onLan as never, onLost: () => {}, probes, network: () => "home", refusals }), 20_000);
+  await bounded(relay.refused);
+  expect(tunnel.route).toBe("direct");
+  // the direct carrier drops; the owner's next try, as its reconnect timer would make it, is refused with no dial
+  tunnel.close();
+  const again = await openRelayPcTunnel(signIn, key, { socket: relay.socket as never, directSocket: onLan as never, onLost: () => {}, probes, network: () => "home", refusals }).then(() => null, (error: unknown) => error);
+  expect({ refused: offerChanged(again), relayOpens }).toEqual({ refused: true, relayOpens: 1 });
+}, 60_000);
+
+it("keeps a direct address whose admission refused for a changed offer out of every later route, for the owner's next tunnel too", async () => {
+  const { link, local, onLan } = await twoPcs({ direct: { reachable: () => true } });
+  const offer = withoutDirect(decodeOffer(link)!);
+  const key = await RelayPcKey.create(join(stateDir(), "key.json"), offer, () => true);
+  (await openRelayPcTunnel(offer, key, { socket: local as never, directSocket: onLan as never, onLost: () => {} })).close();
+  const [address] = key.direct;
+  const refusals = new RouteRefusals();
+  refusals.routes.add(address!);
+  const { code: _code, ...signIn } = offer;
+  let directDials = 0;
+  const tunnel = await bounded(openRelayPcTunnel(signIn, key, { socket: local as never, directSocket: ((url: string) => { directDials++; return onLan(url); }) as never, onLost: () => {}, refusals }), 20_000);
+  cleanup.push(() => tunnel.close());
+  expect({ route: tunnel.route, directDials }).toEqual({ route: "relay", directDials: 0 });
+}, 60_000);
+
+// Sol, PR 11 final check 4: one dial chokepoint (openOn). LAN discovery after the relay drops re-announces an address
+// whose admission refused for a changed offer; nothing dials it, whatever list offered it
+it("dials no direct address that refused for a changed offer when LAN discovery announces it again", async () => {
+  // a PC this server learned no direct route of: the race has only what discovery announces
+  const { link, local } = await twoPcs();
+  const offer = decodeOffer(link)!;
+  const key = await RelayPcKey.create(join(stateDir(), "key.json"), offer, () => true);
+  (await openRelayPcTunnel(offer, key, { socket: local as never, onLost: () => {} })).close();
+  const announced = "ws://10.9.9.9:7319";
+  const refusals = new RouteRefusals();
+  refusals.routes.add(announced);
+  const { code: _code, ...signIn } = offer;
+  const dialed: string[] = [];
+  const directSocket = (url: string): WebSocket => { dialed.push(url); return new WebSocket("ws://127.0.0.1:1/v1/ws?v=1"); };
+  const asked = deferred<void>();
+  const tunnel = await bounded(openRelayPcTunnel(signIn, key, { socket: local as never, directSocket: directSocket as never, onLost: () => {},
+    discoverLan: async () => { asked.resolve(); return [announced]; }, refusals }), 20_000);
+  cleanup.push(() => tunnel.close());
+  await bounded(asked.promise);
+  expect({ route: tunnel.route, dialed }).toEqual({ route: "relay", dialed: [] });
 }, 60_000);

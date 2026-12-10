@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { Translate } from "./i18n.ts";
-import { getTransport } from "./transport.ts";
+import { getTransport, type Transport } from "./transport.ts";
 
 /** `failed`: reconnecting has gone on RECONNECT_FAILED_AFTER_MS; the line then says why, once (connectionWord) */
 export type HeaderConnection = "reconnecting" | "failed" | "connected" | null;
@@ -61,6 +61,13 @@ const unreachedNow = (): "pc" | "relay" | undefined => getTransport().unreached;
 /** What the relay transport's last failed connect found (Transport.unreached), drawn again as it changes. */
 export function useUnreached(): "pc" | "relay" | undefined {
   return useSyncExternalStore(subscribeTransport, unreachedNow, unreachedNow);
+}
+
+const securityNow = (): Transport["security"] => getTransport().security;
+
+/** The suite of the relay carrier up now and its downgrade notice (Transport.security), drawn again as the carrier changes. */
+export function useTransportSecurity(): Transport["security"] {
+  return useSyncExternalStore(subscribeTransport, securityNow, securityNow);
 }
 
 export function useHeaderConnection(facts: ConnectionFacts): HeaderConnection {

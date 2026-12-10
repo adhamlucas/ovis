@@ -147,6 +147,7 @@ const BASE: Record<string, string> = {
   "{current} of {total}": "第 {current} 个，共 {total} 个",
   "Recent folders": "最近的文件夹",
   "Dismiss": "关闭",
+  "OK": "确定",
   "Input line": "输入框",
   "Settings": "设置",
   "PCs": "PC",
@@ -740,6 +741,9 @@ const BASE: Record<string, string> = {
   "This can only be done on that PC itself.": "这只能在那台电脑本机上完成。",
   "This PC is locked: only devices approved on its own screen can open it.": "这台电脑已锁定：只有在它自己的屏幕上批准过的设备才能打开它。",
   "Last checked {when}": "上次检查：{when}",
+  "Security downgraded. Update Ovis on {name}.": "安全级别已降低。请更新 {name} 上的 Ovis。",
+  "Security downgraded: {name} turned its stronger encryption off.": "安全级别已降低：{name} 关闭了更强的加密。",
+  "{name} turned off stronger encryption.": "{name} 关闭了增强加密。",
 };
 
 export const ZH_PARTS: Record<string, Record<string, string>> = {

@@ -23,7 +23,7 @@ import * as accountController from "./accountController.ts";
 import { accountOpenPeer, accountOpenRefusalFrame } from "./accountOpenPeer.fixture.ts";
 import type { ShellDeviceStore } from "./device.ts";
 import { createShellTestPage } from "./shell.test.tsx";
-import { AccountOpenUnsupportedError, RelayPcOfflineError, RelayUnreachableError } from "../../../../../packages/mux/relay-channel.ts";
+import { AccountOpenUnsupportedError, RelayPcOfflineError, RelayUnreachableError, SecurityOfferChangedError } from "../../../../../packages/mux/relay-channel.ts";
 import { readSeenPcs } from "../account/seenPcs.ts";
 import { ACCOUNT_READ_WAIT_MS, mountRelayShell, type RelayShellMount } from "./shell.tsx";
 import { markRemovedPc, removedPcs } from "./shellState.ts";
@@ -1132,6 +1132,21 @@ it("change 8: a finished pairing turned down whose PC turns the account key down
 
 /** Runs every pending microtask chain this page started (a forget is a store write the open does not wait for). */
 const drained = async (): Promise<void> => { for (let turn = 0; turn < 500; turn++) await Promise.resolve(); };
+
+// DESIGN 2.3, the guard on 4012: a changed offer the account key met is the word, never the turned-down pairing's refusal
+it("change 8: a finished pairing turned down, whose account key then meets a changed security offer, shows that refusal and forgets nothing", async () => {
+  const ways: (string | null | undefined)[] = [];
+  const run = await accountPc({ saved: "finished", open: async (offer, options) => {
+    const accountKey = options?.accountOpensAll === true;
+    ways.push(accountKey ? "account key" : (await options?.store?.get(offer.server_id))?.device_id);
+    throw accountKey ? new SecurityOfferChangedError("relay") : new MuxProtocolError("auth_revoked", "");
+  } });
+  await run.openPage();
+  await run.settled(() => run.current().state.kind === "offer-changed" || run.current().state.kind === "failed");
+  await drained();
+  expect({ ways, state: run.current().state.kind, forgotten: run.forgotten, removed: removedMark(run.serverId) })
+    .toEqual({ ways: ["paired-row", "account key"], state: "offer-changed", forgotten: [], removed: undefined });
+});
 
 it.each([
   ["took back", "auth_revoked", true],

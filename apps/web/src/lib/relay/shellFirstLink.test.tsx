@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from "bun:test";
 import { isValidElement, type ReactNode } from "react";
 import { ACCOUNT_FEATURE, MuxProtocolError, RELAY_PROTOCOL } from "../../../../../packages/mux/relay-mux.ts";
+import { SecurityOfferChangedError } from "../../../../../packages/mux/relay-channel.ts";
 import { encodeOffer } from "../../../../../packages/mux/relay-offer.ts";
 import { exportPublicKey, generateKeyPair } from "../../../../../packages/mux/relay-e2ee.ts";
 import { deriveServerId } from "../../../../../packages/crypto/relay-server-proof.ts";
@@ -294,10 +295,13 @@ describe("the admission before a first link", () => {
     /** a wait of `ms` armed after the `links`th link: the faked clock is moved past it only once it is */
     const armed = (ms: number, links: number): Promise<void> => until(() => sent.length === links && timers.some((timer) => timer.ms === ms && timer.links === links));
     /** every session the attempt opened is closed: it is over, and nothing more of it reaches the PC */
-    const over = (): Promise<void> => until(() => opened.length > 0 && opened.every((transport) => transport.closed));
+    const closedAll = (): boolean => opened.length > 0 && opened.every((transport) => transport.closed);
+    const over = (): Promise<void> => until(closedAll);
     const enrollment = async (): Promise<string | undefined> => ((await store.get(offer.server_id)) as SavedDevice | undefined)?.account_enrollment?.state;
     return { current, drawn: () => drawn, press, switchAccount, armed, over, enrollment, directoryReads: () => directoryReads, reloads: () => reloads, devices, serverId: offer.server_id,
-      markedReadHeld: markedReadHeld.promise, releaseMarkedRead: () => markedReadRelease.resolve(), linkHeld: linkHeld.promise, releaseLink: () => linkRelease.resolve(), readHeld: readHeld.promise, releaseRead: () => readRelease.resolve(), secondPostHeld: secondPostHeld.promise, releaseSecondPost: () => secondPostRelease.resolve(), events, pcEvents, posted, quiet, sent, failure, endRow, admissionGate, store, offer, apps: () => apps, opens: () => opens, postSignal: () => postSignal };
+      markedReadHeld: markedReadHeld.promise, releaseMarkedRead: () => markedReadRelease.resolve(), linkHeld: linkHeld.promise, releaseLink: () => linkRelease.resolve(), readHeld: readHeld.promise, releaseRead: () => readRelease.resolve(), secondPostHeld: secondPostHeld.promise, releaseSecondPost: () => secondPostRelease.resolve(), events, pcEvents, posted, quiet, sent, failure, endRow,
+      /** the PC's session ends with `error` (a reconnect that failed, say), as its transport's onFatal says it */
+      endWith: (error: Error): void => { for (const end of fatal.splice(0)) end(error); }, state: () => current().state, closedAll, admissionGate, store, offer, apps: () => apps, opens: () => opens, postSignal: () => postSignal };
   }
 
   for (const [what, options, expected] of [
@@ -569,6 +573,22 @@ describe("the admission before a first link", () => {
     await until(() => run.apps() === 1 && run.sent.length === 1);
     run.endRow();
     await until(async () => await run.store.get(run.offer.server_id) === undefined);
+  });
+
+  // DESIGN 2.3, the guard on 4012: a changed security offer is final ahead of every recovery a first link starts
+  it("shows a changed security offer ahead of a first link still on its way, and neither restores the older record nor opens again", async () => {
+    const run = await pairing({ mark: true, saved: true, listed: true, holdFirstLink: true, links: [() => Response.json({ error: { code: "unverified_device" } }, { status: 403 })] });
+    run.admissionGate.resolve();
+    await run.linkHeld;
+    const opens = run.opens();
+    run.endWith(new SecurityOfferChangedError("relay"));
+    await until(() => run.state().kind === "offer-changed");
+    // the enrollment ends by closing its session, once its handler of the link's answer is done with it
+    expect(run.closedAll()).toBe(false);
+    run.releaseLink();
+    await run.over();
+    expect({ sent: run.sent.length, state: run.state().kind, opens: run.opens(), apps: run.apps() }).toEqual({ sent: 1, state: "offer-changed", opens, apps: 0 });
+    expect((await run.store.get(run.offer.server_id))?.device_id).not.toBe(OLDER_ID);
   });
 
   it("keeps the older record of a saved pairing that paired again from a marked code whose new link was refused, and opens the PC with it", async () => {

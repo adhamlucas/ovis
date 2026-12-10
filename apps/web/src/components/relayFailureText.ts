@@ -79,6 +79,7 @@ export function relayFailureText(t: Translate, failure: RelayFailure, name: stri
     case "account-unreachable":
     case "account-readd":
     case "list-pc-held": return { title: t("{name} is not ready to connect", { name }), copy: "", detail: null, retry: true };
+    case "offer-changed": return { title: t("Connection blocked"), copy: t("Something on the way to {name} changed the security offer, so this device did not connect. Try again later, or from another network.", { name }), detail: filtered, retry: true };
     case "scan-expired": return { title: t("The QR code ran out while you signed in"), copy: t("Show a new QR code on {name} and scan it.", { name }), detail: filtered, retry: false };
   }
 }

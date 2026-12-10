@@ -1,6 +1,7 @@
 import type { RelayOffer } from "../../../../../packages/mux/relay-offer.ts";
 import { getDevice as getSharedDevice, type RelayDevice, type RelayDeviceStore as SharedRelayDeviceStore } from "../../../../../packages/mux/relay-device.ts";
 import type { PendingPush, PendingPushStore } from "../push.ts";
+import { indexedSuiteHistory } from "./suiteHistory.ts";
 
 export { base64url, ServerIdentityChangedError, sign } from "../../../../../packages/mux/relay-device.ts";
 export type { RelayDevice } from "../../../../../packages/mux/relay-device.ts";
@@ -47,6 +48,7 @@ export function observedVersionOf(device: RelayDevice): ObservedVersion | undefi
 }
 
 export const indexedDeviceStore: ShellDeviceStore = {
+  suites: indexedSuiteHistory,
   async get(serverId) {
     const db = await openDatabase();
     try {

@@ -27,7 +27,7 @@ import { getTransport, nativeTransport, setTransport } from "../transport.ts";
 import type { RelayDevice, ShellDeviceStore } from "./device.ts";
 import { ACCOUNT_READ_WAIT_MS, ACCOUNT_STEPS_WAIT_MS, DIRECTORY_HINT_WAIT_MS, mountRelayShell, type RelayShellMount } from "./shell.tsx";
 import { openRelayTransport, RelayTransport, type RelayTransportOptions } from "./transport.ts";
-import { RelayAdmissionTimeoutError, RelayPcOfflineError, RelayUnreachableError } from "./channel.ts";
+import { RelayAdmissionTimeoutError, RelayPcOfflineError, RelayUnreachableError, SecurityOfferChangedError } from "./channel.ts";
 import { readRemovals } from "./removedPcs.ts";
 import type { offerFromCode } from "./pairCode.ts";
 import { decodeFrame, FrameType, MuxProtocolError, RELAY_PROTOCOL } from "../../../../../packages/mux/relay-mux.ts";
@@ -248,6 +248,42 @@ describe("the hosted shell's front page", () => {
     held.resolve(undefined);
     await drain();
     expect(rendered).toHaveLength(count);
+  });
+
+  // DESIGN 2.3, the guard on 4012: the transport's final refusal is a screen of its own, never the update screen its code
+  // gives other refusals, and only the person's press tries again
+  it("draws a changed security offer on its own screen with the PC's name, and tries again only when asked", async () => {
+    const offer = { v: 1 as const, ...keyFor(), relay: AP, name: "Desk PC" };
+    let attempts = 0;
+    await mountRelayShell(mountFor({
+      entryUrl: encodeOffer(offer, "https://app.ovis.sh"), store: deviceStore([]), navigate() {},
+      open: async () => { attempts++; throw new SecurityOfferChangedError("relay"); },
+    }));
+    last().onPair();
+    await until(() => last().state.kind === "offer-changed", "the refusal's screen");
+    expect(last().state).toEqual({ kind: "offer-changed", name: "Desk PC", server_id: offer.server_id, path: "relay" });
+    const html = renderToStaticMarkup(<SettingsProvider><RelayShellCardContent props={last()} /></SettingsProvider>);
+    expect(html).toContain('data-offer-changed="relay"');
+    expect(html).toContain("Connection blocked: the relay changed the security offer");
+    expect(html).toContain("Desk PC");
+    expect(html).toMatch(/<button[^>]*>Try again<\/button>/);
+    await drain();
+    expect(attempts).toBe(1);
+    last().onRetry();
+    await until(() => attempts === 2, "the press's attempt");
+  });
+
+  // DESIGN 2.3: a one-time notice is used up only by the banner that drew it (SecurityNotice), never by the open itself
+  it("opens the page's PC with no notice listener: an open that is told a notice does not use it up", async () => {
+    const offer = { v: 1 as const, ...keyFor(), relay: AP, name: "Desk PC" };
+    let listener: ((notice: "pc_suite_off") => void) | undefined;
+    await mountRelayShell(mountFor({
+      entryUrl: encodeOffer(offer, "https://app.ovis.sh"), store: deviceStore([]), navigate() {},
+      open: async (_offer, options = {}) => { listener = options.onSecurityNotice; throw new SecurityOfferChangedError("relay"); },
+    }));
+    last().onPair();
+    await until(() => last().state.kind === "offer-changed", "the open");
+    expect(listener).toBeUndefined();
   });
 
   it("enters the PC as soon as a fresh code pairing is admitted, with no Ready screen", async () => {

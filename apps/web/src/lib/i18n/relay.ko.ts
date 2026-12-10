@@ -196,4 +196,10 @@ export const RELAY_KO: Record<string, string> = {
   "No PC matches.": "맞는 PC가 없어요.",
   "Tailscale address": "Tailscale 주소",
   "This device was removed from your account. Sign in again to connect to your other PCs.": "이 기기는 계정에서 제거되었습니다. 다른 PC에 연결하려면 다시 로그인하세요.",
+  "Connection blocked: the relay changed the security offer": "연결 차단: 릴레이가 보안 협상 내용을 바꿨어요",
+  "Connection blocked: the network changed the security offer": "연결 차단: 네트워크가 보안 협상 내용을 바꿨어요",
+  "This device did not connect to {name}: the relay edited the security offer on its way, and no direct path to {name} connected either. No session was opened on this connection. Try again later, or from another network.": "이 기기는 {name} PC에 연결하지 않았어요. 릴레이가 오가는 길에 보안 협상 내용을 고쳤고, {name} PC로 가는 직접 경로도 연결되지 않았어요. 이 연결에서는 세션이 열리지 않았어요. 나중에 다시 시도하거나 다른 네트워크에서 시도하세요.",
+  "This device did not connect to {name}: something on this network edited the security offer on its way. No session was opened on this connection. Try again from another network.": "이 기기는 {name} PC에 연결하지 않았어요. 이 네트워크의 무언가가 오가는 길에 보안 협상 내용을 고쳤어요. 이 연결에서는 세션이 열리지 않았어요. 다른 네트워크에서 다시 시도하세요.",
+  "Connection blocked": "연결 차단됨",
+  "Something on the way to {name} changed the security offer, so this device did not connect. Try again later, or from another network.": "{name} PC로 가는 길의 무언가가 보안 협상 내용을 바꿔서 이 기기는 연결하지 않았어요. 나중에 다시 시도하거나 다른 네트워크에서 시도하세요.",
 };

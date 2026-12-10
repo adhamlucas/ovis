@@ -1,5 +1,5 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
-import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { WINDOW_SECRET_HEADER, type Machine, type MachineEvent } from "../../../../packages/protocol/machines.ts";
@@ -10,6 +10,7 @@ import { openRelayChannel, WINDOW_SIGN_MS } from "../../../../packages/mux/relay
 import * as channels from "../../../../packages/mux/relay-channel.ts";
 import { MuxProtocolError } from "../../../../packages/mux/relay-mux.ts";
 import { RelayPcKey } from "./relay-pc.ts";
+import { privateStateFs } from "../../platform/private-state.ts";
 import { sign, type RelayDevice } from "../../../../packages/mux/relay-device.ts";
 import { createListedPc } from "../../account/listed-pc.test-helpers.ts";
 import { SIGN_IN_WAIT_MS } from "../../account/mailbox.ts";
@@ -62,10 +63,14 @@ const routes = "/api/machines/relay/account";
 const SECRET = "window-secret-of-this-launch";
 type SignLine = { ready: true; retained?: string[] } | { id: string; server_id: string; nonce: string };
 
-async function sourceWindow(saved?: { id: string; openChannel?: typeof openRelayChannel; admitted?: true }) {
+/** `editHello`: the way to the PC changes the window's hello by one space (DESIGN 2.3, 4012); `best`: this server's kept best suite for the PC */
+async function sourceWindow(saved?: { id: string; openChannel?: typeof openRelayChannel; admitted?: true }, { editHello = false, best }: { editHello?: boolean; best?: number } = {}) {
   const target = await listedTarget();
   const closed = deferred<void>();
   const stateDir = mkdtempSync(join(tmpdir(), "ovis-window-source-"));
+  if (best !== undefined) writeFileSync(join(stateDir, "relay-pc-suites.json"), JSON.stringify({ [target.offer.server_id]: { key: target.offer.server_public_key, suite: { best } } }));
+  let relaySockets = 0;
+  const dialed = deferred<void>();
   if (saved) {
     const key = await RelayPcKey.create(join(stateDir, "relay-pcs", `${saved.id}.json`), target.offer, () => true);
     const [device] = await key.list();
@@ -84,8 +89,18 @@ async function sourceWindow(saved?: { id: string; openChannel?: typeof openRelay
   const source = relayFixture(false, {
     stateDir, machines: true, accountService: { url: "off" }, windowSecret: SECRET,
     relayPcSocket: () => {
+      relaySockets++;
+      dialed.resolve();
       const socket = target.dial();
       socket.addEventListener("close", () => closed.resolve());
+      if (editHello) {
+        const send = socket.send.bind(socket);
+        let edited = false;
+        socket.send = (data) => {
+          if (!edited && typeof data === "string" && data.startsWith("{") && !data.includes('"ping"')) { edited = true; return send(`{ ${data.slice(1)}`); }
+          return send(data);
+        };
+      }
       return socket;
     },
   });
@@ -141,7 +156,7 @@ async function sourceWindow(saved?: { id: string; openChannel?: typeof openRelay
     return { stream, machine };
   };
   const roster = async (own = true) => (await (await request("/api/machines", "GET", undefined, own)).json() as { machines: Machine[] }).machines.map(row => row.id);
-  return { target, source, base, request, openBody, open, signs, challenge, answer, opened, roster, closed };
+  return { target, source, base, stateDir, request, openBody, open, signs, challenge, answer, opened, roster, closed, relaySockets: () => relaySockets, dialed: dialed.promise };
 }
 
 async function savedRow(source: ReturnType<typeof relayFixture>, id: string, matches: (row: Machine) => boolean) {
@@ -574,4 +589,89 @@ test("closing a temporary PC while its open is in flight aborts the open and its
   const reopened = await bounded(reopening);
   expect(reopened.status).toBe(200);
   expect(await reopened.json()).toMatchObject({ machine: { id: `account-${target.offer.server_id}`, state: "connected" } });
+});
+
+// DESIGN 2.3, the guard on 4012, through the desktop window's own endpoint: the typed refusal reaches the window as its
+// own kind, says nothing of an update, and the server opens nothing again by itself
+test("refuses a window open whose hello the way changed as offer_changed, with no update advice, and dials nothing again", async () => {
+  const window = await sourceWindow(undefined, { editHello: true });
+  const stream = await window.signs();
+  const response = window.open();
+  // a sign-in on the provisional WELCOME asks the window to sign before the final WELCOME refuses
+  void window.challenge(stream).then((line) => window.answer(line)).catch(() => {});
+  const refused = await bounded(response);
+  const body = await refused.json() as { error: { code: string; message: string } };
+  expect({ status: refused.status, code: body.error.code }).toEqual({ status: 502, code: "offer_changed" });
+  expect(body.error.message).not.toMatch(/update/i);
+  const dialed = window.relaySockets();
+  expect((await window.roster()).some((id) => id.includes(window.target.serverId))).toBe(false);
+  expect(window.relaySockets()).toBe(dialed);
+});
+
+// Sol, PR 11 final review: the window stops listening to an open at its own deadline; the server's answer still holds
+test("answers a later open of a PC that refused for a changed offer with that refusal, though the window gave up on the first, until a press", async () => {
+  const window = await sourceWindow(undefined, { editHello: true });
+  const stream = await window.signs();
+  const signAll = (): void => { void window.challenge(stream).then((line) => window.answer(line)).catch(() => {}); };
+  // the first open ends on the server whether or not the window still listens (its own deadline): this one is let to end
+  const first = window.open();
+  await bounded(window.dialed);
+  signAll();
+  expect((await bounded(first)).status).toBe(502);
+  // the window's retry after that, no press: the refusal again, from what the server kept, and no new dial
+  const again = await bounded(window.open());
+  expect({ status: again.status, code: ((await again.json()) as { error: { code: string } }).error.code }).toEqual({ status: 502, code: "offer_changed" });
+  expect(window.relaySockets()).toBe(1);
+  // a press of Check again asks that PC again
+  const pressing = window.open({ ...window.openBody, pressed: true });
+  signAll();
+  const pressed = await bounded(pressing);
+  expect({ status: pressed.status, code: ((await pressed.json()) as { error: { code: string } }).error.code }).toEqual({ status: 502, code: "offer_changed" });
+  expect(window.relaySockets()).toBe(2);
+});
+
+test("names the kept downgrade of a PC the window opens on its row once its history has it, and owes it until a device saw it", async () => {
+  const window = await sourceWindow(undefined, { best: 2 });
+  // the notice comes after admission, once the observation is in the history: watched for from before the open
+  const named = deferred<Machine>();
+  const stop = window.source.app.context.services.core.machines!.subscribe((event) => {
+    if (event.type !== "machines") return;
+    const row = event.machines.find((pc) => pc.relay?.server_id === window.target.serverId && pc.security_notice !== undefined);
+    if (row) named.resolve(row);
+  });
+  cleanup.push(stop);
+  await window.opened();
+  const machine = await bounded(named.promise);
+  expect(machine.security_notice).toBe("pc_suite_off");
+  const kept = () => (JSON.parse(readFileSync(join(window.stateDir, "relay-pc-suites.json"), "utf8")) as Record<string, { suite: { best: number; unshown?: string } }>)[window.target.offer.server_id]?.suite;
+  expect(kept()).toMatchObject({ best: 1, unshown: "pc_suite_off" });
+  const seenAt = `/api/machines/${encodeURIComponent(machine.id)}/security-notice-seen`;
+  const carrier = machine.security_carrier!;
+  expect(typeof carrier).toBe("string");
+  // an OK on another carrier's banner uses nothing up
+  const another = await window.request(seenAt, "POST", { carrier: `${carrier}-before` });
+  expect({ status: another.status, unshown: kept()?.unshown }).toEqual({ status: 409, unshown: "pc_suite_off" });
+  // a history write that fails is said, and the notice stays owed
+  const rename = privateStateFs.renameSync;
+  const failing = spyOn(privateStateFs, "renameSync").mockImplementation((from, to) => {
+    if (String(to).endsWith("relay-pc-suites.json")) throw new Error("The disk is full");
+    return rename(from, to);
+  });
+  const warn = spyOn(console, "warn").mockImplementation(() => {});
+  let unsaved: Response;
+  try { unsaved = await window.request(seenAt, "POST", { carrier }); }
+  finally { failing.mockRestore(); warn.mockRestore(); }
+  expect({ status: unsaved.status, unshown: kept()?.unshown }).toEqual({ status: 503, unshown: "pc_suite_off" });
+  // the OK on this carrier's banner: used up, and its row names it no more, for every device
+  const cleared = deferred<Machine>();
+  const stopCleared = window.source.app.context.services.core.machines!.subscribe((event) => {
+    if (event.type !== "machines") return;
+    const row = event.machines.find((pc) => pc.id === machine.id && pc.route !== undefined && pc.security_notice === undefined);
+    if (row) cleared.resolve(row);
+  });
+  cleanup.push(stopCleared);
+  const seen = await window.request(seenAt, "POST", { carrier });
+  expect(seen.status).toBe(204);
+  expect(kept()?.unshown).toBeUndefined();
+  expect((await bounded(cleared.promise)).security_carrier).toBeUndefined();
 });

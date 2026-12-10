@@ -361,7 +361,7 @@ function pairingStep(state: RelayShellState): 1 | 2 | 3 | null | undefined {
     case "connecting": return state.pairing ? (state.approved ? 3 : 2) : undefined;
     case "failed": return state.pairing ? null : undefined;
     case "app-outdated": case "code-compare": case "code-entry": case "code-looking": case "empty": case "forged":
-    case "forgotten": case "list": case "outdated": case "ready":
+    case "forgotten": case "list": case "offer-changed": case "outdated": case "ready":
     default: return undefined;
   }
 }

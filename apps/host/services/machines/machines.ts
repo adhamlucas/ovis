@@ -46,7 +46,7 @@ import { TargetAccountPcError, WINDOW_SIGN_MS, type RelaySocket } from "../../..
 import { verifyRelayProof } from "../../relay/auth-proof.ts";
 import { savedIdentityReader } from "../../relay/identity.ts";
 import { keyRefused, MAX_DIRECT_CARRIERS, MuxProtocolError } from "../../../../packages/mux/relay-mux.ts";
-import { newRouteProbes, openRelayPcTunnel, RelayPcKey, RelayPcOutdated, RelayPcRefused, relayPcLabel, removeRelayPcKey, serverDialable, vouchedSupport, WindowRelayPcKey, type RelayPcTunnel, type RouteProbes, type VouchedSupport } from "./relay-pc.ts";
+import { newRouteProbes, offerChanged, openRelayPcTunnel, RelayPcKey, RelayPcOutdated, RelayPcRefused, relayPcLabel, removeRelayPcKey, RouteRefusals, routeFrom, routeRefusalsOf, serverDialable, vouchedSupport, windowPcSuites, WindowRelayPcKey, type RelayPcTunnel, type RouteProbes, type VouchedSupport } from "./relay-pc.ts";
 import { base64url } from "../../../../packages/mux/relay-device.ts";
 import { relayClock } from "../../relay/session.ts";
 import { importPublicKey } from "../../../../packages/mux/relay-e2ee.ts";
@@ -66,7 +66,7 @@ const ACCOUNT_PC_NEGATIVE_CACHE_MS = 1_000;
 const ACCOUNT_PC_CHECK_CACHE_MAX = 128;
 
 export class WindowPcError extends Error {
-  constructor(readonly code: "invalid_body" | "already_listed" | "machine_unavailable", message: string) { super(message); }
+  constructor(readonly code: "invalid_body" | "already_listed" | "machine_unavailable" | "offer_changed", message: string) { super(message); }
 }
 
 class WindowSignatureTimeout extends Error {
@@ -402,6 +402,7 @@ export class MachineManager {
   /** timestamps of new relay probes started inside ACCOUNT_PC_CHECK_WINDOW_MS across all clients */
   private readonly accountPcCheckStarts: number[] = [];
   private readonly openingWindowPcs = new Map<string, { readonly abort: AbortController; readonly opened: Promise<Machine> }>();
+  private readonly routeRefusals = new Map<string, RouteRefusals>();
   /** each challenge with the window key it was issued for: only a signature by that key answers it */
   private readonly windowChallenges = new Map<string, { readonly challenge: WindowChallenge; readonly key: string; readonly nonce: Uint8Array; answer(signature: string): void }>();
   private windowSigner?: WindowSigner;
@@ -2056,7 +2057,8 @@ export class MachineManager {
       ...(this.relaySocket ? { socket: this.relaySocket } : {}), ...(this.relayDirectSocket ? { directSocket: this.relayDirectSocket } : {}),
       onLost: (error) => this.lost(runtime, generation, error),
       onMoved: () => this.moved(runtime, generation),
-      probes: runtime.routeProbes ??= newRouteProbes(),
+      probes: runtime.routeProbes ??= newRouteProbes(), ...(runtime.machine.relay ? { refusals: routeRefusalsOf(this.routeRefusals, runtime.machine.relay.server_id) } : {}),
+      onNotice: () => { if (generation === runtime.generation && runtime.tunnel) { routeFrom(runtime.machine, runtime.tunnel); this.emit(); } },
       ...(windowKey !== undefined && runtime.abort ? { windowAuth: { signal: runtime.abort.signal,
         sign: (nonce, serverId, signal) => this.requestWindowSignature(nonce, serverId, windowKey, signal),
       } } : {}),
@@ -2234,7 +2236,7 @@ export class MachineManager {
       for (const { ssh } of webForwards.open.values()) void ssh.close().catch(() => {});
       webForwards.open.clear();
     }
-    runtime.tunnel?.close(); runtime.tunnel = undefined; delete runtime.machine.route; delete runtime.machine.direct_via;
+    runtime.tunnel?.close(); runtime.tunnel = undefined; delete runtime.machine.route; delete runtime.machine.direct_via; delete runtime.machine.security_notice; delete runtime.machine.security_carrier;
     runtime.forward?.close(); runtime.forward = undefined;
     if (runtime.hc?.bridge) {
       const drain = runtime.hc.bridge.stop().catch((error) => console.warn("Could not stop the machine bridge:", error));
@@ -2352,7 +2354,7 @@ export class MachineManager {
       for (const [id, job] of this.jobs) if (job.public.machine_id === runtime.machine.id) this.cancelJob(id);
       if (!patch.enabled) this.dropUpdate(runtime);
       // turned on again by a person: what fails from here on is a new run of failures
-      if (patch.enabled) { runtime.failingSince = undefined; void this.reconnect(runtime); }
+      if (patch.enabled) { runtime.failingSince = undefined; if (runtime.machine.relay) this.routeRefusals.delete(runtime.machine.relay.server_id); void this.reconnect(runtime); }
     }
     this.persist(); this.emit();
   }
@@ -2552,6 +2554,9 @@ export class MachineManager {
   }
 
   /** closes one PC the window opened (or is still opening); idempotent when already gone */
+  /** A device showed relay PC `id`'s downgrade notice of carrier `carrier` (Machine.security_carrier): RelayPcTunnel.noticeSeen. */
+  securityNoticeSeen(id: string, carrier: string): Promise<boolean> { return this.machines.get(id)?.tunnel?.noticeSeen(carrier) ?? Promise.resolve(false); }
+
   closeAccountPc(serverId: string): void {
     const opening = this.openingWindowPcs.get(serverId);
     if (opening) {
@@ -2572,10 +2577,10 @@ export class MachineManager {
       : rows.length !== 1 || rows[0]!.machine.id !== refusedPairing || rows[0]!.machine.pairing_refused !== true);
   }
 
-  async openAccountPc(pc: unknown, publicKey: unknown, refusedPairing?: string): Promise<Machine> {
+  async openAccountPc(pc: unknown, publicKey: unknown, refusedPairing?: string, pressed = false): Promise<Machine> {
     if (this.stopped) throw new WindowPcError("machine_unavailable", "Server stopping");
     const { offer, name } = accountPcOffer(pc);
-    const serverId = offer.server_id;
+    const serverId = offer.server_id; if (pressed) this.routeRefusals.delete(serverId);
     if (typeof publicKey !== "string" || !/^[A-Za-z0-9_-]{122}$/.test(publicKey)) throw new WindowPcError("invalid_body", "Expected the window's public sign-in key.");
     // another sign-in in the window: what the previous one opened, and its challenges, end before anything opens for this one
     if (this.windowPublicKey !== undefined && this.windowPublicKey !== publicKey) this.dropWindowPcs();
@@ -2590,7 +2595,7 @@ export class MachineManager {
     const abort = new AbortController();
     const opened = (async () => {
       let key: WindowRelayPcKey;
-      try { key = await WindowRelayPcKey.open(offer, publicKey, direct); }
+      try { key = await WindowRelayPcKey.open(offer, publicKey, direct); key.suites = windowPcSuites(this.stateDir); }
       catch { throw new WindowPcError("invalid_body", "Expected the window's public sign-in key."); }
       if (abort.signal.aborted) throw new WindowPcError("machine_unavailable", "The desktop window disconnected.");
       // by that PC's verified id: a reopen after the window was away keeps its fold state and links
@@ -2608,7 +2613,7 @@ export class MachineManager {
           this.lost(runtime, runtime.generation, error);
           return machine;
         }
-        throw new WindowPcError("machine_unavailable", error instanceof Error ? error.message : "That PC could not be reached.");
+        throw offerChanged(error) ? new WindowPcError("offer_changed", error.message) : new WindowPcError("machine_unavailable", error instanceof Error ? error.message : "That PC could not be reached.");
       }
       if (abort.signal.aborted) {
         tunnel.close();
@@ -2911,11 +2916,6 @@ function viewOnlyFrom(runtime: Runtime, tunnel: RelayPcTunnel): void {
     return;
   }
   if (tunnel.role === "watch") machine.view_only = true; else delete machine.view_only;
-}
-
-function routeFrom(machine: Machine, tunnel: RelayPcTunnel): void {
-  machine.route = tunnel.route;
-  if (tunnel.directVia === undefined) delete machine.direct_via; else machine.direct_via = tunnel.directVia;
 }
 
 function forAlerts(panes: readonly HerdrPane[]): HerdrPane[] {

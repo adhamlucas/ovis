@@ -196,4 +196,10 @@ export const RELAY_JA: Record<string, string> = {
   "No PC matches.": "一致する PC はありません。",
   "Tailscale address": "Tailscaleアドレス",
   "This device was removed from your account. Sign in again to connect to your other PCs.": "このデバイスはアカウントから削除されました。ほかの PC に接続するには、もう一度サインインしてください。",
+  "Connection blocked: the relay changed the security offer": "接続をブロック: リレーがセキュリティのネゴシエーション内容を変更しました",
+  "Connection blocked: the network changed the security offer": "接続をブロック: ネットワークがセキュリティのネゴシエーション内容を変更しました",
+  "This device did not connect to {name}: the relay edited the security offer on its way, and no direct path to {name} connected either. No session was opened on this connection. Try again later, or from another network.": "このデバイスは {name} に接続しませんでした。リレーが途中でセキュリティのネゴシエーション内容を書き換え、{name} への直接経路もつながりませんでした。この接続ではセッションは開かれていません。しばらくしてから、または別のネットワークから再試行してください。",
+  "This device did not connect to {name}: something on this network edited the security offer on its way. No session was opened on this connection. Try again from another network.": "このデバイスは {name} に接続しませんでした。このネットワーク上の何かが途中でセキュリティのネゴシエーション内容を書き換えました。この接続ではセッションは開かれていません。別のネットワークから再試行してください。",
+  "Connection blocked": "接続をブロックしました",
+  "Something on the way to {name} changed the security offer, so this device did not connect. Try again later, or from another network.": "{name} への途中で何かがセキュリティのネゴシエーション内容を変更したため、このデバイスは接続しませんでした。しばらくしてから、または別のネットワークから再試行してください。",
 };

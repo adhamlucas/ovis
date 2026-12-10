@@ -196,4 +196,10 @@ export const RELAY_ZH: Record<string, string> = {
   "No PC matches.": "没有匹配的电脑。",
   "Tailscale address": "Tailscale 地址",
   "This device was removed from your account. Sign in again to connect to your other PCs.": "此设备已从你的账户中移除。请重新登录以连接你的其他电脑。",
+  "Connection blocked: the relay changed the security offer": "连接已阻止：中继篡改了安全协商内容",
+  "Connection blocked: the network changed the security offer": "连接已阻止：网络篡改了安全协商内容",
+  "This device did not connect to {name}: the relay edited the security offer on its way, and no direct path to {name} connected either. No session was opened on this connection. Try again later, or from another network.": "此设备未连接到 {name}：中继在途中篡改了安全协商内容，到 {name} 的直连路径也未能连接。此连接上没有打开会话。请稍后重试，或换一个网络再试。",
+  "This device did not connect to {name}: something on this network edited the security offer on its way. No session was opened on this connection. Try again from another network.": "此设备未连接到 {name}：此网络中的某个环节在途中篡改了安全协商内容。此连接上没有打开会话。请换一个网络再试。",
+  "Connection blocked": "连接已阻止",
+  "Something on the way to {name} changed the security offer, so this device did not connect. Try again later, or from another network.": "通往 {name} 的途中有环节更改了安全协商内容，因此此设备未连接。请稍后重试，或换一个网络再试。",
 };
