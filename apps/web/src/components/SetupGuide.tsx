@@ -4,7 +4,8 @@ import { ArrowRight, Bell, BellRing, Check, ChevronLeft, Circle, CircleCheck, Co
 import type { AgentCatalogEntry, AgentCatalogRow } from "../../../../packages/protocol/agent-catalog.ts";
 import type { HealthAuth, PairingCode, RemoteAccess } from "../../../../packages/protocol/protocol.ts";
 import type { SecurityFacts } from "../lib/useAccess.ts";
-import { ApiError, createWorkspace, fetchAgentCatalog, fetchDevices, fetchRemoteAccess, fetchUsage, startPairing } from "../lib/api.ts";
+import { ApiError, fetchAgentCatalog, fetchDevices, fetchRemoteAccess, fetchUsage, startPairing } from "../lib/api.ts";
+import { createWorkspace } from "../lib/api/workspaces.ts";
 import { STORE_PAGES } from "../lib/appShell.ts";
 import { useT, type Translate } from "../lib/i18n.ts";
 import { useMachineId } from "../lib/machineContext.tsx";
