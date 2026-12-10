@@ -17,7 +17,9 @@ import type { AddPcPreset } from "../lib/actions.ts";
 import { PhonePanel } from "./PhonePanel.tsx";
 import { RelayPairing } from "./RelayPanel.tsx";
 
-const { ACCOUNT_QR_HIDDEN_MS, ACCOUNT_QR_MAX_MS, closedBySignIn, CodeRoute, ConnectPhoneDialog, connectTabs, TAILSCALE_POLL_MS, localWays, openingTab, ReachablePcList, RelayRoute, RelayTab, signInLink, TailscaleTab, SshTab, useFoundPcs } = await import("./ConnectPhoneDialog.tsx");
+const { closedBySignIn, ConnectPhoneDialog, connectTabs, TAILSCALE_POLL_MS, localWays, openingTab, ReachablePcList, RelayTab, TailscaleTab, SshTab, useFoundPcs } = await import("./ConnectPhoneDialog.tsx");
+const { CodeRoute, RelayRoute, signInLink } = await import("./ConnectPhoneParts.tsx");
+const { ACCOUNT_QR_HIDDEN_MS, ACCOUNT_QR_MAX_MS } = await import("./ConnectPhoneAccountQr.tsx");
 const { announcePairingCode, QR_CODE_ENDED_CHANNEL, useRelay } = await import("../lib/useRelay.ts");
 const { ACCOUNT_QR_ALONE_MS, ACCOUNT_QR_LATE_MS, ACCOUNT_QR_POLL_MS, accountQrFindings, accountQrNoticeWaiting, addedBy, accountQrPending, resetAccountQrWatch, unvouched } = await import("../lib/accountQrWatch.ts");
 

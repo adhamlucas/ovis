@@ -5,7 +5,7 @@ import { openPage, reactProps, type Page } from "../lib/page.fixture.ts";
 import type { MyPc } from "../lib/account/myPcs.ts";
 import { endPairCodeComposition, typePairCode } from "../lib/pairCodeInput.ts";
 import { SettingsProvider } from "../lib/settings.ts";
-import { signInLink } from "./ConnectPhoneDialog.tsx";
+import { signInLink } from "./ConnectPhoneParts.tsx";
 import { keyIdGroups } from "./KeyId.tsx";
 import { ADD_PC_FROM_KEY } from "./MachineSidebar.tsx";
 import { leaveAddEntry, RelayShell, type RelayShellProps } from "./RelayShell.tsx";
