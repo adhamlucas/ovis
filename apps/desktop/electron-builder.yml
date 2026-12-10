@@ -11,6 +11,11 @@ files:
   - out/**
   - renderer/**
   - package.json
+  # no node_modules at all: scripts/build.ts bundles everything the main process and preload need into out/ (only
+  # electron stays external). This package declares no dependencies, so electron-builder's module collection finds
+  # none here, falls back to the workspace root and would pack the web app's dependencies (react, mermaid, pdfjs and
+  # @napi-rs/canvas's native binaries) into app.asar, none of which the app loads
+  - '!node_modules/**'
 extraResources:
   # herdr-core, Bun and the Ovis server, staged by scripts/build.ts; outside the asar so they run
   - from: stage
