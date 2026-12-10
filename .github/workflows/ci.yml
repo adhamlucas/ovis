@@ -94,8 +94,11 @@ jobs:
           # "true" sends the browser jobs and herdr-core live contract to the VM runners first, while few VM jobs run
           # (scripts/ci-runner-route.sh); unset keeps the rule above; in ci.yml's own runs only
           VM_FIRST: ${{ github.workflow == 'CI' && vars.CI_VM_FIRST || '' }}
-          # "<epoch> <online> <idle>" of the VM runners, written with CI_VM_RUNNER_SEEN: how many can take CI_VM_FIRST's jobs
+          # "<epoch> <online> <idle> [<idle CI-only>]" of the VM runners, written with CI_VM_RUNNER_SEEN: how many can take
+          # CI_VM_FIRST's jobs, and how many of those carry CI_VM_CI_LABELS
           VM_RUNNERS: ${{ vars.CI_VM_RUNNERS }}
+          # the labels of the VMs no lane uses: a batch of VM jobs they can take alone goes there, with no runner kept free
+          VM_CI_LABELS: ${{ github.workflow == 'CI' && vars.CI_VM_CI_LABELS || '' }}
           # the last self-hosted tier before GitHub-hosted (the maintainer PC's own label) for the browser jobs CI_VM_FIRST
           # cannot place and herdr-core live contract (scripts/ci-runner-route.sh); unset keeps them hosted; ci.yml's own runs only
           OVERFLOW_LABELS: ${{ github.workflow == 'CI' && vars.CI_OVERFLOW_SELF_HOSTED_LABELS || '' }}
