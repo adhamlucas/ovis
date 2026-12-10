@@ -11,7 +11,7 @@ import { beginSignIn, finishOwnSignIn } from "../../web/src/lib/account/signin.t
 import type { RelayDevice, ShellDeviceStore } from "../../web/src/lib/relay/device.ts";
 import { memoryAccountStore } from "../../web/src/lib/account/store.ts";
 import { createServer } from "../index.ts";
-import { readDeviceRegistry } from "../services/access/devices.ts";
+import { readDeviceRegistry } from "../services/access/device-registry.ts";
 import { relayIdentityPath, rotateRelayIdentity, savedServerId, type RelayIdentity } from "../relay/identity.ts";
 import { relayConnection } from "../relay/test-helpers.ts";
 import { ACCOUNT, registerSnapshotPc } from "./listed-pc.test-helpers.ts";

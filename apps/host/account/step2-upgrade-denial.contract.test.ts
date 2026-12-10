@@ -7,7 +7,7 @@ import { FakeAccountService } from "../../../packages/mux/account-service-fake.t
 import { parseSnapshotPage } from "../../../packages/protocol/account-snapshot.ts";
 import { createServer } from "../index.ts";
 import { relayIdentityPath, rotateRelayIdentity } from "../relay/identity.ts";
-import { readDeviceRegistry } from "../services/access/devices.ts";
+import { readDeviceRegistry } from "../services/access/device-registry.ts";
 import { bounded, relayConnection, TestClock } from "../relay/test-helpers.ts";
 import { provingDevice } from "./key-proof.test-helpers.ts";
 import { askRecovery } from "./recovery.ts";

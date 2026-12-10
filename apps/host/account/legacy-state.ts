@@ -4,7 +4,7 @@ import { existsSync, lstatSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { parseAccountDevicesFile } from "../../../packages/protocol/account-snapshot.ts";
 import { isAccountKeyEncoding, isIsoTime } from "../../../packages/crypto/account-records.ts";
-import { pairedAfterRemoval, parseTombstones, readDeviceRegistry, type AccountTombstone } from "../services/access/devices.ts";
+import { pairedAfterRemoval, parseTombstones, readDeviceRegistry, type AccountTombstone } from "../services/access/device-registry.ts";
 import { isJsonObject } from "../platform/http.ts";
 import { privateStateRefusal, writePrivateState } from "../platform/private-state.ts";
 

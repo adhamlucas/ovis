@@ -17,7 +17,8 @@ import { lstatSync, copyFileSync, existsSync, mkdirSync, realpathSync, rmSync, s
 import { join, resolve } from "node:path";
 import { MAX_PREFERENCES_BYTES, sharedPreferencesBody, type PreferencesChange } from "../../../packages/protocol/preferences.ts";
 import type { RowOrigin } from "../account/admission-order.ts";
-import { OWED_STRIPS_FILE, owesStrip, readDeviceRegistry, readOwedStrips, VOUCHED, withoutMembership, type DeviceRegistry, type OwedStrip, type StoredDevice } from "./access/devices.ts";
+import { OWED_STRIPS_FILE, owesStrip, readOwedStrips, VOUCHED, withoutMembership, type OwedStrip } from "./access/devices.ts";
+import { readDeviceRegistry, type DeviceRegistry, type StoredDevice } from "./access/device-registry.ts";
 import { preparePrivateState, publishPrivateState, writePrivateState } from "../platform/private-state.ts";
 import { normalizeEndpoint, PUSH_EXTRA_KEYS } from "./notify/push.ts";
 import { readStateId, STATE_ID_FILE, writeStateId } from "./preferences.ts";

@@ -14,7 +14,7 @@ import { channelBinding, importPublicKey } from "../../../packages/mux/relay-e2e
 import { ACCOUNT_FEATURE, ACCOUNT_LISTING_ERRORS, FrameType, PAIR_INTENT_ACCOUNT, PAIR_SAS_FEATURE } from "../../../packages/mux/relay-mux.ts";
 import { decodeOffer } from "../../../packages/mux/relay-offer.ts";
 import { fromBase64Url, pairCommitment, pairDigits, randomPairNonce, toBase64Url } from "../../../packages/crypto/relay-pair-sas.ts";
-import { readDeviceRegistry } from "../services/access/devices.ts";
+import { readDeviceRegistry } from "../services/access/device-registry.ts";
 import { createServer } from "../index.ts";
 import { DirectCarrier } from "../relay/direct.ts";
 import { loadRelayIdentity } from "../relay/identity.ts";

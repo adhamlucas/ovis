@@ -34,10 +34,6 @@
     "apps/host/panes/prompt.ts"
   ],
   [
-    "apps/host/account/legacy-state.ts",
-    "apps/host/services/access/devices.ts"
-  ],
-  [
     "apps/host/agents/claude/claude-command-history.ts",
     "apps/host/agents/claude/claude-subagents.ts"
   ],

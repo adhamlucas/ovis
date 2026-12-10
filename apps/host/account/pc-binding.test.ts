@@ -4,7 +4,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, w
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { exportAccountKey, newRecordId, signAccountRecord } from "../../../packages/crypto/account-records.ts";
-import { DeviceStore, type StoredDevice } from "../services/access/devices.ts";
+import { DeviceStore } from "../services/access/devices.ts";
+import type { StoredDevice } from "../services/access/device-registry.ts";
 import { relayConnection, relayDevice, relayFixture } from "../relay/test-helpers.ts";
 import { ADMISSION_FILE } from "./admission-order.ts";
 import { bindingFs, PcAccountState, withFileLock } from "./pc-binding.ts";

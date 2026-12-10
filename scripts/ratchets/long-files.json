@@ -8,7 +8,7 @@
     "apps/host/panes/conversation.ts": 3934,
     "apps/host/core/pending.ts": 1954,
     "apps/host/core/status.ts": 1518,
-    "apps/host/services/access/devices.ts": 3442,
+    "apps/host/services/access/devices.ts": 3228,
     "apps/host/services/machines/machines.ts": 3286,
     "apps/host/panes/prompt.ts": 2956,
     "apps/host/services/usage/usage.ts": 1770,

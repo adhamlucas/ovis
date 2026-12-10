@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import type { StoredDevice } from "../services/access/devices.ts";
+import type { StoredDevice } from "../services/access/device-registry.ts";
 import { writePrivateState } from "../platform/private-state.ts";
 
 /** Once the intent is durable, detached ordinary rows still belong to it until the registry is saved. */

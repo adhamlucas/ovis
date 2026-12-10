@@ -4,7 +4,8 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpath
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import webpush from "web-push";
-import { DeviceStore, type StoredDevice } from "./access/devices.ts";
+import { DeviceStore } from "./access/devices.ts";
+import type { StoredDevice } from "./access/device-registry.ts";
 import { PreferenceStore } from "./preferences.ts";
 import { privateStateFs, writePrivateState } from "../platform/private-state.ts";
 import { startFakePushService, type FakePushService } from "./notify/push.fake.ts";

@@ -10,7 +10,7 @@ import type { RelayDevice } from "../../../packages/mux/relay-device.ts";
 import { ACCOUNT_LISTING_ERRORS, ACCOUNT_OPENS_ALL_FEATURE } from "../../../packages/mux/relay-mux.ts";
 import { createServer } from "../index.ts";
 import { handleRequest } from "../routes/dispatch.ts";
-import { readDeviceRegistry } from "../services/access/devices.ts";
+import { readDeviceRegistry } from "../services/access/device-registry.ts";
 import { DirectCarrier } from "../relay/direct.ts";
 import { relayIdentityPath, rotateRelayIdentity, savedServerId } from "../relay/identity.ts";
 import { bounded, deferred, relayConnection, TestClock } from "../relay/test-helpers.ts";

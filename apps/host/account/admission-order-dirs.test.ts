@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { exportAccountKey } from "../../../packages/crypto/account-records.ts";
-import { readDeviceRegistry, type StoredDevice } from "../services/access/devices.ts";
+import { readDeviceRegistry, type StoredDevice } from "../services/access/device-registry.ts";
 import { relayFixture } from "../relay/test-helpers.ts";
 import { ADMISSION_FILE } from "./admission-order.ts";
 import { ACCOUNT, memberSnapshotPc } from "./listed-pc.test-helpers.ts";

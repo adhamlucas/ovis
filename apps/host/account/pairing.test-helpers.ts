@@ -17,7 +17,7 @@ import { FrameType, KEY_PROOF_FEATURE, type MuxFrame, type SessionError } from "
 import { pairFingerprint, signPairProof } from "../../../packages/protocol/pair-fingerprint.ts";
 import { decodeOffer } from "../../../packages/mux/relay-offer.ts";
 import { GLOBAL_APP } from "../../../packages/protocol/relay-regions.ts";
-import { readDeviceRegistry } from "../services/access/devices.ts";
+import { readDeviceRegistry } from "../services/access/device-registry.ts";
 import { createServer } from "../index.ts";
 import { RelayService } from "../relay/service.ts";
 import { bounded, deferred, relayConnection, TestClock } from "../relay/test-helpers.ts";

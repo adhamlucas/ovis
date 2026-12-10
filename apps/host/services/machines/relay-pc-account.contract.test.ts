@@ -15,7 +15,7 @@ import { FrameType, PAIR_INTENT_VOUCHED } from "../../../../packages/mux/relay-m
 import { decodeOffer } from "../../../../packages/mux/relay-offer.ts";
 import type { SessionFrame } from "../../../../packages/mux/relay-mux-engine.ts";
 import { startFakePushService } from "../notify/push.fake.ts";
-import { readDeviceRegistry } from "../access/devices.ts";
+import { readDeviceRegistry } from "../access/device-registry.ts";
 import { createServer } from "../../index.ts";
 import { RelayService } from "../../relay/service.ts";
 import { RelaySession } from "../../relay/session.ts";
