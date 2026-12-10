@@ -5,7 +5,7 @@ import { deriveServerId } from "../crypto/relay-server-proof.ts";
 import { GLOBAL_RELAY, SEOUL_RELAY } from "../protocol/relay-regions.ts";
 import { getDevice } from "./relay-device.ts";
 import type { RelayDevice, RelayDeviceStore } from "./relay-device.ts";
-import { decodeFrame, FrameType, MuxProtocolError } from "./relay-mux.ts";
+import { decodeFrame, FrameType } from "./relay-mux.ts";
 import type { RelayOffer } from "./relay-offer.ts";
 import { memoryDeviceStore, relayCarrier, within } from "./relay-carrier.test-helpers.ts";
 
@@ -148,7 +148,8 @@ it("includes eligible extraRelays only when stored.relays is absent and the save
   expect(narrowed.missed).toBeUndefined();
 });
 
-// relay-mux.ts refuses a HELLO with more than 16 feature names: no set of options may make this client send one
+// relay-mux.ts refuses a HELLO with more than 16 feature names, or one requiring a feature it does not offer:
+// no set of options may make this client send either, or refuse its own HELLO
 it.each(["pc", "account", "vouched", undefined] as const)("offers at most 16 features in HELLO with intent %p and every other option on or off", async (intent) => {
   const keys = generateKeyPair();
   const base: RelayOffer = { v: 1, server_id: "cd".repeat(16), server_public_key: exportPublicKey(keys.publicKey), relay: "wss://relay.example" };
@@ -184,11 +185,7 @@ it.each(["pc", "account", "vouched", undefined] as const)("offers at most 16 fea
       carrier.close();
       end = await within(ended, `the channel's end with ${named}`);
     }
-    // known bug: a comparison with accountOpensAll requires account-opens-all without offering it, and the codec refuses
-    // that HELLO before it is sent. Only that row may send none, and only with that refusal; it may also send a valid one.
-    const comparing = on("accountOpensAll") && !on("code") && !on("paired") && (on("compare") || intent === "vouched");
-    const knownRefusal = end instanceof MuxProtocolError && end.code === "protocol_error" && end.message === "Required features not offered";
-    if (sent === undefined && !(comparing && knownRefusal)) wrong.push(`${named}: no HELLO, ended with ${String(end)}`);
+    if (sent === undefined) wrong.push(`${named}: no HELLO, ended with ${String(end)}`);
     else if (sent !== undefined && sent.length > 16) wrong.push(`${named}: ${sent.length} features`);
   }
   expect(wrong).toEqual([]);
