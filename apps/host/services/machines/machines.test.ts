@@ -13,7 +13,7 @@ import type { BridgeDescriptor } from "./bridge.ts";
 import { createServer } from "../../index.ts";
 import { MachineManager } from "./machines.ts";
 import { MachineActionRequired, setupStepWords } from "./machine-setup.ts";
-import { detectHost, psQuote, UNSUPPORTED_HOST, windowsBridgeFiles, windowsHost } from "./remote-host.ts";
+import { detectHost, posixHost, psQuote, UNSUPPORTED_HOST, windowsBridgeFiles, windowsHost } from "./remote-host.ts";
 import { decodeClixml, SshConnection } from "./ssh.ts";
 import { terminalAttachSupported } from "../../herdr/client.ts";
 import { attachableIdentity } from "../../pty/sidecar.ts";
@@ -973,10 +973,12 @@ describe("a bridge update on a PC that cannot be reached", () => {
     }) as typeof real.run;
     SshConnection.prototype.close = () => {};
     const manager = new MachineManager(dir, {} as PushService, new CompletionTracker(null), async () => { throw new Error("local offline"); });
-    const internals = manager as unknown as { machines: Map<string, { machine: { enabled: boolean; state: string; action_required: string | null; error: string | null } }>; jobs: Map<string, unknown> };
+    const internals = manager as unknown as { machines: Map<string, { machine: { enabled: boolean; state: string; action_required: string | null; error: string | null } }>; jobs: Map<string, unknown>; autoChain: Promise<void> };
     const record = internals.machines.get(id)!.machine;
     Object.assign(record, { enabled: true, state: "error", action_required: "update_bridge", error: "mux_client_request_session: read from master failed: Broken pipe" });
     const view = () => structuredClone(manager.list().find((machine) => machine.id === id)!);
+    // an update this test does not expect ends at once, with no download, so the job count below is reached either way
+    const install = spyOn(posixHost, "installBundle").mockRejectedValue(new Error("no bundle in this test"));
     try {
       const started = manager.updateBridge(id);
       manager.action(started.id, { action: "cancel" });
@@ -986,9 +988,10 @@ describe("a bridge update on a PC that cannot be reached", () => {
       reachable = true;
       for (let i = 0; i < 120 && view().state !== "error"; i += 1) await Bun.sleep(25);
       expect(view()).toMatchObject({ state: "error", action_required: "update_bridge", updating: null });
-      await Bun.sleep(50);
+      // an automatic update would be queued in the same step that set the error: once the chain settles, none ran
+      await internals.autoChain;
       expect(internals.jobs.size).toBe(1);
-    } finally { await manager.stop(); rmSync(dir, { recursive: true, force: true }); }
+    } finally { install.mockRestore(); await manager.stop(); rmSync(dir, { recursive: true, force: true }); }
   });
 
   it("tries a waiting PC again when a chat asks for it, at most once per interval", async () => {
