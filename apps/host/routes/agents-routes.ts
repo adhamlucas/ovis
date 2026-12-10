@@ -9,30 +9,7 @@ import { hcMachine } from "../herdr-core/runtime.ts";
 import { capabilities } from "../runtime/capabilities.ts";
 import { badRequest, errorResponse, jsonResponse, setRequestRoute } from "../platform/http.ts";
 import { SHELL_AGENTS, type ShellAgentLocator } from "../agents/common/shell-agent.ts";
-
-export const AGENT_LABELS: Record<string, string> = {
-  claude: "Claude Code",
-  codex: "Codex",
-  omp: "Oh My Pi",
-  omo: "OmO",
-  gjc: "Gajae Code",
-  pi: "pi",
-  gemini: "Gemini CLI",
-  cursor: "Cursor",
-  opencode: "OpenCode",
-  copilot: "GitHub Copilot",
-  kimi: "Kimi",
-  qwen: "Qwen Code",
-  "prime-agent": "Prime Agent",
-  amp: "Amp",
-  hermes: "Hermes",
-  grok: "Grok",
-  agy: "Antigravity",
-  devin: "Devin",
-  cmd: "Command Code",
-  letta: "Letta Code",
-  "dsh-tui": "DeepSeek Harness",
-};
+import { AGENT_LABELS } from "../../../packages/hc/agent-identity.ts";
 
 export async function handleAgentsRequest(request: Request, pathname: string, shellAgents: Pick<ShellAgentLocator, "executable">, has?: (kind: string) => Promise<boolean>): Promise<Response | null> {
   if (pathname === "/api/agents") {

@@ -1,16 +1,15 @@
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, isAbsolute, relative, sep } from "node:path";
-import { AGENT_LABELS } from "../routes/agents-routes.ts";
 import { HerdrError, type HerdrSubscription, type SubscribeHandlers, type Subscription } from "../herdr/client.ts";
 import { type HerdrWire, serveWire } from "../herdr/wire.ts";
-import { cmdQuote, plainPosixShell, powershellNativeArgs, SHELL_AGENTS, shellCommandLine } from "../agents/common/shell-agent.ts";
+import { cmdQuote, plainPosixShell, powershellNativeArgs, shellCommandLine } from "../agents/common/shell-agent.ts";
 import { descendantProcesses, type ProcessRow, windowsProcessTable } from "../platform/windows-processes.ts";
 import { jobProcessesBelow } from "../platform/foreground-job.ts";
 import { PAINT_END } from "./attach-session.ts";
 import { type HcConnection, HcError, HcReplyError } from "../../../packages/hc/connection.ts";
 import { foreignLayout, OVIS_LAYOUT_DOC, type PaneDirection } from "../../../packages/hc/layout-doc.ts";
-import { isCmdProcess, isHermesInstalledLauncher, OPENCODE_UNTITLED_TITLE, paneSession } from "../../../packages/hc/agent-identity.ts";
+import { AGENT_LABELS, isCmdProcess, isHermesInstalledLauncher, OPENCODE_UNTITLED_TITLE, paneSession, SHELL_AGENT_KINDS } from "../../../packages/hc/agent-identity.ts";
 import { AGENT_INPUT_DRAFT_MESSAGE } from "../../../packages/protocol/submit-outcome.ts";
 import { isRecord } from "../../../packages/hc/record.ts";
 import { agentInfoOf, agentOfStatus, agyPlanReview, type CoreHost, coreHost, type FirstTurn, opencodeRecords, type SessionOf, type HcStatus, type HcTerminal, hcKeyName, HERDR_PROTOCOL, keyBytes, LAYOUT_DOC, onOtherMachine, OTHER_WORKSPACE_ID, processInfoOf, runsCommandString, SPACE_LABEL, statusTimeSupported, TAB_LABEL, WORKSPACE_NAME_LABEL } from "../../../packages/hc/snapshot.ts";
@@ -946,7 +945,7 @@ function createAnswers(hc: HcConnection, firstTurn: FirstTurn, forgetTurns: (liv
     // `cmd` is cmd.exe on Windows; neither Windows nor a machine-scoped adapter offers Command Code.
     async "server.agent_manifests"() {
       if (programsUnseen) return { manifests: [] };
-      const manifests = Object.keys(AGENT_LABELS).filter((agent) => agent === "cmd" ? platform !== "win32" && !options.otherMachine : !Object.hasOwn(SHELL_AGENTS, agent))
+      const manifests = Object.keys(AGENT_LABELS).filter((agent) => agent === "cmd" ? platform !== "win32" && !options.otherMachine : !SHELL_AGENT_KINDS.some((kind) => kind === agent))
         .map((agent) => ({ agent, source: "herdr-core", source_kind: "herdr-core", local_override_shadowing_remote: false }));
       return { manifests };
     },

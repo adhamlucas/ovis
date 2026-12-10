@@ -3,6 +3,32 @@ import { AGENT_CATALOG, CATALOG_PLATFORMS, type CatalogPlatform } from "../proto
 import type { AgentSessionInfo, AgentStatus } from "../protocol/herdr-api.generated.ts";
 import { OPENCODE_LAST_SEEN_SOURCE } from "../protocol/opencode-session.ts";
 
+export const AGENT_LABELS: Record<string, string> = {
+  claude: "Claude Code",
+  codex: "Codex",
+  omp: "Oh My Pi",
+  omo: "OmO",
+  gjc: "Gajae Code",
+  pi: "pi",
+  gemini: "Gemini CLI",
+  cursor: "Cursor",
+  opencode: "OpenCode",
+  copilot: "GitHub Copilot",
+  kimi: "Kimi",
+  qwen: "Qwen Code",
+  "prime-agent": "Prime Agent",
+  amp: "Amp",
+  hermes: "Hermes",
+  grok: "Grok",
+  agy: "Antigravity",
+  devin: "Devin",
+  cmd: "Command Code",
+  letta: "Letta Code",
+  "dsh-tui": "DeepSeek Harness",
+};
+
+export const SHELL_AGENT_KINDS = ["omo", "gjc", "dsh-tui", "cmd"] as const;
+
 /**
  * Today herdr-core's snapshot names its panes here (herdr's TUI names its own); sessions and status
  * are to follow.
