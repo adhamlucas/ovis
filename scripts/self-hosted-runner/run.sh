@@ -625,6 +625,36 @@ cache_loop() {
   done
 }
 
+# The merge queue groups this host's runners may run (job-started.sh): every QUEUE_HEADS_SECONDS, the head commits of
+# the queue's entries by position, from the first on with exactly one entry at each and no gap, up to the first whose
+# pull request comes from another repository (or does not say),
+# written whole to queue-heads in the cache mount under the time they were read. One launcher of the repository on
+# this host writes it (a lock); a failed read leaves it to grow stale, and the guard then refuses a queue job.
+QUEUE_HEADS_SECONDS=15
+queue_heads_loop() {
+  local owner="${REPO%%/*}" name="${REPO#*/}" heads
+  trap 'exit 143' TERM
+  umask 022
+  exec 8>"$REPO_CACHE/queue-heads.lock"
+  # another launcher of the repository writes the list: this one has nothing to wait for
+  until flock -n 8; do : > "$STATE_DIR/queue-heads-read"; sleep "$QUEUE_HEADS_SECONDS"; done
+  while true; do
+    if heads="$(timeout 60 gh api graphql -f owner="$owner" -f name="$name" -f query='query($owner: String!, $name: String!) {
+        repository(owner: $owner, name: $name) { mergeQueue { entries(first: 100) { nodes { position headCommit { oid } pullRequest { isCrossRepository } } } } } }' \
+        --jq '[.data.repository.mergeQueue.entries.nodes // [] | .[]] | group_by(.position)
+          | reduce .[] as $g ({stop: false, next: 1, heads: []};
+              .stop = (.stop or ($g | length) != 1 or $g[0].position != .next or ($g[0].pullRequest.isCrossRepository != false))
+              | .next += 1
+              | if .stop or ($g[0].headCommit.oid | type) != "string" then . else .heads += [$g[0].headCommit.oid] end)
+          | .heads[]')"; then
+      { date +%s; [ -z "$heads" ] || printf '%s\n' "$heads"; } > "$REPO_CACHE/queue-heads.new" && mv -f "$REPO_CACHE/queue-heads.new" "$REPO_CACHE/queue-heads"
+    fi
+    # the launcher waits for the first read as for the first cache refresh (--cache-wait)
+    : > "$STATE_DIR/queue-heads-read"
+    sleep "$QUEUE_HEADS_SECONDS"
+  done
+}
+
 cache_args() {
   CACHE_ARGS=()
   [ "$CACHE" = 1 ] || return 0
@@ -1007,6 +1037,7 @@ slot_loop() {
 
 PIDS=()
 CACHE_PID=""
+QUEUE_HEADS_PID=""
 PROMOTE_PID=""
 cleaned=0
 cleanup() {
@@ -1016,6 +1047,7 @@ cleanup() {
   echo "stopping runner slots..." >&2
   if [ -n "$STATE_DIR" ]; then : > "$STATE_DIR/stopping"; fi
   if [ -n "$CACHE_PID" ]; then kill -TERM -- "-$CACHE_PID" 2>/dev/null || true; fi
+  if [ -n "$QUEUE_HEADS_PID" ]; then kill -TERM -- "-$QUEUE_HEADS_PID" 2>/dev/null || true; fi
   if [ -n "$PROMOTE_PID" ]; then kill -TERM -- "-$PROMOTE_PID" 2>/dev/null || true; fi
   docker stop -t 5 "$CACHE_CONTAINER" >/dev/null 2>&1 || true
   for pid in "${PIDS[@]:-}"; do
@@ -1048,9 +1080,12 @@ if [ "$CACHE" = 1 ]; then
   set -m
   cache_loop &
   CACHE_PID="$!"
+  queue_heads_loop &
+  QUEUE_HEADS_PID="$!"
   set +m
   deadline=$((SECONDS + 10#$CACHE_WAIT))
-  while [ ! -e "$STATE_DIR/warm" ] && kill -0 "$CACHE_PID" 2>/dev/null && [ "$SECONDS" -lt "$deadline" ]; do
+  while { [ ! -e "$STATE_DIR/warm" ] && kill -0 "$CACHE_PID" 2>/dev/null; } || { [ ! -e "$STATE_DIR/queue-heads-read" ] && kill -0 "$QUEUE_HEADS_PID" 2>/dev/null; }; do
+    [ "$SECONDS" -lt "$deadline" ] || break
     sleep 0.1
   done
   if [ ! -e "$STATE_DIR/warm" ]; then

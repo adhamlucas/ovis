@@ -18,6 +18,11 @@ BUSY=$HOME/.ovis-ci/busy HEAVY_SLOT=$HOME/ovis-remote/locks/slot.1
 # held by the supervisor for its whole life: one supervisor per VM, and how `ensure` knows one runs
 SUPERVISOR_LOCK=$HOME/.ovis-ci/supervise.lock
 mkdir -p "$HOME/.ovis-ci"
+# these runners cannot read the merge queue (no token): their merge queue jobs rely on pr-merge refusing a fork's pull
+# request (job-started.sh, ovis-sh/ovis#5998)
+# (written only when it says something else, and whole: a job reads it once, at its start)
+[ "$(cat "$HOME/.ovis-ci/merge-queue-guard" 2>/dev/null)" = pr-merge ] \
+  || { printf 'pr-merge\n' > "$HOME/.ovis-ci/merge-queue-guard.new" && mv -f "$HOME/.ovis-ci/merge-queue-guard.new" "$HOME/.ovis-ci/merge-queue-guard"; }
 # A CI-only VM (~/ovis-remote/ci-only: no `dori heavy` run comes here) gives ci.yml's Hook kill tests job a Docker API of
 # its own: hook-docker-proxy.ts, run by root, passes only the hook test's build and container (no network, no
 # capability, two binds in HOOK_DIR) and answers every other call 403, so the job never reaches the daemon itself.
@@ -154,6 +159,7 @@ case "${1:?setup|register|supervise|stop}" in
         --pids-limit 8192 --ulimit core=0 --security-opt no-new-privileges --cap-drop ALL \
         --tmpfs /w:rw,exec,nosuid,size=4g,uid=1001,gid=1001,mode=0755 --tmpfs /tmp:rw,exec,nosuid,size=4g,mode=1777 \
         -e CHECK_HOST_MAX_RUNS=2 -e CHECK_HOST_TEST_SHARDS=3 -e CHECK_HOST_BROWSER_WORKERS=3 -e CHECK_HOST_UNIT_WORKERS=4 \
+        -v "$HOME/.ovis-ci/merge-queue-guard:/etc/ovis-runner/merge-queue-guard:ro" \
         -v "$VOL:/cred:ro" "${hook[@]}" --entrypoint bash "$IMAGE" \
         -c 'cp /cred/.runner /cred/.credentials /cred/.credentials_rsaparams . && exec ./run.sh --once </dev/null' > "$out" 2>&1 9>&- &
       job=$!

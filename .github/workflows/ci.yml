@@ -867,9 +867,9 @@ jobs:
           status=$(cat "$out/status" 2>/dev/null || echo missing)
           if [ "$status" != 0 ]; then echo "::error::the container's command did not end with status 0 (status: $status)"; exit 1; fi
           counts=$( { grep -E '^ *[0-9]+ (pass|skip|fail|todo)$' "$out/log.txt" || true; } | sed -E 's/^ +//' | LC_ALL=C sort | tr '\n' ';')
-          if [ "$counts" != "0 fail;8 pass;" ]; then echo "::error::the tests' summary is '$counts', not '0 fail;8 pass;'"; exit 1; fi
+          if [ "$counts" != "0 fail;11 pass;" ]; then echo "::error::the tests' summary is '$counts', not '0 fail;11 pass;'"; exit 1; fi
           if grep -q 'kill tests skipped' "$out/log.txt"; then echo "::error::the kill tests were skipped"; exit 1; fi
-          echo "the container's own result: status 0, 0 fail;8 pass;"
+          echo "the container's own result: status 0, 0 fail;11 pass;"
   # The one required check: every job the old required checks covered, and the pull request's current title. It fails on
   # a needed job that failed or was cancelled, and on one skipped unless Detect changes skipped it (Native Windows install
   # when no code changed; Integration and browser decides its own skips).
