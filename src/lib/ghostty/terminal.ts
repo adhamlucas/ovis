@@ -569,7 +569,21 @@ export class GhosttyTerminal {
     if (held) {
       this.holdTimer = setTimeout(() => {
         this.holdTimer = null;
-        try { this.vt?.releaseHold(); } catch (error) { this.fail(error); }
+        // what reached the terminal before the timeout may close the block: those writes, and no later ones, are parsed
+        // first while the block is open, so a frame that arrived whole is drawn whole (bytes a picture's conversion still
+        // holds back are not waited for)
+        const queued = this.writes.length - this.writeHead;
+        try {
+          if (queued > 0 && !this.pending && !this.inDrain) {
+            if (this.draining !== null) clearTimeout(this.draining);
+            this.drainWrites({ budget: Number.POSITIVE_INFINITY, entries: queued, whileHeld: true });
+          }
+        } finally {
+          // unless closed by what was queued, or a new block opened in it has a timeout of its own
+          if (this.holdTimer === null && this.syncOutputMode()) {
+            try { this.vt?.releaseHold(); } catch (error) { this.fail(error); }
+          }
+        }
       }, SYNC_HOLD_MS);
     } else if (!this.holdingRedraw()) this.schedule(true);
   }
@@ -703,16 +717,19 @@ export class GhosttyTerminal {
     this.draining = setTimeout(() => this.drainWrites());
   }
 
-  private drainWrites(): void {
+  /** `entries`: at most this many writes; `whileHeld`: stop once the timed-out update closed (a new one arms a new timer) */
+  private drainWrites({ budget = WRITE_BUDGET_MS, entries = Number.POSITIVE_INFINITY, whileHeld = false } = {}): void {
     this.draining = null;
     this.inDrain = true;
     const start = performance.now();
+    let taken = 0;
     try {
-      while (!this.disposed && !this.pending && this.writeHead < this.writes.length) {
-        if (performance.now() - start > WRITE_BUDGET_MS) {
+      while (!this.disposed && !this.pending && this.writeHead < this.writes.length && taken < entries && (!whileHeld || (this.holdTimer === null && this.syncOutputMode()))) {
+        if (performance.now() - start > budget) {
           this.draining = setTimeout(() => this.drainWrites());
           return;
         }
+        taken++;
         const entry = this.writes[this.writeHead]!;
         this.writes[this.writeHead++] = undefined;
         const { data, callback } = entry;

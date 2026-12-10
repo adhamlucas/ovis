@@ -26,7 +26,7 @@ afterEach(() => {
  * A terminal with a real engine whose drawn frames are recorded as the number of rows they showed with text, at 60 Hz
  * frames of the fake clock: `at(ms, data)` writes as the server's frames come, `until(ms)` runs the clock and the frames.
  */
-async function framedTerminal(cols: number, rows: number) {
+async function framedTerminal(cols: number, rows: number, { holds = false } = {}) {
   jest.useFakeTimers();
   const frames = new Map<number, FrameRequestCallback>();
   let nextFrame = 1;
@@ -34,7 +34,8 @@ async function framedTerminal(cols: number, rows: number) {
   Object.defineProperty(globalThis, "cancelAnimationFrame", { configurable: true, value: (id: number) => { frames.delete(id); } });
   Object.defineProperty(globalThis, "document", { configurable: true, value: { hidden: false, addEventListener() {}, removeEventListener() {} } });
   const term = new GhosttyTerminal({ cols, rows });
-  const vt = await GhosttyVt.create(cols, rows);
+  // `holds`: the engine reports a program's synchronized updates (DEC 2026) to the terminal, as the terminal's own does
+  const vt = await GhosttyVt.create(cols, rows, holds ? { onHold: (held) => (term as unknown as { held(held: boolean): void }).held(held) } : undefined);
   const filled = (): number => {
     let count = 0;
     for (let y = 0; y < rows; y++) if (vt.rowText(vt.history().scrollback + y)?.codes.some((code) => code > 32)) count++;
@@ -45,7 +46,13 @@ async function framedTerminal(cols: number, rows: number) {
   priv.vt = vt;
   // the selection asks for a frame whenever output is parsed, as terminalSelection's refresh does
   priv.selection = { refresh: () => term.refresh(), drawnSelection: () => null, clearSelection() {}, dispose() {} };
-  priv.renderer = { draw: () => { drawn.push({ t: performance.now(), filled: filled() }); return true; }, shift() {}, fit() {}, restyle() {}, dispose() {} };
+  // with `holds`, a frame counts the rows the renderer is handed (the engine's frame, which a hold keeps), not the live grid
+  const shown: string[] = [];
+  const framed = (): number => {
+    vt.frame((y, runs) => { shown[y] = runs.flatMap((run) => run.cells.map((cell) => cell.text)).join("").trim(); });
+    return shown.filter((row) => row.length > 0).length;
+  };
+  priv.renderer = { draw: () => { drawn.push({ t: performance.now(), filled: holds ? framed() : filled() }); return true; }, shift() {}, fit() {}, restyle() {}, dispose() {} };
   priv.pending = false;
   const start = performance.now();
   return {
@@ -62,6 +69,59 @@ async function framedTerminal(cols: number, rows: number) {
     since: (ms: number) => drawn.filter((frame) => frame.t - start >= ms),
   };
 }
+
+test("a synchronized frame whose close arrived before the hold's timeout is drawn whole, however late its parse runs", async () => {
+  const t = await framedTerminal(40, 12, { holds: true });
+  const rowsOf = (from: number, to: number) => Array.from({ length: to - from }, (_, row) => `row ${from + row}`).join("\r\n");
+  const priv = t.term as unknown as { draining: ReturnType<typeof setTimeout> | null; drainWrites(): void };
+  t.at(0, `\x1b[?2026h\x1b[2J\x1b[H${rowsOf(0, 6)}`);
+  t.until(992);
+  expect(t.since(16).map((frame) => frame.filled).filter((filled) => filled > 0)).toEqual([]);
+  // the rest and the close reach the page before the timeout, but the page is busy: their parse runs 135 ms late
+  priv.draining = setTimeout(() => priv.drainWrites(), 135);
+  t.term.write(`\r\n${rowsOf(6, 12)}\x1b[?2026l`);
+  // drawn whole at the timeout itself, before the late parse would have run
+  t.until(1100);
+  expect(t.since(992).map((frame) => frame.filled)).toEqual([12]);
+  t.until(1300);
+  expect(t.since(992).map((frame) => frame.filled)).toEqual([12]);
+  t.term.dispose();
+});
+
+/** a block opened with six rows at 0 ms; at 992 ms one more write is queued whose parse would run 135 ms late */
+async function openBlockWithLateWrite(callback: (t: Awaited<ReturnType<typeof framedTerminal>>) => void) {
+  const t = await framedTerminal(40, 12, { holds: true });
+  const rowsOf = (from: number, to: number) => Array.from({ length: to - from }, (_, row) => `row ${from + row}`).join("\r\n");
+  const priv = t.term as unknown as { draining: ReturnType<typeof setTimeout> | null; drainWrites(): void };
+  t.at(0, `\x1b[?2026h\x1b[2J\x1b[H${rowsOf(0, 6)}`);
+  t.until(992);
+  priv.draining = setTimeout(() => priv.drainWrites(), 135);
+  // no close comes
+  t.term.write(`\r\n${rowsOf(6, 9)}`, () => callback(t));
+  return t;
+}
+
+test("a timed-out block catches up only on the writes queued before its timeout, not on what their callbacks write", async () => {
+  // whether the block was still held when the output a callback wrote was parsed
+  const heldAtLaterParse: boolean[] = [];
+  const t = await openBlockWithLateWrite((t) => {
+    // the mount writes its next frame from a write's callback
+    t.term.write("\r\nwritten from the callback", () => heldAtLaterParse.push(t.term.modes.synchronizedOutputMode));
+  });
+  t.until(1300);
+  expect(heldAtLaterParse).toEqual([false]);
+  expect(t.drawn.at(-1)?.filled).toBe(10);
+  t.term.dispose();
+});
+
+test("a write callback that throws while a timed-out block catches up still ends the block", async () => {
+  const t = await openBlockWithLateWrite(() => { throw new Error("callback broke"); });
+  expect(() => jest.advanceTimersByTime(16)).toThrow("callback broke");
+  t.until(1300);
+  expect(t.term.modes.synchronizedOutputMode).toBe(false);
+  expect(t.drawn.at(-1)?.filled).toBe(9);
+  t.term.dispose();
+});
 
 /** agy's screen: a banner, a prompt box and a footer, 13 rows, the cursor on the last */
 const AGY_SCREEN = Array.from({ length: 13 }, (_, row) => `agy row ${row}`).join("\r\n");
