@@ -6,7 +6,8 @@ import { type ClaudeSubagentStatus, within } from "../agents/claude/claude-subag
 import { scanClaudeTasks } from "../agents/claude/claude-task-scan.ts";
 import { paneGet } from "../herdr/client.ts";
 import { badRequest, jsonResponse, setRequestRoute } from "../platform/http.ts";
-import { processAlive, type OmoStatus } from "../agents/omo/omo-status.ts";
+import { processAlive } from "../agents/omo/omo-status.ts";
+import type { OmoStatus } from "../agents/common/line-status.ts";
 import { omoRuns, omoTasks } from "../agents/omo/omo-tasks.ts";
 import type { OpencodeSubagentStatus } from "../agents/opencode/opencode-subagents.ts";
 import type { AgentTaskStatus } from "../panes/agent-tasks.ts";

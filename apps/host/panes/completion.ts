@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import type { AgentStatus, SessionSnapshot } from "../../../packages/protocol/protocol.ts";
 import { finishHerdrIdentity } from "./finishes.ts";
 import { writeStateDocument } from "../platform/state-document.ts";
-import type { OmoRest } from "../agents/omo/omo-status.ts";
+import type { OmoRest } from "../agents/common/line-status.ts";
 
 /**
  * herdr reports `done` for an agent that went back to idle while its pane was not being

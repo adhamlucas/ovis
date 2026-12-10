@@ -1,4 +1,4 @@
-import type { OmoStatus } from "../agents/omo/omo-status.ts";
+import type { OmoStatus } from "../agents/common/line-status.ts";
 
 /** What the status hub asks of one agent whose status is read from its own record (an OmoStatus, however configured). */
 export type OwnStatus = Pick<OmoStatus, "runs" | "tracks" | "apply" | "ended" | "start" | "backgroundOf">;

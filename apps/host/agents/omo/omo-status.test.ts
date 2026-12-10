@@ -11,7 +11,8 @@ import { createServer } from "../../index.ts";
 import { paneAfterStatus } from "../../services/machines/machines.ts";
 import { earliestStart, holderStartedAt } from "./omo.ts";
 import { projectStateKey } from "./omo-state-dir.ts";
-import { noTurn, OMO_ALIASES, omoBackgroundTasks, omoSessionId, OmoStatus, omoTurnAfter, readLines, type OmoLine, type OmoPane, type OmoRest } from "./omo-status.ts";
+import { createOmoStatus, OMO_ALIASES, omoBackgroundTasks, omoTurnAfter, readLines, type OmoLine } from "./omo-status.ts";
+import { noTurn, omoSessionId, type OmoPane, type OmoRest } from "../common/line-status.ts";
 
 const root = mkdtempSync(join(tmpdir(), "herdr-omo-status-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -143,7 +144,7 @@ describe("OmO panes' status in place of herdr's", () => {
     const again: boolean[] = [];
     const backgroundCwds: string[] = [];
     const state = { background: 0, discovered: new Map<string, OmoPane>([["omo", { path: FILE, startedAt: null }], ["lost", { path: null, startedAt: null }]]), lookups: 0, clock: 0, failing: false, during: () => {} };
-    const omo = new OmoStatus({
+    const omo = createOmoStatus({
       discover: async () => { state.lookups += 1; state.during(); return new Map(state.discovered); },
       snapshot: async () => herdr(),
       onChange: (id, status, count, turn, rest) => told.push(rest ? [id, status, count, turn, rest] : [id, status, count, turn]),
@@ -614,7 +615,7 @@ describe("OmO panes' status in place of herdr's", () => {
     const started = Promise.withResolvers<void>();
     const told: AgentStatus[] = [];
     let finished = false;
-    const omo = new OmoStatus({
+    const omo = createOmoStatus({
       discover: async () => new Map([["omo", { path, startedAt: null }]]),
       snapshot: async () => herdr(),
       background: () => new Map(),
@@ -666,7 +667,7 @@ describe("OmO panes' status in place of herdr's", () => {
           },
         },
       };
-      const tracker = agent === "omo" ? new OmoStatus(deps) : createGjcStatus(deps);
+      const tracker = agent === "omo" ? createOmoStatus(deps) : createGjcStatus(deps);
       const replay = tracker.refresh(herdr().panes);
       try {
         await started.promise;
@@ -697,7 +698,7 @@ describe("OmO panes' status in place of herdr's", () => {
   it("does not start replay when stopped during discovery", async () => {
     const discovery = Promise.withResolvers<Map<string, OmoPane>>();
     const told: AgentStatus[] = [];
-    const omo = new OmoStatus({
+    const omo = createOmoStatus({
       discover: () => discovery.promise,
       snapshot: async () => herdr(),
       onChange: (_id, status) => told.push(status),
@@ -722,7 +723,7 @@ describe("OmO panes' status in place of herdr's", () => {
       let reduced = 0;
       const found = new Map<string, OmoPane>([["omo", { path, startedAt: null }]]);
       if (change === "peer") found.set("peer", { path: null, startedAt: null });
-      const omo = new OmoStatus({
+      const omo = createOmoStatus({
         discover: async () => new Map(found),
         snapshot: async () => herdr(),
         onChange: (_id, status) => told.push(status),
@@ -775,7 +776,7 @@ describe("OmO panes' status in place of herdr's", () => {
     const started = Promise.withResolvers<void>();
     const told: AgentStatus[] = [];
     let appended = false;
-    const omo = new OmoStatus({
+    const omo = createOmoStatus({
       discover: async () => new Map([["omo", { path, startedAt: null }]]),
       snapshot: async () => herdr(),
       onChange: (_id, status) => told.push(status),

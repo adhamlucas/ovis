@@ -17,7 +17,7 @@
  *
  * The status replaces herdr's for the pane only once a turn record was actually read and the
  * read is current: an empty, missing, unreadable or half-written transcript proves nothing,
- * so herdr's `working` stands rather than a rest no one saw. The machinery is omo-status.ts's,
+ * so herdr's `working` stands rather than a rest no one saw. The machinery is line-status.ts's,
  * composed with the `gjc` identity and this file's reducer. gjc keeps no background-task records
  * outside the transcript, so its background work is read there too (`gjcJobsAfter`). A turn the process holding the session now could not have run (it started
  * after the record was written) is another process's unfinished work: an interruption, told as
@@ -28,8 +28,9 @@ import { paneProcessInfo } from "../../herdr/client.ts";
 import { gjcPidUnderShell, gjcTranscriptForPane, isGjcProcess, type GjcProcess } from "./gjc-runtime.ts";
 import type { OmoAsks } from "../common/omo-ask.ts";
 import { processStartedAtAsync } from "../../platform/process-start.ts";
-import type { OmoDetachedCell } from "../omo/omo-detached.ts";
-import { OmoStatus, type OmoLine, type OmoPane, type OmoStatusDeps, type OmoTurn } from "../omo/omo-status.ts";
+import type { OmoDetachedCell } from "../common/omo-detached.ts";
+import type { OmoLine } from "../common/omo-records.ts";
+import { OmoStatus, type OmoPane, type OmoStatusDeps, type OmoTurn } from "../common/line-status.ts";
 
 /** the custom messages gjc wakes the parent turn with, displayed or not */
 const WAKE_TYPES = new Set(["async-result", "task-notification", "cron-fire"]);

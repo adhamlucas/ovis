@@ -8,7 +8,7 @@ import type { PanePlan } from "../../../packages/protocol/plans.ts";
 import { type ClaudeSubagentStatus, within } from "../agents/claude/claude-subagents.ts";
 import { sessionSnapshot } from "../herdr/client.ts";
 import { badRequest, jsonResponse, setRequestRoute } from "../platform/http.ts";
-import type { OmoStatus } from "../agents/omo/omo-status.ts";
+import type { OmoStatus } from "../agents/common/line-status.ts";
 import type { SessionPlans } from "../panes/session-plan.ts";
 
 export type PlanTrackers = { omo: Pick<OmoStatus, "apply">; claudeAgents: Pick<ClaudeSubagentStatus, "ensure">; plans: Pick<SessionPlans, "known" | "ensure" | "planOf"> };

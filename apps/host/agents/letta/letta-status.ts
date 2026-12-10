@@ -17,7 +17,7 @@ import { lettaMessagesPath, resolveLettaTranscript } from "./letta-store.ts";
 import { closeSync, constants, fstatSync, lstatSync, openSync, realpathSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { readOmoLinesCooperatively, type OmoLine } from "../common/omo-records.ts";
-import { OmoStatus, type OmoFile, type OmoPane, type OmoStatusDeps, type OmoTurn } from "../omo/omo-status.ts";
+import { OmoStatus, type OmoFile, type OmoPane, type OmoStatusDeps, type OmoTurn } from "../common/line-status.ts";
 
 /**
  * Letta's local messages share gjc's record shape, so gjc's reducer reads their turns; but no Letta

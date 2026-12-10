@@ -10,7 +10,7 @@ import { noteSubmitted, parseInteractivePrompt } from "./prompt.ts";
 import type { PendingMessage, ServerMessage } from "../../../packages/protocol/protocol.ts";
 import * as processStart from "../platform/process-start.ts";
 import * as pendingInput from "./pending-input.ts";
-import { OmoStatus } from "../agents/omo/omo-status.ts";
+import { OmoStatus } from "../agents/common/line-status.ts";
 import * as claudeStore from "../agents/claude/claude-store.ts";
 import * as agentLaunchModule from "./agent-launch.ts";
 import * as piModule from "../agents/pi/pi.ts";

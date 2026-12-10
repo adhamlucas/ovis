@@ -5,7 +5,7 @@ import type { HerdrPane } from "../../../../packages/protocol/protocol.ts";
 import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { createLettaStatus, lettaMessagesFile, lettaPanes, lettaRefreshKey, lettaTitleStatus, lettaTurnAfter } from "./letta-status.ts";
-import { noTurn } from "../omo/omo-status.ts";
+import { noTurn } from "../common/line-status.ts";
 import { withTempDir } from "../../../../packages/protocol/fs-test-helpers.ts";
 
 // One turn of letta-code 0.34.44's local backend (old-desktop, 2026-11-08): the prompt, a Bash call, its result, the answer

@@ -8,7 +8,8 @@ import type { AgentStatus, HerdrPane, SessionSnapshot } from "../../../../packag
 import { CompletionTracker } from "../../panes/completion.ts";
 import { Finishes } from "../../panes/finishes.ts";
 import { createGjcStatus, gjcPanes, gjcTurnAfter, readOmoSnapshot, reconcileProviderStatus } from "./gjc-status.ts";
-import { noTurn, OMO_ALIASES, OmoStatus, type OmoLine, type OmoPane, type OmoRest, type OmoTurn } from "../omo/omo-status.ts";
+import { createOmoStatus, OMO_ALIASES, type OmoLine } from "../omo/omo-status.ts";
+import { noTurn, type OmoPane, type OmoRest, type OmoTurn } from "../common/line-status.ts";
 
 // a background job's start and end, as gjc's task, bash, job and subagent tools write them
 const JOB_AT = "2026-10-02T00:00:15.000Z";
@@ -524,7 +525,7 @@ describe("a GJC pane's status in place of herdr's provider-child status", () => 
   it("keeps the shared tracker's OmO behavior when no GJC options are given", async () => {
     const omoFiles: Record<string, string> = { [FILE]: "" };
     const told: [string, AgentStatus][] = [];
-    const omo = new OmoStatus({
+    const omo = createOmoStatus({
       discover: async () => new Map<string, OmoPane>([["gjc", { path: FILE, startedAt: null }]]),
       snapshot: async () => herdr(),
       onChange: (id, status) => told.push([id, status]),
@@ -557,7 +558,7 @@ describe("native OmO ownership alongside GJC", () => {
     const adopted: string[] = [];
     const turns: [string, AgentStatus][] = [];
     const candidates: string[][] = [];
-    const omo = new OmoStatus({
+    const omo = createOmoStatus({
       discover: async () => { await state.duringOmo(); return state.native ? new Map([["wrapped", { path: state.known ? omoPath : null, startedAt: null }]]) : new Map(); },
       snapshot: async () => raw,
       onFound: (id) => completions.adopt(id, "omo", OMO_ALIASES),
