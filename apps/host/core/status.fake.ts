@@ -76,6 +76,10 @@ export function useStatusFixtures() {
       spyOn(herdr, "sessionSnapshot").mockImplementation(async () => { const read = answer(); reading?.(); if (gate) await gate; return read as never; }),
       spyOn(herdr, "paneGet").mockImplementation(() => { const read = Promise.resolve(structuredClone(panes[0]) as never); lookups.push(read); return read; }),
       spyOn(herdr, "paneProcessInfo").mockResolvedValue(undefined),
+      // what the herdr this run talks to says of these panes, which it does not have. Asked of it, a Codex pane's plan
+      // read, which no snapshot waits for, waited on its socket, and its answer could come during a later test, whose
+      // process stubs then took that read's lookups
+      spyOn(herdr, "agentGet").mockRejectedValue(new herdr.HerdrError("agent_not_found", "no agent in this pane")),
       spyOn(service, "readOpenCodeService").mockReturnValue(null),
       spyOn(conversation, "claudePaneSession").mockResolvedValue({ path, startedAt: null, pid: null } as never),
       spyOn(conversation, "claudePanePid").mockResolvedValue(null as never),

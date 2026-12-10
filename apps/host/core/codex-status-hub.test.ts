@@ -4,6 +4,7 @@ import { join } from "node:path";
 import * as codex from "../agents/codex/codex.ts";
 import * as served from "../approvals/codex.ts";
 import * as conversation from "../panes/conversation.ts";
+import * as herdr from "../herdr/client.ts";
 import { useStatusFixtures, handlers } from "./status.fake.ts";
 import { HERDR_CORE, serveRuntime } from "../runtime/capabilities.ts";
 
@@ -535,5 +536,28 @@ describe("a Codex pane whose turn ended in an error", () => {
       expect(h.lookups).not.toHaveBeenCalled();
       expect(h.failures).toEqual([]);
     } finally { h.restore(); }
+  });
+});
+
+describe("the status hubs these tests build", () => {
+  // no snapshot waits for its plan read: one that asked the herdr this run talks to waited on that herdr's answer, and
+  // took its process lookups during whatever test ran when the answer came
+  it("ask no herdr of a Codex pane's agent when a snapshot's plan read runs to its end", async () => {
+    const h = hub();
+    const read = Promise.withResolvers<void>();
+    const ensure = h.status.plans.ensure.bind(h.status.plans);
+    spyOn(h.status.plans, "ensure").mockImplementation((shown, asked) => {
+      const done = ensure(shown, asked);
+      if (shown.agent === "codex") void done.finally(read.resolve);
+      return done;
+    });
+    h.herdrSays(pane("idle"));
+    herdr.herdrRpcCountingForTests(true);
+    try {
+      await h.status.clientSnapshot();
+      await read.promise;
+      expect(herdr.herdrRpcCounts()["agent.get"]).toBeUndefined();
+      expect(herdr.agentGet).toHaveBeenCalledWith("w1:p1");
+    } finally { herdr.herdrRpcCountingForTests(false); }
   });
 });
