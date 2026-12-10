@@ -9,6 +9,7 @@ import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFi
 import { tmpdir } from "node:os";
 import { QUARANTINE, QUARANTINE_MAX_DAYS, type QuarantineEntry } from "./ci-browser-quarantine.ts";
 import { flakeRecord, passesOnRetry, reportFlakes, workflowData } from "./queue-flakes.ts";
+import { reportResources, resourceClock, type Resources } from "./runner-resources.ts";
 
 const repo = join(import.meta.dir, "..");
 const FAILURE_TAIL_LINES = 400;
@@ -175,6 +176,7 @@ interface ScriptResult {
   code: number;
   log: string;
   firstLog?: string;
+  firstResources?: Resources;
   site?: string;
   message?: string;
   stopped?: boolean;
@@ -488,6 +490,8 @@ async function runScript(script: string, env: Record<string, string>, log: strin
 }
 
 async function main(): Promise<void> {
+  // from the lane's start, Chromium's and the build's setup included (scripts/runner-resources.ts)
+  const clock = resourceClock();
   const startedAt = Date.now();
   const timings = readTimings();
   const shard = process.env.BROWSER_SHARD?.trim();
@@ -501,6 +505,7 @@ async function main(): Promise<void> {
     // only a part the demo-only scripts alone would have filled passes empty
     if (shardScripts(selected, timings, shard).length === 0) throw new Error(`No browser scripts selected${shard ? ` for shard ${shard}` : ""}`);
     console.log(`Browser lane: no script left for this part${shard ? ` (shard ${shard})` : ""} once the demo-only ones are left out`);
+    reportResources("browser", clock.since());
     return;
   }
 
@@ -570,8 +575,9 @@ async function main(): Promise<void> {
         const firstLog = join(logDir, `${scriptName}.attempt-1.log`);
         renameSync(log, firstLog);
         console.log(`[worker-${workerId}] FAIL ${script} (${result.seconds.toFixed(1)}s) exit=${result.code}, log ${firstLog}; running it once more`);
+        const firstResources = clock.since();
         const second = await runScript(script, env, log, timeoutSeconds);
-        result = { ...second, seconds: result.seconds + second.seconds, firstLog };
+        result = { ...second, seconds: result.seconds + second.seconds, firstLog, firstResources };
       }
       if (result.stopped) {
         // Said now, not only in the summary: a hang is what the job's own timeout would otherwise end.
@@ -644,7 +650,8 @@ async function main(): Promise<void> {
   };
 
   // first: GitHub keeps only a step's first 10 warnings, and the records are what the tracking issue reads
-  if (queueRun) reportFlakes("browser", notQuarantined.map((r) => flakeRecord("browser", r.script, [])));
+  if (queueRun) reportFlakes("browser", notQuarantined.map((r) => flakeRecord("browser", r.script, [], process.env, r.firstResources ?? null)));
+  reportResources("browser", clock.since());
   for (const result of flaky) {
     const detail = failureDetail(result);
     console.log(`\n${"=".repeat(80)}\nFLAKY ${result.script}: failed, then passed when run again; first log: ${result.firstLog}${detail ? `; ${detail}` : ""}. ${note(result.script)}`);

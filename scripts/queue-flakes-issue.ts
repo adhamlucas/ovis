@@ -12,6 +12,7 @@ import { parseArgs } from "node:util";
 import { ISSUE_AUTHOR, issueAction, type ListedIssue } from "./ci-flakes-issue.ts";
 import { gh } from "./ci-flakes.ts";
 import { FLAKE_TITLE, MORE_PREFIX, RECORD_PREFIX, type FlakeRecord } from "./queue-flakes.ts";
+import { resourcesLine, resourcesOf } from "./runner-resources.ts";
 
 export const ISSUE_TITLE = "Flaky tests seen in the merge queue";
 const SUITES: readonly string[] = ["unit", "integration", "browser"];
@@ -52,10 +53,11 @@ export function recordOf(line: string): FlakeRecord | null {
   let value: unknown;
   try { value = JSON.parse(line.slice(RECORD_PREFIX.length)); } catch { return null; }
   if (typeof value !== "object" || value === null) return null;
-  const { suite, file, tests, run, runner, job } = value as Record<string, unknown>;
+  const { suite, file, tests, run, runner, job, resources } = value as Record<string, unknown>;
   if (!text(suite) || !SUITES.includes(suite) || !text(file) || file === "" || !Array.isArray(tests) || !tests.every(text)) return null;
   if (!textOrNull(run) || !textOrNull(runner) || !textOrNull(job)) return null;
-  return { suite: suite as FlakeRecord["suite"], file, tests, run, runner, job };
+  // a record of a runner from before the numbers were taken has none
+  return { suite: suite as FlakeRecord["suite"], file, tests, run, runner, job, resources: resourcesOf(resources) };
 }
 
 export interface IssueComment {
@@ -105,6 +107,7 @@ export function commentBody(record: FlakeRecord, key: string, test: string | nul
     `- Test: ${test === null ? "the script as a whole" : code(test)}`,
     `- Run: ${run}`,
     `- Runner: ${record.runner === null ? "-" : code(record.runner)}, job ${record.job === null ? "-" : code(record.job)}`,
+    ...(record.resources ? [`- Runner resources, as the runner reported them: ${resourcesLine(record.resources)}`] : []),
     "",
     mark(key),
   ].join("\n");

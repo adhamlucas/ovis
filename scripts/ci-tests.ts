@@ -13,10 +13,13 @@ import { probeRustHost, RUST_HOST_FIX, rustSidecarPath } from "../apps/host/pty/
 import { readTestTimings, suiteTestFiles, testFiles, testQueue } from "./ci-test-timings.ts";
 import { install, PTY_HOST } from "./pty-sidecar.ts";
 import { retryAlone, type FileRun } from "./queue-flakes.ts";
+import { reportResources, resourceClock, type Resources } from "./runner-resources.ts";
 
 const suite = process.argv[2];
 if (suite !== "unit" && suite !== "integration") throw new Error("Usage: bun scripts/ci-tests.ts unit|integration");
 const kind: "unit" | "integration" = suite;
+// from the runner's start, its setup included: what the tests ran under (scripts/runner-resources.ts)
+const clock = resourceClock();
 const timings = readTestTimings();
 const integrationShard = process.env["INTEGRATION_SHARD"]?.trim();
 const selected = suiteTestFiles(testFiles(process.cwd()), suite, { timings, shard: integrationShard });
@@ -39,7 +42,7 @@ if (process.platform !== "win32" && !probeRustHost(rustSidecarPath()).ok) {
 console.log(`${suite}: ${selected.length} test files`);
 
 const totals = { pass: 0, fail: 0, skip: 0 };
-const failures: { file: string; output: string }[] = [];
+const failures: { file: string; output: string; resources: Resources }[] = [];
 const unread: string[] = [];
 const startedAt = Date.now();
 
@@ -53,12 +56,13 @@ function tally(file: string, { code, output }: FileRun): void {
   for (const word of ["pass", "fail", "skip"] as const) totals[word] += count(word);
   const readable = /^\s*\d+ pass$/m.test(plain) || /^\s*\d+ fail$/m.test(plain);
   if (!readable) unread.push(file);
-  if (code !== 0 || !readable) failures.push({ file, output });
+  if (code !== 0 || !readable) failures.push({ file, output, resources: clock.since() });
 }
 
 async function finish(summary: string, rerun: (file: string) => Promise<FileRun>): Promise<number> {
   const { failed } = await retryAlone(kind, failures, rerun);
   console.log(`\n${summary}`);
+  reportResources(kind, clock.since());
   for (const file of failed) console.log(`${unread.includes(file) ? "NO RESULT" : "FAILED"} ${file}`);
   return failed.length ? 1 : 0;
 }
@@ -77,7 +81,9 @@ if (suite === "unit") {
       env: { ...process.env, HERDR_TEST_MODE: suite },
       windowsHide: true, stdin: "inherit", stdout: "inherit", stderr: "inherit",
     });
-    process.exit(await child.exited);
+    const code = await child.exited;
+    reportResources(kind, clock.since());
+    process.exit(code);
   }
 
   console.log(`Running with ${effectiveWorkers} parallel workers`);

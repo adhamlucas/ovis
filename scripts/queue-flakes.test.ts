@@ -57,10 +57,13 @@ async function unitRun(event: string, names: readonly ("flaky" | "broken" | "fin
   }
 }
 
-const FLAKY_RECORD: FlakeRecord = {
+const FLAKY_RECORD: Omit<FlakeRecord, "resources"> = {
   suite: "unit", file: "scripts/flaky.test.ts", tests: ["grp > races"],
   run: "https://github.com/owner/repo/actions/runs/7/attempts/1", runner: "runner-1", job: "fast",
 };
+/** The records without the runner's resources, which hold this host's own numbers. */
+const bare = (records: readonly FlakeRecord[] | null) =>
+  records?.map((record) => Object.fromEntries(Object.entries(record).filter(([key]) => key !== "resources"))) ?? null;
 
 describe("a unit test file that passes only when run again", () => {
   it("does not fail a merge queue run, and is recorded in a file, a warning and the job summary", async () => {
@@ -68,16 +71,18 @@ describe("a unit test file that passes only when run again", () => {
     expect(run.code).toBe(0);
     expect(run.text).toContain("--- scripts/flaky.test.ts (run again alone,");
     expect(run.text).toContain("FLAKY scripts/flaky.test.ts: failed, then passed when run again alone (failed first: grp > races)");
-    expect(run.records).toEqual([FLAKY_RECORD]);
-    expect(annotationsIn(run.text).flatMap((annotation) => recordsOf(annotation).records)).toEqual([FLAKY_RECORD]);
+    expect(bare(run.records)).toEqual([FLAKY_RECORD]);
+    expect(run.records![0]!.resources).toMatchObject({ seconds: expect.any(Number), infraSuspect: expect.any(Boolean) });
+    expect(annotationsIn(run.text).flatMap((annotation) => recordsOf(annotation).records)).toEqual(run.records!);
     expect(run.summary).toContain(`### ${FLAKE_TITLE}`);
     expect(run.summary).toContain("`scripts/flaky.test.ts`: `grp > races`");
+    expect(run.summary).toContain("### Runner resources (unit)");
   }, 70_000);
 
   it("does not fail a merge queue run with one worker either", async () => {
     const run = await unitRun("merge_group", ["flaky", "fine"], "1");
     expect(run.code).toBe(0);
-    expect(run.records).toEqual([FLAKY_RECORD]);
+    expect(bare(run.records)).toEqual([FLAKY_RECORD]);
   }, 70_000);
 
   it("still fails a merge queue run when another file fails again when run alone, and records only the flake", async () => {
@@ -86,7 +91,7 @@ describe("a unit test file that passes only when run again", () => {
     expect(run.text).toContain("FAILED AGAIN scripts/broken.test.ts");
     expect(run.text).toMatch(/^FAILED scripts\/broken\.test\.ts$/m);
     expect(run.text).not.toMatch(/^FAILED scripts\/flaky\.test\.ts$/m);
-    expect(run.records).toEqual([FLAKY_RECORD]);
+    expect(bare(run.records)).toEqual([FLAKY_RECORD]);
   }, 70_000);
 
   it("fails a pull request's run as before: nothing is run again or recorded", async () => {
@@ -205,6 +210,15 @@ describe("the tracking issue", () => {
     expect(recordsOf({ title: "Flaky browser script", message: line(good) })).toEqual({ records: [], unreadable: 0 });
     const bad = ["{", "null", JSON.stringify({ ...record, suite: "other" }), JSON.stringify({ ...record, tests: [1] }), JSON.stringify({ ...record, file: "" })];
     expect(recordsOf({ title: FLAKE_TITLE, message: bad.map(line).join("\n") })).toEqual({ records: [], unreadable: bad.length });
+  });
+
+  it("carries the runner's resources, says when they make the runner a suspect, and drops numbers of another shape", () => {
+    const resources = { seconds: 60, throttledPercent: 12.5, throttledSeconds: 7.5, memorySomeSeconds: 0.4, memoryFullSeconds: 0, memoryScope: "cgroup" as const, infraSuspect: true };
+    const starved = { ...record, resources };
+    expect(recordsOf({ title: FLAKE_TITLE, message: `ovis-flake: ${JSON.stringify(starved)}` }).records).toEqual([starved]);
+    expect(commentBody(starved, "apps/host/a.contract.test.ts > one", "one", "o/r")).toContain("- Runner resources, as the runner reported them: CPU throttled in 12.5% of periods (7.5s); memory stalls 0.4s some, 0s full; over 60s; over 5% throttled: infra-suspect");
+    const forged = { ...record, resources: { ...resources, throttledPercent: "12" } };
+    expect(recordsOf({ title: FLAKE_TITLE, message: `ovis-flake: ${JSON.stringify(forged)}` }).records).toEqual([record]);
   });
 
   it("links only a run page of the repository, and keeps a test name to one code span", () => {

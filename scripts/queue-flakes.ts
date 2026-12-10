@@ -11,6 +11,7 @@
 import { createHash } from "node:crypto";
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { resourcesLine, type Resources } from "./runner-resources.ts";
 
 export const FLAKE_TITLE = "Flaky test in the merge queue";
 /** A line of a warning that holds a record as JSON, which scripts/queue-flakes-issue.ts reads back. */
@@ -41,11 +42,13 @@ export interface FlakeRecord {
   readonly run: string | null;
   readonly runner: string | null;
   readonly job: string | null;
+  /** the runner's CPU throttling and memory stalls from the runner's start to the failure (scripts/runner-resources.ts) */
+  readonly resources: Resources | null;
 }
 
 export type Suite = FlakeRecord["suite"];
 
-export function flakeRecord(suite: Suite, file: string, tests: readonly string[], env: Env = process.env): FlakeRecord {
+export function flakeRecord(suite: Suite, file: string, tests: readonly string[], env: Env = process.env, resources: Resources | null = null): FlakeRecord {
   const { GITHUB_SERVER_URL: server, GITHUB_REPOSITORY: repo, GITHUB_RUN_ID: run, GITHUB_RUN_ATTEMPT: attempt } = env;
   return {
     suite,
@@ -54,6 +57,7 @@ export function flakeRecord(suite: Suite, file: string, tests: readonly string[]
     run: server && repo && run ? `${server}/${repo}/actions/runs/${run}${attempt ? `/attempts/${attempt}` : ""}` : null,
     runner: env["RUNNER_NAME"] || null,
     job: env["GITHUB_JOB"] || null,
+    resources,
   };
 }
 
@@ -130,7 +134,7 @@ export function reportFlakes(suite: Suite, records: readonly FlakeRecord[], env:
     for (const line of records.flatMap(recordLines)) log(line);
   }
   if (env["GITHUB_STEP_SUMMARY"]) {
-    appendFileSync(env["GITHUB_STEP_SUMMARY"], `### ${FLAKE_TITLE}\n\nFailed, then passed when run again; in a merge queue run that does not fail the job. Recorded in \`${path}\` and on the tracking issue:\n\n${records.map((record) => `- \`${record.file}\`${record.tests.length > 0 ? `: ${record.tests.map((name) => `\`${name.replaceAll("`", "'")}\``).join(", ")}` : ""}`).join("\n")}\n`);
+    appendFileSync(env["GITHUB_STEP_SUMMARY"], `### ${FLAKE_TITLE}\n\nFailed, then passed when run again; in a merge queue run that does not fail the job. Recorded in \`${path}\` and on the tracking issue:\n\n${records.map((record) => `- \`${record.file}\`${record.tests.length > 0 ? `: ${record.tests.map((name) => `\`${name.replaceAll("`", "'")}\``).join(", ")}` : ""}${record.resources ? ` (runner: ${resourcesLine(record.resources)})` : ""}`).join("\n")}\n`);
   }
   log(`Recorded ${records.length} flaky ${suite} ${records.length === 1 ? "file" : "files"} in ${path}`);
   return path;
@@ -153,7 +157,7 @@ export const passed = (run: FileRun): boolean => {
  */
 export async function retryAlone(
   suite: Suite,
-  failures: readonly { readonly file: string; readonly output: string }[],
+  failures: readonly { readonly file: string; readonly output: string; readonly resources?: Resources | null }[],
   rerun: (file: string) => Promise<FileRun>,
   env: Env = process.env,
   log: (line: string) => void = console.log,
@@ -162,10 +166,10 @@ export async function retryAlone(
   log(`\n${suite}: a merge queue run, so each of the ${failures.length} failed ${failures.length === 1 ? "file runs" : "files run"} once more, alone`);
   const failed: string[] = [];
   const flakes: FlakeRecord[] = [];
-  for (const { file, output } of failures) {
+  for (const { file, output, resources } of failures) {
     const again = await rerun(file);
     if (passed(again)) {
-      const record = flakeRecord(suite, file, failedTests(output), env);
+      const record = flakeRecord(suite, file, failedTests(output), env, resources ?? null);
       flakes.push(record);
       log(`FLAKY ${file}: failed, then passed when run again alone${record.tests.length > 0 ? ` (failed first: ${record.tests.join("; ")})` : ""}; in a merge queue run that does not fail the job`);
     } else {

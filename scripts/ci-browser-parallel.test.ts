@@ -624,7 +624,10 @@ describe("browser flake quarantine", () => {
     expect(text).toContain("In a merge queue run that does not fail the lane");
     expect(parseLaneLog(text)).toEqual([{ script, outcome: "flaky", site: null, message: "AssertionError: a stub race" }]);
     expect(summary.notQuarantined).toEqual([script]);
-    expect(records).toEqual([{ suite: "browser", file: script, tests: [], run: null, runner: null, job: null }]);
+    expect(records).toEqual([{
+      suite: "browser", file: script, tests: [], run: null, runner: null, job: null,
+      resources: expect.objectContaining({ seconds: expect.any(Number), infraSuspect: expect.any(Boolean) }),
+    }]);
   });
 
   it("fails a merge queue run's lane over a script that fails its second run too", async () => {
