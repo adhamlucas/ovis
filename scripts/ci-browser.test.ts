@@ -7,6 +7,7 @@ import { serialBrowserScripts } from "./ci-browser-parallel.ts";
 const stub = `
 bun() {
   case "$1" in
+    scripts/no-heavy-here.ts) return 0;;
     scripts/demo-build.ts) printf 'DEMO_DIR=%s\\n' "$HERDR_DEMO_BUILD";;
     scripts/*)
       [ "\${CHROME_PATH:-}" = /stub/chrome ] || return 91

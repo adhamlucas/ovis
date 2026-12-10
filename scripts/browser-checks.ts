@@ -11,6 +11,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { isAbsolute, join, posix, relative, resolve } from "node:path";
 import { demoOnlyScripts, serialBrowserScripts } from "./ci-browser-parallel.ts";
+import { refuseHeavyHere } from "./no-heavy-here.ts";
 
 const REPO = resolve(import.meta.dir, "..");
 const DEFAULT_LIMIT = 12;
@@ -359,6 +360,8 @@ function buildIndex(root: string): RepoIndex {
   return { scripts, demoSet, timings, scriptFiles, scriptDirectTargets, scriptTokens, sourceTokens, tokenDocFreq, importersOf };
 }
 
+const GUARD = "bun scripts/no-heavy-here.ts 'bun scripts/browser-checks.ts' && ";
+
 function commandFor(script: string, kind: BrowserScriptKind): string {
   return kind === "demo" ? `bun ${script}` : `bun run check run --build bun ${script}`;
 }
@@ -694,7 +697,8 @@ export function runCli(argv: readonly string[], root = REPO): number {
         ? `BROWSER_SCRIPTS=${list} bun scripts/ci-browser-parallel.ts`
         : `BROWSER_SCRIPTS=${list} bun run check run --build -- bun scripts/ci-browser-parallel.ts`;
     const shell = needsShellBuild(plan.matches.map((match) => match.script), root) ? "bun run build:shell && " : "";
-    console.log(`\nRun ${plan.matches.length === 1 ? "it" : "these"} (or pass --run):\n  ${shell}${quick}`);
+    // the guard first, so the copied command refuses on a marked PC before any build, as --run does
+    console.log(`\nRun ${plan.matches.length === 1 ? "it" : "these"} (or pass --run):\n  ${GUARD}${shell}${quick}`);
     return 0;
   }
   console.log("");
@@ -702,6 +706,7 @@ export function runCli(argv: readonly string[], root = REPO): number {
 }
 
 if (import.meta.main) {
+  if (process.argv.includes("--run")) refuseHeavyHere("bun scripts/browser-checks.ts --run");
   try {
     process.exit(runCli(process.argv.slice(2)));
   } catch (error) {

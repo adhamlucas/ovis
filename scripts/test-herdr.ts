@@ -14,6 +14,10 @@ import { homedir, tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { HerdrError, herdrRpc, ping, sessionSnapshot, workspaceCreate } from "../apps/host/herdr/client.ts";
 import { testShellEnv } from "./test-shell.ts";
+import { refuseHeavyHere } from "./no-heavy-here.ts";
+
+// Scripts that import this (the UI regression scripts) are Ovis tests too: none runs on a PC marked no-heavy-here.
+refuseHeavyHere("this Ovis test script");
 
 // macOS's temp dir is behind a symlink (/var -> /private/var): herdr reports a pane's cwd
 // resolved, so a fixture made under the unresolved path never matches the pane it is for

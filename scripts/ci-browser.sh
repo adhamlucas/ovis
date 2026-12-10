@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# before any build: a PC marked no-heavy-here refuses at once (scripts/no-heavy-here.ts)
+bun scripts/no-heavy-here.ts scripts/ci-browser.sh
 bun run build:shell
 if [ "${BROWSER_PARALLEL:-}" = "1" ]; then
   exec bun scripts/ci-browser-parallel.ts

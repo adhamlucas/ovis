@@ -9,6 +9,7 @@ import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFi
 import { tmpdir } from "node:os";
 import { QUARANTINE, QUARANTINE_MAX_DAYS, type QuarantineEntry } from "./ci-browser-quarantine.ts";
 import { flakeRecord, passesOnRetry, reportFlakes, workflowData } from "./queue-flakes.ts";
+import { refuseHeavyHere } from "./no-heavy-here.ts";
 import { reportResources, resourceClock, type Resources } from "./runner-resources.ts";
 
 const repo = join(import.meta.dir, "..");
@@ -677,6 +678,7 @@ async function main(): Promise<void> {
 }
 
 if (import.meta.main) {
+  refuseHeavyHere("bun scripts/ci-browser-parallel.ts");
   main().catch((error) => {
     console.error(error);
     process.exit(error instanceof ChromiumSetupError ? error.exitCode : 1);

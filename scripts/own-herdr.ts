@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { isolate } from "./check.ts";
+import { refuseHeavyHere } from "./no-heavy-here.ts";
 
 /**
  * Runs `run` on a herdr session, config and state of its own, and stops that session after: a browser script
@@ -8,6 +9,7 @@ import { isolate } from "./check.ts";
  * anything imports scripts/test-herdr.ts, which starts the session the environment names.
  */
 export async function runOnOwnHerdr(what: string, run: () => Promise<unknown>): Promise<void> {
+  refuseHeavyHere(what);
   if (process.env.HERDR_TEST_LIVE === "1") throw new Error(`Cannot run live ${what} with HERDR_TEST_LIVE=1`);
   if (process.env.HERDR_TEST_MODE === "unit") throw new Error(`HERDR_TEST_MODE=unit cannot run live ${what}`);
 
