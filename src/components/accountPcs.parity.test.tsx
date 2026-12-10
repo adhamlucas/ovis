@@ -1,4 +1,4 @@
-import { expect, it, mock, spyOn } from "bun:test";
+import { beforeEach, expect, it, mock, onTestFinished, spyOn } from "bun:test";
 import { act, useLayoutEffect } from "react";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { generateKeyPair } from "../../packages/mux/relay-e2ee.ts";
@@ -34,16 +34,20 @@ const pcs = ["Desk", "Lab"].map((name, i) => ({
 }));
 const noop = () => {};
 const readRoster = mock(async () => machines);
-let relayPhase = "online";
-const defaultCheck = async (targets: readonly { server_id: string }[]) => ({
+let relayPhase: "online" | "off" = "online";
+const defaultCheck: typeof api.checkAccountPcs = async (targets) => ({
   pcs: targets.map(({ server_id }) => ({ server_id, state: server_id === pcs[0]?.server_id ? "ready" : "offline" })),
 });
 const check = mock(defaultCheck);
 type PcStatusFixture = { kind: "answered"; route: "relay"; rttMs: number } | { kind: "offline"; reason: "pc"; at: number };
-await mock.module("../lib/api.ts", () => ({
-  ...api, fetchMachines: readRoster, fetchRelay: async () => ({ phase: relayPhase, blocked: null }),
-  checkAccountPcs: check,
-}));
+beforeEach(() => {
+  const roster = spyOn(api, "fetchMachines").mockImplementation(readRoster);
+  const relay = spyOn(api, "fetchRelay").mockImplementation(async () => ({
+    phase: relayPhase, relay: "wss://relay.example", app: "https://app.example", sessions: 0, blocked: null, error: null,
+  }));
+  const checks = spyOn(api, "checkAccountPcs").mockImplementation(check);
+  onTestFinished(() => { roster.mockRestore(); relay.mockRestore(); checks.mockRestore(); });
+});
 
 function words(page: Page) {
   const rows = (selector: string, name: string, state: string) => [...page.container.querySelectorAll(selector)].map(el => [
@@ -299,7 +303,7 @@ it("gives each PC one word on the sidebar, the list and the map before the accou
   // Lab is also the desktop window's own link row; Desk only the account's
   const desktop = { pcs: [{ server_id: lab, name: "Lab" }], failures: new Map(), accountOff: new Set<string>(), account: "acct", signInAgain: null,
     status: new Map(), recheck: noop, remove: noop, restore: noop, fallbackFor: () => false };
-  const answer = Promise.withResolvers<{ pcs: { server_id: string; state: string }[] }>();
+  const answer = Promise.withResolvers<Awaited<ReturnType<typeof defaultCheck>>>();
   check.mockImplementationOnce(() => answer.promise);
   const devices = createDeviceListStore();
   devices.set([]);

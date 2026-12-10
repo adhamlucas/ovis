@@ -5,6 +5,7 @@ import { openPage, type Page } from "../lib/page.fixture.ts";
 import type { HerdrPane, SessionSnapshot } from "../../packages/protocol/protocol.ts";
 import { AppLayoutContext, appLayoutOf, type LayoutOffer } from "../lib/machineContext.tsx";
 import { SettingsProvider } from "../lib/settings.ts";
+import { BACK_QUERY } from "../lib/sheetHistory.ts";
 import { setSidebarPins } from "../lib/sidebarPins.ts";
 import { usageCounters } from "../lib/usageCounters.ts";
 import type { RowMenuItem } from "./RowMenu.tsx";
@@ -37,8 +38,10 @@ describe("the pane canvas on a PC the Herdr app lays out", () => {
   beforeEach(() => {
     page = openPage();
     phone = false;
-    const media = { get matches() { return phone; }, addEventListener() {}, removeEventListener() {} };
-    Object.defineProperty(page.window, "matchMedia", { configurable: true, value: () => media });
+    // This fixture draws the phone layout without a browser history that can finish a sheet's Back.
+    Object.defineProperty(page.window, "matchMedia", { configurable: true, value: (query: string) => ({
+      get matches() { return phone && query !== BACK_QUERY; }, addEventListener() {}, removeEventListener() {},
+    }) });
     Object.defineProperty(page.window, "requestAnimationFrame", { configurable: true, value: () => 1 });
     Object.defineProperty(page.window, "cancelAnimationFrame", { configurable: true, value: () => {} });
     Object.defineProperty(page.window.navigator, "platform", { configurable: true, value: "Linux" });

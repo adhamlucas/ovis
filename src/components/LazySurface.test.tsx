@@ -1,11 +1,14 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { act, createElement, StrictMode, useEffect, useState } from "react";
 import { openPage, type Page } from "../lib/page.fixture.ts";
-import { lazyComponent } from "../lib/lazyChunk.ts";
 import { clearFilesFolder, requestFilesFolder, takeFilesFolder } from "../lib/paletteFolders.ts";
 import { SettingsProvider } from "../lib/settings.ts";
 import { sameData } from "../lib/useMachineRoster.ts";
 import { LazyFilesHost, LazySurface } from "./LazySurface.tsx";
+
+// The failed chunk flag lasts for the page. Keep the deliberate failures in this fixture's copy.
+const chunkModule = "../lib/lazyChunk.ts?lazy-surface-test";
+const { lazyComponent }: typeof import("../lib/lazyChunk.ts") = await import(chunkModule);
 
 let page: Page;
 const trapGlobals = ["HTMLElement", "Element"] as const;

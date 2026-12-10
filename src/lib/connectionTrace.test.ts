@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, spyOn } from "bun:test";
+import { afterEach, describe, expect, it } from "bun:test";
 import type { ClientConnectionTrace } from "../../packages/protocol/protocol.ts";
 import { ConnectionTrace, resumeConnectionTraces } from "./connectionTrace.ts";
 import { nativeTransport, setTransport, type Transport } from "./transport.ts";
@@ -145,18 +145,21 @@ describe("client connection breadcrumbs", () => {
   });
 
   it("keeps diagnostics optional when crypto is unavailable, and never needs secure-context randomUUID", () => {
-    const uuid = spyOn(crypto, "randomUUID").mockImplementation(() => { throw new Error("not a secure context"); });
+    const original = Object.getOwnPropertyDescriptor(globalThis, "crypto");
+    const getRandomValues = crypto.getRandomValues.bind(crypto);
     try {
+      Object.defineProperty(globalThis, "crypto", { configurable: true, value: { getRandomValues } });
       const normal = fixture(); normal.trace.record("close", {}, true);
       expect(normal.sent).toHaveLength(1);
-      const random = spyOn(crypto, "getRandomValues").mockImplementation(() => { throw new Error("crypto unavailable"); });
-      try {
-        let calls = 0;
-        const trace = open("ws://fixture/ws", context, async () => { calls++; return 204; });
-        expect(() => trace.record("close", {}, true)).not.toThrow();
-        expect(calls).toBe(0);
-      } finally { random.mockRestore(); }
-    } finally { uuid.mockRestore(); }
+      Object.defineProperty(globalThis, "crypto", { configurable: true, value: { getRandomValues() { throw new Error("crypto unavailable"); } } });
+      let calls = 0;
+      const trace = open("ws://fixture/ws", context, async () => { calls++; return 204; });
+      expect(() => trace.record("close", {}, true)).not.toThrow();
+      expect(calls).toBe(0);
+    } finally {
+      if (original) Object.defineProperty(globalThis, "crypto", original);
+      else Reflect.deleteProperty(globalThis, "crypto");
+    }
   });
 
   it("uses only a fixed same-origin POST, bounded timeout and keepalive in a browser", async () => {

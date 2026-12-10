@@ -6,7 +6,7 @@ import { signPairProof } from "../../packages/protocol/pair-fingerprint.ts";
 import { memberRow, pairingPc, phone } from "../../apps/host/account/pairing.test-helpers.ts";
 import { bounded } from "../../apps/host/relay/test-helpers.ts";
 import { PendingKeys } from "../components/PendingKeys.tsx";
-import { declinePendingKey } from "./api.ts";
+import { declinePendingKey, observePaneSessions, paneSessionEvents } from "./api.ts";
 import type { MachineEventSocket } from "./machineEventStream.ts";
 import type { MachineSessionRegistry } from "./machineSession.ts";
 import { openPage, type Page } from "./page.fixture.ts";
@@ -110,8 +110,11 @@ describe("roster and health polling beside the event stream", () => {
     reads.length = 0;
   });
   afterEach(async () => {
-    await page.close();
-    setTransport(transport);
+    try { await page.close(); } finally {
+      // The simulated PC is gone, including any session changes still waiting for its next roster.
+      observePaneSessions([{ id: "local", snapshot: { panes: [] } }], paneSessionEvents());
+      setTransport(transport);
+    }
   });
   async function advance(ms: number) {
     const end = now + ms;

@@ -5,6 +5,7 @@ import * as Api from "../lib/api.ts";
 import type { MyPc } from "../lib/account/myPcs.ts";
 import type { DesktopKeyPcs } from "../lib/account/desktopPcs.ts";
 import { openPage } from "../lib/page.fixture.ts";
+import { readRemovals, REMOVED_PCS_KEY } from "../lib/relay/removedPcs.ts";
 import { SettingsProvider } from "../lib/settings.ts";
 import { PagePcs } from "./PagePcs.tsx";
 import { MyPcRows } from "./SettingsDevicesPage.tsx";
@@ -30,7 +31,7 @@ it.each([
       failures: state === "failed" ? new Map([[id, "pc-unresponsive"]]) : new Map(),
       remove: noop, restore: (key) => actions.push(`restore:${key}`), recheck: (key) => actions.push(`recheck:${key}`),
     };
-    if (state === "removed") page.window.localStorage.setItem("ovis:removed-pcs", JSON.stringify([{ server_id: id, account, why: "here", at: 1 }]));
+    if (state === "removed") page.window.localStorage.setItem(REMOVED_PCS_KEY, JSON.stringify([{ server_id: id, account, why: "here", at: 1 }]));
     await page.render(<SettingsProvider><PagePcs machines={machines} desktop={desktop} shown>
       <MyPcRows machines={machines} accountPcs={[pc]} accountReachable onAccountChanged={noop} relayKey="" watching={false} onSetup={noop} />
     </PagePcs></SettingsProvider>);
@@ -45,6 +46,7 @@ it.each([
     expect(actions).toEqual([`${state === "removed" ? "restore" : "recheck"}:${id}`]);
   } finally {
     fetchMachines.mockRestore();
-    await page.close();
+    // Refresh the SSR snapshot from the restored storage, not the test page's removal.
+    try { await page.close(); } finally { readRemovals(); }
   }
 });

@@ -7,6 +7,7 @@ import type { AgentStatus } from "../../packages/protocol/protocol.ts";
 import machinesFixture from "../../site/demo/fixtures/machines.json";
 import { currentAgentRowTokens, setAgentRowTokens } from "../lib/agentRowTokens.ts";
 import { SettingsProvider } from "../lib/settings.ts";
+import { BACK_QUERY } from "../lib/sheetHistory.ts";
 import { SidebarActivityProvider, useSidebarActivity } from "../lib/sidebarActivity.tsx";
 import { stateWatch } from "../lib/agentStateWatch.ts";
 import { stateSince, type StateStamps } from "../lib/agentStateSince.ts";
@@ -72,31 +73,20 @@ async function closePage() {
 }
 
 describe("AgentSidebar phone sheet live row", () => {
-  let historyState: unknown;
-  let steppedBack: Promise<void>;
   let originalTokens: ReturnType<typeof currentAgentRowTokens>;
 
   beforeEach(() => {
     originalTokens = currentAgentRowTokens();
     setAgentRowTokens(null);
     installPage();
-    historyState = null;
-    let onBack = () => {};
-    steppedBack = new Promise<void>((resolve) => { onBack = resolve; });
-    const media = { matches: true, addEventListener() {}, removeEventListener() {} };
-    Object.defineProperty(page.window, "matchMedia", { configurable: true, value: () => media });
-    Object.defineProperty(page.window, "history", { configurable: true, value: {
-      get state() { return historyState; },
-      pushState(state: unknown) { historyState = state; },
-      replaceState(state: unknown) { historyState = state; },
-      back() { historyState = null; onBack(); },
-    } });
+    // The row is tested as a phone sheet, without a browser history that can land on Back.
+    Object.defineProperty(page.window, "matchMedia", { configurable: true, value: (query: string) => ({
+      matches: query !== BACK_QUERY, addEventListener() {}, removeEventListener() {},
+    }) });
   });
 
   afterEach(async () => {
-    await closePage();
-    if (historyState !== null) await steppedBack;
-    setAgentRowTokens(originalTokens);
+    try { await closePage(); } finally { setAgentRowTokens(originalTokens); }
   });
 
   const view = (machines: Machine[]) => <SettingsProvider>

@@ -27,7 +27,9 @@ beforeEach(() => {
   Object.defineProperty(page.window, "requestAnimationFrame", { configurable: true, value: () => 1 });
   Object.defineProperty(page.window, "cancelAnimationFrame", { configurable: true, value: () => {} });
   for (const [key, value] of Object.entries({ clientWidth: 1280, clientHeight: 800, offsetWidth: 200, offsetHeight: 24 })) Object.defineProperty(page.window.HTMLElement.prototype, key, { configurable: true, value });
-  spyOn(page.window.HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new page.window.DOMRect(0, 0, 200, 24));
+  Object.defineProperty(page.window.HTMLElement.prototype, "getBoundingClientRect", {
+    configurable: true, value: () => new page.window.DOMRect(0, 0, 200, 24),
+  });
   htmlElement = Object.getOwnPropertyDescriptor(globalThis, "HTMLElement");
   Object.defineProperty(globalThis, "HTMLElement", { configurable: true, value: page.window.HTMLElement });
 });
