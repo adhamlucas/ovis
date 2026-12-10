@@ -107,8 +107,8 @@ function settingsPaths(file: string, text: string): string[] {
 
 /** Files the scan leaves out, each with why: text a store already has, which changes only with the next submission. */
 const SETTINGS_LEFT_OUT: Record<string, string> = {
-  "app/store/android.md": "mirrors the Google Play listing text already submitted",
-  "app/store/ios.md": "mirrors the App Store listing text already submitted",
+  "apps/mobile/store/android.md": "mirrors the Google Play listing text already submitted",
+  "apps/mobile/store/ios.md": "mirrors the App Store listing text already submitted",
 };
 
 /** Paths that name a page the app no longer has on purpose, each with why. */
@@ -257,7 +257,7 @@ function brokenLinks(file: string, text: string): string[] {
 }
 
 /** Source files whose comments and links cite the docs; tests and fixtures hold made-up paths as data. */
-const CODE = OWN.filter((file) => /^(?:server|apps\/web\/src|packages\/(?:protocol|crypto|mux|ghostty-wasm|hc)|scripts|app)\//.test(file)
+const CODE = OWN.filter((file) => /^(?:server|apps\/web\/src|packages\/(?:protocol|crypto|mux|ghostty-wasm|hc)|scripts|apps\/(?:mobile|desktop))\//.test(file)
   && /\.(?:ts|tsx|js|mjs|swift|java|kt|rs|sh|ps1|cs|css|html|xml)$/.test(file)
   && !/\.test\.|(?:^|\/)(?:fixtures|tests?|androidTest)\/|Tests\//.test(file));
 

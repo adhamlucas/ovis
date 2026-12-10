@@ -74,7 +74,7 @@ function homeFolder(home: string | undefined): string {
 /**
  * The `ovis` command that reaches this server, for a person or an agent in one of its terminals (`ovis status`), without it being added to the user's own PATH or profile (applied to forCore's merge). OVIS_CLI names it in
  * full: a shell profile that sets PATH afresh drops a folder given on it (seen on macOS and Linux), and `"$OVIS_CLI"`
- * reaches it then. The desktop app's own (OVIS_TERMINAL_COMMAND_DIR, app/electron/src/terminalCommand.ts) goes
+ * reaches it then. The desktop app's own (OVIS_TERMINAL_COMMAND_DIR, apps/desktop/src/terminalCommand.ts) goes
  * first on the PATH: another `ovis` there (install.sh's) runs another server, which knows none of these terminals.
  * install.sh's (~/.local/bin/ovis, its mark on its second line; any server on a PC with one names it, as `ovis` on the
  * PATH did) goes last, where the PATH lacks its folder, so the user's other programs there do not then come before the

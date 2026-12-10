@@ -201,8 +201,8 @@ describe("dictionary parts", () => {
     expect(templated).toEqual([]);
   });
 
-  it("writes the phone app's own Korean (app/web, its text inline) with no dual-particle template either", () => {
-    const web = join(root, "../../..", "app/web");
+  it("writes the phone app's own Korean (apps/mobile/web, its text inline) with no dual-particle template either", () => {
+    const web = join(root, "../../mobile/web");
     const templated = [...new Bun.Glob("*.{js,html}").scanSync({ cwd: web })].sort()
       .flatMap((file) => [...readFileSync(join(web, file), "utf8").matchAll(/\S{0,30}\((?:를|을|가|이|와|과|은|는)\)/g)].map(([match]) => `${file}: ${match}`));
     expect(templated).toEqual([]);

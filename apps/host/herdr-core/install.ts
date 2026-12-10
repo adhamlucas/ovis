@@ -5,7 +5,7 @@
  * is there. No sudo, and nothing of herdr's TUI is touched.
  *
  * Unlike that installer, the version and its checksums are pinned here (the desktop app carries the
- * same hc: app/electron/scripts/runtimes.ts), so a click never runs whatever the release server
+ * same hc: apps/desktop/scripts/runtimes.ts), so a click never runs whatever the release server
  * hands out that day. Nothing already installed is replaced: a `herdr-core` in ~/.local/bin, even
  * one that does not answer, refuses the install. A failure leaves ~/.local/bin as it was.
  */

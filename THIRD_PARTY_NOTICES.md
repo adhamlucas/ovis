@@ -108,8 +108,8 @@ are Ovis's own.
 
 ## Ovis for the desktop
 
-The desktop app (`app/electron`) ships these programs unmodified, downloaded at build time from
-their official releases and checked against the SHA-256 pinned in `app/electron/scripts/runtimes.ts`.
+The desktop app (`apps/desktop`) ships these programs unmodified, downloaded at build time from
+their official releases and checked against the SHA-256 pinned in `apps/desktop/scripts/runtimes.ts`.
 None of them is in this repository.
 
 - [herdr-core](https://github.com/herdrdev/herdr-core) 0.1.23 (`hc`), under Apache-2.0, from
@@ -128,7 +128,7 @@ The app's main process bundles [electron-updater](https://github.com/electron-us
 jsonfile, lazy-val, lodash.escaperegexp, lodash.isequal, ms, supports-color and universalify (MIT),
 graceful-fs and semver (ISC), and sax (Blue Oak Model License 1.0.0). Their license texts, with
 their copyright notices, ship in the app as `out/THIRD_PARTY_LICENSES.txt`, which
-`app/electron/scripts/build.ts` writes from the packages the bundle took in.
+`apps/desktop/scripts/build.ts` writes from the packages the bundle took in.
 
 ## oh-my-pi figure tokens
 

@@ -80,7 +80,7 @@ request log keeps the address either.
 The relay needs the `ovis.sh` zone on the Cloudflare account it deploys to (the route in
 `wrangler.toml` makes `push.ovis.sh` a custom domain of the Worker), and an APNs auth key
 (a `.p8` file) from the Apple developer account that owns `sh.ovis.app`; for Android, a service
-account key of the app's Firebase project ([app/android/ovis-push](../../app/android/ovis-push/README.md)).
+account key of the app's Firebase project ([apps/mobile/android/ovis-push](../mobile/android/ovis-push/README.md)).
 Create the database and apply the schema once:
 
 ```sh

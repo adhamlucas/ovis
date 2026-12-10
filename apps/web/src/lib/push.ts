@@ -27,7 +27,7 @@ async function appSubscription(): Promise<AppSubscription | null> {
 }
 
 /**
- * The desktop app (Electron, app/electron) offers a PushManager with no push service behind it: its
+ * The desktop app (Electron, apps/desktop) offers a PushManager with no push service behind it: its
  * subscribe always fails.
  */
 export function pushSupported(): boolean {

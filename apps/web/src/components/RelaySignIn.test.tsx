@@ -473,7 +473,7 @@ describe("the relay tab's Sign in in the desktop app", () => {
     answer = Promise.withResolvers<string>();
     page = openSignInPage("http://127.0.0.1:7317/", "Mozilla/5.0 (X11; Linux x86_64) Electron/33.0 Chrome/130.0", false);
     Object.defineProperty(page.window, "open", { configurable: true, value: () => null });
-    // the desktop app's bridge (app/electron/src/accountSignIn.ts): its loopback server brings the provider's return back
+    // the desktop app's bridge (apps/desktop/src/accountSignIn.ts): its loopback server brings the provider's return back
     Object.defineProperty(page.window, "ovisAccount", { configurable: true, value: {
       service: SERVICE, providers: ["google"], start: async () => "http://127.0.0.1:53117/callback",
       open: (url: string) => { opened.resolve(url); return answer.promise; },

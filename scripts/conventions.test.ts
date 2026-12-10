@@ -164,9 +164,8 @@ describe("the frontend build", () => {
 });
 
 describe("what the browser loads", () => {
-  // src/ and site/ are bundled for the browser, and shared/ (with the packages it splits into) is loaded there and by the server both.
-  // An import that leads out of them (server/, relay/, scripts/, app/ …) puts code written for Bun
-  // or Node into that bundle, where the environment it reads is not there.
+  // The browser bundles the web client, site and shared code. An import from the host, relay,
+  // scripts or native apps can pull in Bun or Node APIs that aren't available in the browser.
   const MAY_IMPORT: ReadonlyMap<string, readonly string[]> = new Map([[web, [shared]], [site, [web, shared]], [shared, []]]);
   /** The role (its home) a relative import of `file` leads into, by the deepest folder that holds it; the path itself when none does. */
   const leadsTo = (file: string, specifier: string): string => {

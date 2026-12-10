@@ -1780,7 +1780,7 @@ describe("the hosted shell's front page", () => {
       sessionStorage.removeItem("ovis-launched"); setShellRoute({ visited: undefined });
       Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: { isNativePlatform: () => true } });
       try {
-        // app/web/connect.js opens a saved PC the person tapped with #picked: the first page of a new web view, but chosen
+        // apps/mobile/web/connect.js opens a saved PC the person tapped with #picked: the first page of a new web view, but chosen
         await mountRelayShell(mountFor({ entryUrl: `https://app.ovis.sh/s/${server_id}/#picked`, store: deviceStore([{ ...saved!, server_public_key }]), navigate: (path) => { went.push(path); }, open: off }));
         await until(() => rendered.length > 0 && last().state.kind === "failed", "the PC's failure card");
       } finally { Reflect.deleteProperty(globalThis, "Capacitor"); }

@@ -16,7 +16,7 @@ import { exportPublicKey, generateKeyPair } from "../../packages/mux/relay-e2ee.
 import { trustRefusal } from "../host/herdr-core/discovery.ts";
 import { profileGroups } from "../host/herdr-host/herdr-discovery.ts";
 import { decodeOffer, encodeOffer } from "../../packages/mux/relay-offer.ts";
-import { writeSaved } from "../../app/electron/src/children.ts";
+import { writeSaved } from "../desktop/src/children.ts";
 import { processStartSync } from "../../packages/protocol/desktop-process.ts";
 import { recordDesktopListener } from "../host/services/desktop-listener.ts";
 

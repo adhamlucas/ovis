@@ -3,8 +3,8 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 
 const root = new URL("..", import.meta.url).pathname;
-const icon = join(root, "app/assets/icon-only.png");
-const mono = join(root, "app/assets/icon-mono-light.png");
+const icon = join(root, "apps", "desktop", "assets", "icon-only.png");
+const mono = join(root, "apps", "desktop", "assets", "icon-mono-light.png");
 const preview = join(root, "ovis-site/assets/og-icon.png");
 const NAVY = "0x2e3a59";
 mkdirSync(join(root, "apps", "web", "public", "icons"), { recursive: true });

@@ -44,7 +44,7 @@ export function watchDesktopUpdate(bridge: DesktopUpdateBridge, listener: (updat
   return follow((heard) => bridge.onChange(heard), () => bridge.current(), readDesktopUpdate, listener);
 }
 
-/** The app's version and its own check, for Settings → About (app/electron/src/updates.ts AppUpdateState) */
+/** The app's version and its own check, for Settings → About (apps/desktop/src/updates.ts AppUpdateState) */
 export interface AppUpdate {
   version: string;
   phase: "off" | "idle" | "checking" | "latest" | "downloading" | "ready" | "failed";

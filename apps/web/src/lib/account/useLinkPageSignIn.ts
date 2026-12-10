@@ -3,7 +3,7 @@
  * on the Ovis link page (deviceSignIn.ts, startLinkPageSignIn) in a new tab, with its code filled in,
  * and this page waits for it there. The tab is opened blank in the click itself, so no popup blocker
  * takes it, and pointed at the page once the service named it; in the desktop app that blank window
- * hands the page to the system browser (app/electron/src/main.ts, guard). A blocked tab leaves the
+ * hands the page to the system browser (apps/desktop/src/main.ts, guard). A blocked tab leaves the
  * page and its code to open from here. Unmounting ends a sign-in still waiting, as Settings' does.
  * A sent tab stays open (no opener by design); after cancellation its old code never completes here.
  * The desktop app and the PC's own window sign in their own way instead (`own`): the person picks a provider here, and

@@ -214,7 +214,7 @@ describe("the desktop app's update line", () => {
   });
 
   it("names Restart to Update as the app's tray does, in every language", async () => {
-    const { desktopText } = await import("../../../../app/electron/src/text.ts");
+    const { desktopText } = await import("../../../desktop/src/text.ts");
     for (const language of ["ko", "ja", "zh"] as const) {
       const html = line(ready, language);
       expect(html).toContain(`>${desktopText(language)("Restart to Update")}</button>`);

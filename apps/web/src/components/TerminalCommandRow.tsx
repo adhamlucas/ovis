@@ -4,14 +4,14 @@ import { SquareTerminal } from "lucide-react";
 import { useT } from "../lib/i18n.ts";
 import { SettingsGroup, SettingsRow } from "./SettingsControls.tsx";
 
-/** Where the desktop app's `ovis` command is (app/electron/src/terminalCommand.ts CommandState). */
+/** Where the desktop app's `ovis` command is (apps/desktop/src/terminalCommand.ts CommandState). */
 export interface CommandState {
   installed: boolean;
   at: string | null;
   note: { kind: "taken" | "shadowed" | "profile"; path: string } | { kind: "off-path"; dir: string } | null;
 }
 
-/** The desktop app's bridge (app/electron/src/preload.ts ovisCommand); null elsewhere, where there is no row. */
+/** The desktop app's bridge (apps/desktop/src/preload.ts ovisCommand); null elsewhere, where there is no row. */
 export interface TerminalCommand {
   state(): Promise<CommandState | null>;
   install(): Promise<CommandState>;

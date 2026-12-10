@@ -73,7 +73,7 @@ AGENT_LABEL="sh.ovis.server"
 HERDR_SERVICE="ovis-herdr"
 # the unit's own line, which tells a unit this installer wrote from one of the same name that is someone else's
 HERDR_UNIT_DESCRIPTION="herdr for Ovis: herdr's server, headless, which starts Ovis"
-# the Mac app's (app/mac/Sources/OvisMac/Run.swift, Ovis.agentLabel): one LaunchAgent, whichever of the two set it up
+# the Mac app's (apps/mobile/mac/Sources/OvisMac/Run.swift, Ovis.agentLabel): one LaunchAgent, whichever of the two set it up
 HERDR_AGENT_LABEL="sh.ovis.herdr-server"
 # the first release whose `ovis add` takes --account (apps/cli/plugin-link.ts): an older one would not check the account
 ACCOUNT_SINCE="0.5.10"
@@ -1486,7 +1486,7 @@ unit_not_wanted() {
 
 # herdr's server, started headless where none runs (herdr just installed, or installed and stopped): the plugin starts
 # with it (its startup hook), so the app runs now. The user's service manager starts it again: on macOS the Mac app's
-# LaunchAgent (app/mac/README.md) at login; on a Linux PC used without a desktop ovis-herdr.service, only where
+# LaunchAgent (apps/mobile/mac/README.md) at login; on a Linux PC used without a desktop ovis-herdr.service, only where
 # lingering is on (turned on here when no password is asked), so at boot and past every logout. Without lingering a
 # user service would run herdr inside the user's manager, which logind stops with the last session, and every terminal
 # with it: there, as on a PC with a desktop (desktop_pc), with --no-service, or without a service manager, herdr is

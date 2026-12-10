@@ -1,5 +1,5 @@
 /**
- * Signing in from the phone app (app/ios/App/App/OvisAuthPlugin.swift, app/android/.../OvisAuthPlugin.java).
+ * Signing in from the phone app (apps/mobile/ios/App/App/OvisAuthPlugin.swift, apps/mobile/android/.../OvisAuthPlugin.java).
  * GitHub, and Apple on Android, open in the system's sign-in sheet or browser and come back to
  * ovis://account/callback; the page finishes with the PKCE verifier it kept, as in a browser. On
  * iOS, Sign in with Apple runs natively: Apple signs the SHA-256 of a random nonce into its

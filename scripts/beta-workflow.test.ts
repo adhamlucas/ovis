@@ -28,6 +28,49 @@ function git(cwd: string, ...args: string[]): string {
   return result.stdout.toString().trim();
 }
 
+test("native build jobs resolve the layout of the revision being built", async () => {
+  const beta = loadBeta().jobs;
+  const stable = parseWorkflow(join(root, ".github/workflows/desktop.yml")).jobs;
+  const mobile = findStep(beta["pick"]!, (step) => step.id === "mobile").run!;
+  const desktops = [beta["desktop"]!, stable["build"]!, stable["feed"]!]
+    .map((job) => findStep(job, (step) => step.id === "desktop").run!);
+  await withDir(async (dir) => {
+    git(dir, "init", "-q");
+    git(dir, "commit", "-q", "--allow-empty", "-m", "no native apps");
+    const empty = git(dir, "rev-parse", "HEAD");
+    for (const path of ["app/android/app", "app/electron/scripts"]) mkdirSync(join(dir, path), { recursive: true });
+    writeFileSync(join(dir, "app/android/app/build.gradle"), "OVIS_NIGHTLY_VERSION_CODE\n");
+    writeFileSync(join(dir, "app/electron/scripts/build.ts"), "");
+    git(dir, "add", "app");
+    git(dir, "commit", "-qm", "legacy layout");
+    const legacy = git(dir, "rev-parse", "HEAD");
+    mkdirSync(join(dir, "apps"));
+    git(dir, "mv", "app/electron", "apps/desktop");
+    git(dir, "mv", "app", "apps/mobile");
+    git(dir, "commit", "-qm", "moved layout");
+    const moved = git(dir, "rev-parse", "HEAD");
+    const output = join(dir, "outputs");
+    const resolve = async (script: string, sha: string, expected: string | null) => {
+      writeFileSync(output, "");
+      const result = await runScript(script, dir, { GITHUB_OUTPUT: output, SHA: sha });
+      if (expected === null) {
+        expect(result.code).not.toBe(0);
+        expect(result.output).toContain("::error::");
+        expect(readFileSync(output, "utf8")).toBe("");
+      } else {
+        expect(result.code).toBe(0);
+        expect(readFileSync(output, "utf8").trim()).toBe(`root=${expected}`);
+      }
+    };
+    // The picker has main checked out, not the commit it selected.
+    for (const [sha, path] of [[legacy, "app"], [moved, "apps/mobile"], [empty, null]] as const) await resolve(mobile, sha, path);
+    for (const [sha, path] of [[legacy, "app/electron"], [moved, "apps/desktop"], [empty, null]] as const) {
+      git(dir, "checkout", "-q", "--detach", sha);
+      for (const script of desktops) await resolve(script, sha, path);
+    }
+  });
+});
+
 test("Beta desktop build jobs check out the beta tag, gate it, stage on a clean base package.json, verify the stamp, and only then bump package.json", () => {
   const beta = loadBeta();
   expect(scriptProblems(beta)).toEqual([]);
@@ -71,6 +114,7 @@ test("Beta desktop build jobs check out the beta tag, gate it, stage on a clean 
       BETA_VERSION: "${{ needs.pick.outputs.version }}",
       BETA_SHA: "${{ needs.pick.outputs.sha }}",
     });
+    expect(findStep(job, (step) => step.name === "Require the staged beta stamp")["working-directory"]).toBe("${{ steps.desktop.outputs.root }}");
     expect(findStep(job, (step) => step.name === "Require the staged beta stamp").env).toEqual({
       VERSION: "${{ needs.pick.outputs.version }}",
       SHA: "${{ needs.pick.outputs.sha }}",
@@ -122,8 +166,8 @@ test("the staged beta stamp gate accepts only a clean build.json with the beta v
     expect(missing.code).not.toBe(0);
     expect(missing.output).toContain("left no");
 
-    const buildPath = join(dir, "app/electron/stage/server/dist/build.json");
-    mkdirSync(join(dir, "app/electron/stage/server/dist"), { recursive: true });
+    const buildPath = join(dir, "stage/server/dist/build.json");
+    mkdirSync(join(dir, "stage/server/dist"), { recursive: true });
 
     writeFileSync(buildPath, `${JSON.stringify({ revision: sha, dirty: false, version })}\n`);
     expect((await runScript(script, dir, { VERSION: version, SHA: sha })).code).toBe(0);

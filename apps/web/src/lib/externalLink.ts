@@ -23,7 +23,7 @@ export interface LinkBrowserChoices {
   chosen: string | null;
 }
 
-/** The desktop and retired Mac apps' browsers for web links (app/electron/src/browsers.ts); a page names one by its id. */
+/** The desktop and retired Mac apps' browsers for web links (apps/desktop/src/browsers.ts); a page names one by its id. */
 export interface LinkBrowsers {
   list(): Promise<LinkBrowserChoices | null>;
   choose(id: string | null): Promise<void>;
@@ -115,7 +115,7 @@ export function openExternal(url: string, kind: ExternalLinkKind, reuse = false)
  * A blank tab opened in the click itself, before anything is awaited (a tab opened later is a
  * popup the browser blocks), to send to a sign-in page once the service names it. The page it gets
  * has no handle on this one. Null when the browser blocked it. In the desktop app the blank window
- * hands the address it is sent to to the system browser (app/electron/src/main.ts, guard).
+ * hands the address it is sent to to the system browser (apps/desktop/src/main.ts, guard).
  */
 export function reserveTab(): Window | null {
   const tab = window.open("about:blank", "_blank");

@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { HC as DESKTOP_HC, HC_VERSION as DESKTOP_HC_VERSION } from "../../../app/electron/scripts/runtimes.ts";
+import { HC as DESKTOP_HC, HC_VERSION as DESKTOP_HC_VERSION } from "../../desktop/scripts/runtimes.ts";
 import { HC_RELEASE, installHc, type HcRelease } from "./install.ts";
 
 describe.skipIf(process.platform === "win32")("installing herdr-core for the move", () => {

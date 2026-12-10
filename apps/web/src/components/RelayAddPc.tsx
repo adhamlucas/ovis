@@ -10,9 +10,9 @@ import { isLoopbackHost, tailnetHost } from "../lib/phone.ts";
 import { serverIdOfPath, serverScopePath } from "../lib/shellMode.ts";
 import { confirmOffline, navigatorOffline } from "../lib/useOffline.ts";
 
-/** The phone app's QR scanner (@capacitor/barcode-scanner, app/package.json) and its SSH screen (Android's OvisSsh). */
+/** The phone app's QR scanner (@capacitor/barcode-scanner, apps/mobile/package.json) and its SSH screen (Android's OvisSsh). */
 const SCANNER = "CapacitorBarcodeScanner";
-/** The phone app's shell plugin (app/android HerdrShellPlugin): it opens a PC's address, and says whether Tailscale is on. */
+/** The phone app's shell plugin (apps/mobile/android HerdrShellPlugin): it opens a PC's address, and says whether Tailscale is on. */
 const SHELL = "HerdrShell";
 const SSH = "OvisSsh";
 
@@ -20,7 +20,7 @@ const SSH_TARGET = /^(?:ssh:\/\/)?([^\s@/:]+)@([^\s@/:[\]]+|\[[0-9a-f:.]+\])(?::
 
 /**
  * An SSH login typed where an address goes, `user@host` or `user@host:port` (or `ssh://` with them), as the app's own
- * SSH field reads it (app/web/shell.js `sshOrAddress`): its text as `user@host[:port]`, or null for anything else.
+ * SSH field reads it (apps/mobile/web/shell.js `sshOrAddress`): its text as `user@host[:port]`, or null for anything else.
  */
 export function sshTarget(text: string): string | null {
   const found = SSH_TARGET.exec(text.trim());
@@ -61,7 +61,7 @@ export function addressOf(text: string): URL | null {
 
 /**
  * Whether `hostname` (a URL's) is this device, a home network's or a tailnet's, which opens only from inside it, judged by
- * the name alone (the phone app's own rule, app/web/shell.js `homeHost`): a private or link-local IP, a Tailscale address,
+ * the name alone (the phone app's own rule, apps/mobile/web/shell.js `homeHost`): a private or link-local IP, a Tailscale address,
  * a one-word name or a name under .local, .lan, .home.arpa or .internal. Any other name is a public server.
  */
 function homeHost(hostname: string): boolean {
@@ -88,7 +88,7 @@ export function publicHttp(url: URL): boolean {
 const ANSWER_SECONDS = 20;
 
 /**
- * Why the phone app could not open `url`, from the reason its check gave (`code`, Android's PCStore.check; app/web/shell.js
+ * Why the phone app could not open `url`, from the reason its check gave (`code`, Android's PCStore.check; apps/mobile/web/shell.js
  * `openFailure` says the same): nothing for a Cancel, otherwise what went wrong and what to do, with Tailscale's own hint
  * for an address that opens only while Tailscale is on. `message`: the app's own words, read only for a not-Ovis answer's
  * HTTP status, never shown.
@@ -138,7 +138,7 @@ const USER_CODE = /^[A-Z0-9-]{4,16}$/;
 /**
  * Whether `url` is an account service's link page with a sign-in's code, `/link?code=<code>` on any origin (the
  * service this build names, staging, or one it has none of): the QR code a PC shows while it signs in, which a
- * phone's camera opens, never a PC. The app's own page reads it the same way (app/web/shell.js `signInCode`).
+ * phone's camera opens, never a PC. The app's own page reads it the same way (apps/mobile/web/shell.js `signInCode`).
  */
 export function signInCode(url: URL): boolean {
   return url.pathname === "/link" && [...url.searchParams.keys()].join() === "code" && USER_CODE.test(url.searchParams.get("code") ?? "");
@@ -165,7 +165,7 @@ export function canScanQr(): boolean {
 
 /**
  * Scans a PC's QR code with the phone app's scanner and hands what it read to `take`; `failed`: the scanner could not
- * run (the camera refused). The plugin's own JS fills these defaults; the page calls the bridge without it (app/web/connect.js).
+ * run (the camera refused). The plugin's own JS fills these defaults; the page calls the bridge without it (apps/mobile/web/connect.js).
  */
 export function scanQr(t: Translate, take: (url: URL | null) => void, failed: (cause: unknown) => void): void {
   // the Android app asks for the camera itself first (HerdrShell camera): the scanner's own refusal is in English alone
@@ -314,7 +314,7 @@ export function useAddressOpen(view = "page") {
    * What a scanned or typed address does: a pairing link of this app opens at its PC's page, where the pairing asks
    * first, and so does an account PC's standing QR (its page, with the sign-in fragment or none: signInLink); a pairing
    * link of another origin is refused; a PC's own address opens (a public http one only after a warning): the phone app
-   * checks it is Ovis first (HerdrShell.open, app/web/connect.js), a browser goes there; anything else says so. In the app
+   * checks it is Ovis first (HerdrShell.open, apps/mobile/web/connect.js), a browser goes there; anything else says so. In the app
    * one opens at a time: while one opens, another tap waits; one still asking about Tailscale gives way to the new one.
    * `askTailscale`: a saved Tailscale PC, which asks the app first whether Tailscale is on. With no network on this
    * device nothing opens, and it says so (offlineOpenText), never why the address did not answer: while the device says

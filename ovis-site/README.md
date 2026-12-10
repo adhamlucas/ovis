@@ -117,4 +117,4 @@ A preview deploy serves it too, so a pull request can check `/demo/` on its prev
 - `assets/og-icon.png` is the link preview every page names (1200×630 PNG: the app icon, large, above
   the name, like an app's store page, so it still reads at a phone's card size). Remake it when the hero or the screenshots change.
 - The Geist font in `assets/fonts/` is under the SIL Open Font License (`assets/fonts/LICENSE`).
-- The icon and logo are the app's (`app/assets/`, `app/web/ovis-logo.png`).
+- The icon and logo are the app's (`apps/desktop/assets/`, `apps/mobile/web/ovis-logo.png`).

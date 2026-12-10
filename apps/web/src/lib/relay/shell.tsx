@@ -193,14 +193,14 @@ export async function mountRelayShell(mount: RelayShellMount): Promise<void> {
   const scoped = entry.serverId !== null;
   // a front page that came with a fragment (a sign-in's return, a link that starts one, a page view) does not open a PC
   // at once: a sign-in's return does once its sign-in is read (below), the others stay where the link put them
-  // the phone app's saved row for this app opens it at #pcs (app/web/connect.js), so that it is no launch: that is the
+  // the phone app's saved row for this app opens it at #pcs (apps/mobile/web/connect.js), so that it is no launch: that is the
   // app's way to its front page. Anywhere else the old control page's addresses (#overview, #pcs, ...) land on the app,
   // as its bare address does: dropped from the address, and the launch goes on
   const linkedHash = new URL(mount.entryUrl).hash;
   const oldPage = !scoped && oldDashboardHash(linkedHash) && !(linkedHash === "#pcs" && inNativeApp());
   const entryHash = oldPage ? "" : linkedHash;
   if (!scoped && oldDashboardHash(linkedHash)) window.history.replaceState(window.history.state, "", "/");
-  // a PC the person tapped on the phone app's connect screen (app/web/connect.js adds #picked): chosen now, not reopened
+  // a PC the person tapped on the phone app's connect screen (apps/mobile/web/connect.js adds #picked): chosen now, not reopened
   // by the app as it starts, so an off PC keeps its failure card. The mark is dropped from the address at once
   const picked = scoped && entryHash === "#picked";
   if (picked) window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);

@@ -28,7 +28,7 @@ let asking: { readonly generation: number; readonly done: Promise<void> } | null
 /**
  * Where checkNetwork asks: the page's account service, or with none (a shell built with OVIS_ACCOUNT_SERVICE_URL=off)
  * the page's own origin, under /api/, which no service worker answers (apps/web/public/sw.js). The phone app answers its own
- * origin itself (app/android BundledShell), with or without a network, so there the flag stands. Null: nowhere to ask.
+ * origin itself (apps/mobile/android BundledShell), with or without a network, so there the flag stands. Null: nowhere to ask.
  */
 function askAddress(): string | null {
   if (typeof document === "undefined") return null;

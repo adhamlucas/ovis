@@ -27,7 +27,7 @@ import { StatusDot } from "./StatusDot.tsx";
 export type ConnectWay = "relay" | "tailscale" | "ssh";
 const CONNECT_WAYS: readonly ConnectWay[] = ["relay", "tailscale", "ssh"];
 
-/** The phone app's shell plugin (app/android HerdrShellPlugin): the PCs this phone opened, and whether Tailscale is on. */
+/** The phone app's shell plugin (apps/mobile/android HerdrShellPlugin): the PCs this phone opened, and whether Tailscale is on. */
 export const SHELL = "HerdrShell";
 
 /**
@@ -39,7 +39,7 @@ export interface PhoneSavedPc { readonly origin: string; readonly host: string; 
 const SERVER_ID = /^[0-9a-f]{32}$/;
 
 /**
- * The PCs the phone app opened (app/web/shell.js `tabPcs`, the app's own lists), each by the way it connects, for My
+ * The PCs the phone app opened (apps/mobile/web/shell.js `tabPcs`, the app's own lists), each by the way it connects, for My
  * PCs: a phone has no list of its tailnet's machines, only the ones opened here. A page of the app's origin
  * (`appOrigin`: the relay's, listed by the relay) and an unreadable entry are on neither. `saved`, `names` and `ids` as
  * HerdrShell's getState gives them; a MagicDNS name goes by its first label, an address by itself.
@@ -268,7 +268,7 @@ function PcRow({ pc, editing = false, asking, onAsk, onKeep }: { readonly pc: Ph
   );
 }
 
-/** HerdrShell getState as the phone app answers it (app/android HerdrShellPlugin, app/ios HerdrShellPlugin.swift). */
+/** HerdrShell getState as the phone app answers it (apps/mobile/android HerdrShellPlugin, apps/mobile/ios HerdrShellPlugin.swift). */
 interface ShellAnswer { readonly saved?: string[]; readonly names?: Record<string, string>; readonly ids?: Record<string, string>; readonly choosing?: boolean; readonly current?: string; readonly kind?: string; readonly failure?: string }
 
 /**
@@ -283,7 +283,7 @@ const READ_WAIT_MS = 1_500;
 /**
  * What the phone app says it has: the PCs it saved (phoneSavedPcs), and `recent`, its whole saved list in its order (the
  * way a PC opens by, openWay); `current`, the PC it keeps open while the person
- * chooses another (HerdrShell chooseAnother: `choosing` with `current`, app/web/connect.js showBackToPc), a relay PC by
+ * chooses another (HerdrShell chooseAnother: `choosing` with `current`, apps/mobile/web/connect.js showBackToPc), a relay PC by
  * its page on this app's origin and any other by its address; and `sshPort`, the address an SSH PC opens on that another
  * app on the phone took first, so the app did not open it (OvisSshPlugin.listen, getState `kind` "ssh-port").
  */

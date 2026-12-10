@@ -7,7 +7,7 @@ name: Desktop app check
 on:
   pull_request:
     paths:
-      - 'app/electron/**'
+      - 'apps/desktop/**'
       - '.github/workflows/desktop-check.yml'
 permissions:
   contents: read
@@ -47,18 +47,18 @@ jobs:
       - name: Install the client's packages
         run: bun install --frozen-lockfile
       - name: Install the app's packages
-        working-directory: app/electron
+        working-directory: apps/desktop
         run: bun install --frozen-lockfile
       - name: Unit tests
-        working-directory: app/electron
+        working-directory: apps/desktop
         run: bun test
       - name: Type check
-        working-directory: app/electron
+        working-directory: apps/desktop
         run: bun run typecheck
       # unsigned, with no release tag and no update feed, as desktop.yml builds when it only builds: both are
       # set empty here, so a .env file in the pull request cannot give the build a feed
       - name: Build ${{ matrix.target }}
-        working-directory: app/electron
+        working-directory: apps/desktop
         env:
           OVIS_RELEASE_TAG: ''
           OVIS_UPDATE_FEED: ''
@@ -68,6 +68,6 @@ jobs:
         with:
           name: ovis-desktop-check-${{ matrix.target }}
           path: |
-            app/electron/dist/Ovis-*
-            app/electron/dist/latest*.yml
+            apps/desktop/dist/Ovis-*
+            apps/desktop/dist/latest*.yml
           if-no-files-found: error

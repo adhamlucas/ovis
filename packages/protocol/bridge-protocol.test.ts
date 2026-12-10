@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 import { BRIDGE_PROTOCOL } from "./machines.ts";
 
-const app = join(import.meta.dir, "../../app");
+const app = join(import.meta.dir, "../../apps/mobile");
 
 describe("the phone app's bridge protocols", () => {
   // the app adopts a PC address's redirect only to a server whose /api/health names a bridge

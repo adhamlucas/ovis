@@ -109,7 +109,7 @@ export async function chooseRuntime(options: ChooseOptions): Promise<RuntimeChoi
  */
 export function runtimeLock(env: Env = process.env, platform: NodeJS.Platform = process.platform, managed?: boolean, ipc = typeof process.send === "function"): RuntimeLock | null {
   managed ??= env["OVIS_MANAGED"] === "1" && env["OVIS_RUNTIME_SWITCH"] === "1" && ipc;
-  // the desktop app sets OVIS_RUNTIME=herdr-core for its own server (app/electron/src/children.ts serverEnv)
+  // the desktop app sets OVIS_RUNTIME=herdr-core for its own server (apps/desktop/src/children.ts serverEnv)
   if (env["OVIS_DESKTOP_APP"] === "1") return "desktop";
   if (environmentRuntime(env) !== undefined) return "env";
   if (!managed) return "unmanaged";

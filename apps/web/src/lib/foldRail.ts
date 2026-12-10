@@ -6,7 +6,7 @@
  * tabs and the transcript. Nothing else changes on any other device.
  *
  * The band is told from facts, never from the device's size: the safe area the page reads, and in the
- * phone app the window's width size class (OvisLayout, app/ios/App/App/OvisLayoutPlugin.swift). A column
+ * phone app the window's width size class (OvisLayout, apps/mobile/ios/App/App/OvisLayoutPlugin.swift). A column
  * stands at one side only, where every other iPhone held sideways keeps the same inset at both sides for
  * its island; a top band only counts on a regular width window, which an iPhone held upright is not and
  * an iPad's short status bar never fills.

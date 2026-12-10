@@ -8,7 +8,7 @@ export const LOCAL_MACHINE = "local";
 /**
  * The desktop app's own window proves itself to the server it started with a secret made for each launch: the app hands
  * it to the server in this environment variable and adds it to every request its own window sends there, in this header
- * (app/electron/src/main.ts). Only such a request may sign for, open and drive the account PCs that window opened.
+ * (apps/desktop/src/main.ts). Only such a request may sign for, open and drive the account PCs that window opened.
  */
 export const WINDOW_SECRET_ENV = "OVIS_WINDOW_SECRET";
 export const WINDOW_SECRET_HEADER = "x-ovis-window";

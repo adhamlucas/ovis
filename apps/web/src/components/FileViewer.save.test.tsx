@@ -13,7 +13,7 @@ import { nativeTransport, setTransport, type Transport } from "../lib/transport.
 
 // Download in the file viewer inside the Android app, whose WebView drops a download link without a
 // word: the viewer reads the file through the transport and hands it to the app, which saves it to
-// Downloads (app/android/.../SaveImagePlugin.java saveFile).
+// Downloads (apps/mobile/android/.../SaveImagePlugin.java saveFile).
 const globals = ["Capacitor", "isSecureContext", "Worker"];
 const saved = new Map(globals.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]));
 let page: Page;

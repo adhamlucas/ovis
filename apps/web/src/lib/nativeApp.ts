@@ -1,5 +1,5 @@
 /**
- * The iOS app (app/) opens this client as its WebView's first page and puts Capacitor's bridge
+ * The iOS app (apps/mobile) opens this client as its WebView's first page and puts Capacitor's bridge
  * on it. Only what the client needs of the app is here, through `window.Capacitor` as the app
  * injects it, so the browser build carries no Capacitor code.
  */
@@ -31,7 +31,7 @@ export function inMacApp(): boolean {
   return typeof navigator !== "undefined" && /\bOvisMac\//.test(navigator.userAgent);
 }
 
-/** The desktop app (Electron, app/electron), whose user agent names Electron. */
+/** The desktop app (Electron, apps/desktop), whose user agent names Electron. */
 export function inDesktopApp(): boolean {
   return typeof navigator !== "undefined" && /\bElectron\//.test(navigator.userAgent);
 }

@@ -5,8 +5,8 @@ import { dirname, join } from "node:path";
 import { testFiles } from "./ci-test-timings.ts";
 
 const repo = join(import.meta.dir, "..");
-// The desktop app's tests run in its own workflow (desktop-check.yml runs `bun test` in app/electron).
-const DESKTOP = "app/electron/";
+// The desktop app's tests run in its own workflow (desktop-check.yml runs `bun test` in apps/desktop).
+const DESKTOP = "apps/desktop/";
 
 const made: string[] = [];
 afterEach(() => { for (const dir of made.splice(0)) rmSync(dir, { recursive: true, force: true }); });

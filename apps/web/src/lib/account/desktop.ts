@@ -1,5 +1,5 @@
 /**
- * Signing in from the desktop app (app/electron/src/accountSignIn.ts): the app names the account
+ * Signing in from the desktop app (apps/desktop/src/accountSignIn.ts): the app names the account
  * service and carries the provider's return from the system browser over its loopback server; the
  * page finishes the sign-in itself with the PKCE verifier it kept, as a browser tab does.
  */

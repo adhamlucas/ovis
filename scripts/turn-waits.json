@@ -1,5 +1,5 @@
 {
-  "app/electron/src/connectScreen.test.ts": 3,
+  "apps/desktop/src/connectScreen.test.ts": 3,
   "scripts/check.test.ts": 1,
   "scripts/keyboard-viewport-regression.ts": 1,
   "apps/cli/plugin-link.test.ts": 2,

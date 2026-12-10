@@ -3,8 +3,8 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { dirname, join, sep } from "node:path";
 import { createHash } from "node:crypto";
-import { appShell, carried, indexAssets, packShell, provenanceOf, releaseTag, SHELL_ASSETS, shellSource, unpackRelease } from "../app/scripts/bundled-shell.ts";
-import { writeNativeOrigin } from "../app/scripts/hosted-origin.ts";
+import { appShell, carried, indexAssets, packShell, provenanceOf, releaseTag, SHELL_ASSETS, shellSource, unpackRelease } from "../apps/mobile/scripts/bundled-shell.ts";
+import { writeNativeOrigin } from "../apps/mobile/scripts/hosted-origin.ts";
 import { FILES_CACHE as CLIENT_FILES_CACHE } from "../apps/web/src/lib/shellMode.ts";
 import { RENDER_PATH } from "../packages/protocol/render-host.ts";
 import { shellPoliciesOf } from "../packages/protocol/web-policy.ts";
@@ -174,7 +174,7 @@ describe("a release's shell", () => {
 });
 
 // The Android app that serves the carried shell (BundledShell.java, build.gradle)
-const app = join(import.meta.dir, "../app");
+const app = join(import.meta.dir, "../apps/mobile");
 const java = readFileSync(join(app, "android/app/src/main/java/sh/ovis/app/BundledShell.java"), "utf8");
 const gradle = readFileSync(join(app, "android/app/build.gradle"), "utf8");
 

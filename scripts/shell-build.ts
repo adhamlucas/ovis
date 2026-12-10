@@ -98,7 +98,7 @@ export const IOS_APP_ID = `${APPLE_TEAM_ID}.${APP_ID}`;
 /**
  * The files that let the phone apps open a PC's page on app.ovis.sh (a pairing link tapped in a
  * message, or the camera reading the PC's QR code) instead of the browser: Android checks
- * `assetlinks.json` for the app's `autoVerify` link (app/android/app/src/main/AndroidManifest.xml),
+ * `assetlinks.json` for the app's `autoVerify` link (apps/mobile/android/app/src/main/AndroidManifest.xml),
  * iOS `apple-app-site-association` for an app whose Associated Domains name this host. Only a PC's
  * scope, `/s/`, is the app's: the front page stays the hosted shell's.
  */
