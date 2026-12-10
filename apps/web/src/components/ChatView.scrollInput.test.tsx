@@ -442,30 +442,331 @@ const fingers = (type: string, ys: readonly number[]) => box().dispatchEvent(new
   touches: ys.map((clientY, identifier) => new page.window.Touch({ identifier, target: box() as never, clientY })) }) as unknown as Event);
 
 test.each(["two fingers", "a cancelled touch"] as const)("%s hold a growing newest row until the stroke's last finger is up", async (input) => {
-  scroller.scrollTop = scroller.scrollHeight;
-  await mountVirtualChat(`fingers-${input}`);
-  await act(async () => { scroll(); });
-  expect(scroller.scrollTop).toBe(1242);
-
-  await act(async () => {
-    heldWrites = [];
-    fingers("touchstart", [200]);
-    if (input === "two fingers") fingers("touchstart", [200, 300]);
-    scroller.scrollHeight += 300;
-    measure(400);
-  });
-  const moves = heldWrites ?? [];
-  heldWrites = null;
-  if (scroller.scrollTop !== 1242) throw new Error(`the held stroke let the view move to ${scroller.scrollTop}: ${moves.join(" || ")}`);
-  expect(scroller.scrollTop).toBe(1242);
-  if (input === "two fingers") {
-    // the first finger up, the second still down: the stroke goes on
-    await act(async () => { fingers("touchend", [300]); });
+  // The list ends its scroll to the end 100 ms after it starts it (platformScrollCompletion). A loaded
+  // runner gets there after the row grew under the fingers; this test always does.
+  const realTimeout = globalThis.setTimeout;
+  const scrollEnds: (() => void)[] = [];
+  const timers = spyOn(globalThis, "setTimeout").mockImplementation(((callback: () => void, wait?: number, ...rest: unknown[]) => {
+    if (wait === 100) { scrollEnds.push(callback); return 0; }
+    return realTimeout(callback, wait, ...rest);
+  }) as unknown as typeof setTimeout);
+  try {
+    scroller.scrollTop = scroller.scrollHeight;
+    await mountVirtualChat(`fingers-${input}`);
+    await act(async () => { scroll(); });
     expect(scroller.scrollTop).toBe(1242);
-  }
+    expect(scrollEnds.length).toBeGreaterThan(0);
+
+    await act(async () => {
+      heldWrites = [];
+      fingers("touchstart", [200]);
+      if (input === "two fingers") fingers("touchstart", [200, 300]);
+      scroller.scrollHeight += 300;
+      measure(400);
+      for (const end of scrollEnds.splice(0)) end();
+    });
+  } finally { timers.mockRestore(); }
+  // the first finger up, the second still down: the stroke goes on
+  if (input === "two fingers") await act(async () => { fingers("touchend", [300]); });
+  // nothing moved the view while a finger was down, not even away and back
+  expect(heldWrites ?? []).toEqual([]);
+  heldWrites = null;
+  expect(scroller.scrollTop).toBe(1242);
   await act(async () => { fingers(input === "two fingers" ? "touchend" : "touchcancel", []); });
   expect(scroller.scrollTop).toBe(1542);
   expect(jumps()).toHaveLength(0);
+});
+
+test("a list nudge down under a held finger, after the newest row grew, is left there until the finger is up", async () => {
+  scroller.scrollTop = scroller.scrollHeight;
+  await mountVirtualChat("nudge-under-finger");
+  await act(async () => { scroll(); });
+  expect(scroller.scrollTop).toBe(1242);
+
+  await act(async () => { fingers("touchstart", [200]); scroller.scrollHeight += 300; measure(400); });
+  expect(scroller.scrollTop).toBe(1242);
+  // a row above measured again: the list moves the view down a little to keep the rows in place
+  await act(async () => { scroller.scrollTop += 20; scroll(); });
+  expect(scroller.scrollTop).toBe(1262);
+  await act(async () => { fingers("touchend", []); });
+  expect(scroller.scrollTop).toBe(1542);
+  expect(jumps()).toHaveLength(0);
+});
+
+test("a minimap row jump still waiting for the list to settle lands on its row after a tap that came before it", async () => {
+  const frames: FrameRequestCallback[] = [];
+  const frame = (callback: FrameRequestCallback) => frames.push(callback);
+  Object.defineProperty(globalThis, "requestAnimationFrame", { configurable: true, writable: true, value: frame });
+  Object.defineProperty(page.window, "requestAnimationFrame", { configurable: true, value: frame });
+  const runFrames = async () => {
+    for (let round = 0; round < 6 && frames.length > 0; round++) await act(async () => { for (const run of frames.splice(0)) run(performance.now()); });
+  };
+  const measureAll = (height: number) => {
+    const targets = new Set([...observers].flatMap((observer) => [...observer.targets]));
+    for (const row of page.container.querySelectorAll<HTMLElement>("[data-chat-row]")) {
+      let target = row.parentElement;
+      while (target !== null && target !== box() && !targets.has(target) && !Object.hasOwn(target, listResize)) target = target.parentElement;
+      if (target && target !== box()) resize(target, height);
+    }
+  };
+  const turnsOf = (count: number) => Array.from({ length: count }, (_, n) => [
+    { role: "user", parts: [{ kind: "text", text: `Question ${n}` }] },
+    { role: "assistant", parts: [{ kind: "text", text: `Answer ${n}` }] },
+  ]).flat();
+  let count = 8;
+  await loadChatTimeline();
+  fetchSpy.mockImplementation(Object.assign(async () => Response.json({ source: "grok-transcript", turns: turnsOf(count) }), { preconnect: globalThis.fetch.preconnect }));
+  const render = (refreshKey: number) => page.render(createElement(SettingsProvider, null, createElement(ChatView, {
+    paneId: "minimap-jump-tap", refreshKey, connected: true, ended: false, agent: null, agentStatus: "idle",
+  })));
+  // the mount's own scroll to the end, ended by its timer (platformScrollCompletion)
+  const realTimeout = globalThis.setTimeout;
+  const scrollEnds: (() => void)[] = [];
+  const timers = spyOn(globalThis, "setTimeout").mockImplementation(((callback: () => void, wait?: number, ...rest: unknown[]) => {
+    if (wait === 100) { scrollEnds.push(callback); return 0; }
+    return realTimeout(callback, wait, ...rest);
+  }) as unknown as typeof setTimeout);
+  try {
+    scroller.scrollTop = scroller.scrollHeight;
+    await render(0);
+    await act(async () => { resize(box(), scroller.clientHeight); measureAll(120); });
+    await act(async () => { scroll(); });
+    await runFrames();
+    await act(async () => { for (const end of scrollEnds.splice(0)) end(); });
+  } finally { timers.mockRestore(); }
+  await runFrames();
+  await act(async () => {
+    box().dispatchEvent(new page.window.WheelEvent("wheel", { deltaY: -600, bubbles: true }) as unknown as Event);
+    scroller.scrollTop -= 600;
+    scroll();
+  });
+  await runFrames();
+  expect(scroller.scrollTop).toBe(642);
+  // the reader's answer grows: the list settles its rows over the next frames, and a jump waits for them
+  count = 9;
+  await render(1);
+  await act(async () => { measureAll(150); });
+  // the browser applies the list's own scroll writes from here on
+  Object.defineProperty(page.window.HTMLElement.prototype, "scrollTo", { configurable: true, value(this: HTMLElement, options: ScrollToOptions) {
+    if (this.classList.contains("chat-view") && options.top !== undefined) this.scrollTop = options.top;
+  } });
+  await act(async () => { page.one<HTMLButtonElement>('[aria-label="Go to turn 1"]').click(); });
+  expect(scroller.scrollTop).toBe(642);
+  await act(async () => { fingers("touchstart", [200]); });
+  await act(async () => { fingers("touchend", []); });
+  await runFrames();
+  expect(scroller.scrollTop).toBe(0);
+});
+
+/** Chat with the list laid out (every row measured, frames run by hand), its list ref, and the list's own 100 ms scroll ends held back. */
+async function mountLaidOutChat(paneId: string, turnCount: number) {
+  const frames: FrameRequestCallback[] = [];
+  const frame = (callback: FrameRequestCallback) => frames.push(callback);
+  Object.defineProperty(globalThis, "requestAnimationFrame", { configurable: true, writable: true, value: frame });
+  Object.defineProperty(page.window, "requestAnimationFrame", { configurable: true, value: frame });
+  const runFrames = async () => {
+    for (let round = 0; round < 6 && frames.length > 0; round++) await act(async () => { for (const run of frames.splice(0)) run(performance.now()); });
+  };
+  const Timeline = await loadChatTimeline();
+  const listRef: { current: ChatTimelineProps<ChatTimelineRow>["listRef"] | null } = { current: null };
+  function captureList<Row extends ChatTimelineRow>(props: ChatTimelineProps<Row>) {
+    listRef.current = props.listRef;
+    return <Timeline {...props} />;
+  }
+  const loader = spyOn(timelineLoader, "useChatTimeline").mockReturnValue(captureList);
+  const turns = { count: turnCount };
+  fetchSpy.mockImplementation(Object.assign(async () => Response.json({ source: "grok-transcript", turns: Array.from({ length: turns.count }, (_, n) => [
+    { role: "user", parts: [{ kind: "text", text: `Question ${n}` }] },
+    { role: "assistant", parts: [{ kind: "text", text: `Answer ${n}` }] },
+  ]).flat() }), { preconnect: globalThis.fetch.preconnect }));
+  const render = (refreshKey: number) => page.render(<SettingsProvider><ChatView paneId={paneId} refreshKey={refreshKey} connected ended={false} agent={null} agentStatus="idle" /></SettingsProvider>);
+  const realTimeout = globalThis.setTimeout;
+  const scrollEnds: (() => void)[] = [];
+  const timers = spyOn(globalThis, "setTimeout").mockImplementation(((callback: () => void, wait?: number, ...rest: unknown[]) => {
+    if (wait === 100) { scrollEnds.push(callback); return 0; }
+    return realTimeout(callback, wait, ...rest);
+  }) as unknown as typeof setTimeout);
+  const rowBox = (row: Element) => {
+    const targets = new Set([...observers].flatMap((observer) => [...observer.targets]));
+    let target = row.parentElement;
+    while (target !== null && target !== box() && !targets.has(target) && !Object.hasOwn(target, listResize)) target = target.parentElement;
+    if (!target || target === box()) throw new Error("The list did not observe its item");
+    return target;
+  };
+  const list = () => {
+    const ref = listRef.current?.current;
+    if (!ref) throw new Error("The list did not mount");
+    return ref;
+  };
+  const rowAt = (index: number) => {
+    const row = [...page.container.querySelectorAll<HTMLElement>("[data-chat-row]")].find((element) => list().getState().indexByKey(element.dataset.chatRow ?? "") === index);
+    if (!row) throw new Error(`The list did not draw row ${index}`);
+    return rowBox(row);
+  };
+  return { runFrames, list, turns, render, scrollEnds, rowBox, rowAt, restore: () => { timers.mockRestore(); loader.mockRestore(); } };
+}
+
+test("a scroll to the end still waiting when the first finger landed ends when the second finger lands", async () => {
+  const chat = await mountLaidOutChat("waiting-end-second-finger", 1);
+  try {
+    scroller.scrollTop = scroller.scrollHeight;
+    await chat.render(0);
+    await act(async () => { scroll(); });
+    const rows = chat.list().getState().data.length;
+    await act(async () => { for (let index = 0; index < rows; index++) resize(chat.rowAt(index), 120); });
+    await act(async () => { for (const end of chat.scrollEnds.splice(0)) end(); });
+    expect(scroller.scrollTop).toBe(1242);
+    // a follow asked for just before the finger lands starts at the list's next commit, under the finger
+    await act(async () => { void chat.list().scrollToEnd({ animated: false }); fingers("touchstart", [200]); });
+    expect(chat.scrollEnds.length).toBeGreaterThan(0);
+    heldWrites = [];
+    await act(async () => { fingers("touchstart", [200, 300]); });
+    // the newest row grows, then the scroll's timer: a scroll to the end still under way would follow it
+    await act(async () => { scroller.scrollHeight += 300; resize(chat.rowAt(rows - 1), 400); });
+    await act(async () => { for (const end of chat.scrollEnds.splice(0)) end(); });
+    expect(heldWrites ?? []).toEqual([]);
+    heldWrites = null;
+    expect(scroller.scrollTop).toBe(1242);
+  } finally { chat.restore(); }
+});
+
+test("a touch that ends the list's running scroll to the end leaves a waiting row jump's promise to that jump", async () => {
+  const chat = await mountLaidOutChat("jump-promise-touch", 3);
+  try {
+    scroller.scrollTop = scroller.scrollHeight;
+    await chat.render(0);
+    await act(async () => { scroll(); });
+    // the mount's scroll to the end is under way; a jump to a row still on its way waits for that row
+    expect(chat.scrollEnds.length).toBeGreaterThan(0);
+    let landed = false;
+    await act(async () => { void chat.list().scrollToIndex({ index: chat.list().getState().data.length, animated: false, viewPosition: 0 }).then(() => { landed = true; }); });
+    expect(landed).toBe(false);
+    const oldTarget = chat.list().getState().data.length - 1;
+    heldWrites = [];
+    await act(async () => { fingers("touchstart", [200]); });
+    expect(landed).toBe(false);
+    // the old scroll to the end is over: its target row growing, then its timer, move nothing and settle nothing
+    await act(async () => { resize(chat.rowAt(oldTarget), 400); });
+    await act(async () => { for (const end of chat.scrollEnds.splice(0)) end(); });
+    expect(heldWrites ?? []).toEqual([]);
+    heldWrites = null;
+    expect(landed).toBe(false);
+    // the row arrives: the jump starts, and is over when its own scroll ends
+    chat.turns.count += 1;
+    await chat.render(1);
+    await chat.runFrames();
+    expect(landed).toBe(false);
+    expect(chat.scrollEnds.length).toBeGreaterThan(0);
+    await act(async () => { for (const end of chat.scrollEnds.splice(0)) end(); });
+    expect(landed).toBe(true);
+  } finally { chat.restore(); }
+});
+
+test("a touch ends a scroll to the end under way even after a row came below its target, and leaves the waiting jump's promise to that jump", async () => {
+  const chat = await mountLaidOutChat("end-scroll-row-appended", 3);
+  try {
+    scroller.scrollTop = scroller.scrollHeight;
+    await chat.render(0);
+    await act(async () => { scroll(); });
+    await act(async () => { for (const end of chat.scrollEnds.splice(0)) end(); });
+    // the reader reads up: the chat stops following, so the rows that come next are not followed
+    await act(async () => {
+      box().dispatchEvent(new page.window.WheelEvent("wheel", { deltaY: -600, bubbles: true }) as unknown as Event);
+      scroller.scrollTop -= 600;
+      scroll();
+    });
+    expect(jumps()).toHaveLength(1);
+    // a scroll to the end under way, and a jump to a row still on its way waiting for that row
+    await act(async () => { void chat.list().scrollToEnd({ animated: false }); });
+    expect(chat.scrollEnds.length).toBeGreaterThan(0);
+    const oldTarget = chat.list().getState().data.length - 1;
+    let landed = false;
+    await act(async () => { void chat.list().scrollToIndex({ index: oldTarget + 3, animated: false, viewPosition: 0 }).then(() => { landed = true; }); });
+    // a turn comes: the scroll's target is no longer the last row, and the jump's row is not there yet
+    chat.turns.count += 1;
+    await chat.render(1);
+    expect(chat.list().getState().data.length - 1).toBeGreaterThan(oldTarget);
+    heldWrites = [];
+    await act(async () => { fingers("touchstart", [200]); });
+    // the old scroll is over: a row above its target growing, then its timer, move nothing and settle nothing
+    await act(async () => { resize(chat.rowAt(0), 400); });
+    await act(async () => { for (const end of chat.scrollEnds.splice(0)) end(); });
+    expect(heldWrites ?? []).toEqual([]);
+    heldWrites = null;
+    expect(landed).toBe(false);
+    await act(async () => { fingers("touchend", []); });
+    // the jump's row comes: the jump starts, and is over when its own scroll ends
+    chat.turns.count += 1;
+    await chat.render(2);
+    await chat.runFrames();
+    expect(landed).toBe(false);
+    expect(chat.scrollEnds.length).toBeGreaterThan(0);
+    await act(async () => { for (const end of chat.scrollEnds.splice(0)) end(); });
+    expect(landed).toBe(true);
+  } finally { chat.restore(); }
+});
+
+test("a drag that lands with a measurement under a held finger still counts as the reader's when the stroke lets go", async () => {
+  scroller.scrollTop = scroller.scrollHeight;
+  await mountVirtualChat("drag-with-measurement");
+  await act(async () => { scroll(); });
+  expect(scroller.scrollTop).toBe(1242);
+  const realTimeout = globalThis.setTimeout;
+  const settles: (() => void)[] = [];
+  const timers = spyOn(globalThis, "setTimeout").mockImplementation(((callback: () => void, wait?: number, ...rest: unknown[]) => {
+    if (wait === 1_000) { settles.push(callback); return 0; }
+    return realTimeout(callback, wait, ...rest);
+  }) as unknown as typeof setTimeout);
+  let clock: ReturnType<typeof spyOn<Performance, "now">> | null = null;
+  try {
+    await act(async () => { fingers("touchstart", [200]); fingers("touchmove", [240]); });
+    // a slow renderer: the stroke's scroll is handled after the input window
+    const later = performance.now() + 1_000;
+    clock = spyOn(performance, "now").mockImplementation(() => later);
+    await act(async () => {
+      // the newest row grows: its measurement reports before the list applies it, so a move after it
+      // is taken for the list's; the finger's 40 px land in that same frame
+      scroller.scrollHeight += 300;
+      measure(400);
+      scroller.scrollTop -= 40;
+    });
+    expect(scroller.scrollTop).toBe(1202);
+    // the finger lifts after its drag; no scrollend comes, so the stroke lets go after a while
+    await act(async () => { fingers("touchend", []); });
+    expect(settles.length).toBeGreaterThan(0);
+    await act(async () => { settles.at(-1)?.(); });
+  } finally { timers.mockRestore(); clock?.mockRestore(); }
+  expect(scroller.scrollTop).toBe(1202);
+});
+
+test("a list correction under a held finger, after the newest row grew, is left where the list put it until the finger is up", async () => {
+  const chat = await mountLaidOutChat("correction-under-finger", 8);
+  try {
+    scroller.scrollHeight = 16 * 120;
+    scroller.scrollTop = scroller.scrollHeight;
+    await chat.render(0);
+    await act(async () => {
+      resize(box(), scroller.clientHeight);
+      for (const row of page.container.querySelectorAll("[data-chat-row]")) resize(chat.rowBox(row), 120);
+    });
+    await act(async () => { scroll(); });
+    await chat.runFrames();
+    await act(async () => { for (const end of chat.scrollEnds.splice(0)) end(); });
+    await chat.runFrames();
+    expect(scroller.scrollTop).toBe(1162);
+    const rows = [...page.container.querySelectorAll("[data-chat-row]")];
+    await act(async () => { fingers("touchstart", [200]); scroller.scrollHeight += 300; resize(chat.rowBox(rows.at(-1)!), 420); });
+    expect(scroller.scrollTop).toBe(1162);
+    // the first row measured again, taller: the list moves the view to hold the rows on screen in place
+    heldWrites = [];
+    await act(async () => { scroller.scrollHeight += 100; resize(chat.rowBox(rows[0]!), 220); });
+    const moves = heldWrites;
+    heldWrites = null;
+    expect(moves).toHaveLength(1);
+    expect(scroller.scrollTop).toBe(624);
+    await act(async () => { fingers("touchend", []); });
+    expect(scroller.scrollTop).toBe(scroller.scrollHeight - scroller.clientHeight);
+  } finally { chat.restore(); }
 });
 
 test("a stroke that scrolled nothing lets go after a while without a scroll, and follows the end that grew", async () => {

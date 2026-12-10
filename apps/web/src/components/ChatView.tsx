@@ -547,10 +547,9 @@ export const ChatView = memo(function ChatView({ paneId, presentationKey, finish
       pagingAway.current = true;
       dropPendingListScroll(timeline.current);
     }
-    // A held scrollbar thumb may not send any pointermove: let pointerup resolve that gesture
-    // before correcting the view.
+    // A held scrollbar thumb may not send any pointermove: let pointerup resolve that gesture first. Under a finger the lift follows the end (release).
     if (layoutMoved && stickToBottom.current && !pagingAway.current && !manualLayout.current && !selecting.current
-      && scrollbarPress.current === null && distanceFromBottom > READER_ALLOWANCE_PX) {
+      && scrollbarPress.current === null && strokeHold.current !== "touch" && distanceFromBottom > READER_ALLOWANCE_PX) {
       if (!listEndPadded(node)) {
         layoutScroll(node, () => { node.scrollTop = node.scrollHeight; });
         followed(node.scrollTop);
