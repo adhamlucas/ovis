@@ -12,7 +12,7 @@ project, with its license.
 ## Set up
 
 - Linux (x64, arm64), macOS or Windows x64. Windows uses the screen mirror and needs no terminal addon; Alpine and 32-bit ARM have no addon build.
-- Bun 1.4 or newer, and herdr 0.9.0 or newer for the integration tests. Terminals in a checkout run on
+- Bun 1.4.4 (the `packageManager` in package.json), and herdr 0.9.0 or newer for the integration tests. Terminals in a checkout run on
   the Rust PTY host: `cargo build --release --manifest-path crates/pty-sidecar/Cargo.toml`, or
   `bun scripts/pty-sidecar.ts install` on a release tag. CI's versions are pinned in
   [.github/actions/setup-ci/action.yml](.github/actions/setup-ci/action.yml).

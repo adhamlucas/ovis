@@ -19,10 +19,10 @@
   "devDependencies": {
     "@ovis/host": "workspace:*",
     "@ovis/protocol": "workspace:*",
-    "@types/bun": "^1.1.14",
+    "@types/bun": "1.4.2",
     "electron": "45.2.2",
     "electron-builder": "26.18.0",
     "electron-updater": "6.8.11",
-    "typescript": "^7.0.2"
+    "typescript": "7.0.2"
   }
 }
