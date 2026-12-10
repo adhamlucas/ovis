@@ -594,6 +594,7 @@ try {
     }
     console.log(`PASS ${width} ${theme}: 100 immutable streaming revisions retain bottom`);
 
+    const clearGrowth = () => page.evaluate(() => document.querySelectorAll(".qa-row-height").forEach((block) => block.remove()));
     for (const change of ["fold-above", "grow-above", "fold-together", "wheel-up"] as const) {
       const reading = change === "wheel-up";
       const landed = await page.locator(".chat-view").evaluate(async (node, change) => {
@@ -669,12 +670,15 @@ try {
       await update(page);
       await page.getByText(`REVISION-${revision}`, { exact: true }).waitFor();
       assert.equal(await page.getByRole("button", { name: "New messages" }).count(), reading ? 1 : 0, `${change}: the next output ${reading ? "leaves the reader where they went" : "is followed"}`);
-      if (reading) assert.ok((await metrics(page)).bottom > 1, `${change}: output leaves the reader away from the end`);
-      else await settleBottom(page);
-      await page.evaluate(() => document.querySelectorAll(".qa-row-height").forEach((block) => block.remove()));
       if (reading) {
-        const back = page.getByRole("button", { name: "New messages" });
-        if (await back.count()) await back.click({ timeout: 2_000 }).catch(async (error: unknown) => { if (await back.count()) throw error; });
+        assert.ok((await metrics(page)).bottom > 1, `${change}: output leaves the reader away from the end`);
+        // Keep the layout unchanged through the small steps. Return by scrolling, not by
+        // clicking New messages: its deferred list write can outlive reaching the DOM end.
+        await page.locator(".chat-view").evaluate((node) => { node.scrollTop = node.scrollHeight; });
+        await page.getByRole("button", { name: "New messages" }).waitFor({ state: "detached" });
+      } else {
+        await settleBottom(page);
+        await clearGrowth();
       }
       await settleBottom(page);
     }
@@ -722,6 +726,8 @@ try {
     assert.equal(await page.getByRole("button", { name: "New messages" }).count(), 1, "small steps without input past the allowance stop following");
     assert.ok((await metrics(page)).bottom > 48, "output leaves the reader where the steps took them");
     await page.getByRole("button", { name: "New messages" }).click();
+    await settleBottom(page);
+    await clearGrowth();
     await settleBottom(page);
     console.log(`PASS ${width} ${theme}: small upward steps without input past the layout allowance stop following (#1902)`);
 
