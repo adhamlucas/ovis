@@ -7,11 +7,18 @@ export class ReleaseAssetMissing extends Error {}
 
 type Get = (url: URL, init: RequestInit) => Promise<Response>;
 
-/**
- * The job's token, in a GitHub Actions job only: a token a person keeps in their own shell (another scope, or expired)
- * must not turn the anonymous download a PC has always made into a refused one.
- */
-export const ciToken = (): string | undefined => process.env["GITHUB_ACTIONS"] === "true" ? process.env["GITHUB_TOKEN"] : undefined;
+// Keep the token out of the environment explicitly passed to children, but retain it for subsequent downloads.
+// This does not hide the process's initial environment from other processes; the CI step is the boundary.
+// A token in a person's shell must not change local anonymous downloads.
+const inActions = process.env["GITHUB_ACTIONS"] === "true";
+const jobToken = inActions ? process.env["GITHUB_TOKEN"] : undefined;
+if (inActions) delete process.env["GITHUB_TOKEN"];
+
+export const hasCiToken = (): boolean => Boolean(jobToken);
+
+// The last refusal decides: a token refused after a 503 is not tried again.
+export const isTransientReleaseAssetError = (error: unknown): boolean => error instanceof Error && !(error instanceof ReleaseAssetMissing)
+  && /before an HTTP response|HTTP (?:408|429|5\d\d)\b/.test(error.message.split(", then ").at(-1) ?? "");
 
 /** The answer's HTTP status, and the rate limit GitHub reports with a refusal (an empty quota reads like a permission error). */
 function told(response: Response, target: URL): string {
@@ -31,7 +38,7 @@ function told(response: Response, target: URL): string {
  */
 export async function releaseAsset(
   source: string,
-  { token = ciToken(), signal = AbortSignal.timeout(90_000), get = fetch, log = (line: string) => console.error(line), anonymousMs = ANONYMOUS_MS }: {
+  { token = jobToken, signal = AbortSignal.timeout(90_000), get = fetch, log = (line: string) => console.error(line), anonymousMs = ANONYMOUS_MS }: {
     token?: string; signal?: AbortSignal; get?: Get; log?: (line: string) => void; anonymousMs?: number;
   } = {},
 ): Promise<Response> {
@@ -119,10 +126,7 @@ if (import.meta.main) {
     console.error("Usage: bun ./scripts/release-asset.ts <release-download-url> [output-file]");
     process.exit(2);
   }
-  // three tries on what curl --retry 3 tried again (no answer, 408, 429, 5xx), as the curl calls this replaced did
-  // the last refusal decides: a token refused after a 503 is not tried again
-  const transient = (error: unknown): boolean => error instanceof Error && !(error instanceof ReleaseAssetMissing)
-    && /before an HTTP response|HTTP (?:408|429|5\d\d)\b/.test(error.message.split(", then ").at(-1) ?? "");
+  // Three tries on no answer, 408, 429 or 5xx, as in the curl calls this replaced.
   for (let attempt = 1; ; attempt++) {
     try {
       const asset = await releaseAsset(url);
@@ -131,7 +135,7 @@ if (import.meta.main) {
       break;
     } catch (error) {
       console.error(error instanceof Error ? error.message : "Release download failed");
-      if (attempt < 3 && transient(error)) continue;
+      if (attempt < 3 && isTransientReleaseAssetError(error)) continue;
       process.exit(error instanceof ReleaseAssetMissing ? 3 : 1);
     }
   }

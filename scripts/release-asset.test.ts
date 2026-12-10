@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { ciToken, releaseAsset, ReleaseAssetMissing } from "./release-asset.ts";
+import { releaseAsset, ReleaseAssetMissing } from "./release-asset.ts";
 
 const source = "https://github.com/example/project/releases/download/v1/host.zip";
 const tagPath = "/repos/example/project/releases/tags/v1";
@@ -136,17 +136,16 @@ test("fails an answer that is no refusal (401, 410) with its status, without the
   }
 });
 
-test("takes the job's token only inside a GitHub Actions job, never a token a person keeps in their shell", () => {
-  const saved = { actions: process.env["GITHUB_ACTIONS"], token: process.env["GITHUB_TOKEN"] };
-  try {
-    process.env["GITHUB_TOKEN"] = token;
-    delete process.env["GITHUB_ACTIONS"];
-    expect(ciToken()).toBeUndefined();
-    process.env["GITHUB_ACTIONS"] = "true";
-    expect(ciToken()).toBe(token);
-  } finally {
-    for (const [name, value] of [["GITHUB_ACTIONS", saved.actions], ["GITHUB_TOKEN", saved.token]] as const) {
-      if (value === undefined) delete process.env[name]; else process.env[name] = value;
-    }
-  }
+test("does not authenticate with a token a person keeps in their shell", () => {
+  const script = new URL("./release-asset.ts", import.meta.url).href;
+  const result = Bun.spawnSync([process.execPath, "-e", `
+    import { releaseAsset } from ${JSON.stringify(script)};
+    await releaseAsset(${JSON.stringify(source)}, { get: async (url) => {
+      console.log(url.host);
+      return new Response(null, { status: 403 });
+    } });
+  `], { env: { ...process.env, GITHUB_ACTIONS: "", GITHUB_TOKEN: token }, stdout: "pipe", stderr: "pipe" });
+  expect(result.exitCode).toBe(1);
+  expect(result.stdout.toString().trim()).toBe("github.com");
+  expect(result.stderr.toString()).toContain("github.com: HTTP 403");
 });

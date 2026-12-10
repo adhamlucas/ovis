@@ -23,6 +23,7 @@ on:
       - '!packages/hc/**/*.test.ts'
       - 'apps/host/services/machines/windows-native.test.ts'
       - 'scripts/build-remote-bundle.ts'
+      - 'scripts/remote-bundle-assets.ts'
       - 'scripts/release-asset.ts'
       - 'scripts/server-artifact.ts'
       - 'scripts/install-*-integration.ts'
@@ -72,10 +73,12 @@ jobs:
           cache: none
       - run: bun install --frozen-lockfile
       - run: bun run typecheck && bun run build
-      - run: bun scripts/pty-sidecar.ts build ${{ matrix.pty }} pty-sidecar
-      - run: bun run scripts/build-remote-bundle.ts
+      - name: Pinned bundle herdr
         env:
           GITHUB_TOKEN: ${{ github.token }}
+        run: bun ./scripts/remote-bundle-assets.ts
+      - run: bun scripts/pty-sidecar.ts build ${{ matrix.pty }} pty-sidecar
+      - run: bun run scripts/build-remote-bundle.ts
       - run: bun run scripts/remote-bundle-smoke.ts
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -119,10 +122,14 @@ jobs:
       - id: pty-host
         if: "!cancelled() && steps.common.outcome == 'success'"
         run: bun scripts/pty-sidecar.ts build linux-x64 pty-sidecar
-      - id: linux-bundle
+      - id: linux-assets
+        name: Pinned bundle herdr
         if: "!cancelled() && steps.pty-host.outcome == 'success'"
         env:
           GITHUB_TOKEN: ${{ github.token }}
+        run: bun ./scripts/remote-bundle-assets.ts
+      - id: linux-bundle
+        if: "!cancelled() && steps.linux-assets.outcome == 'success'"
         run: bun run scripts/build-remote-bundle.ts
       - if: "!cancelled() && steps.linux-bundle.outcome == 'success'"
         run: bun run scripts/remote-bundle-smoke.ts
@@ -207,10 +214,12 @@ jobs:
       - name: OpenSSH server
         run: bash scripts/ci-ssh-checks.sh server
       - run: bun install --frozen-lockfile && bun run build
-      - run: bun scripts/pty-sidecar.ts build linux-x64 pty-sidecar
-      - run: bun run scripts/build-remote-bundle.ts
+      - name: Pinned bundle herdr
         env:
           GITHUB_TOKEN: ${{ github.token }}
+        run: bun ./scripts/remote-bundle-assets.ts
+      - run: bun scripts/pty-sidecar.ts build linux-x64 pty-sidecar
+      - run: bun run scripts/build-remote-bundle.ts
       - name: SSH integration
         run: bash scripts/ci-ssh-checks.sh integration
       - name: SSH password in a disposable container

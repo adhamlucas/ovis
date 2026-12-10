@@ -16,8 +16,8 @@ import { connect, createServer } from "node:net";
 import { availableParallelism, tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { finished } from "node:stream/promises";
+import { actionlintArchive, actionlintSupported, cacheActionlint } from "./actionlint-asset.ts";
 import { DISPOSABLE_CONFIG_ENV, DISPOSABLE_CONFIG_FILE } from "./disposable-config.ts";
-import { releaseAsset } from "./release-asset.ts";
 import { testShellEnv } from "./test-shell.ts";
 import {
   artifactIdentity,
@@ -87,9 +87,6 @@ export function sanitizeCommand(command: readonly string[]): string[] {
   }
   return bounded;
 }
-
-/** actionlint as CI pins it. The archive is checked against its SHA-256 before it is unpacked. */
-const ACTIONLINT = { version: "1.7.12", sha256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8" };
 
 /** A unix socket's path holds about 104 bytes on macOS and 108 on Linux. */
 export const SOCKET_PATH_MAX = 100;
@@ -1092,7 +1089,7 @@ export async function main(groupSeams: GroupSeams & {
     process.exit(1);
   }
   console.log(`check: report ${paths.reportPath}`);
-  const nodeVersion = spawnSync("node", ["--version"], { encoding: "utf8", timeout: 5_000 });
+  const nodeVersion = spawnSync("node", ["--version"], { encoding: "utf8", env: process.env, timeout: 5_000 });
   const nodeVersionLine = nodeVersion.stdout?.trim().split(/\r?\n/, 1)[0] ?? "";
   report.toolchain.nodeVersion = nodeVersion.status === 0 && /^v\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.-]+)?$/.test(nodeVersionLine) ? nodeVersionLine : null;
   warnNodeVersionMismatch(report.toolchain.nodeVersion, (warning) => console.warn(warning));
@@ -1415,7 +1412,7 @@ export async function main(groupSeams: GroupSeams & {
   };
 
   // tests make commits in repositories of their own: an identity for a PC (or a runner) that has none
-  const identity = spawnSync("git", ["config", "user.email"], { encoding: "utf8" }).stdout?.trim()
+  const identity = spawnSync("git", ["config", "user.email"], { encoding: "utf8", env: process.env }).stdout?.trim()
     ? {}
     : { GIT_AUTHOR_NAME: "check", GIT_AUTHOR_EMAIL: "check@example.invalid", GIT_COMMITTER_NAME: "check", GIT_COMMITTER_EMAIL: "check@example.invalid" };
   const plain: Record<string, string | undefined> = { ...process.env, ...identity };
@@ -1684,33 +1681,24 @@ async function actionlint(
   skip: (reason: string) => void,
   fail: (message: string) => void,
 ): Promise<number> {
-  if (process.platform !== "linux" || process.arch !== "x64") {
+  if (!actionlintSupported) {
     skip("actionlint is pinned for Linux x64; CI checks workflow syntax on other platforms");
     return 0;
   }
-  const dir = join("node_modules", ".cache", `actionlint-${ACTIONLINT.version}`);
-  const binary = join(dir, "actionlint");
-  if (!existsSync(binary)) {
-    const url = `https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT.version}/actionlint_${ACTIONLINT.version}_linux_amd64.tar.gz`;
-    let archive: Uint8Array | null = null;
-    let failure = "download failed";
-    for (let attempt = 1; attempt <= 3 && !archive; attempt++) {
-      try {
-        archive = new Uint8Array(await (await releaseAsset(url, { signal: AbortSignal.timeout(60_000) })).arrayBuffer());
-      } catch (error) {
-        failure = error instanceof Error ? error.message : failure;
-      }
-    }
-    if (!archive) { fail(`could not fetch pinned actionlint ${ACTIONLINT.version}: ${failure}`); return 1; }
-    const sha256 = createHash("sha256").update(archive).digest("hex");
-    if (sha256 !== ACTIONLINT.sha256) { fail(`actionlint ${ACTIONLINT.version} archive did not match its pinned SHA-256`); return 1; }
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, "actionlint.tgz"), archive);
-    const unpacked = await run("unpack actionlint", ["tar", "xzf", "actionlint.tgz", "actionlint"], env, dir);
-    rmSync(join(dir, "actionlint.tgz"), { force: true });
-    if (unpacked !== 0) return 1;
+  try {
+    await cacheActionlint();
+  } catch (error) {
+    fail(error instanceof Error ? error.message : String(error));
+    return 1;
   }
-  return run("workflow syntax", [binary, "-shellcheck="], env);
+  const dir = mkdtempSync(join(dirname(actionlintArchive), "run-"));
+  try {
+    const unpacked = await run("unpack actionlint", ["tar", "xzf", actionlintArchive, "-C", dir, "actionlint"], env);
+    if (unpacked !== 0) return unpacked;
+    return await run("workflow syntax", [join(dir, "actionlint"), "-shellcheck="], env);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 // last: main() uses every constant above

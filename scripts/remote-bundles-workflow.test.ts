@@ -89,8 +89,8 @@ describe("remote-bundles.yml", () => {
 
   it("runs the Linux bundle and its smoke whatever became of the Windows bundle", () => {
     const linux = workflow.jobs["bundle-linux"]!.steps!;
-    const conditions = [linux.find((step) => step.id === "pty-host"), linux.find((step) => step.id === "linux-bundle"), linux.find(runs("remote-bundle-smoke.ts"))].map((step) => step?.if);
-    expect(conditions).toEqual(["!cancelled() && steps.common.outcome == 'success'", "!cancelled() && steps.pty-host.outcome == 'success'", "!cancelled() && steps.linux-bundle.outcome == 'success'"]);
+    const conditions = [linux.find((step) => step.id === "pty-host"), linux.find((step) => step.id === "linux-assets"), linux.find((step) => step.id === "linux-bundle"), linux.find(runs("remote-bundle-smoke.ts"))].map((step) => step?.if);
+    expect(conditions).toEqual(["!cancelled() && steps.common.outcome == 'success'", "!cancelled() && steps.pty-host.outcome == 'success'", "!cancelled() && steps.linux-assets.outcome == 'success'", "!cancelled() && steps.linux-bundle.outcome == 'success'"]);
   });
 
   it("runs the pull request's SSH checks on its Linux bundle, with the Rust PTY host, as the ssh job's, whatever became of the smoke", () => {

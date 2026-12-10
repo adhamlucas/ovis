@@ -26,7 +26,7 @@ export async function buildBinary(platform: ServerPlatform, outfile: string, ent
     "--entry-naming", "[name].[ext]", "--no-compile-autoload-bunfig", "--no-compile-autoload-dotenv",
     "--define", `OVIS_STATUSLINE_SOURCES=${JSON.stringify(statusline)}`,
     entry, "apps/host/file-worker.ts", "--outfile", outfile,
-  ], { cwd: root, stdin: "ignore", stdout: "inherit", stderr: "inherit" });
+  ], { cwd: root, env: process.env, stdin: "ignore", stdout: "inherit", stderr: "inherit" });
   const code = await build.exited;
   if (code !== 0) throw new Error(`bun build --compile for ${platform} exited with ${code}`);
 }

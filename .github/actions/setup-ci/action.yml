@@ -18,7 +18,7 @@ inputs:
     required: false
     default: 'false'
   pty-host:
-    description: "'true' puts the Rust PTY host for this checkout's crates/pty-sidecar where the server finds it (Linux and macOS): the release's binary when the crate tree matches, else a cargo build. The step fails unless the server's own check takes it, so the job's terminal attaches run on it."
+    description: "'true' puts the Rust PTY host for this checkout's crates/pty-sidecar where the server finds it (Linux and macOS): a matching release binary that runs here, else a cargo build. The step fails unless the server's own check takes it, so the job's terminal attaches run on it."
     required: false
     default: 'false'
   cache:
@@ -103,55 +103,55 @@ runs:
         key: bun-workspace-v2-${{ runner.environment }}-${{ runner.os }}-${{ runner.arch }}-${{ inputs.bun-version }}-${{ hashFiles('bun.lock') }}
         restore-keys: |
           bun-workspace-v2-${{ runner.environment }}-${{ runner.os }}-${{ runner.arch }}-${{ inputs.bun-version }}-
-    - name: Rust PTY host
+    - name: Identify the Rust PTY host source trees
+      id: pty-trees
+      if: inputs.pty-host == 'true' && runner.os != 'Windows'
+      shell: bash
+      run: |
+        bun -e 'const { ptyReleaseTrees } = await import("./scripts/pty-sidecar.ts"); const result = ptyReleaseTrees(); if ("error" in result) console.error(result.error); else console.log(`pty=${result.tree}\nlauncher=${result.launcher}`)' >> "$GITHUB_OUTPUT"
+    - name: Fetch released Rust PTY host
+      id: pty-download
       if: inputs.pty-host == 'true' && runner.os != 'Windows'
       shell: bash
       env:
         REPOSITORY: ${{ github.repository }}
+        PTY_TREE: ${{ steps.pty-trees.outputs.pty }}
+        LAUNCHER_TREE: ${{ steps.pty-trees.outputs.launcher }}
         GITHUB_TOKEN: ${{ github.token }}
+      run: bash ./scripts/ci-pty-host.sh
+    - name: Verify the Rust PTY host
+      if: inputs.pty-host == 'true' && runner.os != 'Windows'
+      shell: bash
+      env:
+        BUILD_PTY_HOST: ${{ steps.pty-download.outputs.build }}
       run: |
-        status=0
-        bun -e 'const { install } = await import("./scripts/pty-sidecar.ts"); const result = await install(); console.log(result.message); process.exit(result.ok ? 0 : result.downloadFailed ? 1 : 3)' || status=$?
-        if [ "$status" -ne 0 ] && [ "$status" -ne 3 ]; then exit "$status"; fi
-        if [ "$status" -eq 3 ]; then
-          case "$RUNNER_OS-$RUNNER_ARCH" in
-            Linux-X64) platform=linux-x64 ;;
-            Linux-ARM64) platform=linux-arm64 ;;
-            macOS-X64) platform=darwin-x64 ;;
-            macOS-ARM64) platform=darwin-arm64 ;;
-            *) echo "::error::no Rust PTY host is built for $RUNNER_OS $RUNNER_ARCH" >&2; exit 1 ;;
-          esac
-          tree=$(git rev-parse HEAD:crates/pty-sidecar)
-          tag=$(curl -fsSI --retry 3 "https://github.com/$REPOSITORY/releases/latest" | tr -d '\r' | sed -n 's|^[Ll]ocation: .*/releases/tag/||p')
-          release="https://github.com/$REPOSITORY/releases/download/$tag"
-          manifest=
-          if [ -n "$tag" ]; then
-            status=0
-            manifest=$(bun ./scripts/release-asset.ts "$release/ovis-pty-sidecar.json") || status=$?
-            if [ "$status" -ne 0 ] && [ "$status" -ne 3 ]; then exit "$status"; fi
-          fi
-          out=crates/pty-sidecar/target/release
-          if [ -n "$manifest" ] && [ "$(jq -r .crate <<<"$manifest")" = "$tree" ]; then
-            mkdir -p "$out"
-            bun ./scripts/release-asset.ts "$release/$(jq -r --arg p "$platform" '.assets[$p].file' <<<"$manifest")" "$out/ovis-pty-sidecar"
-            echo "$(jq -r --arg p "$platform" '.assets[$p].sha256' <<<"$manifest")  $out/ovis-pty-sidecar" | sha256sum -c -
-            chmod +x "$out/ovis-pty-sidecar"
-          elif command -v cargo >/dev/null; then
-            env -u GITHUB_TOKEN cargo build --release --locked --manifest-path crates/pty-sidecar/Cargo.toml
-          else
-            echo "::error::no released Rust PTY host for crate tree $tree, and no cargo on this runner to build one (a self-hosted image from before its Rust layer: rebuild scripts/self-hosted-runner/Dockerfile)" >&2
-            exit 1
-          fi
+        verify_pty_host() {
+          bun -e 'const { rustSidecar } = await import("./apps/host/pty/host.ts"); process.exit(rustSidecar() ? 0 : 1)'
+        }
+        if [ "$BUILD_PTY_HOST" != true ]; then
+          if verify_pty_host; then exit 0; fi
+          # The latest-release fallback can stage directly in Cargo's output path.
+          rm -f crates/pty-sidecar/target/release/ovis-pty-sidecar
         fi
-        env -u GITHUB_TOKEN bun -e 'const { rustSidecar } = await import("./apps/host/pty/host.ts"); process.exit(rustSidecar() ? 0 : 1)'
+        if ! command -v cargo >/dev/null; then
+          echo "::error::no usable released Rust PTY host for this checkout, and no cargo on this runner to build one (a self-hosted image from before its Rust layer: rebuild scripts/self-hosted-runner/Dockerfile)" >&2
+          exit 1
+        fi
+        # Otherwise the server would still prefer the installed release over the build.
+        rm -f bin/ovis-pty-sidecar bin/ovis-pty-sidecar.json
+        cargo build --release --locked --manifest-path crates/pty-sidecar/Cargo.toml
+        verify_pty_host
     - name: Install checksum-pinned herdr 0.9.3
       if: inputs.herdr == 'true' && runner.environment != 'self-hosted'
       shell: bash
       env:
         GITHUB_TOKEN: ${{ github.token }}
       run: |
+        release_token=${GITHUB_TOKEN-}
+        export -n release_token
+        unset GITHUB_TOKEN
         mkdir -p "$RUNNER_TEMP/herdr-bin"
-        bun ./scripts/release-asset.ts https://github.com/herdrdev/herdr/releases/download/v0.9.3/herdr-linux-x86_64 "$RUNNER_TEMP/herdr-bin/herdr"
+        GITHUB_TOKEN="$release_token" bun ./scripts/release-asset.ts https://github.com/herdrdev/herdr/releases/download/v0.9.3/herdr-linux-x86_64 "$RUNNER_TEMP/herdr-bin/herdr"
         echo "18a8dc65f1c2fa485884344356dea1cfd911c6f06cf46fa78e193f4087f4dba7  $RUNNER_TEMP/herdr-bin/herdr" | sha256sum --check
         chmod +x "$RUNNER_TEMP/herdr-bin/herdr"
         echo "$RUNNER_TEMP/herdr-bin" >> "$GITHUB_PATH"
