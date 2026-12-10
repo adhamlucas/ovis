@@ -5,12 +5,10 @@ name: PR title
 # self-hosted PC) whenever a title or description changes. The title and description are read
 # from the event payload as data and never printed, so they cannot run or write workflow
 # commands. Both must be in English: a squash merge makes them the commit's subject and body. A merge queue run is CI verdict's
-# to check: it has no pull request payload of its own, and passes here, so this check still reports on it while branch
-# protection still requires it (until the required contexts are CI verdict alone).
+# to check (the one required check): it has no pull request payload of its own, so this workflow does not run there.
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened]
-  merge_group:
 permissions:
   contents: read
 concurrency:
