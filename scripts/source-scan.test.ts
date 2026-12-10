@@ -2,7 +2,31 @@ import { describe, expect, it } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { files, isTestCode, ofRoles, resolveSource, roleOf, rolesOf, under, within } from "./source-scan.ts";
+import { files, isTestCode, ofRoles, resolveSource, roleOf, rolesOf, stripComments, under, within } from "./source-scan.ts";
+
+describe("stripComments", () => {
+  it("reads a regex literal as one, so a quote or backtick in it opens no string", () => {
+    const regexes = ["/^\\| `([^`]+)` \\| (\\w+)/", "/['\"]/g", "/[/`]/"];
+    const code = [`const row = ${regexes[0]};`, `const quote = x.split(${regexes[1]});`, `if (${regexes[2]}.test(s)) {}`, "await new Promise(setImmediate); // after"].join("\n");
+    const blank = (regex: string) => `/${" ".repeat(regex.lastIndexOf("/") - 1)}${regex.slice(regex.lastIndexOf("/"))}`;
+    expect(stripComments(code, { strings: true }).split("\n")).toEqual([
+      `const row = ${blank(regexes[0]!)};`, `const quote = x.split(${blank(regexes[1]!)});`, `if (${blank(regexes[2]!)}.test(s)) {}`,
+      "await new Promise(setImmediate);         ",
+    ]);
+    expect(stripComments(code)).toBe(code.replace(" // after", "         "));
+    // a long comment does not hide the token before a slash: here a value, so it divides
+    const long = "x = total\n// " + "y".repeat(300) + "\n/ 2 / `t`;";
+    expect(stripComments(long, { strings: true }).split("\n")[2]).toBe("/ 2 / ` `;");
+  });
+
+  it("still reads a slash after a value as division", () => {
+    for (const code of ["const half = total / 2; const s = 'a/b';", "f(x) / g(y) / 'z'", "a[1] / 2 / `t`", "i++ / 2 / `t`", "o.return / 2 / `t`", "const of = 8; const n = of / 2 / `t`;",
+      // a `}` closing a template's `${` (which the reader does not track) or a JSX attribute, then a slash
+      "const p = `a ${f(`${h}/.config`)} b`;", "<A b={c} /><B d={`x/y`} />"]) {
+      expect(stripComments(code, { strings: true })).toBe(code.replace(/(['`])[^'`]*\1/g, (s) => s[0] + " ".repeat(s.length - 2) + s[0]));
+    }
+  });
+});
 
 describe("isTestCode", () => {
   it("tells tests, fakes, fixtures and test helpers from the code they test", () => {

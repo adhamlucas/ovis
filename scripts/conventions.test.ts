@@ -473,6 +473,8 @@ describe("turn waits", () => {
     const found = (code: string, file = "example.test.ts") => turnWaits(file, code).length;
     expect(found("await new Promise(setImmediate);")).toBe(1);
     expect(found("await h.status.codexLooks();")).toBe(0);
+    // a backtick inside a regex literal opens no template string that would hide the code after it
+    expect(found("const row = /^\\| `([^`]+)` \\|/;\nawait new Promise(setImmediate);")).toBe(1);
   });
 
   it("reads a regression script in every folder of the scripts role", () => {

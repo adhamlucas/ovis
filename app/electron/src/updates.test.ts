@@ -155,6 +155,8 @@ describe.skipIf(process.platform === "win32")("debInstallCommand", () => {
   });
 });
 
+// bun test fails the run on a rejection left unhandled, even one left as a test returns (it may be reported against the
+// next test): the runner itself is the check that these leave none
 describe("checkForUpdates", () => {
   it("leaves a failed download to the updater's error event, never an unhandled rejection", async () => {
     const root = mkdtempSync(join(tmpdir(), "ovis-desktop-check-"));
@@ -169,20 +171,10 @@ describe("checkForUpdates", () => {
       };
       const updater = Object.assign(new DebUpdater(null, app), { httpExecutor, logger: null, autoInstallOnAppQuit: false, autoDownload: false });
       const failed = new Promise<string>((resolve) => updater.on("error", (error: Error) => resolve(error.message)));
-      const unhandled: unknown[] = [];
-      const onUnhandled = (reason: unknown) => { unhandled.push(reason); };
-      process.on("unhandledRejection", onUnhandled);
-      try {
-        const lines: string[] = [];
-        expect(await checkForUpdates(updater, (line) => lines.push(line))).toEqual({ is: "failed", error: "connection reset" });
-        expect(await failed).toBe("connection reset");
-        // a rejection nobody handles is reported once the turn's own work is done
-        await new Promise((resolve) => setImmediate(resolve));
-        expect(unhandled).toEqual([]);
-        expect(lines).toEqual([]);
-      } finally {
-        process.off("unhandledRejection", onUnhandled);
-      }
+      const lines: string[] = [];
+      expect(await checkForUpdates(updater, (line) => lines.push(line))).toEqual({ is: "failed", error: "connection reset" });
+      expect(await failed).toBe("connection reset");
+      expect(lines).toEqual([]);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -269,18 +261,9 @@ describe("checkForUpdates", () => {
     // electron-updater's downloadUpdate is not async: a feed that names a version with no file for this app throws out of it
     const { updater } = feed("0.5.3");
     const broken = { ...updater, downloadUpdate: (): Promise<string[]> => { throw new Error("No files provided: latest-linux.yml"); } };
-    const unhandled: unknown[] = [];
-    const onUnhandled = (reason: unknown) => { unhandled.push(reason); };
-    process.on("unhandledRejection", onUnhandled);
-    try {
-      const lines: string[] = [];
-      expect(await checkForUpdates(broken, (line) => lines.push(line))).toEqual({ is: "failed", error: "No files provided: latest-linux.yml" });
-      await new Promise((resolve) => setImmediate(resolve));
-      expect(lines).toEqual(["Update download failed: No files provided: latest-linux.yml"]);
-      expect(unhandled).toEqual([]);
-    } finally {
-      process.off("unhandledRejection", onUnhandled);
-    }
+    const lines: string[] = [];
+    expect(await checkForUpdates(broken, (line) => lines.push(line))).toEqual({ is: "failed", error: "No files provided: latest-linux.yml" });
+    expect(lines).toEqual(["Update download failed: No files provided: latest-linux.yml"]);
   });
 });
 
