@@ -12,6 +12,8 @@ import { parseInteractivePrompt } from "../panes/prompt.ts";
 import { permissionDecision } from "./extension.ts";
 import { ApprovalHub } from "./hub.ts";
 import { ALLOW_SESSION_LABEL, piApprovals } from "./pi.ts";
+import { keyDigest, requestOf, sealingKey, unseal } from "./relay.ts";
+import { sealing } from "./request-seal.ts";
 
 const posix = process.platform !== "win32";
 const roots: string[] = [];
@@ -31,10 +33,11 @@ function hubIn(
   onContext?: (paneId: string, context: PaneContext | null) => void,
   onDelta?: (paneId: string, kind: string, delta: ConversationDeltaEvent) => void,
   root = tempRoot(),
+  relay?: string[],
 ) {
   const waiting: (() => void)[] = [];
   const settling: (() => void)[] = [];
-  const hub = new ApprovalHub(join(root, "h"), [piApprovals], { onHeld: () => waiting.shift()?.(), onSettled: () => settling.shift()?.(), onContext, onDelta });
+  const hub = new ApprovalHub(join(root, "h"), [piApprovals], { onHeld: () => waiting.shift()?.(), onSettled: () => settling.shift()?.(), onContext, onDelta, relay });
   started.push(hub);
   return { hub, root, held: () => new Promise<void>((resolve) => waiting.push(resolve)), settled: () => new Promise<void>((resolve) => settling.push(resolve)) };
 }
@@ -84,7 +87,9 @@ describe.skipIf(!posix)("pi's approval hook", () => {
 
   it("tells the pane its exact context at startup, after a turn, a model switch and a branch move, and as unknown after compaction", async () => {
     let told = Promise.withResolvers<{ paneId: string; context: PaneContext | null }>();
-    const { hub } = hubIn((paneId, context) => told.resolve({ paneId, context }));
+    // a relay that cannot start: a report starts no process, so none waits on a runtime's start
+    const root = tempRoot();
+    const { hub } = hubIn((paneId, context) => told.resolve({ paneId, context }), undefined, root, [join(root, "no-relay")]);
     // ContextUsage of pi 1.4.0's ExtensionContext.getContextUsage(): tokens and percent are null after compaction
     let usage: Usage = { tokens: 12_345, contextWindow: 1_000_000, percent: 1.2345 };
     const pi = await loaded(hub.launchArgs("pi", "p1", undefined, "1.4.0")!, () => usage);
@@ -105,6 +110,39 @@ describe.skipIf(!posix)("pi's approval hook", () => {
     }
     expect(hub.contextOf("p1", "pi")).toBeNull();
   }, 1500);
+
+  it("still tells the reports after one it could not write", async () => {
+    const told = Promise.withResolvers<{ paneId: string; context: PaneContext | null }>();
+    const { hub } = hubIn((paneId, context) => told.resolve({ paneId, context }));
+    // a BigInt, which JSON cannot write
+    let usage: unknown = { tokens: 1n, contextWindow: 200_000, percent: null };
+    const pi = await loaded(hub.launchArgs("pi", "p1", undefined, "1.4.0")!, () => usage as Usage);
+    await pi.run("session_start");
+    usage = { tokens: 9_000, contextWindow: 200_000, percent: 4.5 };
+    await pi.run("agent_end");
+    expect(await told.promise).toEqual({ paneId: "p1", context: { used: 9_000, window: 200_000 } });
+  }, 1500);
+
+  it("reads its key and seals a request to the relay's very bytes, from the one set of rules both carry", async () => {
+    const { hub } = hubIn();
+    const file = hub.launchArgs("pi", "p1", undefined, "1.4.0")![1]!;
+    const source = readFileSync(file, "utf8");
+    const hook = JSON.parse(/^const HOOK = (.*);$/m.exec(source)![1]!) as { args: string[] };
+    const key = readFileSync(hook.args[hook.args.indexOf("--launch-file") + 1]!, "utf8");
+    const extension = await import(file) as {
+      loadCreds: () => unknown;
+      sealRequest: (creds: unknown, event: unknown, nonce: string, iv: Buffer, pid: number) => string;
+    };
+    const event = { contextUsage: { used: 12_345, window: 200_000 } };
+    const nonce = "0123456789abcdef0123456789abcdef";
+    const iv = Buffer.alloc(12, 7);
+    const creds = extension.loadCreds();
+    expect(creds).toEqual({ digest: keyDigest(key), sealKey: sealingKey(key) });
+    const line = extension.sealRequest(creds, event, nonce, iv, 4242);
+    expect(line).toBe(requestOf(key, nonce, JSON.stringify(event), 4242, iv));
+    expect(unseal(key, "request", nonce, JSON.parse(line).sealed, 4242)).toBe(JSON.stringify(event));
+    expect(source).toContain(`const SEALING = (${sealing})(`);
+  });
 
   it("answers a shell command from Ovis's card, its own dialog closed", async () => {
     const { hub, held } = hubIn();

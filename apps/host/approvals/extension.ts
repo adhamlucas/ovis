@@ -9,7 +9,8 @@
  * at once. A relay that gave no answer at all (it could not start, or found no hub) is run again a few times; a hub
  * that gives no decision (it does not take the request, or released it) is not asked again. A restarted Ovis knows no
  * earlier launch's key, so it answers no request of an agent started before it: that dialog is answered in the terminal,
- * or by its card's keys, as one of an agent Ovis did not start.
+ * or by its card's keys, as one of an agent Ovis did not start. What asks nothing (a run began or ended, the context)
+ * the extension tells the hub itself, sealed as the relay would, on the hub's socket: no process starts for a report.
  *
  * The hub's events and answers are this file's own: `{ tool: "bash", command, description }` and `{ decision }`.
  */
@@ -17,6 +18,7 @@ import { settingsFile } from "../agents/claude/claude-settings-file.ts";
 import type { ConversationDeltaEvent } from "../agents/common/conversation-delta.ts";
 import type { PaneContext } from "../../../packages/protocol/protocol.ts";
 import type { ApprovalAdapter, ApprovalDecision, ApprovalRequest, TurnEvent } from "./hub.ts";
+import { sealing } from "./request-seal.ts";
 
 /** Maximum UTF-8 bytes accepted in a single streamed delta chunk. */
 const DELTA_CHUNK_MAX = 65_536;
@@ -83,25 +85,61 @@ async function ask(event, signal) {
 /** The hub's decision, or a promise that never settles where it gives none: the dialog's answer is then the only one. */
 const hubDecision = (event, signal) => ask(event, signal).then((decision) => decision ?? new Promise(() => {}));
 
+function hookOption(name) {
+  const at = HOOK.args.indexOf(name);
+  return at >= 0 && typeof HOOK.args[at + 1] === "string" && HOOK.args[at + 1] !== "" ? HOOK.args[at + 1] : null;
+}
+
+/** The hub's address and this launch's key file, as the relay is given them. */
+const HUB_SOCKET = hookOption("--socket");
+const HUB_LAUNCH_FILE = hookOption("--launch-file");
+
+export function loadCreds() {
+  if (HUB_LAUNCH_FILE === null) return null;
+  try {
+    const key = readFileSync(HUB_LAUNCH_FILE, "utf8");
+    if (key === "") return null;
+    return { digest: SEALING.keyDigest(key), sealKey: SEALING.sealingKey(key) };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * One request line, as the relay sends one (SEALING is request-seal.ts's, written in above), naming this process: the
+ * agent, which is the relay's parent. It throws for an event JSON cannot write.
+ */
+export function sealRequest(creds, event, nonce = randomBytes(16).toString("hex"), iv = randomBytes(SEALING.IV_BYTES),
+  pid = Number.isSafeInteger(process.pid) && process.pid > 0 ? process.pid : undefined) {
+  return SEALING.requestLine(creds.digest, nonce, pid, SEALING.sealText(creds.sealKey, "request", nonce, JSON.stringify(event), iv, pid));
+}
+
 let telling = Promise.resolve();
 
 /**
- * Tells the hub what asks nothing (a run of the agent's began or ended): one relay run, its answer not read, each after
- * the one told before it, so that the hub hears them in their order. One that fails, or takes longer than TELL_MS, is not
- * told again; nor does one keep the agent from exiting.
+ * Tells the hub what asks nothing (a run of the agent's began or ended, its context): one request on the hub's socket
+ * from this process, as the relay would send it, but with no process started for it, so that a report costs a
+ * connection, not a runtime's start. Its answer is not read; each goes after the one told before it has closed, so that
+ * the hub hears them in their order. One that fails, or takes longer than TELL_MS, is not told again; nor does one keep
+ * the agent from exiting. The line is made as the report is told, before it waits its turn: a report that cannot be
+ * made is left out, and the ones after it are still told.
  */
 const TELL_MS = 5000;
 function tell(event) {
+  const creds = HUB_SOCKET === null ? null : loadCreds();
+  if (creds === null) return;
+  let line;
+  try { line = sealRequest(creds, event); } catch { return; }
   telling = telling.then(() => new Promise((resolve) => {
-    const child = spawn(HOOK.command, HOOK.args, { stdio: ["pipe", "ignore", "ignore"], windowsHide: true });
-    const timer = setTimeout(() => child.kill(), TELL_MS);
+    let sock;
+    try { sock = connect(HUB_SOCKET); } catch { return resolve(); }
+    const timer = setTimeout(() => sock.destroy(), TELL_MS);
     timer.unref?.();
-    child.unref();
-    const done = () => { clearTimeout(timer); resolve(); };
-    child.on("error", done);
-    child.on("close", done);
-    child.stdin.on("error", () => {});
-    child.stdin.end(JSON.stringify(event));
+    sock.unref?.();
+    sock.resume();
+    sock.on("error", () => sock.destroy());
+    sock.on("close", () => { clearTimeout(timer); resolve(); });
+    sock.end(line);
   }));
 }
 
@@ -137,13 +175,6 @@ function createListener(pi) {
   };
 }
 
-function hookOption(name) {
-  const at = HOOK.args.indexOf(name);
-  return at >= 0 && typeof HOOK.args[at + 1] === "string" && HOOK.args[at + 1] !== "" ? HOOK.args[at + 1] : null;
-}
-
-const STREAM_SOCKET = hookOption("--socket");
-const STREAM_LAUNCH_FILE = hookOption("--launch-file");
 const STREAM_COALESCE_MS = 25;
 const STREAM_MAX_BYTES = 16_384;
 const STREAM_HIGH_WATER = 65_536;
@@ -158,7 +189,7 @@ const STREAM_BACKOFF_MS = [250, 1000, 3000, 5000];
  * avoiding per-token process spawns. Never keeps the agent process alive on exit and drops silently on failure.
  */
 function attachDeltaStream(on, isMain) {
-  if (STREAM_SOCKET === null || STREAM_LAUNCH_FILE === null) return;
+  if (HUB_SOCKET === null || HUB_LAUNCH_FILE === null) return;
   let activeConn = null;
   let idleTimer = null;
   let flushTimer = null;
@@ -185,18 +216,6 @@ function attachDeltaStream(on, isMain) {
     backoffIndex += 1;
     nextConnectAt = Date.now() + wait;
   };
-  const loadCreds = () => {
-    try {
-      const key = readFileSync(STREAM_LAUNCH_FILE, "utf8");
-      if (key === "") return null;
-      return {
-        digest: createHash("sha256").update(key).digest("hex"),
-        sealKey: createHmac("sha256", key).update("ovis approvals seal").digest(),
-      };
-    } catch {
-      return null;
-    }
-  };
   const closeSocket = () => {
     clearIdle();
     const conn = activeConn;
@@ -217,18 +236,7 @@ function attachDeltaStream(on, isMain) {
     idleTimer = setTimeout(() => { idleTimer = null; closeSocket(); }, STREAM_IDLE_MS);
     idleTimer.unref?.();
   };
-  const sealEnvelope = (activeCreds, payload) => {
-    const nonce = randomBytes(16).toString("hex");
-    const pid = Number.isSafeInteger(process.pid) && process.pid > 0 ? process.pid : undefined;
-    const iv = randomBytes(12);
-    const cipher = createCipheriv("aes-256-gcm", activeCreds.sealKey, iv, { authTagLength: 16 });
-    cipher.setAAD(Buffer.from(JSON.stringify(pid === undefined ? ["request", nonce] : ["request", nonce, pid])));
-    const body = Buffer.concat([cipher.update(JSON.stringify({ conversationDelta: payload }), "utf8"), cipher.final()]);
-    const sealed = Buffer.concat([iv, body, cipher.getAuthTag()]).toString("base64");
-    return JSON.stringify(pid === undefined
-      ? { launch: activeCreds.digest, nonce, sealed }
-      : { launch: activeCreds.digest, nonce, pid, sealed }) + "\\n";
-  };
+  const sealEnvelope = (activeCreds, payload) => sealRequest(activeCreds, { conversationDelta: payload });
   const ensureConn = (bypassBackoff = false) => {
     if (activeConn !== null && !activeConn.sock.destroyed) return { conn: activeConn, fresh: false };
     if (!bypassBackoff && Date.now() < nextConnectAt) return null;
@@ -236,7 +244,7 @@ function attachDeltaStream(on, isMain) {
     if (loaded === null) { noteFailure(); return null; }
     let sock;
     try {
-      sock = connect(STREAM_SOCKET);
+      sock = connect(HUB_SOCKET);
     } catch {
       noteFailure();
       return null;
@@ -508,10 +516,11 @@ export function extensionArgs(args: readonly string[] | undefined, hook: { comma
   const source = [
     "// Ovis's approval hook for one launch of this agent (server/approvals/extension.ts). Written by Ovis, read once at start.",
     'import { spawn } from "node:child_process";',
-    'import { createCipheriv, createHash, createHmac, randomBytes } from "node:crypto";',
+    'import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from "node:crypto";',
     'import { readFileSync } from "node:fs";',
     'import { connect } from "node:net";',
     `const HOOK = ${JSON.stringify(hook)};`,
+    `const SEALING = (${sealing})({ createCipheriv, createDecipheriv, createHash, createHmac });`,
     ASK,
     glue,
   ].join("\n");

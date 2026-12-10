@@ -19,45 +19,31 @@ import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes }
 import { readFileSync } from "node:fs";
 import { connect } from "node:net";
 
+import { sealing } from "./request-seal.ts";
+
 /** The most of a line either side sends: an event, sealed and encoded, and its envelope. */
 export const LINE_MAX = 2 * 1024 * 1024;
-const IV_BYTES = 12;
-const TAG_BYTES = 16;
 
-export const keyDigest = (key: string): string => createHash("sha256").update(key).digest("hex");
+const SEALING = sealing({ createCipheriv, createDecipheriv, createHash, createHmac });
+export const { keyDigest, sealingKey } = SEALING;
 export const newNonce = (): string => randomBytes(16).toString("hex");
 export const isNonce = (value: unknown): value is string => typeof value === "string" && /^[0-9a-f]{32}$/.test(value);
-
-/** A key of its own for sealing, apart from the digest that names the launch. */
-const sealingKey = (key: string): Buffer => createHmac("sha256", key).update("ovis approvals seal").digest();
-/** What a sealed text is bound to: which side sent it, in which exchange, and the process a request names. */
-const boundTo = (side: "request" | "answer", nonce: string, pid?: number): Buffer =>
-  Buffer.from(JSON.stringify(pid === undefined ? [side, nonce] : [side, nonce, pid]));
 
 /** A process id a request may name. */
 export const isPid = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) > 0;
 
-export function seal(key: string, side: "request" | "answer", nonce: string, text: string, pid?: number): string {
-  const iv = randomBytes(IV_BYTES);
-  const cipher = createCipheriv("aes-256-gcm", sealingKey(key), iv, { authTagLength: TAG_BYTES });
-  cipher.setAAD(boundTo(side, nonce, pid));
-  const body = Buffer.concat([cipher.update(text, "utf8"), cipher.final()]);
-  return Buffer.concat([iv, body, cipher.getAuthTag()]).toString("base64");
+export function seal(key: string, side: "request" | "answer", nonce: string, text: string, pid?: number, iv: Buffer = randomBytes(SEALING.IV_BYTES)): string {
+  return SEALING.sealText(sealingKey(key), side, nonce, text, iv, pid);
+}
+
+/** The line the relay sends: `event` from the process `pid`, sealed with the launch's key (request-seal.ts). */
+export function requestOf(key: string, nonce: string, event: string, pid: number | undefined, iv?: Buffer): string {
+  return SEALING.requestLine(keyDigest(key), nonce, pid, seal(key, "request", nonce, event, pid, iv));
 }
 
 /** The text sealed under this key, side, nonce and process, or null for anything else. */
 export function unseal(key: string, side: "request" | "answer", nonce: string, sealed: unknown, pid?: number): string | null {
-  if (typeof sealed !== "string") return null;
-  const bytes = Buffer.from(sealed, "base64");
-  if (bytes.length < IV_BYTES + TAG_BYTES) return null;
-  try {
-    const decipher = createDecipheriv("aes-256-gcm", sealingKey(key), bytes.subarray(0, IV_BYTES), { authTagLength: TAG_BYTES });
-    decipher.setAAD(boundTo(side, nonce, pid));
-    decipher.setAuthTag(bytes.subarray(bytes.length - TAG_BYTES));
-    return Buffer.concat([decipher.update(bytes.subarray(IV_BYTES, bytes.length - TAG_BYTES)), decipher.final()]).toString("utf8");
-  } catch {
-    return null;
-  }
+  return SEALING.openText(sealingKey(key), side, nonce, sealed, pid);
 }
 
 /** One JSON object per line, or null for a line that is not one. */
@@ -100,7 +86,7 @@ export function relay(address: string, key: string, event: string, pid: number =
     };
     const socket = connect(address);
     socket.setEncoding("utf8");
-    socket.on("connect", () => socket.write(`${JSON.stringify({ launch: keyDigest(key), nonce, pid, sealed: seal(key, "request", nonce, event, pid) })}\n`));
+    socket.on("connect", () => socket.write(requestOf(key, nonce, event, pid)));
     socket.on("data", (chunk: string) => {
       received += chunk;
       if (received.length > LINE_MAX) return finish(null);
