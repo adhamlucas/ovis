@@ -1,0 +1,210 @@
+import { describe, expect, it } from "bun:test";
+import {
+  BOT, LEDGER_LABEL, MAX_TESTS_A_RUN, OWNER_LABEL, accepted, commentBody, hostType, issueBody, issueByTest, issueMark, jobRerunSightings, keyOf, logSightings, missing,
+  openedAndLinked, owned, queueIssueSightings, reportBody, sightingsIn, sightingsOf, staleItems, weekGroups, type LedgerIssue, type Origin, type Sighting,
+} from "./flake-ledger.ts";
+import { mergeRecords } from "./flake-runs.ts";
+import { flakeRecord } from "./queue-flakes.ts";
+
+const REPO = "o/r";
+const AT = "2026-12-10T12:00:00.000Z";
+const origin = (run = 9, at = AT): Origin => ({ run: `https://github.com/${REPO}/actions/runs/${run}/attempts/1`, attempt: 1, event: "pull_request", sha: "abc", runner: "vm-pen-cc-03", at });
+const throttled = { seconds: 60, throttledPercent: 12.5, throttledSeconds: 7.5, memorySomeSeconds: 0.4, memoryFullSeconds: 0, memoryScope: "host" as const, infraSuspect: true };
+const sighting = (test: string, run = 9, at = AT): Sighting => sightingsOf(flakeRecord("unit", test, [], {}), "ci", origin(run, at))[0]!;
+const issue = (number: number, test: string, state: "open" | "closed" = "open", options: { by?: string; labels?: string[] } = {}): LedgerIssue => ({
+  number, state, title: `Flaky: ${test}`, body: issueBody(sighting(test)), created_at: "2026-12-01T00:00:00Z",
+  user: { login: options.by ?? BOT }, labels: (options.labels ?? [LEDGER_LABEL]).map((name) => ({ name })),
+});
+const bot = (body: string) => ({ body, user: { login: BOT } });
+
+describe("host types", () => {
+  it("names the machine each kind of runner runs on", () => {
+    expect(["GitHub Actions 1000123", "vm-pen-cc-03", "herdr-ci-devswha-ThinkStation-P620-pr-2", "herdr-ci-devswha-System-Product-Name-appb-1", "herdr-ci-ovis-parts-4", "eamac-ovis-mac-2", "ovis-winvm", "who-knows", null].map(hostType))
+      .toEqual(["hosted", "pen-vm", "p620", "old-desktop", "hosthatch", "eamac", "winvm", "other", "unknown"]);
+  });
+});
+
+describe("sightings", () => {
+  it("take where they were seen from GitHub, never from the record's own fields", () => {
+    const record = { ...flakeRecord("unit", "scripts/a.test.ts", ["one"], {}, throttled), run: "https://github.com/evil/x/actions/runs/1", runner: "@someone", event: "push", sha: "forged" };
+    expect(sightingsOf(record, "ci", origin())[0]).toMatchObject({
+      test: "scripts/a.test.ts > one", run: `https://github.com/${REPO}/actions/runs/9/attempts/1`, runner: "vm-pen-cc-03", hostType: "pen-vm", event: "pull_request", sha: "abc",
+      throttledPercent: 12.5, memoryScope: "host", infraSuspect: true,
+    });
+  });
+
+  it("are one of the whole file when it named no test or more than three, keeping at most ten names and the count", () => {
+    const many = Array.from({ length: 12 }, (_, n) => `t${n}`);
+    expect(sightingsOf(flakeRecord("unit", "scripts/a.test.ts", many, {}), "ci", origin()).map(({ test, tests, testCount }) => [test, tests.length, testCount])).toEqual([["scripts/a.test.ts", 10, 12]]);
+    expect(sightingsOf(flakeRecord("browser", "scripts/x-regression.ts", [], {}), "ci", origin()).map(({ test }) => test)).toEqual(["scripts/x-regression.ts"]);
+  });
+
+  it("of a long list a warning split over lines key the file once its parts are joined again", () => {
+    const parts = [flakeRecord("unit", "scripts/a.test.ts", ["one", "two"], {}), flakeRecord("unit", "scripts/a.test.ts", ["three", "four"], {})];
+    expect(mergeRecords(parts).flatMap((record) => sightingsOf(record, "ci", origin())).map(({ test }) => test)).toEqual(["scripts/a.test.ts"]);
+  });
+
+  it("of a job that passed rerun are its failed files, the job when its log names none, and not a file its failed attempt recorded", () => {
+    const job = { id: 1, name: "Fast checks", conclusion: "failure", runner_name: "herdr-ci-ovis-parts-2" };
+    const log = "2026-12-10T00:00:00Z FAILED scripts/a.test.ts\n2026-12-10T00:00:00Z FAILED scripts/b.test.ts";
+    expect(jobRerunSightings(job, log, origin()).map(({ test }) => test)).toEqual(["scripts/a.test.ts", "scripts/b.test.ts"]);
+    expect(jobRerunSightings(job, log, origin(), new Set(["scripts/a.test.ts"])).map(({ test }) => test)).toEqual(["scripts/b.test.ts"]);
+    expect(jobRerunSightings(job, log, origin(), new Set(["scripts/a.test.ts", "scripts/b.test.ts"]))).toEqual([]);
+    expect(jobRerunSightings(job, "no names", origin()).map(({ test }) => test)).toEqual(["job: Fast checks"]);
+  });
+});
+
+describe("the issues the ledger owns", () => {
+  it("are the workflow token's, labelled, with a key: a labelled issue someone else opened is not taken over", () => {
+    expect(owned(issue(41, "scripts/a.test.ts"))).toBe(true);
+    expect(owned(issue(41, "scripts/a.test.ts", "open", { by: "someone" }))).toBe(false);
+    expect(owned(issue(41, "scripts/a.test.ts", "open", { labels: ["bug"] }))).toBe(false);
+    expect(owned({ ...issue(41, "scripts/a.test.ts"), pull_request: {} })).toBe(false);
+    expect(issueByTest([issue(40, "scripts/a.test.ts", "open", { by: "someone" }), issue(43, "scripts/a.test.ts"), issue(42, "scripts/a.test.ts")]).get("scripts/a.test.ts")?.number).toBe(42);
+  });
+
+  it("read a key only from a mark on a line of its own", () => {
+    expect(keyOf(`text\n${issueMark("scripts/a.test.ts > it's `x`")}\n`)).toBe("scripts/a.test.ts > it's `x`");
+    expect(keyOf(`quoted ${issueMark("scripts/a.test.ts")}`)).toBeNull();
+  });
+
+  it("say what the test did, and that it was in a soak run of main only when the run's metadata says so", () => {
+    expect(issueBody(sighting("scripts/a.test.ts"))).toContain("failed, then passed when run again.");
+    expect(issueBody({ ...sighting("scripts/a.test.ts"), retry: "failed" })).toContain("failed, and failed again when run again.");
+    expect(issueBody({ ...sighting("scripts/a.test.ts"), retry: "not-rerun", source: "soak" })).toContain("failed, and was not run again in a soak run of main.");
+    expect(issueBody({ ...sighting("scripts/a.test.ts"), retry: "failed" })).not.toContain("soak");
+  });
+});
+
+describe("what a run records", () => {
+  it("is the sightings of the first tests by name, the same set on a replay, with a count of the rest", () => {
+    const many = Array.from({ length: MAX_TESTS_A_RUN + 3 }, (_, n) => sighting(`scripts/t${String(n).padStart(2, "0")}.test.ts`));
+    const first = accepted([...many].reverse());
+    expect(first.sightings.length).toBe(MAX_TESTS_A_RUN);
+    expect(first.dropped).toBe(3);
+    expect(accepted(many).sightings.map(({ test }) => test)).toEqual(first.sightings.map(({ test }) => test));
+    expect(first.sightings.map(({ test }) => test)).toContain("scripts/t00.test.ts");
+  });
+
+  it("writes a sighting once: one test in one attempt of one run, whatever outcome a second record of it gives", () => {
+    const one = sighting("scripts/a.test.ts");
+    expect(accepted([one, one, { ...one, retry: "job-rerun" }]).sightings).toEqual([one]);
+    expect(missing([one, sighting("scripts/a.test.ts", 10)], [one]).map(({ run }) => run)).toEqual([origin(10).run]);
+  });
+
+  it("reads back the last marked block of a comment of the workflow's token or a maintainer, not one an outsider wrote", () => {
+    const one = sighting("scripts/a.test.ts");
+    const other = sighting("scripts/a.test.ts", 10);
+    expect(sightingsIn([bot(commentBody(one, REPO)), { body: commentBody(other, REPO), user: { login: "someone" }, author_association: "NONE" }, { body: commentBody(one, REPO), user: { login: "devswha" }, author_association: "OWNER" }]))
+      .toEqual([one, one]);
+    const forged = { ...one, runner: "<!-- flake-sighting -->\n```json\n{\"test\":\"x\",\"at\":\"y\"}\n```" };
+    expect(sightingsIn([bot(commentBody(forged, REPO))])).toEqual([forged]);
+    expect(sightingsIn([bot(commentBody(one, REPO))], "scripts/other.test.ts")).toEqual([]);
+    expect(sightingsIn([bot(commentBody({ ...one, retry: "invented" as Sighting["retry"] }, REPO))])).toEqual([]);
+    // a block in another shape, in a comment otherwise as the recorder writes it
+    const stored = (value: unknown) => bot(commentBody(one, REPO).replace(JSON.stringify(one), JSON.stringify(value)));
+    const unplaced: Record<string, unknown> = { ...one };
+    delete unplaced["run"];
+    delete unplaced["attempt"];
+    expect(sightingsIn([stored(one)])).toEqual([one]);
+    expect(sightingsIn([stored(unplaced)])).toEqual([]);
+    expect(sightingsIn([stored({ ...one, memoryScope: "elsewhere" })])).toEqual([]);
+    expect(sightingsIn([stored({ ...one, testCount: -1 })])).toEqual([]);
+  });
+
+  it("links a run page of this repository only, and keeps every run-written text in one code span", () => {
+    const elsewhere = { ...sighting("scripts/a.test.ts"), run: "https://github.com/evil/x/actions/runs/1", event: "@team" };
+    expect(commentBody(elsewhere, REPO)).toContain("Seen in `https://github.com/evil/x/actions/runs/1`");
+    expect(commentBody(elsewhere, REPO)).toContain("(attempt 1, `@team`)");
+    expect(commentBody({ ...sighting("scripts/a.test.ts"), runner: "a`b\nc" }, REPO)).toContain("Runner `a'b c`");
+    expect(commentBody(sighting("scripts/a.test.ts"), REPO)).toContain(`Seen in https://github.com/${REPO}/actions/runs/9/attempts/1 `);
+  });
+});
+
+describe("the reports", () => {
+  it("group the week's sightings by test, with their host types, and by host type, with their tests", () => {
+    const list = [sighting("scripts/a.test.ts"), { ...sighting("scripts/a.test.ts", 10), hostType: "p620", infraSuspect: true }, sighting("scripts/b.test.ts"), sighting("scripts/old.test.ts", 1, "2026-11-01T00:00:00Z")];
+    const { byTest, byHost } = weekGroups(list, "2026-12-03T00:00:00Z");
+    expect(byTest).toEqual([
+      { key: "scripts/a.test.ts", sightings: 2, infraSuspect: 1, others: ["p620", "pen-vm"] },
+      { key: "scripts/b.test.ts", sightings: 1, infraSuspect: 0, others: ["pen-vm"] },
+    ]);
+    expect(byHost.map(({ key, sightings }) => [key, sightings])).toEqual([["pen-vm", 2], ["p620", 1]]);
+  });
+
+  it("count a pull request of this repository opened or merged since the issue last opened, and no other mention", () => {
+    const pr = (repo: string, state: string, merged: string | null, at = "2026-12-05T00:00:00Z") =>
+      ({ event: "cross-referenced", created_at: at, source: { issue: { state, repository_url: `https://api.github.com/repos/${repo}`, pull_request: { merged_at: merged } } } });
+    const old = issue(41, "scripts/a.test.ts");
+    expect(openedAndLinked(old, [pr(REPO, "closed", null)], REPO)).toEqual({ openedAt: "2026-12-01T00:00:00Z", linked: false });
+    expect(openedAndLinked(old, [pr(REPO, "open", null)], REPO).linked).toBe(true);
+    expect(openedAndLinked(old, [pr(REPO, "closed", "2026-12-02T00:00:00Z")], REPO).linked).toBe(true);
+    expect(openedAndLinked(old, [pr("other/repo", "open", null)], REPO).linked).toBe(false);
+    const reopened = openedAndLinked(old, [pr(REPO, "closed", "2026-12-02T00:00:00Z", "2026-12-02T00:00:00Z"), { event: "reopened", created_at: "2026-12-09T00:00:00Z" }], REPO);
+    expect(reopened).toEqual({ openedAt: "2026-12-09T00:00:00Z", linked: false });
+  });
+
+  it("list open flakes past 72 hours with no such pull request, and fit the issue body's limit", () => {
+    const now = Date.parse("2026-12-10T00:00:00Z");
+    const items = staleItems([
+      { issue: { ...issue(41, "scripts/a.test.ts"), labels: [{ name: LEDGER_LABEL }, { name: OWNER_LABEL }] }, openedAt: "2026-12-01T00:00:00Z", linked: false },
+      { issue: issue(42, "scripts/b.test.ts"), openedAt: "2026-12-01T00:00:00Z", linked: true },
+      { issue: issue(43, "scripts/c.test.ts"), openedAt: "2026-12-09T00:00:00Z", linked: false },
+      { issue: issue(44, "scripts/d.test.ts", "closed"), openedAt: "2026-12-01T00:00:00Z", linked: false },
+    ], now);
+    expect(items).toEqual([{ number: 41, test: "scripts/a.test.ts", openedAt: "2026-12-01T00:00:00Z", owner: OWNER_LABEL }]);
+    expect(reportBody(items, weekGroups([], AT), REPO, 7, AT)).toContain("### Open flakes older than 72 hours with no linked pull request: 1");
+    const huge = Array.from({ length: 2000 }, (_, n) => ({ number: n, test: `scripts/${"x".repeat(150)}${n}.test.ts`, openedAt: AT, owner: OWNER_LABEL }));
+    const wide = weekGroups(huge.map((item) => ({ ...sighting(item.test), hostType: `host-${item.number % 9}` })), "2026-12-01T00:00:00Z");
+    const body = reportBody(huge, wide, REPO, 7, AT);
+    expect(body.length).toBeLessThanOrEqual(60_000);
+    expect(body).toContain("Open flakes older than 72 hours with no linked pull request: 2000");
+  });
+});
+
+describe("folding the old stores in", () => {
+  it("reads pr-merge's flakes.log, this repository's lines only, a job without a file as the job", () => {
+    const log = [
+      "2026-11-30T15:29:23Z\tdevswha/ovis\t46437734257\t1\tBrowser regression (other scripts 1/3)\tscripts/deep-link-demo-regression.ts:686\t5df4ea407",
+      "2026-12-10T05:30:01Z\tovis-sh/ovis\t48476035043\t1\tIntegration and browser\t-\t4d4872b2c",
+      "2026-12-10T05:30:01Z\tsomeone/fork\t1\t1\tFast checks\tscripts/x.test.ts:1\tabc",
+    ].join("\n");
+    expect(logSightings(log, "ovis-sh/ovis", ["ovis-sh/ovis", "devswha/ovis"]).map(({ test, run, at }) => [test, run, at])).toEqual([
+      ["scripts/deep-link-demo-regression.ts", "https://github.com/ovis-sh/ovis/actions/runs/46437734257/attempts/1", "2026-11-30T15:29:23Z"],
+      ["job: Integration and browser", "https://github.com/ovis-sh/ovis/actions/runs/48476035043/attempts/1", "2026-12-10T05:30:01Z"],
+    ]);
+  });
+
+  it("reads the old tracking issue by each comment's key as written, from the bot or a maintainer, and says no more than a hand-written one does", () => {
+    const old = (key: string, shown: string, run: string, by = BOT, association = "NONE", id = 1) => ({
+      body: `\`${key.split(" > ")[0]}\` (unit) failed, then passed when run again, in a merge queue run. That did not fail the job; fix the race so it stops.\n\n- Test: \`${shown}\`\n- Run: ${run}\n- Runner: \`vm-pen-cc-04\`, job \`fast\`\n\n<!-- queue-flake: ${encodeURIComponent(key)} -->`,
+      user: { login: by }, author_association: association, created_at: "2026-12-07T00:00:00Z", html_url: `https://github.com/ovis-sh/ovis/issues/5454#issuecomment-${id}`,
+    });
+    const run = "https://github.com/ovis-sh/ovis/actions/runs/1/attempts/2";
+    const byHand = {
+      body: "Seen again, the queue run passed only after a rerun of the job: [run](https://github.com/ovis-sh/ovis/actions/runs/48/job/9)\n\n<!-- queue-flake: scripts/m.test.ts > keeps the draft when the tab is hidden -->",
+      user: { login: "devswha" }, author_association: "OWNER", created_at: "2026-12-08T00:00:00Z", html_url: "https://github.com/ovis-sh/ovis/issues/5454#issuecomment-9",
+    };
+    const comments = [
+      old("scripts/a.test.ts > it's `x`", "it's 'x'", run),
+      ...["1", "2", "3", "4"].map((test) => old(`scripts/crash.test.ts > ${test}`, test, run)),
+      byHand,
+      old("scripts/b.test.ts > x", "x", run, "someone"),
+      { ...byHand, body: "<!-- queue-flake:   -->", html_url: "https://github.com/ovis-sh/ovis/issues/5454#issuecomment-10" },
+      { ...byHand, body: "<!-- queue-flake:  -->", html_url: "https://github.com/ovis-sh/ovis/issues/5454#issuecomment-11" },
+      { ...byHand, body: "Seen once more by hand.\n\n<!-- queue-flake: scripts/m.test.ts > keeps the draft when the tab is hidden -->", html_url: "https://github.com/ovis-sh/ovis/issues/5454#issuecomment-12" },
+    ];
+    const { sightings, unresolved, marked } = queueIssueSightings(comments, "ovis-sh/ovis");
+    expect(sightings.map(({ test, retry, suite, event, run: page }) => [test, retry, suite, event, page])).toEqual([
+      ["scripts/m.test.ts > keeps the draft when the tab is hidden", "reported", "unknown", null, "https://github.com/ovis-sh/ovis/actions/runs/48"],
+      ["scripts/m.test.ts > keeps the draft when the tab is hidden", "reported", "unknown", null, null],
+      ["scripts/a.test.ts > it's `x`", "passed", "unit", "merge_group", run],
+      ["scripts/crash.test.ts", "passed", "unit", "merge_group", run],
+    ]);
+    expect(sightings[0]!.link).toBe("https://github.com/ovis-sh/ovis/issues/5454#issuecomment-9");
+    expect([marked, unresolved]).toEqual([9, ["https://github.com/ovis-sh/ovis/issues/5454#issuecomment-10", "https://github.com/ovis-sh/ovis/issues/5454#issuecomment-11"]]);
+    // two hand reports of one test with no run are two sightings, told apart by their comments
+    expect(accepted(sightings).sightings.length).toBe(sightings.length);
+    expect(sightings.find(({ test }) => test === "scripts/crash.test.ts")?.links?.length).toBe(4);
+  });
+});
