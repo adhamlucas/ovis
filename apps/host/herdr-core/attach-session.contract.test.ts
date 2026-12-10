@@ -11,7 +11,10 @@ import { resetPtyHostForTests, rustSidecar } from "../pty/host.ts";
 import { attachableIdentity, sidecarAvailable } from "../pty/sidecar.ts";
 import { CoreAttachSession } from "./attach-session.ts";
 import { hcVersion } from "./discovery.ts";
-import { coreConnection, startRuntime } from "./runtime.ts";
+import { coreConnection, type RuntimeAgents, startRuntime } from "./runtime.ts";
+
+/** this PC's agents are not read here: herdr-core starts without them */
+const noAgents: RuntimeAgents = { adapter: { opencodeTitled: () => [], opencodeRoots: () => [] }, resumeReports: () => null };
 
 /**
  * On herdr-core a pane's live terminal is a stream on the server's own hc connection, so it needs no PTY host:
@@ -41,7 +44,7 @@ describe.skipIf(!bin || process.platform === "win32")("a herdr-core attach where
     // the host's lookup runs its check on this path, which holds nothing: no PTY host
     process.env["OVIS_PTY_SIDECAR_BIN"] = join(root, "no-pty-host");
     resetPtyHostForTests();
-    runtime = await startRuntime(join(root, "ovis-state"), async () => ({ bin: bin!, version }));
+    runtime = await startRuntime(join(root, "ovis-state"), noAgents, async () => ({ bin: bin!, version }));
     if (!runtime) throw new Error("the herdr-core runtime did not start");
     pids = await corePids(bin!, env);
   }, TEST_MS);

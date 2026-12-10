@@ -379,7 +379,7 @@ describe("conversations told by their text", () => {
   const NAMED: Record<string, number> = {
     [`${host}/agents/codex/codex.ts`]: 21,
     [`${host}/herdr-core/core-wire.ts`]: 3,
-    [`${host}/herdr-core/runtime.ts`]: 3,
+    [`${host}/index.ts`]: 3,
     [`${host}/agents/opencode/opencode.ts`]: 1,
   };
 

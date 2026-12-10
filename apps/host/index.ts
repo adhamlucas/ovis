@@ -40,7 +40,10 @@ import { agentCatalogFor } from "./routes/agent-catalog-routes.ts";
 import { AGENT_CATALOG, catalogPlatform } from "../../packages/protocol/agent-catalog.ts";
 import { AgentInstaller } from "./panes/agent-catalog-install.ts";
 import { herdrSocketPath, ping } from "./herdr/client.ts";
-import { coreConnection, coreHistoryBudget, coreRestoreScreen, coreSeenMarker, hcBin, hcMachine, NoHerdrCoreError, runtime, setRuntime, startRuntime } from "./herdr-core/runtime.ts";
+import { coreConnection, coreHistoryBudget, coreRestoreScreen, coreSeenMarker, hcBin, hcMachine, NoHerdrCoreError, runtime, type RuntimeAgents, setRuntime, startRuntime } from "./herdr-core/runtime.ts";
+import { platformProcesses, ResumeReports } from "./agents/common/resume-report.ts";
+import { opencodeDatabasePath, opencodeRootSessions, opencodeSessionsTitled, opencodeTabsOn } from "./agents/opencode/opencode.ts";
+import { processEnvironment } from "./agents/letta/letta-store.ts";
 import { capabilities } from "./runtime/capabilities.ts";
 import { chooseRuntime, runtimeService, type RuntimeChoice } from "./herdr-core/runtime-choice.ts";
 import { moveService, type HcInstaller } from "./services/machines/runtime-move-service.ts";
@@ -146,6 +149,18 @@ export function herdrCoreInstaller(): HcInstaller {
     },
   };
 }
+
+/** what herdr-core reads off this PC's agents (herdr-core/runtime.ts RuntimeAgents) */
+export const herdrCoreAgents: RuntimeAgents = {
+  adapter: {
+    opencodeTitled: (title) => opencodeSessionsTitled(opencodeDatabasePath(), title),
+    opencodeRoots: (ids, pid) => opencodeTabsOn((pid === null ? null : processEnvironment(pid)) ?? process.env) ? [] : opencodeRootSessions(opencodeDatabasePath(), ids),
+  },
+  resumeReports: (hc, platform) => {
+    const processes = platformProcesses(platform);
+    return processes === null ? null : new ResumeReports({ hc, processes });
+  },
+};
 
 export interface ServerInstance {
   readonly context: ServerContext;
@@ -852,7 +867,7 @@ export async function serve(): Promise<void> {
       choice = await chooseRuntime({ stateDir, port: Number(startEnv["PORT"] || DEFAULT_PORT), env: startEnv });
       setRuntime(choice.runtime);
       try {
-        herdrCore = await startRuntime(stateDir);
+        herdrCore = await startRuntime(stateDir, herdrCoreAgents);
       } catch (err) {
         const missing = choice.runtime === "herdr-core" && err instanceof NoHerdrCoreError ? "no_herdr_core" : null;
         if (choice.source !== "saved" || missing === null) throw err;
