@@ -3,9 +3,11 @@
 // below its record and fails on a raise or a new entry, so a pull request that cuts something leaves the records alone;
 // this script tightens them in a pull request of its own, and prints that pull request's body.
 //
-//   bun scripts/ratchets/tighten.ts [--measured <out.json>] [--since <previous.json>]
+//   bun scripts/ratchets/tighten.ts [--measured <out.json>] [--since <previous.json>] [--keep <files.txt>] [--floor <earlier.json>]
 //     --measured  writes what each recorded entry measures now, for the next run's --since
 //     --since     lists the entries that measure more than at that run (slack regained under the ceiling)
+//     --keep      a file per line that an open pull request changes: its entries stay as they are this round
+//     --floor     what an earlier --measured wrote on an older main: no entry comes down below it either
 import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
@@ -79,15 +81,64 @@ export function lowered(path: string, before: Readonly<Record<string, number>>, 
   return Object.entries(before).filter(([file, count]) => after[file] !== count).map(([file, count]) => `${path} ${file}: ${count} -> ${after[file] ?? "removed"}`);
 }
 
-/** The tightened records, the pull request's body and what each recorded entry measures, from the records and the measures. */
-export function tighten(records: Records, now: Measures, previous?: Measured): { records: Records; body: string; measured: Measured } {
-  const tight: Records = {
-    longFiles: tightenLongFiles(records.longFiles, now.lengths),
-    violations: tightenCounts(records.violations, now.violations),
-    agentFolders: tightenCounts(records.agentFolders, now.agentFolders),
-    suppressions: tightenCounts(records.suppressions, now.suppressions),
-    cycles: tightenCycles(records.cycles, now.cycles),
+/** The cycles with any two that share a file joined into one: two runs' cycles of one recorded group may overlap, and the record's groups share no file, so a joined cycle stays within its group. */
+function joinOverlapping(cycles: readonly (readonly string[])[]): string[][] {
+  const joined: string[][] = [];
+  for (const cycle of cycles) {
+    const merged = new Set(cycle);
+    for (let at = joined.length - 1; at >= 0; at--) {
+      if (joined[at]!.some((file) => merged.has(file))) { for (const file of joined[at]!) merged.add(file); joined.splice(at, 1); }
+    }
+    joined.push([...merged].sort());
+  }
+  return joined;
+}
+
+/**
+ * The measures the records come down to. An entry comes down no lower than `floor` measured on an older main, so a
+ * file that grew since (within its entry) keeps the room it had; a file in `keep`, which an open pull request changes,
+ * measures at its entry, so the entry stays this round; a recorded cycle holding such a file stays whole.
+ */
+export function heldMeasures(records: Records, now: Measures, keep: ReadonlySet<string>, floor?: Measured): Measures {
+  const atLeast = (path: string, file: string, value: number): number => Math.max(value, floor?.counts[`${path} ${file}`] ?? 0);
+  const lengths = new Map(now.lengths);
+  for (const [file, entry] of Object.entries(records.longFiles.files)) {
+    const lines = keep.has(file) ? entry : atLeast(LONG_FILES, file, now.lengths.get(file) ?? 0);
+    if (lines > 0) lengths.set(file, lines);
+  }
+  const counts = (path: string, record: Readonly<Record<string, number>>, found: Readonly<Record<string, number>>): Record<string, number> => {
+    const held = { ...found };
+    for (const [file, count] of Object.entries(record)) held[file] = keep.has(file) ? count : atLeast(path, file, found[file] ?? 0);
+    return held;
   };
+  const whole = records.cycles.filter((group) => group.some((file) => keep.has(file)));
+  // an earlier cycle counts only within a group the record holds now: one the record has since split holds none of it
+  const earlier = floor === undefined ? [] : Object.values(floor.cycles).flat().filter((cycle) => within(cycle, records.cycles));
+  const found = [...now.cycles, ...earlier].filter((cycle) => !whole.some((group) => cycle.every((file) => group.includes(file))));
+  return {
+    lengths,
+    violations: counts(VIOLATIONS, records.violations, now.violations),
+    agentFolders: counts(AGENT_FOLDERS, records.agentFolders, now.agentFolders),
+    suppressions: counts(SUPPRESSIONS, records.suppressions, now.suppressions),
+    cycles: [...joinOverlapping(found), ...whole.map((group) => [...group])],
+  };
+}
+
+/**
+ * The tightened records, the pull request's body and what each recorded entry measures, from the records and the
+ * measures; `hold` keeps the entries of the files open pull requests change and an earlier run's measures as a floor.
+ */
+export function tighten(records: Records, now: Measures, previous?: Measured, hold: { keep?: ReadonlySet<string>; floor?: Measured } = {}): { records: Records; body: string; measured: Measured } {
+  const keep = hold.keep ?? new Set<string>();
+  const lowest = heldMeasures(records, now, keep, hold.floor);
+  const tight: Records = {
+    longFiles: tightenLongFiles(records.longFiles, lowest.lengths),
+    violations: tightenCounts(records.violations, lowest.violations),
+    agentFolders: tightenCounts(records.agentFolders, lowest.agentFolders),
+    suppressions: tightenCounts(records.suppressions, lowest.suppressions),
+    cycles: tightenCycles(records.cycles, lowest.cycles),
+  };
+  const heldFiles = [...keep].filter((file) => file in records.longFiles.files || file in records.violations || file in records.agentFolders || file in records.suppressions || records.cycles.some((group) => group.includes(file))).sort();
   const kept = new Set(tight.cycles.map((cycle) => cycle.join(" ")));
   const changes = [
     ...lowered(LONG_FILES, records.longFiles.files, tight.longFiles.files),
@@ -104,6 +155,7 @@ export function tighten(records: Records, now: Measures, previous?: Measured): {
     "## Lowered",
     "",
     ...changes.length ? changes.map((line) => `- ${line}`) : ["Nothing: every record is at its measure."],
+    ...heldFiles.length ? ["", "## Held this round (an open pull request changes the file)", "", ...heldFiles.map((file) => `- ${file}`)] : [],
     ...slack === undefined ? [] : ["", "## Regained slack since the previous tighten", "", ...slack.length ? slack.map((line) => `- ${line}`) : ["None."]],
   ].join("\n");
   return { records: tight, body, measured };
@@ -113,13 +165,16 @@ export function tighten(records: Records, now: Measures, previous?: Measured): {
  * The options, refused when one is unknown or has no value, or when --measured would write inside the repository
  * (`inRepo` sees through a symlink): every ratchet record lives there, and the measures belong outside it.
  */
-export function parseOptions(argv: readonly string[], inRepo: (path: string) => boolean): { measured?: string; since?: string } {
-  const options: { measured?: string; since?: string } = {};
+const OPTIONS = { "--measured": "measured", "--since": "since", "--keep": "keep", "--floor": "floor" } as const;
+type Options = { -readonly [K in keyof typeof OPTIONS as (typeof OPTIONS)[K]]?: string };
+
+export function parseOptions(argv: readonly string[], inRepo: (path: string) => boolean): Options {
+  const options: Options = {};
   for (let at = 0; at < argv.length; at += 2) {
     const [name, value] = [argv[at]!, argv[at + 1]];
-    if (name !== "--measured" && name !== "--since") throw new Error(`unknown option ${name}: use --measured <out.json> or --since <previous.json>`);
+    if (!Object.hasOwn(OPTIONS, name)) throw new Error(`unknown option ${name}: use --measured <out.json>, --since <previous.json>, --keep <files.txt> or --floor <earlier.json>`);
     if (value === undefined || value.startsWith("--")) throw new Error(`${name} needs a file`);
-    options[name === "--measured" ? "measured" : "since"] = value;
+    options[OPTIONS[name as keyof typeof OPTIONS]] = value;
   }
   if (options.measured !== undefined && inRepo(options.measured)) throw new Error(`--measured ${options.measured} is inside the repository, where the ratchet records live: write the measures outside it`);
   return options;
@@ -134,15 +189,22 @@ export function recordText(value: unknown): string {
 export type Io = { read: (path: string) => string; write: (path: string, text: string) => void; measure: (records: Records) => Measures; inRepo: (path: string) => boolean };
 
 /**
- * The command line: checks the options and reads --since before it writes anything, then writes the records that
+ * The command line: checks the options and reads --since, --floor and --keep before it writes anything, then writes the records that
  * changed and --measured, and gives the pull request's body.
  */
 export function runCli(argv: readonly string[], io: Io): string {
   const options = parseOptions(argv, io.inRepo);
-  const previous = options.since === undefined ? undefined : JSON.parse(io.read(options.since)) as Measured;
-  if (previous !== undefined && (typeof previous.counts !== "object" || typeof previous.cycles !== "object")) throw new Error(`--since ${options.since} holds no measures of an earlier run`);
+  const earlier = (name: string, path: string | undefined): Measured | undefined => {
+    if (path === undefined) return undefined;
+    const read = JSON.parse(io.read(path)) as Measured;
+    if (typeof read?.counts !== "object" || typeof read?.cycles !== "object") throw new Error(`${name} ${path} holds no measures of an earlier run`);
+    return read;
+  };
+  const previous = earlier("--since", options.since);
+  const floor = earlier("--floor", options.floor);
+  const keep = new Set(options.keep === undefined ? [] : io.read(options.keep).split("\n").map((line) => line.trim()).filter(Boolean));
   const records: Records = { longFiles: JSON.parse(io.read(LONG_FILES)), violations: JSON.parse(io.read(VIOLATIONS)), agentFolders: JSON.parse(io.read(AGENT_FOLDERS)), suppressions: JSON.parse(io.read(SUPPRESSIONS)), cycles: JSON.parse(io.read(CYCLES)) };
-  const result = tighten(records, io.measure(records), previous);
+  const result = tighten(records, io.measure(records), previous, { keep, floor });
   for (const [path, value] of [[LONG_FILES, result.records.longFiles], [VIOLATIONS, result.records.violations], [AGENT_FOLDERS, result.records.agentFolders], [SUPPRESSIONS, result.records.suppressions], [CYCLES, result.records.cycles]] as const) {
     if (io.read(path) !== recordText(value)) io.write(path, recordText(value));
   }
@@ -152,7 +214,7 @@ export function runCli(argv: readonly string[], io: Io): string {
 
 /** The command line with each file the caller names resolved against the caller's folder `cwd`. */
 export function callerPaths(argv: readonly string[], cwd: string): string[] {
-  return argv.map((arg, at) => ["--measured", "--since"].includes(argv[at - 1] ?? "") && !arg.startsWith("--") ? resolve(cwd, arg) : arg);
+  return argv.map((arg, at) => Object.hasOwn(OPTIONS, argv[at - 1] ?? "") && !arg.startsWith("--") ? resolve(cwd, arg) : arg);
 }
 
 /** Whether `target` is `root` or lies under it, by the platform's own separators. */
