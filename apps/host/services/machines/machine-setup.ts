@@ -60,3 +60,25 @@ export const OWN_CHECK_RUNNING = "That PC's Ovis is still checking for updates; 
 export class MachineActionRequired extends Error {
   constructor(message: string, readonly action: MachineAction, readonly newerServer = false, readonly foundHerdrSessions?: FoundHerdrSession[], readonly foundOvis?: FoundOvis[], readonly code?: SetupErrorCode) { super(message); }
 }
+
+export const newerBridge = (version: string): string => `This PC uses a newer bridge (v${version}); this app requires v${REMOTE_BUNDLE_VERSION}. Update this app, then reconnect. The remote bridge was left running.`;
+
+/**
+ * An independently managed web server (Ovis run on that PC, not a bridge this app started) is never
+ * this app's to update. Whichever side is behind is the one to update: that server through its own
+ * Settings, or this app when that server is the newer one.
+ */
+export const independentBridge = (version: string): string => newerBundle(version)
+  ? `This socket uses an independently managed web server of a newer version (v${version}); this app requires v${REMOTE_BUNDLE_VERSION}. Update this app in Settings → Updates, then reconnect; that server was left running.`
+  : "This socket uses an independently managed web server. Update it through its own Settings, then reconnect; it was left running.";
+
+export const OWN_OVIS_AWAY = "This PC's own Ovis is not running; this PC tries again until it is back. If it stays away, start it on that PC.";
+
+/** a choice offered for a live Ovis of this account's that cannot answer right now: nothing is started in its place */
+export const OWN_OVIS_UNANSWERED = "Ovis on this PC is running but not answering right now. Try it again in a moment, or start a new herdr here.";
+
+/**
+ * The Ovis chosen for this PC is gone (no registration, or its process not running). A reconnect waits for it as for an
+ * own Ovis that is away (#2047): after a reboot SSH answers before that Ovis has started. A setup in its dialog asks.
+ */
+export const OWN_OVIS_GONE = "Start Ovis on that PC, or start a new herdr here";

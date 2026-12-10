@@ -348,7 +348,7 @@ describe("runtime gates", () => {
     [`${host}/services/machines/runtime-move-run.ts`]: "the move goes from herdr to herdr-core",
     [`${host}/services/machines/runtime-move-service.ts`]: "the move goes from herdr to herdr-core",
     [`${host}/index.ts`]: "a saved choice of herdr-core falls back to herdr when no hc is found",
-    [`${host}/services/machines/machines.ts`]: "a remote PC's own Ovis is taken by the runtime its identity names",
+    [`${host}/services/machines/prepare-run.ts`]: "a remote PC's own Ovis is taken by the runtime its identity names",
     [`${host}/panes/conversation.ts`]: "the name of hc's program in an attach client's argv",
     [`${host}/routes/agents-routes.ts`]: "herdr itself starts two agent kinds without a manifest",
     [`${host}/services/updates/herdr-update.ts`]: "`herdr update` updates herdr, no other runtime",
