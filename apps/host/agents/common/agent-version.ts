@@ -1,7 +1,5 @@
 import { closeSync, fstatSync, openSync, readSync } from "node:fs";
 
-import { opencodeSessionVersion } from "../opencode/opencode.ts";
-
 /**
  * The version of the agent that wrote a pane's session, read from the agent's own store, never by
  * running the agent. Claude and Codex keep it in their transcript JSONL, OpenCode in its session
@@ -33,6 +31,8 @@ export const fileReader: ByteReader = {
 export interface VersionSource {
   path: string;
   sessionId?: string | null;
+  /** reads the version a session row records (OpenCode's store), handed in with the source that names it */
+  readVersion?: (path: string, sessionId: string) => string | null;
 }
 
 const VERSION = /^\d+\.\d+/;
@@ -86,7 +86,7 @@ export function storeAgentVersion(agent: string | null | undefined, source: Vers
   try {
     if (agent === "claude") return claudeVersion(source.path, reader);
     if (agent === "codex") return codexVersion(source.path, reader);
-    if (agent === "opencode") return source.sessionId ? versionOf(opencodeSessionVersion(source.path, source.sessionId)) : null;
+    if (agent === "opencode") return source.sessionId && source.readVersion ? versionOf(source.readVersion(source.path, source.sessionId)) : null;
   } catch {
     return null;
   }
