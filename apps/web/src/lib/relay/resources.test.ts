@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import { bounded, deferred } from "../../../../host/relay/test-helpers.ts";
 import { isRelayResourceTarget, relayResourcePath, relayResourceTarget } from "../../../../../packages/mux/relay-mux.ts";
-import { fileUrl, projectFaviconUrl } from "../api.ts";
+import { fileUrl, projectFaviconUrl } from "../api/files.ts";
 import { toolGalleryImage, userMessageImages } from "../chatImages.ts";
 import { readerHref } from "../fileReader.ts";
 import { relayResourceBlob, RELAY_BLOB_LIMIT, RelayResourceTooLargeError, relayResourceUrl, serveRelayResources } from "./resources.ts";

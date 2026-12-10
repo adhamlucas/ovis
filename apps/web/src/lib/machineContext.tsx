@@ -1,5 +1,6 @@
 import { createContext, useContext, useMemo } from "react";
 import * as api from "./api.ts";
+import * as fileApi from "./api/files.ts";
 import type { HerdrIdentity } from "../../../../packages/protocol/machines.ts";
 import type { CreateWorktreeRequest, OpenWorktreeRequest, PaneDirection, PluginActionRequest, RemoveWorktreeRequest, SessionHistoryAgent, SessionResumeRequest, SplitPaneDirection } from "../../../../packages/protocol/protocol.ts";
 import type { ZoomMode } from "./layoutMap.ts";
@@ -81,18 +82,18 @@ export function useMachineApi() {
     moveWorkspace: (workspace: string, index: number) => api.moveWorkspace(workspace, index, id),
     fetchAgentKinds: () => api.fetchAgentKinds(id),
     fetchIntegrations: () => api.fetchIntegrations(id),
-    fetchDirectories: (path: string, hidden: boolean, files = false, pane: string | null = null) => api.fetchDirectories(path, hidden, id, files, pane),
-    createDirectory: (path: string, name: string) => api.createDirectory(path, name, id),
-    fetchFileInfo: (path: string, pane: string | null) => api.fetchFileInfo(path, pane, id),
-    fileUrl: (path: string, pane: string | null, download = false) => api.fileUrl(path, pane, id, download),
-    fetchEditableText: (path: string, pane: string) => api.fetchEditableText(path, pane, id),
-    saveEditableText: (request: Parameters<typeof api.saveEditableText>[0]) => api.saveEditableText(request, id),
-    fetchRepoDiffFiles: (query: api.RepoDiffQuery) => api.fetchRepoDiffFiles(query, id),
-    fetchRepoDiffFile: (query: api.RepoDiffQuery, path: string, oldPath: string | null) => api.fetchRepoDiffFile(query, path, oldPath, id),
-    fetchRepoDiffRefs: (query: Pick<api.RepoDiffQuery, "paneId" | "directory">) => api.fetchRepoDiffRefs(query, id),
-    fetchPullRequest: (target: api.PullRequestTarget) => api.fetchPullRequest(target, id),
-    fetchPullRequestLog: (target: api.PullRequestTarget, jobId: string, host: string) => api.fetchPullRequestLog(target, jobId, host, id),
-    mergePullRequest: (target: api.PullRequestTarget, merge: Parameters<typeof api.mergePullRequest>[1]) => api.mergePullRequest(target, merge, id),
+    fetchDirectories: (path: string, hidden: boolean, files = false, pane: string | null = null) => fileApi.fetchDirectories(path, hidden, id, files, pane),
+    createDirectory: (path: string, name: string) => fileApi.createDirectory(path, name, id),
+    fetchFileInfo: (path: string, pane: string | null) => fileApi.fetchFileInfo(path, pane, id),
+    fileUrl: (path: string, pane: string | null, download = false) => fileApi.fileUrl(path, pane, id, download),
+    fetchEditableText: (path: string, pane: string) => fileApi.fetchEditableText(path, pane, id),
+    saveEditableText: (request: Parameters<typeof fileApi.saveEditableText>[0]) => fileApi.saveEditableText(request, id),
+    fetchRepoDiffFiles: (query: fileApi.RepoDiffQuery) => fileApi.fetchRepoDiffFiles(query, id),
+    fetchRepoDiffFile: (query: fileApi.RepoDiffQuery, path: string, oldPath: string | null) => fileApi.fetchRepoDiffFile(query, path, oldPath, id),
+    fetchRepoDiffRefs: (query: Pick<fileApi.RepoDiffQuery, "paneId" | "directory">) => fileApi.fetchRepoDiffRefs(query, id),
+    fetchPullRequest: (target: fileApi.PullRequestTarget) => fileApi.fetchPullRequest(target, id),
+    fetchPullRequestLog: (target: fileApi.PullRequestTarget, jobId: string, host: string) => fileApi.fetchPullRequestLog(target, jobId, host, id),
+    mergePullRequest: (target: fileApi.PullRequestTarget, merge: Parameters<typeof fileApi.mergePullRequest>[1]) => fileApi.mergePullRequest(target, merge, id),
     createWorkspace: (request: api.CreateWorkspaceRequest) => api.createWorkspace(request, id),
     createTab: (request: api.CreateTabRequest) => api.createTab(request, id),
     fetchSessionHistory: (workspace: string, agent: SessionHistoryAgent, pane: string | null = null) => api.fetchSessionHistory(workspace, agent, id, pane),

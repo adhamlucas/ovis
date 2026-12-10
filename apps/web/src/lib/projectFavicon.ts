@@ -1,4 +1,5 @@
-import { ApiError, fetchProjectFavicon } from "./api.ts";
+import { ApiError } from "./api.ts";
+import { fetchProjectFavicon } from "./api/files.ts";
 
 export function faviconKey(machineId: string, root: string): string {
   return `${machineId}\u0000${root}`;

@@ -10,7 +10,7 @@ import { herdrRpc, sessionSnapshot, workspaceClose } from "../apps/host/herdr/cl
 import { opencodeImage } from "../apps/host/agents/opencode/opencode.ts";
 import { decodeOffer, encodeOffer } from "../packages/mux/relay-offer.ts";
 import { relayResourcePath } from "../packages/mux/relay-mux.ts";
-import { fileUrl } from "../apps/web/src/lib/api.ts";
+import { fileUrl } from "../apps/web/src/lib/api/files.ts";
 import { userMessageImages } from "../apps/web/src/lib/chatImages.ts";
 import { readerHref } from "../apps/web/src/lib/fileReader.ts";
 import { withLiveBrowser } from "./live-browser-harness.ts";

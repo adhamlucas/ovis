@@ -19,7 +19,7 @@
     "apps/web/src/components/Composer.tsx": 2134,
     "apps/web/src/components/ConnectPhoneDialog.tsx": 1817,
     "apps/web/src/components/PaneTerminal.tsx": 1680,
-    "apps/web/src/lib/api.ts": 1738,
+    "apps/web/src/lib/api.ts": 1542,
     "apps/web/src/lib/relay/shell.tsx": 1839,
     "apps/web/src/lib/useTerminalMount.ts": 3156,
     "apps/web/src/lib/ws.ts": 1626
