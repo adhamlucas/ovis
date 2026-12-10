@@ -19,6 +19,8 @@ import { finished } from "node:stream/promises";
 import { actionlintArchive, actionlintSupported, cacheActionlint } from "./actionlint-asset.ts";
 import { DISPOSABLE_CONFIG_ENV, DISPOSABLE_CONFIG_FILE } from "./disposable-config.ts";
 import { testShellEnv } from "./test-shell.ts";
+import { admissionPortOf, MAX_LOCK_PORT, MAX_RUNS_LIMIT, QUEUE_TICKETS, slotPort, ticketDesk, ticketPorts } from "./check/slot-ports.ts";
+export { MAX_LOCK_PORT, MAX_RUNS_LIMIT, QUEUE_TICKETS, slotPort, ticketDesk, ticketPorts };
 import {
   artifactIdentity,
   artifactUnchangedAfterBuild,
@@ -249,12 +251,9 @@ export function lockPort(env: Record<string, string | undefined>): number {
   if (!(port >= 1024 && port <= MAX_LOCK_PORT)) throw new Error(`CHECK_LOCK_PORT must be a whole number from 1024 to ${MAX_LOCK_PORT}, not "${asked}"`);
   return port;
 }
-export const MAX_RUNS_LIMIT = 8;
-export const QUEUE_TICKETS = 24;
-export const MAX_LOCK_PORT = 65535 - MAX_RUNS_LIMIT - 1 - QUEUE_TICKETS;
 
 /**
- * How many herdr-backed runs may share this PC: CHECK_MAX_RUNS (1 to 8), else one per eight cores,
+ * How many herdr-backed runs may share this PC: CHECK_MAX_RUNS (1 to 12), else one per eight cores,
  * at least one and at most two. On a 32-core PC two side by side stayed green; with three,
  * machine-conflict-regression.ts lost Chromium screenshots, and with four integration tests
  * that wait on live processes failed (measured for the PR that added slots).
@@ -475,15 +474,6 @@ export type SlotHolder = Holder & { port: number; queuedAt?: number };
 type MarkerOwner = { pid: number; checkout: string; start?: string };
 
 export type Ticket = { at: number; port: number };
-
-export function ticketDesk(base: number, slots: number, scan: number): number {
-  return base + Math.max(slots, scan) + 1;
-}
-
-export function ticketPorts(base: number, slots: number, scan: number): number[] {
-  const first = ticketDesk(base, slots, scan) + 1;
-  return Array.from({ length: QUEUE_TICKETS }, (_, index) => first + index);
-}
 
 const TICKET_LOOKUP_MS = 1_500;
 export const DESK_WAIT_MS = 2 * TICKET_LOOKUP_MS;
@@ -788,7 +778,7 @@ async function claimMarker(marker: string, pid: number, checkout: string, alive:
 export async function acquire(
   { slots, checkout, base = DEFAULT_LOCK_PORT, pid = process.pid, scan = MAX_RUNS_LIMIT, resources = [], reports = [], checkoutLock, ticket, retry = false, fileTakeover = process.platform !== "linux", dir }: { slots: number; checkout: string; base?: number; pid?: number; scan?: number; resources?: readonly string[]; reports?: readonly string[]; checkoutLock?: string; ticket?: Ticket; retry?: boolean; fileTakeover?: boolean; dir?: string },
 ): Promise<{ release: () => void; port: number | null } | { refused: "busy" | "same-checkout" | "resource"; holders: SlotHolder[]; resource?: string }> {
-  const admissionPort = base + Math.max(slots, scan);
+  const admissionPort = admissionPortOf(base, slots, scan);
   const claims = [...resources.map((path) => ({ path, report: false, checkout: false })), ...reports.map((path) => ({ path, report: true, checkout: false }))];
   if (checkoutLock) claims.push({ path: checkoutLock, report: true, checkout: true });
   // A waiting run (`retry`, with a ticket or without one when every ticket was held) with an older
@@ -833,13 +823,13 @@ export async function acquire(
       if (queued.length > 0) return { refused: "busy", holders: queued };
     }
     for (let index = 0; index < slots; index++) {
-      const port = base + index;
+      const port = slotPort(base, index);
       const result = await lock(port, pid, checkout, dir);
       if ("release" in result) { taken = { release: result.release, port }; break; }
     }
     const holders: SlotHolder[] = [];
     for (let index = 0; slots > 0 && index < Math.max(slots, scan); index++) {
-      const port = base + index;
+      const port = slotPort(base, index);
       if (port === taken?.port) continue;
       const holder = await ask(port, dir);
       if (holder) holders.push({ ...holder, port });

@@ -143,7 +143,7 @@ gh run cancel <run id> && gh run watch <run id> >/dev/null && gh run rerun <run 
 
 | Host variable | Replaces | Used by |
 | --- | --- | --- |
-| `CHECK_HOST_MAX_RUNS` | `CHECK_MAX_RUNS` (1 to 8) | herdr-backed lanes of every runner of the host |
+| `CHECK_HOST_MAX_RUNS` | `CHECK_MAX_RUNS` (1 to 12) | herdr-backed lanes of every runner of the host |
 | `CHECK_HOST_TEST_SHARDS` | `HERDR_TEST_SHARDS` | Integration tests |
 | `CHECK_HOST_BROWSER_WORKERS` | `BROWSER_WORKERS` | both browser jobs (capped at their script count) |
 | `CHECK_HOST_UNIT_WORKERS` | `UNIT_TEST_WORKERS` | Fast checks |

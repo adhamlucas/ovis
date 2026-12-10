@@ -186,7 +186,8 @@ PREFIX="herdr-ci-${HOST}-"
 # container of the same name keeps the volume (start_slots).
 SLOTS="${PREFIX}check-slots"
 SLOT_FILES=()
-for port in $(seq 41737 41770); do SLOT_FILES+=("$port"); done
+# scripts/check.ts's slots, its ticket desk and tickets from DEFAULT_LOCK_PORT: MAX_RUNS_LIMIT + 1 + QUEUE_TICKETS + 1
+for port in $(seq 41737 41774); do SLOT_FILES+=("$port"); done
 
 # Runner containers of every launcher on this host, whatever a copy's own PREFIX says.
 PEER_PREFIX="herdr-ci-${HOST}-"

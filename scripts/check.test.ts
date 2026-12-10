@@ -7,7 +7,7 @@ import { dirname, isAbsolute, join, resolve } from "node:path";
 import type { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { checkWithActionlintFixture } from "./check-actionlint-fixture.ts";
-import { CI_NODE_MAJOR, TEMP_FREE_FILES_MIN, tempFolders, tempShortage, DESK_WAIT_MS, HOST_LIMITS, MAX_LOCK_PORT, MAX_RUNS_LIMIT, acquire, acquireWaiting, takeTicket, ticketDesk, ticketPorts, applyHostLimits, checkoutIdentity, describeGroup, describeHolders, endGroup, holdFile, isolate, isolateParent, lock, lockPort, maxRuns, needsLock, plan, processStart, sanitizeCommand, slotsDir, takeoverLock, stopSessions, teardown, waitSeconds, warnNodeVersionMismatch } from "./check.ts";
+import { CI_NODE_MAJOR, TEMP_FREE_FILES_MIN, tempFolders, tempShortage, DESK_WAIT_MS, HOST_LIMITS, MAX_LOCK_PORT, MAX_RUNS_LIMIT, acquire, acquireWaiting, takeTicket, ticketDesk, ticketPorts, applyHostLimits, checkoutIdentity, describeGroup, describeHolders, endGroup, holdFile, isolate, isolateParent, lock, lockPort, maxRuns, needsLock, plan, processStart, slotPort, sanitizeCommand, slotsDir, takeoverLock, stopSessions, teardown, waitSeconds, warnNodeVersionMismatch } from "./check.ts";
 
 const made: string[] = [];
 afterEach(() => { for (const path of made.splice(0)) rmSync(path, { recursive: true, force: true }); });
@@ -33,7 +33,8 @@ function freePortRange(count: number): number {
     const base = 20_000 + Math.floor(Math.random() * 12_000);
     const held: { stop: (force?: boolean) => void }[] = [];
     try {
-      for (let index = 0; base + index <= ticketPorts(base, count, count).at(-1)!; index++) held.push(Bun.listen({ hostname: "127.0.0.1", port: base + index, socket: { data() {} } }));
+      const last = Math.max(ticketPorts(base, count, count).at(-1)!, slotPort(base, count - 1));
+      for (let index = 0; base + index <= last; index++) held.push(Bun.listen({ hostname: "127.0.0.1", port: base + index, socket: { data() {} } }));
       return base;
     } catch {} finally {
       for (const listener of held) listener.stop(true);
@@ -86,14 +87,44 @@ describe("check environment", () => {
 
   it("acquires every slot and the admission port at the highest CHECK_LOCK_PORT it accepts", async () => {
     const base = lockPort({ CHECK_LOCK_PORT: String(MAX_LOCK_PORT) });
-    expect(ticketPorts(base, MAX_RUNS_LIMIT, MAX_RUNS_LIMIT).at(-1)).toBe(65535);
+    expect(slotPort(base, MAX_RUNS_LIMIT - 1)).toBe(65535);
     const top = { slots: MAX_RUNS_LIMIT, scan: MAX_RUNS_LIMIT, pid: process.pid, checkout: `/top-${process.pid}` };
     const held = await acquireWaiting({ ...top, base }, { waitMs: 10_000, pollMs: 20 });
     if (!("release" in held)) throw new Error(`the top lock range is held on this PC: ${describeHolders(held.holders)}`);
     held.release();
-    // one port higher and the last ticket port would be past 65535: that base is refused
-    expect(ticketPorts(MAX_LOCK_PORT + 1, MAX_RUNS_LIMIT, MAX_RUNS_LIMIT).at(-1)).toBe(65536);
+    // one port higher and the last slot's port would be past 65535: that base is refused
+    expect(slotPort(MAX_LOCK_PORT + 1, MAX_RUNS_LIMIT - 1)).toBe(65536);
     expect(() => lockPort({ CHECK_LOCK_PORT: String(MAX_LOCK_PORT + 1) })).toThrow("CHECK_LOCK_PORT");
+  });
+
+  it("keeps the admission port, the desk and the tickets where a check.ts that knew eight slots looks, and the slots past eight after the last ticket", () => {
+    const base = 41737;
+    // what that check.ts used: slots base..base+7, admission base+8, desk base+9, tickets base+10 to base+33
+    const before = { slots: Array.from({ length: 8 }, (_, index) => base + index), desk: base + 9, tickets: Array.from({ length: 24 }, (_, index) => base + 10 + index) };
+    expect(ticketDesk(base, 8, MAX_RUNS_LIMIT)).toBe(before.desk);
+    expect(ticketPorts(base, 3, MAX_RUNS_LIMIT)).toEqual(before.tickets);
+    expect(Array.from({ length: 8 }, (_, index) => slotPort(base, index))).toEqual(before.slots);
+    const later = Array.from({ length: MAX_RUNS_LIMIT - 8 }, (_, index) => slotPort(base, 8 + index));
+    expect(later).toEqual([41771, 41772, 41773, 41774]);
+    for (const port of later) expect([...before.slots, base + 8, before.desk, ...before.tickets]).not.toContain(port);
+  });
+
+  it("holds a ninth slot past the tickets when eight runs hold the first eight", async () => {
+    const base = freePortRange(MAX_RUNS_LIMIT);
+    const held: { release: () => void }[] = [];
+    try {
+      for (let index = 0; index < 8; index++) {
+        const result = await lock(slotPort(base, index), 600 + index, `/held-${index}`);
+        if (!("release" in result)) throw new Error("a slot port was taken");
+        held.push(result);
+      }
+      const ninth = await acquire({ slots: 9, scan: MAX_RUNS_LIMIT, base, pid: 700, checkout: "/ninth" });
+      if (!("release" in ninth)) throw new Error(`refused: ${describeHolders(ninth.holders)}`);
+      expect(ninth.port).toBe(slotPort(base, 8));
+      ninth.release();
+    } finally {
+      for (const each of held) each.release();
+    }
   });
 
   it("warns only when the local Node major differs from CI", () => {
@@ -901,7 +932,7 @@ describe("slots", () => {
     for (const value of ["7201", "-1", "1.5", "ten", " 30"]) expect(() => waitSeconds({ CHECK_WAIT_SECONDS: value })).toThrow("CHECK_WAIT_SECONDS");
   });
 
-  it("reads CHECK_MAX_RUNS as 1 to 8, else one slot per eight cores, from 1 to 2", () => {
+  it("reads CHECK_MAX_RUNS as 1 to 12, else one slot per eight cores, from 1 to 2", () => {
     expect(maxRuns({}, 32)).toBe(2);
     expect(maxRuns({}, 64)).toBe(2);
     expect(maxRuns({}, 16)).toBe(2);
@@ -909,8 +940,8 @@ describe("slots", () => {
     expect(maxRuns({}, 4)).toBe(1);
     expect(maxRuns({ CHECK_MAX_RUNS: "" }, 32)).toBe(2);
     expect(maxRuns({ CHECK_MAX_RUNS: "1" }, 32)).toBe(1);
-    expect(maxRuns({ CHECK_MAX_RUNS: "8" }, 4)).toBe(8);
-    for (const value of ["0", "9", "-1", "1.5", "two", " 3"]) expect(() => maxRuns({ CHECK_MAX_RUNS: value }, 32)).toThrow("CHECK_MAX_RUNS");
+    expect(maxRuns({ CHECK_MAX_RUNS: "12" }, 4)).toBe(12);
+    for (const value of ["0", "13", "-1", "1.5", "two", " 3"]) expect(() => maxRuns({ CHECK_MAX_RUNS: value }, 32)).toThrow("CHECK_MAX_RUNS");
   });
 
   it("lets a CI host's own limits replace the workflow's, and leaves them when the host names none", () => {
@@ -922,7 +953,7 @@ describe("slots", () => {
     const plain: Record<string, string | undefined> = { ...workflow };
     applyHostLimits(plain);
     expect(plain).toEqual(workflow);
-    const bad: Record<string, string | undefined> = { CHECK_MAX_RUNS: "3", CHECK_HOST_MAX_RUNS: "12" };
+    const bad: Record<string, string | undefined> = { CHECK_MAX_RUNS: "3", CHECK_HOST_MAX_RUNS: "13" };
     applyHostLimits(bad);
     expect(() => maxRuns(bad, 32)).toThrow("CHECK_MAX_RUNS");
   });
@@ -937,7 +968,7 @@ describe("slots", () => {
     expect(maxRuns(unnamed, 32)).toBe(3);
     const before: Record<string, string | undefined> = { CHECK_MAX_RUNS: "3", CHECK_HOST_MAX_RUNS: sentence };
     applyHostLimits(before);
-    expect(() => maxRuns(before, 32)).toThrow(`CHECK_MAX_RUNS must be a whole number from 1 to 8, not "${sentence}"`);
+    expect(() => maxRuns(before, 32)).toThrow(`CHECK_MAX_RUNS must be a whole number from 1 to 12, not "${sentence}"`);
     const plain: Record<string, string | undefined> = { CHECK_MAX_RUNS: "3", CHECK_SLOTS_MAX_RUNS: "6" };
     applyHostLimits(plain);
     expect(maxRuns(plain, 32)).toBe(3);
@@ -952,14 +983,14 @@ describe("slots", () => {
   });
 
   it("applies a CI host's limits before a run takes a slot", () => {
-    const env: Record<string, string | undefined> = { ...process.env, CHECK_MAX_RUNS: "3", CHECK_HOST_MAX_RUNS: "12" };
+    const env: Record<string, string | undefined> = { ...process.env, CHECK_MAX_RUNS: "3", CHECK_HOST_MAX_RUNS: "13" };
     for (const name of ["CHECK_DIR", "CHECK_REPORT", ...SLOTS_DIR_ENV]) delete env[name];
     const result = spawnSync(process.execPath, [fileURLToPath(new URL("./check.ts", import.meta.url)), "run", "--", "true"], {
       env, encoding: "utf8", timeout: 30_000,
     });
     expect(result.error).toBeUndefined();
     expect(result.status).toBe(2);
-    expect(result.stderr).toContain("CHECK_MAX_RUNS must be a whole number from 1 to 8, not \"12\"");
+    expect(result.stderr).toContain("CHECK_MAX_RUNS must be a whole number from 1 to 12, not \"13\"");
   });
 
   it("refuses the paused contender when an earlier holder turns over to its checkout", async () => {
@@ -1709,7 +1740,8 @@ describe("check CLI teardown", () => {
   it.skipIf(process.platform !== "linux")("takes its slot in CHECK_SLOTS_DIR as a self-hosted runner's launcher names it, stops where a file is missing, and keeps a lock range of its own", () => {
     const { cwd, runCheck } = fixture(false);
     const dir = scratch();
-    for (let port = 41737; port <= ticketPorts(41737, MAX_RUNS_LIMIT, MAX_RUNS_LIMIT).at(-1)!; port++) writeFileSync(join(dir, String(port)), "");
+    const last = Math.max(ticketPorts(41737, MAX_RUNS_LIMIT, MAX_RUNS_LIMIT).at(-1)!, slotPort(41737, MAX_RUNS_LIMIT - 1));
+    for (let port = 41737; port <= last; port++) writeFileSync(join(dir, String(port)), "");
     const probe = `"${process.execPath}" -e 'const { lock } = await import(process.env.CHECK_SCRIPT); console.log("SLOT " + JSON.stringify(await lock(41737, 1, "/probe", process.env.CHECK_SLOTS_DIR)));'`;
     const held = runCheck(probe, { CHECK_LOCK_PORT: undefined, CHECK_SLOTS_DIR: dir, CHECK_SCRIPT: checkScript, RUNNER_NAME: "runner-7" });
     expect(held.status).toBe(0);

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { DEFAULT_LOCK_PORT, MAX_RUNS_LIMIT, applyHostLimits, maxRuns, ticketPorts } from "./check.ts";
+import { DEFAULT_LOCK_PORT, MAX_RUNS_LIMIT, applyHostLimits, maxRuns, slotPort, ticketPorts } from "./check.ts";
 
 const script = fileURLToPath(new URL("./self-hosted-runner/run.sh", import.meta.url));
 const jobStarted = fileURLToPath(new URL("./self-hosted-runner/job-started.sh", import.meta.url));
@@ -1208,7 +1208,9 @@ describe.skipIf(process.platform === "win32")("self-hosted runner launcher", () 
     const removed = lines.indexOf(`docker rm ${slots}`);
     expect(removed).toBeGreaterThan(volume);
     expect(removed).toBeLessThan(keepers[0]!.index);
-    const ports = Array.from({ length: ticketPorts(DEFAULT_LOCK_PORT, MAX_RUNS_LIMIT, MAX_RUNS_LIMIT).at(-1)! - DEFAULT_LOCK_PORT + 1 }, (_, index) => DEFAULT_LOCK_PORT + index);
+    // every slot, the admission port, the desk and the tickets: the last slot is the highest port
+    const last = Math.max(ticketPorts(DEFAULT_LOCK_PORT, MAX_RUNS_LIMIT, MAX_RUNS_LIMIT).at(-1)!, slotPort(DEFAULT_LOCK_PORT, MAX_RUNS_LIMIT - 1));
+    const ports = Array.from({ length: last - DEFAULT_LOCK_PORT + 1 }, (_, index) => DEFAULT_LOCK_PORT + index);
     const made = lines.map((call, index) => ({ call, index })).filter(({ call }) => call.startsWith(`docker exec ${slots} sh -c `));
     for (const { call } of made) {
       // in RAM (docker makes a plain volume on disk for a container that names one that is not there), and root's alone
