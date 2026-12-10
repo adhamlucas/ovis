@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-type Step = { name?: string; id?: string; if?: string; shell?: string; run?: string; env?: Record<string, string> };
+type Step = { name?: string; id?: string; if?: string; shell?: string; run?: string; uses?: string; env?: Record<string, string>; with?: Record<string, unknown> };
 const root = fileURLToPath(new URL("../", import.meta.url));
 type Workflow = {
   on: Record<string, { types?: string[] } | null>;
@@ -23,14 +23,12 @@ const ACCEPTED = "The title matches type(scope): summary, and the title and desc
 function check(eventName: string, payload?: unknown, raw?: string) {
   const dir = mkdtempSync(join(tmpdir(), "pr-title-"));
   try {
-    const script = join(dir, "step");
-    writeFileSync(script, step.run!);
     const env: Record<string, string> = { PATH: process.env.PATH ?? "", GITHUB_EVENT_NAME: eventName };
     if (payload !== undefined || raw !== undefined) {
       env.GITHUB_EVENT_PATH = join(dir, "event.json");
       writeFileSync(env.GITHUB_EVENT_PATH, raw ?? JSON.stringify(payload));
     }
-    const result = spawnSync("node", [script], { cwd: dir, encoding: "utf8", timeout: 5_000, env });
+    const result = spawnSync("node", [join(root, "scripts/pr-title-check.mjs")], { cwd: dir, encoding: "utf8", timeout: 5_000, env });
     expect(result.error).toBeUndefined();
     return { status: result.status, output: `${result.stdout}${result.stderr}` };
   } finally {
@@ -42,29 +40,32 @@ const titled = (action: string, title: unknown) => check("pull_request", { actio
 const described = (body: unknown) => check("pull_request", { action: "edited", pull_request: { title: "fix(chat): keep the finished turn finished after Send", body } });
 
 describe.skipIf(process.platform === "win32")("PR title check", () => {
-  it("runs alone in a job that checks out nothing, fork pull requests hosted, reading the title as data", () => {
+  it("runs alone in a job that checks out only the rules, fork pull requests hosted, reading the title as data", () => {
     expect(Object.keys(workflow.jobs)).toEqual(["title"]);
     expect(workflow.jobs.title!["runs-on"]).toStartWith("${{ github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-24.04' || ");
-    expect(steps).toEqual([step]);
-    expect(step.shell).toBe("node {0}");
+    expect(steps).toHaveLength(2);
+    expect(steps[0]!.uses).toStartWith("actions/checkout@");
+    expect(steps[0]!.with).toEqual({ "persist-credentials": false, "sparse-checkout": "scripts/pr-title-check.mjs", "sparse-checkout-cone-mode": false });
+    expect(steps[1]).toBe(step);
+    expect(step.run).toBe("node scripts/pr-title-check.mjs");
     expect(step.env).toBeUndefined();
-    expect(step.run).not.toContain("${{");
     expect(source).not.toContain("pull_request.title");
   });
 
-  it("is rechecked on an edit, with no token permissions and no pull_request_target", () => {
+  it("is rechecked on an edit, reading the repository only, with no pull_request_target", () => {
     expect(Object.keys(workflow.on)).toEqual(["pull_request", "merge_group"]);
     expect(workflow.on.pull_request!.types).toEqual(["opened", "edited", "synchronize", "reopened"]);
     expect(source).not.toContain("pull_request_target");
-    expect(workflow.permissions).toEqual({});
+    expect(workflow.permissions).toEqual({ contents: "read" });
     for (const job of Object.values(workflow.jobs)) expect(job.permissions).toBeUndefined();
   });
 
-  it("never cancels CI's run: an edit restarts this workflow only", () => {
-    // a merge queue run has no pull request number: its ref keeps it out of every other run's group
+  it("never cancels CI's run: an edit restarts this workflow only, and CI verdict runs the same rules on the current title", () => {
     expect(workflow.concurrency).toEqual({ group: "pr-title-${{ github.event.pull_request.number || github.ref }}", "cancel-in-progress": true });
     expect(ci.on.pull_request!.types).not.toContain("edited");
-    expect(Object.values(ci.jobs).flatMap((job) => job.steps ?? []).map((candidate) => candidate.name)).not.toContain(step.name);
+    const ciSteps = Object.values(ci.jobs).flatMap((job) => job.steps ?? []);
+    expect(ciSteps.map((candidate) => candidate.name)).not.toContain(step.name);
+    expect(ciSteps.filter((candidate) => candidate.run?.includes("scripts/pr-title-check.mjs")).map((candidate) => candidate.run)).toEqual(['node scripts/pr-title-check.mjs --pull "$PULL"']);
   });
 
   it("accepts the documented shape with any scope and summary text", () => {

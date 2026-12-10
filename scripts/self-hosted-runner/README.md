@@ -211,7 +211,7 @@ This is a public repository, and a fork PR's run uses the fork's workflow files 
 - Containers are ephemeral (`--ephemeral`, `--rm`), unprivileged (`--cap-drop ALL`, `no-new-privileges`, no `--privileged`), with no host mount but the read-only caches, no Docker socket and no sudo. The registration token reaches the container on stdin, never through its environment.
 - Never run these runners on a docker daemon with `"iptables": false`: docker's own packet filter rules are what keep the slots' networks apart.
 
-CI runs the hook's refusals and kill in the check "Hook kill tests (container)" (`.github/workflows/hook-kill-tests.yml`); elsewhere those tests skip. A person runs them the same way: `docker build -t <image> -f scripts/self-hosted-runner/hook-test.Dockerfile scripts/self-hosted-runner`, then `bun install --frozen-lockfile --ignore-scripts` in a checkout, then `bash scripts/self-hosted-runner/hook-test-container.sh <image> <checkout> <empty directory>`.
+CI runs the hook's refusals and kill in the check "Hook kill tests (container)" (ci.yml's `hook-kill-tests` job, which CI verdict needs); elsewhere those tests skip. A person runs them the same way: `docker build -t <image> -f scripts/self-hosted-runner/hook-test.Dockerfile scripts/self-hosted-runner`, then `bun install --frozen-lockfile --ignore-scripts` in a checkout, then `bash scripts/self-hosted-runner/hook-test-container.sh <image> <checkout> <empty directory>`.
 
 A job can fill or hold the check slot files (and the build cache's locks volume), which makes other jobs' lanes wait or fail while it runs. The host caches and the build cache are read-only to jobs and written only by the launcher.
 

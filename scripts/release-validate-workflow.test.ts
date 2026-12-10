@@ -53,7 +53,8 @@ describe("release-validate.yml", () => {
     expect(wrapper.permissions).toEqual({ contents: "read" });
     expect(reuse.permissions).toEqual(READS);
     expect(fast.permissions).toBeUndefined();
-    expect(ci.permissions).toEqual(READS);
+    // CI verdict reads a pull request's title: the called ci.yml asks for pull-requests: read
+    expect(ci.permissions).toEqual({ ...READS, "pull-requests": "read" });
     expect(render.permissions).toEqual({ contents: "read" });
     expect(verdict.permissions).toEqual({});
     expect(JSON.stringify(wrapper)).not.toContain("secrets.");
@@ -196,7 +197,7 @@ describe("release.yml", () => {
     expect(validate.needs).toBe("preflight");
     expect(validate.if).toBeUndefined();
     expect(validate.with).toEqual({ revalidate: "${{ inputs.revalidate }}" });
-    expect(validate.permissions).toEqual(READS);
+    expect(validate.permissions).toEqual({ ...READS, "pull-requests": "read" });
     expect((release.on["workflow_dispatch"] as { inputs: Record<string, Input> }).inputs["revalidate"]).toMatchObject(REVALIDATE);
     expect(Object.entries(release.jobs).filter(([, candidate]) => candidate.uses?.endsWith("/ci.yml")).map(([id]) => id)).toEqual([]);
   });

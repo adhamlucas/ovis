@@ -236,7 +236,7 @@ describe("ci.yml's hosted_only input", () => {
         if (step.uses === "./.github/actions/setup-ci") {
           const mode = /^\$\{\{ inputs\.hosted_only && 'none' \|\| '(save|restore)' \}\}$/.exec(String(step.with?.cache));
           expect(mode, `${id}: setup-ci's cache`).not.toBeNull();
-          expect([id, mode![1]]).toEqual([id, id === "herdr-core-live" ? "restore" : setupCi.inputs.cache.default]);
+          expect([id, mode![1]]).toEqual([id, id === "herdr-core-live" || id === "hook-kill-tests" ? "restore" : setupCi.inputs.cache.default]);
           for (const context of ownRuns) expect(evaluateValue(step.with!.cache, context)).toBe(mode![1]!);
           for (const context of ownRuns) expect(evaluateValue(step.with!.cache, called(context))).toBe("none");
         }
@@ -289,6 +289,8 @@ describe("ci.yml's hosted_only input", () => {
       cache("browser-other", "save"),
       `jobs.browser-other.steps.${PLAYWRIGHT}`,
       runner("integration-browser", "ubuntu-24.04", LIGHT),
+      cache("hook-kill-tests", "restore"),
+      runner("verdict", "ubuntu-24.04", LIGHT),
     ].sort());
   });
 

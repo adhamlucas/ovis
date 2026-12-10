@@ -36,6 +36,8 @@ export const CI_JOBS = [
   "Integration tests (3/3)",
   "Browser regression (ui-regression)",
   "Integration and browser",
+  "Hook kill tests (container)",
+  "CI verdict",
 ];
 const SHARD = "${{ strategy.job-total > 1 && format(' {0}/{1}', matrix.shard, strategy.job-total) || '' }}";
 export const CI_MATRIX_JOB = `Browser regression (other scripts${SHARD})`;

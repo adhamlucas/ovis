@@ -59,7 +59,19 @@ jobs:
       rust: ${{ steps.route.outputs.rust }}
       hc: ${{ steps.route.outputs.hc }}
       ratchet_base: ${{ steps.ratchet.outputs.base }}
+      pull: ${{ steps.pull.outputs.number }}
     steps:
+      # the pull request a run checks, for CI verdict's title check: its own, or the one a merge queue run carries
+      - id: pull
+        env:
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if [ -n "$NUMBER" ]; then echo "number=$NUMBER" >> "$GITHUB_OUTPUT"
+          elif [[ "$GITHUB_REF" =~ ^refs/heads/gh-readonly-queue/[^/]+/pr-([0-9]+)- ]]; then echo "number=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+          elif [ "$GITHUB_EVENT_NAME" = merge_group ]; then
+            # a queue run whose pull request cannot be named would pass CI verdict unchecked: it fails instead
+            echo "::error::merge queue ref $GITHUB_REF names no pull request"; exit 1
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
@@ -272,7 +284,7 @@ jobs:
         if: needs.changes.outputs.draft != 'true'
       # The Mac runner's job-started.sh (scripts/self-hosted-runner/README.md "Mac runner") under macOS's bash and
       # jq: the job it allows, alone. Its refusals may kill and run only isolated, never on this host: in the Linux
-      # container of the check "Hook kill tests (container)" (hook-kill-tests.yml), through procps ps.
+      # container of the check "Hook kill tests (container)" (ci.yml's hook-kill-tests job), through procps ps.
       - name: Runner job-started hook allows a job on macOS
         if: needs.changes.outputs.draft != 'true'
         run: bun test ./scripts/self-hosted-runner.test.ts -t 'job-started hook runs a job from this repository'
@@ -723,7 +735,9 @@ jobs:
           BROWSER_BUILD_SHELL: '1'
           BROWSER_EXCLUDE: scripts/ui-regression.ts,scripts/ui-terminal-regression.ts,scripts/ui-ime-regression.ts,scripts/ui-access-regression.ts,scripts/ui-contexts-regression.ts,scripts/ui-contexts-layout-regression.ts
           BROWSER_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
-          BROWSER_WORKERS: ${{ runner.environment == 'self-hosted' && '6' || '3' }}
+          # a hosted runner (4 CPUs) starved at three: all workers went silent together for 14 to 29 s and every failure
+          # fell inside those windows (run 48573212176); self-hosted runners keep their own count (CHECK_HOST_BROWSER_WORKERS)
+          BROWSER_WORKERS: ${{ runner.environment == 'self-hosted' && '6' || '2' }}
           # a pull request that changed the server alone (scripts/ci-browser-reach.sh): the scripts that check the
           # static demo alone and load no file of the server are left out (scripts/ci-browser-parallel.ts); in ci.yml's
           # own runs only, so no workflow that calls it from a pull request leaves any out
@@ -807,3 +821,98 @@ jobs:
             exit 1
           fi
           echo "All tests passed"
+  # job-started.sh's refusals and its one signal, tested on every run: the isolated tests of
+  # scripts/self-hosted-runner.test.ts (what it refuses, the signal to a proven worker, the block, its end) in one
+  # throwaway container built here from scripts/self-hosted-runner/hook-test.Dockerfile, which is not the runner image. On
+  # GitHub's hosted runner, written literally: no repository variable or route moves it. CI verdict needs it.
+  hook-kill-tests:
+    # the check's name, as branch protection and the merge tool match it: never renamed
+    name: Hook kill tests (container)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      # Bun at the repository's version; its dependency cache is only restored, never saved from this job
+      - uses: ./.github/actions/setup-ci
+        with:
+          cache: ${{ inputs.hosted_only && 'none' || 'restore' }}
+      # the tests' preload (bunfig.toml) needs node_modules: installed here on GitHub's VM, running no package's
+      # scripts, then mounted read-only into the container, which has no network
+      - name: Install dependencies without their scripts
+        run: |
+          echo "install started $(date -u +%FT%TZ)"
+          bun install --frozen-lockfile --ignore-scripts
+      - name: Build the hook test image (not the runner image)
+        run: |
+          echo "build started $(date -u +%FT%TZ)"
+          docker build --pull -t ovis-hook-test:ci -f scripts/self-hosted-runner/hook-test.Dockerfile scripts/self-hosted-runner
+      - name: Run the hook kill tests in a confined container, its confinement shown first
+        run: |
+          echo "run started $(date -u +%FT%TZ)"
+          mkdir "$RUNNER_TEMP/hook-test-out"
+          bash scripts/self-hosted-runner/hook-test-container.sh ovis-hook-test:ci "$GITHUB_WORKSPACE" "$RUNNER_TEMP/hook-test-out"
+          echo "run ended $(date -u +%FT%TZ)"
+      # independent of the container script: the files the container itself wrote into the output directory (its
+      # command's exit status, and the tests' output) must say the tests ran and passed. A script that returned early
+      # leaves no such files, and this step fails.
+      - name: Check the container's own result
+        run: |
+          out="$RUNNER_TEMP/hook-test-out"
+          status=$(cat "$out/status" 2>/dev/null || echo missing)
+          if [ "$status" != 0 ]; then echo "::error::the container's command did not end with status 0 (status: $status)"; exit 1; fi
+          counts=$( { grep -E '^ *[0-9]+ (pass|skip|fail|todo)$' "$out/log.txt" || true; } | sed -E 's/^ +//' | LC_ALL=C sort | tr '\n' ';')
+          if [ "$counts" != "0 fail;8 pass;" ]; then echo "::error::the tests' summary is '$counts', not '0 fail;8 pass;'"; exit 1; fi
+          if grep -q 'kill tests skipped' "$out/log.txt"; then echo "::error::the kill tests were skipped"; exit 1; fi
+          echo "the container's own result: status 0, 0 fail;8 pass;"
+  # The one required check: every job the old required checks covered, and the pull request's current title. It fails on
+  # a needed job that failed or was cancelled, and on one skipped unless Detect changes skipped it (Native Windows install
+  # when no code changed; Integration and browser decides its own skips).
+  verdict:
+    name: CI verdict
+    needs: [changes, fast, integration-browser, windows-install, hook-kill-tests]
+    if: always()
+    runs-on: ${{ inputs.hosted_only && 'ubuntu-24.04' || github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-24.04' || fromJSON(github.ref == 'refs/heads/main' && vars.CI_MAIN_SELF_HOSTED_LABELS || vars.CI_LIGHT_LABELS || vars.CI_SELF_HOSTED_LABELS || '["self-hosted","self-hosted-ovis"]') }}
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Check the needed jobs
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          CODE: ${{ needs.changes.outputs.code }}
+          FAST_RESULT: ${{ needs.fast.result }}
+          INTEGRATION_BROWSER_RESULT: ${{ needs.integration-browser.result }}
+          WINDOWS_RESULT: ${{ needs.windows-install.result }}
+          HOOK_RESULT: ${{ needs.hook-kill-tests.result }}
+        run: |
+          failed=""
+          [ "$CHANGES_RESULT" = success ] || failed="$failed Detect changes ($CHANGES_RESULT);"
+          [ "$FAST_RESULT" = success ] || failed="$failed Fast checks ($FAST_RESULT);"
+          [ "$INTEGRATION_BROWSER_RESULT" = success ] || failed="$failed Integration and browser ($INTEGRATION_BROWSER_RESULT);"
+          [ "$HOOK_RESULT" = success ] || failed="$failed Hook kill tests ($HOOK_RESULT);"
+          # skipped only where Detect changes skipped it: no code changed
+          if [ "$WINDOWS_RESULT" != success ] && ! { [ "$WINDOWS_RESULT" = skipped ] && [ "$CODE" = false ]; }; then
+            failed="$failed Native Windows install ($WINDOWS_RESULT, code changed: $CODE);"
+          fi
+          if [ -n "$failed" ]; then echo "::error title=CI verdict::not passed:$failed"; exit 1; fi
+          echo "Detect changes, Fast checks, Integration and browser, Native Windows install and Hook kill tests passed (or skipped where no code changed)"
+      # the title and description as they are now, read when the run decides: one edited after the pull request's CI
+      # still counts in its merge queue run (a push or a manual run has no pull request)
+      - if: needs.changes.outputs.pull != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/pr-title-check.mjs
+          sparse-checkout-cone-mode: false
+      - name: Check the pull request's current title and description
+        if: needs.changes.outputs.pull != ''
+        env:
+          PULL: ${{ needs.changes.outputs.pull }}
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/pr-title-check.mjs --pull "$PULL"

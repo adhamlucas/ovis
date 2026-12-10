@@ -22,6 +22,8 @@ jobs:
     permissions:
       contents: read
       actions: read
+      # CI verdict reads the pull request's current title (none in this run, but the called job asks for it)
+      pull-requests: read
   build:
     if: >-
       github.ref == 'refs/heads/main' &&
