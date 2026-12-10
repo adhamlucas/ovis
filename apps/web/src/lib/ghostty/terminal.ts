@@ -1249,7 +1249,7 @@ export class GhosttyTerminal {
         }
         if (changed) {
           this.linkifier?.refresh();
-          if (hadOutput || this.fromBottom === 0) this.inputLayer?.cursorMoved();
+          if (hadOutput || this.fromBottom === 0) this.inputLayer?.drawn();
           this.host?.dispatchEvent(new Event(GHOSTTY_DREW_EVENT));
         }
         this.onRenderEmitter.fire({ start: 0, end: this.rows - 1 });

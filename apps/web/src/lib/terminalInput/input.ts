@@ -182,6 +182,8 @@ export class TerminalInput {
   public cursorMoved(): void {
     if (this.listeners.signal.aborted) return;
     this.mouse.syncMode();
+    // a view scrolled back (a native scroll included, which draws no frame for it) lets go of held text at once
+    this._composition.dropEchoOffCursor();
     if (this._composition.isComposing) this._composition.updateCompositionElements();
     else if (this.host.cursor()) {
       this.textarea.style.zIndex = "-5";

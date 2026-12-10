@@ -1,6 +1,7 @@
 import { afterEach, expect, jest, test } from "bun:test";
 import { GhosttyTerminal } from "./terminal.ts";
 import { GhosttyVt } from "./vt.ts";
+import { dispatch, fixture } from "../terminalInput/testDom.test.ts";
 
 interface MinimalEl {
   style: Record<string, string>;
@@ -387,6 +388,71 @@ test("changing theme and clearing selection before the next draw still clears th
   expect(layer.children[1]!.style["top"]).toBe("0px");
   expect(layer.children[1]!.style["height"]).toBe("16px");
   term.dispose();
+});
+
+test("a frame drawn for the native scroller tells the input layer it was drawn, which lets go of a commit its echo shows", async () => {
+  const vt = await GhosttyVt.create(20, 4);
+  vt.resize(20, 4, 8, 16);
+  vt.setScrollback(100);
+  const term = new GhosttyTerminal({ cols: 20, rows: 4 });
+  const drawn = jest.fn();
+  const priv = term as unknown as {
+    vt: GhosttyVt;
+    renderer: { drawNative(): boolean; shift(): void; dispose(): void };
+    inputLayer: { drawn(): void; dispose(): void };
+    nativeScrollOn: boolean;
+    written: boolean;
+    draw(): void;
+  };
+  priv.vt = vt;
+  priv.renderer = { drawNative: () => true, shift() {}, dispose() {} };
+  priv.inputLayer = { drawn, dispose() {} };
+  priv.nativeScrollOn = true;
+  vt.write("\uc548");
+  priv.written = true;
+  priv.draw();
+  expect(drawn).toHaveBeenCalledTimes(1);
+  term.dispose();
+});
+
+test("a native scroll back off the cursor lets go of a held syllable at once, before any frame is drawn", async () => {
+  jest.useFakeTimers();
+  try {
+    const vt = await GhosttyVt.create(20, 4);
+    vt.resize(20, 4, 8, 16);
+    vt.setScrollback(100);
+    vt.write(Array.from({ length: 30 }, (_, i) => `L${i + 1}`).join("\r\n") + "\r\n$ ");
+    const term = new GhosttyTerminal({ cols: 20, rows: 4 });
+    const priv = term as unknown as {
+      vt: GhosttyVt;
+      renderer: { syncNativeScroll(): void; dispose(): void };
+      inputLayer: unknown;
+      nativeScrollOn: boolean;
+      nativeLaidOut: number;
+      cursorInView(): { x: number; y: number } | null;
+      handleNativeScroll(fromBottom: number, subRow: number): void;
+    };
+    priv.vt = vt;
+    priv.renderer = { syncNativeScroll() {}, dispose() {} };
+    priv.nativeScrollOn = true;
+    priv.nativeLaidOut = vt.history().scrollback;
+    // the terminal's own input layer reads its cursor from it, as GhosttyTerminal makes it
+    const input = fixture();
+    input.host.cursor = () => priv.cursorInView();
+    priv.inputLayer = input.term;
+    const { textarea } = input.term;
+    dispatch(textarea, "compositionstart");
+    textarea.value = "\uc548";
+    dispatch(textarea, "compositionupdate", { data: "\uc548" });
+    dispatch(textarea, "compositionend", { data: "\uc548" });
+    jest.advanceTimersByTime(1);
+    expect([input.sent, input.echo.textContent, input.echo.style.display]).toEqual([["\uc548"], "\uc548", "flex"]);
+    priv.handleNativeScroll(10, 0);
+    expect([input.echo.textContent, input.echo.style.display]).toEqual(["", "none"]);
+    term.dispose();
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 test("a native scroll read before the frame that lays out new output counts the rows written since", async () => {
