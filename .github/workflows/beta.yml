@@ -272,7 +272,10 @@ jobs:
           package-manager-cache: false
       - name: Install the client's packages
         run: bun install --frozen-lockfile
+      # the root install takes in the app, a workspace of the checkout; a commit from before that keeps
+      # the app's own lockfile, and installs from it
       - name: Install the app's packages
+        if: hashFiles(format('{0}/bun.lock', steps.desktop.outputs.root)) != ''
         working-directory: ${{ steps.desktop.outputs.root }}
         run: bun install --frozen-lockfile
       # Stage before editing package.json so the checkout stays clean (dirty: false in dist/build.json)
@@ -422,6 +425,7 @@ jobs:
       - name: Install the client's packages
         run: bun install --frozen-lockfile
       - name: Install the app's packages
+        if: hashFiles(format('{0}/bun.lock', needs.pick.outputs.mobile_root)) != ''
         working-directory: ${{ needs.pick.outputs.mobile_root }}
         run: bun install --frozen-lockfile
       - name: Build the pages and the shell the app carries

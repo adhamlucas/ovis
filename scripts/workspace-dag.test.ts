@@ -9,7 +9,7 @@ import { fail, importClosure, isTestCode, read, repo, SOURCE_EXTENSIONS } from "
  * Until the moves land, the package boundaries are held here by file.
  */
 const DAG = "scripts/ratchets/workspace-dag.json";
-const policy = JSON.parse(read(DAG)) as Pick<Graph, "leaves" | "appImports" | "computedImports"> & { hcDependencies: string[] };
+const policy = JSON.parse(read(DAG)) as Pick<Graph, "leaves" | "appImports" | "computedImports"> & { hcDependencies: string[]; bundled: string[] };
 const ROWS = "scripts/ratchets/package-files.json";
 const rows = JSON.parse(read(ROWS)) as Record<string, string[]>;
 /** Each `import(x)`, `require(x)` or `import.meta.resolve(x)` whose argument is not one literal string: the walk cannot read where it leads. */
@@ -89,6 +89,17 @@ interface Graph {
   imports: WorkspaceImport[];
 }
 interface WorkspaceImport { file: string; line: number; target?: string }
+interface Manifest { name: string; license?: unknown; dependencies?: Record<string, string>; devDependencies?: Record<string, string> }
+
+/**
+ * The workspaces a manifest declares it may import. An app in `bundled` (workspace-dag.json) ships a bundle, so it lists
+ * what it bundles among its devDependencies and electron-builder packs none of those folders; every other workspace
+ * imports at run time, so only its dependencies count.
+ */
+function declaredWorkspaces(dir: string, json: Manifest, bundled: readonly string[]): string[] {
+  const declared = { ...json.dependencies, ...(bundled.includes(dir) ? json.devDependencies : {}) };
+  return Object.keys(declared).filter((dep) => dep.startsWith("@ovis/"));
+}
 
 /**
  * Each import of `file`, as the repository path it names: a relative specifier resolved against the file's folder, an
@@ -179,14 +190,18 @@ function workspaceProblems(graph: Graph): string[] {
 
 function realGraph(): Graph {
   const root = JSON.parse(read("package.json")) as { workspaces: string[] };
-  const manifests = root.workspaces.map((dir) => ({ dir, json: JSON.parse(read(`${dir}/package.json`)) as { name: string; license?: unknown; dependencies?: Record<string, string> } }));
+  const manifests = root.workspaces.map((dir) => ({ dir, json: JSON.parse(read(`${dir}/package.json`)) as Manifest }));
   const dirOf = new Map(manifests.map(({ dir, json }) => [json.name, dir]));
   const workspaces = manifests.map(({ dir, json }) => ({
     dir, name: json.name, license: json.license,
-    deps: Object.keys(json.dependencies ?? {}).filter((dep) => dep.startsWith("@ovis/")).map((dep) => dirOf.get(dep) ?? dep),
+    deps: declaredWorkspaces(dir, json, policy.bundled).map((dep) => dirOf.get(dep) ?? dep),
   }));
-  const extensions = SOURCE_EXTENSIONS.map((ext) => ext.slice(1)).join(",");
-  const code = root.workspaces.flatMap((dir) => [...new Bun.Glob(`${dir}/**/*.{${extensions}}`).scanSync({ cwd: repo })])
+  // the files git keeps or would keep: a workspace's ignored build output (the phone shell's www/ and the pages copied
+  // into its native projects, the desktop bundle in out/) is no source of its own
+  const git = Bun.spawnSync(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ...root.workspaces], { cwd: repo });
+  if (git.exitCode !== 0) throw new Error(`git ls-files could not list the workspaces' files: ${git.stderr.toString()}`);
+  const listed = git.stdout.toString().split("\0");
+  const code = listed.filter((file) => SOURCE_EXTENSIONS.some((ext) => file.endsWith(ext)) && existsSync(join(repo, file)))
     .filter((file) => !file.split("/").includes("node_modules") && !isTestCode(file)).sort();
   const imports = code.flatMap((file) => workspaceImports(file, read(file), dirOf));
   return { workspaces, imports, ...policy };
@@ -297,6 +312,12 @@ describe("the workspace graph", () => {
         "packages/protocol/package.json declares license \"GPL-3.0-only\": every workspace of Ovis is \"MIT\".",
         "packages/protocol/package.json is named protocol: name it @ovis/protocol.",
       ]);
+    });
+
+    it("counts a bundled app's devDependencies as what it imports, and no other workspace's", () => {
+      const manifest = { name: "@ovis/x", dependencies: { "@ovis/crypto": "workspace:*", react: "^19" }, devDependencies: { "@ovis/protocol": "workspace:*", typescript: "^7" } };
+      expect(declaredWorkspaces("apps/desktop", manifest, ["apps/desktop"])).toEqual(["@ovis/crypto", "@ovis/protocol"]);
+      expect(declaredWorkspaces("packages/mux", manifest, ["apps/desktop"])).toEqual(["@ovis/crypto"]);
     });
   });
 });

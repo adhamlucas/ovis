@@ -58,7 +58,7 @@ read the instructions from that tag with `git show "$tag:app/store/android.md"`.
 ```bash
 tag=vX.Y.Z   # the release whose shell the app carries
 git switch --detach "$tag"
-bun install && (cd apps/mobile && bun install)
+bun install                                             # the app is a workspace: this installs its packages too
 dir="$(mktemp -d)"
 gh release download "$tag" --pattern 'dist-shell.tar.gz*' --dir "$dir"
 cd apps/mobile && OVIS_APP_SHELL_ARCHIVE="$dir/dist-shell.tar.gz" OVIS_APP_SHELL_SHA256="$(cut -d ' ' -f 1 "$dir/dist-shell.tar.gz.sha256")" \

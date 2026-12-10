@@ -1,6 +1,7 @@
 {
-  "name": "ovis-app",
+  "name": "@ovis/mobile",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "The iOS app: a native shell around the client each PC serves",
   "scripts": {
@@ -15,9 +16,7 @@
     "@capacitor/ios": "8.5.3"
   },
   "devDependencies": {
-    "@capacitor/cli": "8.5.3"
-  },
-  "patchedDependencies": {
-    "@capacitor/barcode-scanner@3.1.3": "patches/@capacitor%2Fbarcode-scanner@3.1.3.patch"
+    "@capacitor/cli": "8.5.3",
+    "@ovis/protocol": "workspace:*"
   }
 }

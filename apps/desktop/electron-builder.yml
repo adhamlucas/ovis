@@ -1,5 +1,9 @@
 appId: sh.ovis.desktop
 productName: Ovis
+# the workspace is @ovis/desktop, but installed apps know the app by this name: the Windows install folder
+# (%LOCALAPPDATA%\Programs\ovis-desktop), the updater's cache (ovis-desktop-updater) and the .deb package
+extraMetadata:
+  name: ovis-desktop
 copyright: Copyright (c) 2026 devswha
 directories:
   output: dist

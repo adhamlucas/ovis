@@ -1,9 +1,10 @@
-import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { feedShare, mergeFeeds, ROLLOUT_START, rolloutStartedAt, scheduledShare, stageFeed } from "./feed.ts";
 import { installedHelpers, releaseHelpers } from "./native.ts";
 import { stageServerArtifact } from "../../../scripts/server-artifact.ts";
 import { BUN, BUN_LICENSE, BUN_VERSION, download, HC, HC_VERSION, hostTarget, sha256, type Pinned } from "./runtimes.ts";
+import { thirdPartyLicenses } from "./third-party.ts";
 import { updateFeed, writeStagingMarker } from "../src/stagingProfile.ts";
 
 const here = resolve(import.meta.dir, "..");
@@ -120,27 +121,15 @@ async function stageAll(): Promise<void> {
   console.log(`staged herdr-core ${HC_VERSION}, Bun ${BUN_VERSION} and the Ovis server for ${target} in ${stage}`);
 }
 
-const MIT = `Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.`;
-
 async function bundle(): Promise<void> {
   rmSync(join(here, "out"), { recursive: true, force: true });
-  await sh(["bun", "build", "src/main.ts", "src/preload.ts", "--target=node", "--format=cjs", "--outdir=out", "--external", "electron"], here);
-  const main = readFileSync(join(here, "out", "main.js"), "utf8");
-  const packages = [...new Set([...main.matchAll(/^\/\/ node_modules\/((?:@[^/\n]+\/)?[^/\n]+)\//gm)].map((match) => match[1]!))].sort();
-  const texts = packages.map((name) => {
-    const dir = join(here, "node_modules", name);
-    const { version, license, author } = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as { version: string; license: string; author?: string | { name: string } };
-    const file = readdirSync(dir).find((entry) => /^(licen[cs]e|copying)(\.(md|txt))?$/i.test(entry));
-    // a few MIT packages publish no license file: their package.json names the license and the author
-    if (!file && license !== "MIT") throw new Error(`${name} has no license file to ship`);
-    const text = file ? readFileSync(join(dir, file), "utf8").trim() : `Copyright (c) ${typeof author === "string" ? author : author?.name ?? `the ${name} authors`}\n\n${MIT}`;
-    return `${name} ${version} (${license})\n\n${text}\n`;
-  });
-  writeFileSync(join(here, "out", "THIRD_PARTY_LICENSES.txt"), texts.join("\n" + "-".repeat(72) + "\n\n"));
+  // the metafile stays out of out/, which the app ships
+  const metafile = join(here, ".cache", "bundle-meta.json");
+  await sh(["bun", "build", "src/main.ts", "src/preload.ts", "--target=node", "--format=cjs", "--outdir=out", "--external", "electron", `--metafile=${metafile}`], here);
+  // the main process imports electron-updater, so a list without it read none of the bundle's packages
+  const { names, text } = thirdPartyLicenses(JSON.parse(readFileSync(metafile, "utf8")), here, ["electron-updater"]);
+  writeFileSync(join(here, "out", "THIRD_PARTY_LICENSES.txt"), text);
+  console.log(`THIRD_PARTY_LICENSES.txt names the ${names.length} packages the main process bundles`);
 }
 
 /**
@@ -196,7 +185,8 @@ async function dist(): Promise<void> {
   const [os, arch] = target.split("-") as [string, string];
   const platform = os === "darwin" ? "mac" : windows ? "win" : "linux";
   // the CPU written out, since electron-builder's ${arch} says x86_64 in an AppImage's name and amd64 in a deb's
-  const args = [join(here, "node_modules", ".bin", `electron-builder${windows ? ".exe" : ""}`), `--${platform}`, `--${arch}`, "--publish", "never", `-c.extraMetadata.version=${version}`, `-c.${platform}.artifactName=Ovis-${platform}-${arch}.\${ext}`];
+  // the app is a workspace of the checkout, whose one install puts electron-builder in the root node_modules
+  const args = [join(repo, "node_modules", ".bin", `electron-builder${windows ? ".exe" : ""}`), `--${platform}`, `--${arch}`, "--publish", "never", `-c.extraMetadata.version=${version}`, `-c.${platform}.artifactName=Ovis-${platform}-${arch}.\${ext}`];
   const staging = platform === "mac" && process.env["OVIS_BUILD_STAGING"] === "1";
   const feed = updateFeed(process.env, staging);
   if (feed) {

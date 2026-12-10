@@ -522,7 +522,7 @@ async function linkBrowser(app: App): Promise<void> {
 }
 
 async function packageVersion(version: string, output: string, feed?: string): Promise<void> {
-  const args = [join(here, "node_modules", ".bin", "electron-builder"), "--linux", `--${process.arch}`, "--publish", "never", `-c.extraMetadata.version=${version}`, `-c.directories.output=${output}`];
+  const args = [join(here, "..", "..", "node_modules", ".bin", "electron-builder"), "--linux", `--${process.arch}`, "--publish", "never", `-c.extraMetadata.version=${version}`, `-c.directories.output=${output}`];
   if (feed) args.push("-c.publish.provider=generic", `-c.publish.url=${feed}`);
   const child = Bun.spawn(args, { cwd: here, env: process.env, stdin: "ignore", stdout: "inherit", stderr: "inherit" });
   if (await child.exited !== 0) throw new Error(`electron-builder failed for ${version}`);

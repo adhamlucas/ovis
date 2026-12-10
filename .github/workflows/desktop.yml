@@ -108,7 +108,10 @@ jobs:
           package-manager-cache: false
       - name: Install the client's packages
         run: bun install --frozen-lockfile
+      # the root install takes in the app, a workspace of the checkout; a tag from before that keeps
+      # the app's own lockfile, and installs from it
       - name: Install the app's packages
+        if: hashFiles(format('{0}/bun.lock', steps.desktop.outputs.root)) != ''
         working-directory: ${{ steps.desktop.outputs.root }}
         run: bun install --frozen-lockfile
       - name: Unit tests

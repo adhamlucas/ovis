@@ -1,5 +1,5 @@
 {
-  "name": "ovis-desktop",
+  "name": "@ovis/desktop",
   "productName": "Ovis",
   "desktopName": "ovis.desktop",
   "private": true,
@@ -16,10 +16,9 @@
     "typecheck": "tsc --noEmit -p .",
     "test": "bun test"
   },
-  "trustedDependencies": [
-    "electron"
-  ],
   "devDependencies": {
+    "@ovis/host": "workspace:*",
+    "@ovis/protocol": "workspace:*",
     "@types/bun": "^1.1.14",
     "electron": "45.2.2",
     "electron-builder": "26.18.0",

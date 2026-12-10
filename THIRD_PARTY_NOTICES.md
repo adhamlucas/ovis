@@ -126,7 +126,7 @@ None of them is in this repository.
 The app's main process bundles [electron-updater](https://github.com/electron-userland/electron-builder)
 6.8.11 (MIT) and the packages it uses: builder-util-runtime, debug, fs-extra, has-flag, js-yaml,
 jsonfile, lazy-val, lodash.escaperegexp, lodash.isequal, ms, supports-color and universalify (MIT),
-graceful-fs and semver (ISC), and sax (Blue Oak Model License 1.0.0). Their license texts, with
+semver (ISC), and graceful-fs and sax (Blue Oak Model License 1.0.0). Their license texts, with
 their copyright notices, ship in the app as `out/THIRD_PARTY_LICENSES.txt`, which
 `apps/desktop/scripts/build.ts` writes from the packages the bundle took in.
 

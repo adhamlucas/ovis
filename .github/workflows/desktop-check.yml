@@ -8,6 +8,10 @@ on:
   pull_request:
     paths:
       - 'apps/desktop/**'
+      # the app installs from the root, so its packages change with these
+      - 'package.json'
+      - 'bun.lock'
+      - 'bunfig.toml'
       - '.github/workflows/desktop-check.yml'
 permissions:
   contents: read
@@ -44,10 +48,8 @@ jobs:
         with:
           node-version: '22'
           package-manager-cache: false
-      - name: Install the client's packages
-        run: bun install --frozen-lockfile
-      - name: Install the app's packages
-        working-directory: apps/desktop
+      # the app is a workspace of the checkout: one install at the root takes in its packages too
+      - name: Install the packages
         run: bun install --frozen-lockfile
       - name: Unit tests
         working-directory: apps/desktop
