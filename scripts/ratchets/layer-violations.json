@@ -1,8 +1,5 @@
 {
   "apps/host/services/notify/alert-webhook.ts": 1,
-  "apps/host/agents/codex/codex-turn-ends.ts": 1,
-  "apps/host/routes/dispatch.ts": 1,
-  "apps/host/herdr-core/core-wire.ts": 2,
   "apps/host/herdr-core/discovery.ts": 1,
   "apps/host/herdr-core/runtime.ts": 3,
   "apps/host/herdr-core/terminal-env.ts": 1,

@@ -1,21 +1,8 @@
 {
-  "apps/host/agents/agy/agy-store.ts": 1,
   "apps/host/agents/claude/claude-store.ts": 2,
-  "apps/host/agents/codex/codex-daemon.ts": 1,
   "apps/host/agents/codex/codex.ts": 1,
-  "apps/host/agents/common/agent-version.ts": 1,
   "apps/host/agents/common/resume-report.ts": 3,
   "apps/host/agents/common/shell-agent.ts": 3,
-  "apps/host/agents/common/transcript-records.ts": 2,
   "apps/host/agents/gjc/gjc-status.ts": 3,
-  "apps/host/agents/grok/grok-store.ts": 1,
-  "apps/host/agents/kimi/kimi.ts": 1,
-  "apps/host/agents/letta/letta-status.ts": 3,
-  "apps/host/agents/letta/letta-store.ts": 1,
-  "apps/host/agents/omo/omo.ts": 1,
-  "apps/host/agents/omp/omp-ask.ts": 1,
-  "apps/host/agents/omp/omp.ts": 2,
-  "apps/host/agents/opencode/opencode-subagents.ts": 1,
-  "apps/host/agents/pi/pi-subagents.ts": 1,
-  "apps/host/agents/pi/pi.ts": 2
+  "apps/host/agents/letta/letta-status.ts": 3
 }

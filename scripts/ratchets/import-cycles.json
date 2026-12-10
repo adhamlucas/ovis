@@ -15,21 +15,8 @@
     "apps/host/services/notify/alert-webhook.ts"
   ],
   [
-    "apps/host/herdr-core/core-wire.ts",
-    "apps/host/herdr-core/runtime.ts",
-    "apps/host/routes/agents-routes.ts"
-  ],
-  [
     "apps/host/panes/command-data-send.ts",
     "apps/host/panes/opencode-native.ts",
     "apps/host/panes/prompt.ts"
-  ],
-  [
-    "packages/hc/layout-doc.ts",
-    "packages/hc/snapshot.ts"
-  ],
-  [
-    "apps/web/src/components/RelayOrbitDialog.tsx",
-    "apps/web/src/components/RelayOrbitMap.tsx"
   ]
 ]
