@@ -21,7 +21,7 @@ import { type Frame, type HcTransport, makeFrameReader } from "../../../packages
 import { FakeHcCore } from "../../../packages/hc/core.fake.ts";
 import { connectCoreSocket } from "../../../packages/hc/socket-transport.ts";
 import { crashRecord, recordCrash } from "../crash.ts";
-import { type Loop, type LoopClock, type LoopEnd, startLoop } from "../loop.ts";
+import { type Loop, type LoopClock, type LoopEnd, type LoopOptions, startLoop } from "../loop.ts";
 import type { ViewStore } from "../view-store.ts";
 import { agents } from "./fixtures/agents.ts";
 import { demo } from "./fixtures/demo.ts";
@@ -104,6 +104,8 @@ export interface RunOptions {
   wall?: () => number;
   /** the Ovis server the launcher named (the loop's `server`) */
   server?: OvisServer;
+  /** makes each pane's emulator (the loop's `createEmulator`): the embedded engine unless set */
+  createEmulator?: LoopOptions["createEmulator"];
 }
 
 export class Run {
@@ -125,7 +127,7 @@ export class Run {
     readonly folder: string,
     readonly socket: string,
     views: ViewStore | undefined,
-    where: Pick<RunOptions, "cwd" | "home" | "wall" | "server"> = {},
+    where: Pick<RunOptions, "cwd" | "home" | "wall" | "server" | "createEmulator"> = {},
   ) {
     this.nextBeat = HEARTBEAT_MS;
     this.loop = startLoop({ host, clock, socket, keys: undefined, connect: (path) => this.connect(path), ...(views ? { views } : {}), ...where, wall: where.wall ?? (() => clock.now()) });
@@ -140,7 +142,7 @@ export class Run {
     const folder = mkdtempSync(join(process.env["TMPDIR"] || tmpdir(), "run-"));
     const socket = join(folder, "hc.sock");
     const host = new HeadlessHost({ cols: options.cols ?? 120, rows: options.rows ?? 40, colorTerm: options.colorTerm ?? "truecolor", answer: (options.answerFirst ?? "") + PROBE_ANSWER });
-    const run = new Run(core, host, new ManualClock(), folder, socket, options.views, { cwd: options.cwd, home: options.home, wall: options.wall, server: options.server });
+    const run = new Run(core, host, new ManualClock(), folder, socket, options.views, { cwd: options.cwd, home: options.home, wall: options.wall, server: options.server, createEmulator: options.createEmulator });
     try {
       await run.listen();
       await run.settle();

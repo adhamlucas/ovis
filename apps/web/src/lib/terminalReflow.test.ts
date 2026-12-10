@@ -26,7 +26,7 @@ describe("Ghostty reflow with no scrollback", () => {
 // A herdr-core pane keeps its history (scrollback > 0), so the buffer is taller than the screen.
 describe("Ghostty erase above (ED 1 and DECSED 1)", () => {
   it("unwraps the following row when ED clears the cursor's row", async () => {
-    const term = await testTerminal({ cols: 5, rows: 3, scrollback: 100 });
+    const term = await testTerminal({ cols: 5, rows: 3, scrollback: 1_000_000 });
     try {
       term.write("p\r\nq\r\nr\r\ns\r\nabcdefgh\x1b[2;5H\x1b[1J");
       const buffer = term.buffer.active;
@@ -43,7 +43,7 @@ describe("Ghostty erase above (ED 1 and DECSED 1)", () => {
   });
 
   it("keeps the row below wrapped when a selective erase (DECSED) leaves the cursor's row protected", async () => {
-    const term = await testTerminal({ cols: 5, rows: 3, scrollback: 100 });
+    const term = await testTerminal({ cols: 5, rows: 3, scrollback: 1_000_000 });
     try {
       // abcde is protected (DECSCA), so ESC[?1J leaves it, and fgh still continues it
       term.write("p\r\nq\r\nr\r\ns\r\n\x1b[1\"qabcde\x1b[0\"qfgh\x1b[2;5H\x1b[?1J");
@@ -56,7 +56,7 @@ describe("Ghostty erase above (ED 1 and DECSED 1)", () => {
   });
 
   it("unwraps the following row when DECSED clears the cursor's unprotected row", async () => {
-    const term = await testTerminal({ cols: 5, rows: 3, scrollback: 100 });
+    const term = await testTerminal({ cols: 5, rows: 3, scrollback: 1_000_000 });
     try {
       term.write("p\r\nq\r\nr\r\ns\r\nabcdefgh\x1b[2;5H\x1b[?1J");
       const buffer = term.buffer.active;
@@ -110,7 +110,7 @@ describe("Ghostty erase above (ED 1 and DECSED 1)", () => {
   });
 
   it("can print again at the cursor after erasing from the last cell", async () => {
-    const term = await testTerminal({ cols: 5, rows: 3, scrollback: 100 });
+    const term = await testTerminal({ cols: 5, rows: 3, scrollback: 1_000_000 });
     try {
       term.write("1\r\n2\r\n33333\x1b[1J");
       term.write("z");

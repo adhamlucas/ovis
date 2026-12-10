@@ -39,7 +39,6 @@ export interface NativeScrollerHost {
 
 export interface NativeScrollSync {
   readonly baseY: number;
-  readonly hidden: number;
   readonly rows: number;
   readonly cellH: number;
   readonly fromBottom: number;
@@ -82,7 +81,6 @@ export function createNativeScroller(host: NativeScrollerHost): NativeScroller {
   let layoutEndTop: number | null = null;
 
   let baseY = 0;
-  let hidden = 0;
   let rows = 0;
   let cellH = 0;
   let totalLines = 0;
@@ -202,7 +200,7 @@ export function createNativeScroller(host: NativeScrollerHost): NativeScroller {
       entry.el.style.top = `${line * cellH}px`;
       byLine.set(line, entry);
       const y = line - topLine;
-      const runs = (y >= 0 && y < rows && frameRows?.get(y)) || host.readRow(hidden + line);
+      const runs = (y >= 0 && y < rows && frameRows?.get(y)) || host.readRow(line);
       paintEntry(entry, runs, selectionForLine(line, topLine, subRow, selection));
     }
 
@@ -213,7 +211,7 @@ export function createNativeScroller(host: NativeScrollerHost): NativeScroller {
       entry.el.style.top = `${line * cellH}px`;
       byLine.set(line, entry);
       const y = line - topLine;
-      const runs = (y >= 0 && y < rows && frameRows?.get(y)) || host.readRow(hidden + line);
+      const runs = (y >= 0 && y < rows && frameRows?.get(y)) || host.readRow(line);
       paintEntry(entry, runs, selectionForLine(line, topLine, subRow, selection));
     }
 
@@ -419,7 +417,6 @@ export function createNativeScroller(host: NativeScrollerHost): NativeScroller {
       lastUserScroll = -Infinity;
       spacerHeight = -1;
       baseY = 0;
-      hidden = 0;
       currentFromBottom = 0;
       currentSubRow = 0;
     },
@@ -427,12 +424,10 @@ export function createNativeScroller(host: NativeScrollerHost): NativeScroller {
       if (!active || disposed) return;
       lastSelection = state.selection;
       const prevBaseY = baseY;
-      const prevHidden = hidden;
       const prevFromBottom = currentFromBottom;
       const prevCellH = cellH;
       const prevRows = rows;
       baseY = state.baseY;
-      hidden = state.hidden;
       rows = state.rows;
       cellH = state.cellH;
       currentFromBottom = state.fromBottom;
@@ -441,14 +436,13 @@ export function createNativeScroller(host: NativeScrollerHost): NativeScroller {
       if (!(cellH > 0) || rows <= 0) return;
 
       const geometryChanged = prevCellH !== cellH || prevRows !== rows;
-      const pruned = hidden - prevHidden;
       const nextHeight = totalLines * cellH;
       if (spacerHeight !== nextHeight) {
         spacerHeight = nextHeight;
         spacer.style.height = `${nextHeight}px`;
       }
 
-      if (geometryChanged || pruned < 0) clearPool();
+      if (geometryChanged) clearPool();
 
       // Derive both the mounted overscan window and DOM scrollTop from the same (baseY, fromBottom, subRow) anchor
       // so output while stopped at a fractional offset or at a capped scrollback never drifts the scrollport blank.
@@ -485,17 +479,17 @@ export function createNativeScroller(host: NativeScrollerHost): NativeScroller {
       }
 
       // Refresh mounted history/live rows outside the decoded viewport when PTY output may have
-      // scrolled or evicted lines. At the scrollback cap (`hidden > 0`), Ghostty evicts whole pages
-      // so `hidden - prevHidden` can be 0 even when thousands of lines shifted; refresh all mounted
-      // non-viewport rows whenever a capped write scrolled or cleared the screen.
+      // scrolled or evicted lines. At the history's byte budget Ghostty evicts whole pages: the history
+      // shrinks unless the same write added as many rows, a write that adds a page of rows redraws the whole
+      // screen, and a view parked above the newest rows cannot tell the two apart from the rows it decoded.
+      // In each case every mounted row outside the decoded viewport may hold another line now.
       if (state.hadOutput && !poolWasEmpty) {
-        const cappedOrCleared = ((hidden > 0 || prevHidden > 0 || baseY < prevBaseY)
-          && (pruned !== 0 || state.fromBottom > 0 || !state.frameRows || state.frameRows.has(0)))
+        const cappedOrCleared = baseY < prevBaseY || (baseY > 0 && state.fromBottom > 0)
           || (baseY > 0 && (!state.frameRows || state.frameRows.size >= rows));
         if (cappedOrCleared) {
           for (const entry of byLine.values()) {
             if (paintedByFrame?.has(entry.line)) continue;
-            paintEntry(entry, host.readRow(hidden + entry.line), selectionForLine(entry.line, topLine, state.subRow, state.selection));
+            paintEntry(entry, host.readRow(entry.line), selectionForLine(entry.line, topLine, state.subRow, state.selection));
           }
         } else {
           const pushedFrom = Math.max(renderedStart, prevBaseY);
@@ -503,7 +497,7 @@ export function createNativeScroller(host: NativeScrollerHost): NativeScroller {
           for (let line = pushedFrom; line <= pushedTo; line++) {
             if (paintedByFrame?.has(line)) continue;
             const entry = byLine.get(line);
-            if (entry) paintEntry(entry, host.readRow(hidden + line), selectionForLine(line, topLine, state.subRow, state.selection));
+            if (entry) paintEntry(entry, host.readRow(line), selectionForLine(line, topLine, state.subRow, state.selection));
           }
           if (state.fromBottom > 0) {
             const liveFrom = Math.max(renderedStart, baseY);
@@ -511,7 +505,7 @@ export function createNativeScroller(host: NativeScrollerHost): NativeScroller {
             for (let line = liveFrom; line <= liveTo; line++) {
               if (paintedByFrame?.has(line)) continue;
               const entry = byLine.get(line);
-              if (entry) paintEntry(entry, host.readRow(hidden + line), selectionForLine(line, topLine, state.subRow, state.selection));
+              if (entry) paintEntry(entry, host.readRow(line), selectionForLine(line, topLine, state.subRow, state.selection));
             }
           }
         }
@@ -522,7 +516,7 @@ export function createNativeScroller(host: NativeScrollerHost): NativeScroller {
         const sel = selectionForLine(entry.line, topLine, state.subRow, state.selection);
         if (entry.selKey !== selKeyOf(sel)) {
           const y = entry.line - topLine;
-          const runs = (y >= 0 && y < rows && state.frameRows?.get(y)) || host.readRow(hidden + entry.line);
+          const runs = (y >= 0 && y < rows && state.frameRows?.get(y)) || host.readRow(entry.line);
           paintEntry(entry, runs, sel);
         }
       }
@@ -533,7 +527,7 @@ export function createNativeScroller(host: NativeScrollerHost): NativeScroller {
       for (const entry of byLine.values()) {
         const sel = selectionForLine(entry.line, currentTopLine, currentSubRow, selection);
         if (entry.selKey !== selKeyOf(sel)) {
-          paintEntry(entry, host.readRow(hidden + entry.line), sel);
+          paintEntry(entry, host.readRow(entry.line), sel);
         }
       }
     },

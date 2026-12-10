@@ -266,8 +266,8 @@ describe("packages/ghostty-wasm engine", () => {
       expect(message(() => engine.setColors({ foreground: [9, 9, 9], background: [256, 0, 0], cursor: null, palette }))).toBe("ghostty-vt: a colour outside 0-255");
       expect(message(() => engine.setColors({ foreground: [9, 9, 9], background: null, cursor: [1.5, 0, 0], palette }))).toBe("ghostty-vt: a colour outside 0-255");
       expect(state()).toBe(before);
-      // accepted, not refused: the module reads -1 as no line limit, and a scroll past either end stops there
-      engine.setScrollback(-1);
+      // accepted, not refused: a negative amount keeps no history, and a scroll past either end stops there
+      engine.setScrollbackBytes(-1);
       engine.scrollFromBottom(1e9);
       engine.scrollFromBottom(-5);
       expect(state()).toBe(before);
@@ -596,7 +596,7 @@ describe("packages/ghostty-wasm engine", () => {
           case "write": engine.write(bytesOf("\rBBBB")); break;
           case "resize": engine.resize(10, 4, 8, 16); break;
           case "mode": engine.setMode(3, true); break;
-          case "scrollback": engine.setScrollback(0); break;
+          case "scrollback": engine.setScrollbackBytes(0); break;
         }
         expect(engine.textOf(selected, frame.contentVersion)).toBe("");
       } finally {
@@ -779,7 +779,7 @@ describe("packages/ghostty-wasm engine", () => {
   });
 
   it("rowContinues distinguishes soft wraps, hard breaks and absent kept rows", () => {
-    const { engine } = screenEngine(8, 2, { scrollbackLines: 1000 });
+    const { engine } = screenEngine(8, 2, { scrollbackBytes: 1_000_000 });
     try {
       engine.write(bytesOf("0123456789\r\n01234567\r\n89"));
       expect(engine.rowContinues(-1)).toBeNull();
@@ -794,7 +794,7 @@ describe("packages/ghostty-wasm engine", () => {
   });
 
   it("engine history", () => {
-    const { engine } = screenEngine(80, 6, { scrollbackLines: 1000 });
+    const { engine } = screenEngine(80, 6, { scrollbackBytes: 1_000_000 });
     try {
       engine.write(bytesOf(Array.from({ length: 40 }, (_, i) => `line ${String(i).padStart(2, "0")} end`).join("\r\n")));
       expect(engine.history()).toEqual({ scrollback: 34, total: 40, viewportTop: 34 });
@@ -814,8 +814,8 @@ describe("packages/ghostty-wasm engine", () => {
     } finally {
       engine.dispose();
     }
-    // 6000 lines of 107 columns: past 2000 the kept rows move between about 1623 and 1998 as whole pages are
-    // dropped; with the module's byte limit on, about 600 stay whatever the line limit says
+    // 6000 lines of 107 columns, one row each at 120: 2 MB of pages holds about 1,570 of them, 10 MB all 6,000,
+    // whether the amount was given as the engine was made or set later; the module's own limit keeps about 400
     const lines = bytesOf(Array.from({ length: 6000 }, (_, i) => `H${String(i).padStart(5, "0")} ${"x".repeat(100)}\r\n`).join(""));
     const keptRows = (engine: GhosttyEngine): number => {
       try {
@@ -825,18 +825,20 @@ describe("packages/ghostty-wasm engine", () => {
         engine.dispose();
       }
     };
-    const atMostTheLimit = 2000 + 40;
-    const kept = keptRows(screenEngine(120, 40, { scrollbackLines: 2000 }).engine);
-    expect(kept).toBeGreaterThan(1500);
-    expect(kept).toBeLessThanOrEqual(atMostTheLimit);
-    const changedLater = screenEngine(120, 40, { scrollbackLines: 500 }).engine;
-    changedLater.setScrollback(2000);
-    const keptLater = keptRows(changedLater);
-    expect(keptLater).toBeGreaterThan(1500);
-    expect(keptLater).toBeLessThanOrEqual(atMostTheLimit);
-    const browsers = new GhosttyEngine(shared, 120, 40, { widths: "xterm", images: false });
-    browsers.setScrollback(2000);
-    expect(keptRows(browsers)).toBeLessThan(1000);
+    const changedLater = screenEngine(120, 40, { scrollbackBytes: 500_000 }).engine;
+    changedLater.setScrollbackBytes(2_000_000);
+    const kept = {
+      two: keptRows(screenEngine(120, 40, { scrollbackBytes: 2_000_000 }).engine),
+      twoLater: keptRows(changedLater),
+      ten: keptRows(screenEngine(120, 40, { scrollbackBytes: 10_000_000 }).engine),
+      moduleOwn: keptRows(new GhosttyEngine(shared, 120, 40, { widths: "xterm", images: false })),
+    };
+    expect({
+      two: kept.two > 1_200 && kept.two < 2_000,
+      twoLater: kept.twoLater === kept.two,
+      ten: kept.ten,
+      moduleOwn: kept.moduleOwn < 1_000,
+    }).toEqual({ two: true, twoLater: true, ten: 6000 - 40 + 1, moduleOwn: true });
   });
 
   it("engine refuses every call after a trap in its module", () => {
@@ -1092,7 +1094,7 @@ describe("the engine's row reading, search and key encoding", () => {
   });
 
   it("rowText reads codes, widths, graphemes, links (a long one too) and the soft wrap of a kept row", () => {
-    const { engine } = screenEngine(12, 3, { scrollbackLines: 100 });
+    const { engine } = screenEngine(12, 3, { scrollbackBytes: 1_000_000 });
     const long = `https://x.example/${"p".repeat(400)}`;
     try {
       engine.write(bytesOf(`\x1b]8;;https://a.example\x1b\\ab\x1b]8;;\x1b\\한e\u0301\x1b]8;;${long}\x1b\\L\x1b]8;;\x1b\\\r\n`
@@ -1120,7 +1122,7 @@ describe("the engine's row reading, search and key encoding", () => {
   });
 
   it("rowCells reads styles, written colours, erased backgrounds and graphemes past the scratch block", () => {
-    const { engine } = screenEngine(6, 3, { scrollbackLines: 100 });
+    const { engine } = screenEngine(6, 3, { scrollbackBytes: 1_000_000 });
     const family = "\u{1f469}" + "\u200d\u{1f469}".repeat(40);
     try {
       engine.write(bytesOf(`\x1b[1;31mA\x1b[0m\x1b[38;2;1;2;3;48;5;200mB\x1b[0m\x1b[41m\x1b[K\r\n\x1b[48;2;9;8;7m\x1b[K\x1b[0m\r\n${family}x`));
@@ -1138,7 +1140,7 @@ describe("the engine's row reading, search and key encoding", () => {
   });
 
   it("search lists matches newest first, steps through them both ways and wraps, and an empty needle ends it", () => {
-    const { engine } = screenEngine(20, 3, { scrollbackLines: 100 });
+    const { engine } = screenEngine(20, 3, { scrollbackBytes: 1_000_000 });
     const at = (y: number, x: number) => ({ start: { x, y }, end: { x: x + 2, y } });
     try {
       expect(engine.searchStep("older")).toBeNull();

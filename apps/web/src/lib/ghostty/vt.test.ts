@@ -186,11 +186,30 @@ describe("textCells", () => {
   });
 });
 
+describe("history by bytes", () => {
+  it("keeps as many rows as a byte budget holds, as Ghostty's scrollback-limit does, not a count of lines", async () => {
+    const written = Array.from({ length: 50_000 }, (_, line) => `L${String(line).padStart(6, "0")} ${"x".repeat(90)}`).join("\r\n");
+    const kept = async (bytes: number) => {
+      const vt = await GhosttyVt.create(120, 40);
+      try {
+        vt.setScrollback(bytes);
+        vt.write(written);
+        return vt.history().scrollback;
+      } finally {
+        vt.dispose();
+      }
+    };
+    // libghostty's pages hold about 1,500 rows of 120 columns in 2 MB and 9,200 in 10 MB: not all 50,000, not 2,000 lines
+    const [two, ten] = [await kept(2_000_000), await kept(10_000_000)];
+    expect({ two: two > 1_000 && two < 2_500, ten: ten > 8_000 && ten < 12_000 }).toEqual({ two: true, ten: true });
+  });
+});
+
 describe("the row above a view scrolled part of a row", () => {
   it("reads the row over the view's first and leaves the view, every row drawn again, where it was", async () => {
     const vt = await GhosttyVt.create(20, 3);
     try {
-      vt.setScrollback(100);
+      vt.setScrollback(1_000_000);
       vt.write(Array.from({ length: 10 }, (_, line) => `L${line + 1}`).join("\r\n"));
       vt.scrollFromBottom(2);
       vt.frame(() => {});
@@ -214,7 +233,7 @@ describe("the row above a view scrolled part of a row", () => {
         ansi: ["#000000", "#cc0000", "#00cc00", "#cccc00", "#0000cc", "#cc00cc", "#00cccc", "#cccccc",
           "#555555", "#ff0000", "#00ff00", "#ffff00", "#0000ff", "#ff00ff", "#00ffff", "#ffffff"],
       });
-      vt.setScrollback(50);
+      vt.setScrollback(1_000_000);
       vt.write("\x1b]4;1;rgb:12/34/56\x07\x1b[31mRED\x1b[0m");
       let frameFg = null as string | null;
       vt.frame((y, runs) => { if (y === 0) frameFg = runs[0]?.fg ?? null; });

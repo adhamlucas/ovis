@@ -2,7 +2,6 @@ import { describe, expect, it, spyOn } from "bun:test";
 import { join } from "node:path";
 
 import type { GhosttyExports, GhosttyModule } from "../../../packages/ghostty-wasm/module.ts";
-import { TERMINAL_HISTORY_LINES } from "../../../packages/protocol/terminal-flow.ts";
 import { createEmulatorLoader, MAX_COLS, MAX_ROWS } from "./ghostty.ts";
 import type { Emulator, EmulatorResult } from "./index.ts";
 
@@ -165,16 +164,14 @@ describe("emulator per pane", () => {
     expect(replies).toEqual([]);
   });
 
-  it("keeps about the shared history line count of rows, not the module's byte limit", async () => {
+  it("keeps the shared 10 MB of history, as the browser does: about 9,200 rows of 120 columns", async () => {
     const { loader } = countingLoader();
     const { emulator } = await pane(loader, 120, 40);
     const line = "x".repeat(110) + "\r\n";
-    emulator.write(bytesOf(line.repeat(TERMINAL_HISTORY_LINES + 200)));
+    emulator.write(bytesOf(line.repeat(20_000)));
     const history = emulator.history();
-    expect(history.ok).toBe(true);
     const kept = history.ok ? history.value.scrollback : 0;
-    expect(kept).toBeGreaterThan(1500);
-    expect(kept).toBeLessThanOrEqual(TERMINAL_HISTORY_LINES + 40);
+    expect({ ok: history.ok, kept: kept > 8_000 && kept < 12_000 }).toEqual({ ok: true, kept: true });
   });
 
   it("frees on dispose and reports the error value afterwards", async () => {

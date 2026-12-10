@@ -1,9 +1,11 @@
 import { afterEach, expect, it } from "bun:test";
+import { join } from "node:path";
 import { FRAME_DATA } from "../../../packages/hc/connection.ts";
+import { createEmulatorLoader } from "../emulator/ghostty.ts";
 import { place } from "../testing/fixtures/fixture.ts";
 import { keyBytes } from "../testing/keys.ts";
 import { Stage } from "../testing/pane-harness.ts";
-import { Run } from "../testing/run.ts";
+import { Run, type RunOptions } from "../testing/run.ts";
 import { FRAME_PASS_MS } from "./deadlines.ts";
 
 const runs: Run[] = [];
@@ -20,8 +22,9 @@ const HISTORY = Array.from({ length: 32 }, (_, row) => {
   return `row-${row}`;
 }).join("\r\n") + "\r";
 
-async function start(paint = HISTORY, other?: string): Promise<Run> {
+async function start(paint = HISTORY, other?: string, createEmulator?: RunOptions["createEmulator"]): Promise<Run> {
   const run = await Run.start({
+    ...(createEmulator ? { createEmulator } : {}),
     // a narrow screen (herdr's two-row header) of one row more: the pane keeps its 11 rows
     cols: other === undefined ? 59 : 120, rows: other === undefined ? 13 : 12,
     fixture: { build(core) {
@@ -252,6 +255,23 @@ const WRAPPED_URL = `https://example.org/${"seg/".repeat(12)}tail/file.ts:12`;
 const LONG_URL = `https://example.org/${"seg/".repeat(27)}end.html`;
 const WRAPPED_PATH = `./${"directory-name/".repeat(4)}apps/web/src/components/Widget.tsx:120:8`;
 const WRAPPED_HASH = " ".repeat(45) + "0123456789abcdef".repeat(4);
+/** 200 kB of history, a few of libghostty's pages: the 3,000 records below drop the first ones */
+const SMALL_HISTORY = createEmulatorLoader({
+  read: () => Bun.file(join(import.meta.dir, "../../../packages/ghostty-wasm/ghostty-vt.wasm")).arrayBuffer(),
+  scrollbackBytes: 200_000,
+});
+
+/**
+ * libghostty drops whole pages of history, so which row of a record is the oldest one kept depends on where its pages end:
+ * blank rows before the records move that cut a row at a time. Opens runs until the oldest kept row starts with `first`.
+ */
+async function cutAt(first: string, rows: number, open: (blanks: number) => Promise<Run>): Promise<Run> {
+  for (let blanks = 0; ; blanks++) {
+    const run = await open(blanks);
+    if (run.grid()[2]?.slice(0, first.length) === first || blanks === 2 * rows) return run;
+    await runs.splice(runs.indexOf(run), 1)[0]?.close();
+  }
+}
 const WRAP_CUTS = [
   ["URL", [WRAPPED_URL.slice(0, 58)], "g/seg/seg/tail/file.ts:12"],
   ["URL over 3 rows", [LONG_URL.slice(0, 58), LONG_URL.slice(58, 116)], "seg/seg/seg/end.html"],
@@ -261,14 +281,17 @@ const WRAP_CUTS = [
 ] as const;
 
 it.each(WRAP_CUTS)("a pruned wrapped %s has no hint on the oldest kept row", async (_kind, head, tail) => {
-  const run = await start();
-  await run.keys("q");
   const line = head.join("") + tail;
-  // Clear the old screen and history, then let Ghostty lay out the live bytes.
-  run.core.program("t1").output(Buffer.from(`\x1bcone\r\n${(`${line}\r\n`).repeat(2999)}${line}\r`));
-  await run.advance(20);
-  await run.keys("ctrl+b,[,g,f");
-  await run.advance(10);
+  const run = await cutAt(tail, head.length + 1, async (blanks) => {
+    const run = await start(undefined, undefined, SMALL_HISTORY.create);
+    await run.keys("q");
+    // Clear the old screen and history, then let Ghostty lay out the live bytes.
+    run.core.program("t1").output(Buffer.from(`\x1bcone\r\n${"\r\n".repeat(blanks)}${(`${line}\r\n`).repeat(2999)}${line}\r`));
+    await run.advance(20);
+    await run.keys("ctrl+b,[,g,f");
+    await run.advance(10);
+    return run;
+  });
   expect(run.grid()[2]?.slice(0, tail.length)).toBe(tail);
   await run.keys("1");
   expect(clips(run)).toEqual([line.trimStart()]);
@@ -279,9 +302,12 @@ it.each(WRAP_CUTS)("a pruned replay of %s has no hint on its oldest tail", async
   // A real replay hard-breaks each physical row. Repeating the record makes
   // the engine drop earlier pages, so there is no preceding row to inspect.
   const line = [...head, tail].join("\r\n");
-  const run = await start("one\r\n" + (`${line}\r\n`).repeat(2999) + line + "\r");
-  await run.keys("g,f");
-  await run.advance(10);
+  const run = await cutAt(tail, head.length + 1, async (blanks) => {
+    const run = await start("one\r\n" + "\r\n".repeat(blanks) + (`${line}\r\n`).repeat(2999) + line + "\r", undefined, SMALL_HISTORY.create);
+    await run.keys("g,f");
+    await run.advance(10);
+    return run;
+  });
   expect(run.grid()[2]?.slice(0, tail.length)).toBe(tail);
   await run.keys("1");
   expect(clips(run)).toEqual([]);
@@ -320,9 +346,12 @@ it("an oldest-row scheme reaching the margin does not prove a complete target", 
 });
 
 it("an intact wrapped URL at the history limit can still be copied", async () => {
-  const run = await start((`${WRAPPED_URL}\r\n`).repeat(2999) + WRAPPED_URL + "\r");
-  await run.keys("g,f");
-  await run.advance(10);
+  const run = await cutAt("1ttps", 2, async (blanks) => {
+    const run = await start("\r\n".repeat(blanks) + (`${WRAPPED_URL}\r\n`).repeat(2999) + WRAPPED_URL + "\r", undefined, SMALL_HISTORY.create);
+    await run.keys("g,f");
+    await run.advance(10);
+    return run;
+  });
   expect(run.grid()[2]?.slice(0, 5)).toBe("1ttps");
   await run.keys("1");
   expect(clips(run)).toEqual([WRAPPED_URL]);

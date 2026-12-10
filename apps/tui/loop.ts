@@ -19,7 +19,7 @@ import type { ScreenRange } from "./emulator/index.ts";
 import { DividerWrites } from "./core/divider.ts";
 import { type LayoutDone, LayoutWrites } from "./core/layout.ts";
 import { type CoreLink, LINK_DOCS, type LinkNotice, type LinkState, openLink } from "./core/link.ts";
-import { createPanes, type PaneInput, type PaneNotice, type Panes, type PaneView } from "./core/pane.ts";
+import { createPanes, type PaneInput, type PaneNotice, type Panes, type PanesOptions, type PaneView } from "./core/pane.ts";
 import type { Size } from "./core/size.ts";
 import { CoreWorld } from "./core/world.ts";
 import { errorCode } from "./crash.ts";
@@ -63,6 +63,8 @@ export interface LoopOptions {
   readKeys?: () => unknown;
   /** one attempt at the socket: the real socket transport unless a test wraps it */
   connect?: (path: string) => Promise<HcTransport>;
+  /** makes each pane's emulator: the embedded engine unless a test hands in its own */
+  createEmulator?: PanesOptions["createEmulator"];
   /** the hc session joined, shown in the header */
   session?: string;
   /** the folder the command was typed in: a new workspace starts there */
@@ -248,6 +250,7 @@ export function startLoop(options: LoopOptions): Loop {
 
   const panes = createPanes({
     link,
+    ...(options.createEmulator ? { createEmulator: options.createEmulator } : {}),
     now: () => clock.now(),
     notify: (notice) => {
       guard(() => onPaneNotice(notice));

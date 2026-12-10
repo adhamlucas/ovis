@@ -164,7 +164,6 @@ test("mounts overscan window in ascending DOM order with visible rows tagged .gh
   scroller.activate();
   scroller.sync({
     baseY: 200,
-    hidden: 0,
     rows: 20,
     cellH: 16,
     fromBottom: 0,
@@ -197,7 +196,6 @@ test("scrolling up refills overscan, recycles rows without leaking DOM nodes, an
   scroller.activate();
   scroller.sync({
     baseY: 200,
-    hidden: 0,
     rows: 20,
     cellH: 16,
     fromBottom: 0,
@@ -237,12 +235,11 @@ test("scrolling up refills overscan, recycles rows without leaking DOM nodes, an
   scroller.dispose();
 });
 
-test("re-indexes surviving rows in place when scrollback prunes from the top", () => {
+test("re-indexes surviving rows in place when a page leaves the top of a full history", () => {
   const { scroller, container, lines } = setup({ clientHeight: 320, totalLines: 225 });
   scroller.activate();
   scroller.sync({
     baseY: 200,
-    hidden: 0,
     rows: 20,
     cellH: 16,
     fromBottom: 50,
@@ -252,22 +249,26 @@ test("re-indexes surviving rows in place when scrollback prunes from the top", (
     syncScrollTop: true,
   });
   const beforeTop = container.scrollTop;
-  // Scrollback capped: 5 lines pruned from the top (`hidden` 0 -> 5), `baseY` unchanged at 200.
+  // The byte budget is full: five rows leave the top as five new ones arrive, so the history keeps 200 rows.
+  lines.splice(0, 5);
+  lines.push(...Array.from({ length: 5 }, (_, i) => `LINE-${225 + i}`));
+  // the frame decoded only the one viewport row the write changed: the rest must be read again all the same
+  const run = (text: string): GhosttyRun[] => [{ x: 0, fg: null, bg: null, flags: 0, cells: [{ text, wide: false }] }];
   scroller.sync({
     baseY: 200,
-    hidden: 5,
     rows: 20,
     cellH: 16,
     fromBottom: 55,
     subRow: 0,
     hadOutput: true,
     selection: () => null,
+    frameRows: new Map([[19, run(lines[164]!)]]),
     syncScrollTop: false,
   });
   expect(container.scrollTop).toBe(beforeTop - 5 * 16);
   const visible = container.children.filter((c) => c.className === "ghostty-row");
-  // Buffer line 145 with hidden=5 maps to screenY 150 (`LINE-150`), the exact same line shown before pruning.
-  expect(visible[0]!.innerHTML).toBe(lines[150]!);
+  // Line 145 now holds what line 150 held: the view shows the very line it showed before the page left.
+  expect(visible[0]!.innerHTML).toBe("LINE-150");
   expect(visible[0]!.style["top"]).toBe(`${145 * 16}px`);
   scroller.dispose();
 });
@@ -277,7 +278,6 @@ test("programmatic jump cancels fling and snaps back a stale 1-frame compositor 
   scroller.activate();
   scroller.sync({
     baseY: 200,
-    hidden: 0,
     rows: 20,
     cellH: 16,
     fromBottom: 0,
@@ -304,7 +304,6 @@ test("programmatic jump cancels fling and snaps back a stale 1-frame compositor 
   // A new programmatic jump followed immediately by user touchstart releases the pin at once.
   scroller.sync({
     baseY: 200,
-    hidden: 0,
     rows: 20,
     cellH: 16,
     fromBottom: 0,
@@ -323,7 +322,7 @@ test("programmatic jump cancels fling and snaps back a stale 1-frame compositor 
 test("a touch on moving history is left to scroll, and only its tap's mouse events and focus are taken", () => {
   const { scroller, container, userScrolls } = setup({ clientHeight: 320, totalLines: 220, scrollEnd: true });
   scroller.activate();
-  scroller.sync({ baseY: 200, hidden: 0, rows: 20, cellH: 16, fromBottom: 0, subRow: 0, hadOutput: true, selection: () => null, syncScrollTop: true });
+  scroller.sync({ baseY: 200, rows: 20, cellH: 16, fromBottom: 0, subRow: 0, hadOutput: true, selection: () => null, syncScrollTop: true });
   // the terminal's input keeps the focus after Back put the soft keyboard away
   class FakeElement {}
   class FakeTextArea extends FakeElement {
@@ -393,35 +392,35 @@ test("a touch on moving history is left to scroll, and only its tap's mouse even
   }
 });
 
-test("a fractional native drag coalesced with capped output keeps its movement", () => {
+test("a fractional native drag coalesced with output while scrolled up keeps its movement", () => {
   const { scroller, container, userScrolls } = setup({ clientHeight: 320, totalLines: 2100 });
-  const atCap = { baseY: 2000, hidden: 60, rows: 20, cellH: 16, subRow: 0, selection: () => null };
+  const atCap = { baseY: 2000, rows: 20, cellH: 16, subRow: 0, selection: () => null };
   scroller.activate();
   scroller.sync({ ...atCap, fromBottom: 60, hadOutput: false, syncScrollTop: true });
   container.dispatch("scroll");
   expect(userScrolls).toEqual([]);
 
-  // One new row advances the cap. Chrome may coalesce this layout scroll and a subsequent
+  // One new row arrives under the view. Chrome may coalesce this layout scroll and a subsequent
   // two-device-pixel finger movement into the same event (about 0.76 CSS px on the QA AVD).
-  scroller.sync({ ...atCap, hidden: 61, fromBottom: 61, hadOutput: true, syncScrollTop: false });
+  scroller.sync({ ...atCap, baseY: 2001, fromBottom: 61, hadOutput: true, syncScrollTop: false });
   container.scrollTop -= 0.75;
   container.dispatch("scroll");
   expect(userScrolls).toEqual([{ fromBottom: 61, subRow: 0.75 }]);
   scroller.dispose();
 });
 
-test("a capped native drag does not pick up the browser's rounding of each output layout write", () => {
+test("a native drag while scrolled up does not pick up the browser's rounding of each output layout write", () => {
   const { scroller, container, userScrolls } = setup({ clientHeight: 325, totalLines: 2100 });
   let physicalTop = 0;
   Object.defineProperty(container, "scrollTop", {
     get: () => physicalTop,
     set: (top: number) => { physicalTop = Math.floor(top * 2) / 2; },
   });
-  const cap = { baseY: 2000, hidden: 60, rows: 20, cellH: 16.25, subRow: 0, selection: () => null };
+  const cap = { baseY: 2000, rows: 20, cellH: 16.25, subRow: 0, selection: () => null };
   scroller.activate();
   scroller.sync({ ...cap, fromBottom: 60, hadOutput: false, syncScrollTop: true });
   container.dispatch("scroll");
-  scroller.sync({ ...cap, hidden: 61, fromBottom: 61, hadOutput: true, syncScrollTop: false });
+  scroller.sync({ ...cap, baseY: 2001, fromBottom: 61, hadOutput: true, syncScrollTop: false });
   // The layout requested a quarter-pixel position that this scrollport could not represent.
   // Only the next one-pixel compositor displacement belongs in the terminal's scroll state.
   physicalTop -= 1;
@@ -435,7 +434,6 @@ test("PTY output arriving during a programmatic pin updates the pinned bottom ta
   scroller.activate();
   scroller.sync({
     baseY: 200,
-    hidden: 0,
     rows: 20,
     cellH: 16,
     fromBottom: 0,
@@ -447,7 +445,6 @@ test("PTY output arriving during a programmatic pin updates the pinned bottom ta
   // Before the 2-rAF pin finishes, 5 new lines arrive at bottom (`baseY` 200 -> 205).
   scroller.sync({
     baseY: 205,
-    hidden: 0,
     rows: 20,
     cellH: 16,
     fromBottom: 0,
@@ -473,7 +470,6 @@ test("deactivate and dispose clean up scrollTop and listeners", () => {
   scroller.activate();
   scroller.sync({
     baseY: 200,
-    hidden: 0,
     rows: 20,
     cellH: 16,
     fromBottom: 0,
@@ -499,7 +495,6 @@ test("applies dirty frameRows on reset even when hadOutput is false", () => {
   scroller.activate();
   scroller.sync({
     baseY: 0,
-    hidden: 0,
     rows: 5,
     cellH: 16,
     fromBottom: 0,
@@ -516,7 +511,6 @@ test("applies dirty frameRows on reset even when hadOutput is false", () => {
   );
   scroller.sync({
     baseY: 0,
-    hidden: 0,
     rows: 5,
     cellH: 16,
     fromBottom: 0,
@@ -536,7 +530,6 @@ test("keeps mounted rows inside the visible scrollport when output arrives while
   scroller.activate();
   scroller.sync({
     baseY: 20,
-    hidden: 0,
     rows: 5,
     cellH: 16,
     fromBottom: 0,
@@ -553,7 +546,6 @@ test("keeps mounted rows inside the visible scrollport when output arrives while
   // 100 new lines arrive (`baseY` grows 20 -> 120, well past OVERSCAN).
   scroller.sync({
     baseY: 120,
-    hidden: 0,
     rows: 5,
     cellH: 16,
     fromBottom: 0,
@@ -573,7 +565,7 @@ test("keeps mounted rows inside the visible scrollport when output arrives while
   scroller.dispose();
 });
 
-test("refreshes overscan history rows across real Ghostty page eviction even when raw scrollback stays equal", async () => {
+test("refreshes overscan history rows across real Ghostty page eviction at the history's byte budget", async () => {
   Object.defineProperty(globalThis, "document", {
     configurable: true,
     value: { createElement: (tag: string) => makeFakeEl(tag) },
@@ -581,7 +573,7 @@ test("refreshes overscan history rows across real Ghostty page eviction even whe
   const vt = await GhosttyVt.create(40, 5);
   try {
     vt.resize(40, 5, 8, 16);
-    vt.setScrollback(2000);
+    vt.setScrollback(200_000);
     const container = makeFakeEl("div", 5 * 16);
     const scroller = createNativeScroller({
       container: container as unknown as HTMLElement,
@@ -595,11 +587,9 @@ test("refreshes overscan history rows across real Ghostty page eviction even whe
       const frameRows = new Map<number, GhosttyRun[]>();
       vt.frame((y, runs) => { frameRows.set(y, runs); });
       const history = vt.history();
-      const hidden = Math.max(0, history.scrollback - vt.scrollback);
-      const baseY = Math.max(0, history.scrollback - hidden);
+      const baseY = history.scrollback;
       scroller.sync({
         baseY,
-        hidden,
         rows: 5,
         cellH: 16,
         fromBottom: 0,
@@ -609,22 +599,22 @@ test("refreshes overscan history rows across real Ghostty page eviction even whe
         frameRows,
         syncScrollTop,
       });
-      return { history, hidden, baseY };
+      return { history, baseY };
     };
 
-    // Fill past Ghostty's 2,000-line cap so `hidden > 0`, then write enough lines in one burst to
-    // trigger a full Ghostty page eviction leaving raw scrollback identical before and after.
+    // Fill the 200 kB budget (a few hundred rows of 40 columns), then write enough lines in one burst that whole
+    // Ghostty pages leave the top: the rows mounted above the screen then hold other lines than before.
     vt.write(Array.from({ length: 6100 }, (_, i) => `L${i}`).join("\r\n") + "\r\n");
     const before = syncFromVt(true);
 
     vt.write(Array.from({ length: 2266 }, (_, i) => `L${6100 + i}`).join("\r\n") + "\r\n");
     const after = syncFromVt(false);
-    expect(after.history.scrollback).toBe(before.history.scrollback);
+    expect(after.history.scrollback).toBeLessThan(before.history.scrollback + 2266);
 
     const rowImmediatelyAbove = container.children.find(
       (c) => c.className === "ghostty-row-buffer" && c.style["display"] !== "none" && c.style["top"] === `${(after.baseY - 1) * 16}px`,
     );
-    const expectedText = vt.rowRuns(after.hidden + after.baseY - 1)?.flatMap((r) => r.cells.map((c) => c.text)).join("").trimEnd();
+    const expectedText = vt.rowRuns(after.baseY - 1)?.flatMap((r) => r.cells.map((c) => c.text)).join("").trimEnd();
     expect(rowImmediatelyAbove?.innerHTML).toBe(expectedText!);
     expect(rowImmediatelyAbove?.innerHTML).toBe("L8361");
     scroller.dispose();
@@ -638,7 +628,6 @@ test("a window that moves down and back up keeps one row per line, in line order
   scroller.activate();
   scroller.sync({
     baseY: 500,
-    hidden: 0,
     rows: 20,
     cellH: 16,
     fromBottom: 300,
@@ -679,7 +668,7 @@ test("tells its own scroll writes as layout scrolls, so a drawer swipe begun on 
     scrollTo(opts);
   };
   scroller.activate();
-  const atBottom = { hidden: 0, rows: 20, cellH: 16, fromBottom: 0, subRow: 0, hadOutput: true, selection: () => null };
+  const atBottom = { rows: 20, cellH: 16, fromBottom: 0, subRow: 0, hadOutput: true, selection: () => null };
   scroller.sync({ ...atBottom, baseY: 200, syncScrollTop: true });
   expect(told).toEqual([LAYOUT_SCROLL_START, "write", LAYOUT_SCROLL_END]);
 

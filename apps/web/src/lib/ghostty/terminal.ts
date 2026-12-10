@@ -46,6 +46,7 @@ export interface GhosttyTerminalOptions {
   lineHeight: number;
   letterSpacing: number;
   theme: RendererTheme;
+  /** bytes of history above the screen (Ghostty's `scrollback-limit`); 0 keeps none to scroll */
   scrollback: number;
   minimumContrastRatio: number;
   disableStdin: boolean;
@@ -349,7 +350,7 @@ export class GhosttyTerminal {
       try {
         const history = this.vt.history();
         const unlaid = Math.max(0, history.scrollback - this.nativeLaidOut);
-        nextFromBottom = Math.min(history.scrollback, this.vt.scrollback, nextFromBottom + unlaid);
+        nextFromBottom = Math.min(history.scrollback, nextFromBottom + unlaid);
       } catch (error) { this.fail(error); return; }
     }
     const prevFromBottom = this.fromBottom;
@@ -363,8 +364,7 @@ export class GhosttyTerminal {
         this.vt.scrollFromBottom(nextFromBottom);
         const history = this.vt.history();
         this.viewTop = nextFromBottom > 0 ? history.viewportTop : null;
-        const hidden = Math.max(0, history.scrollback - this.vt.scrollback);
-        viewportY = Math.max(0, history.viewportTop - hidden);
+        viewportY = history.viewportTop;
       }
       this.renderer?.syncNativeScroll(nextFromBottom === 0, nextSub, rowChanged);
     } catch (error) { this.fail(error); return; }
@@ -377,11 +377,7 @@ export class GhosttyTerminal {
     if (this.selection?.hasSelection()) {
       const drawn = this.selection.drawnSelection();
       if (drawn) {
-        if (!rowChanged) {
-          const history = this.vt.history();
-          const hidden = Math.max(0, history.scrollback - this.vt.scrollback);
-          viewportY = Math.max(0, history.viewportTop - hidden);
-        }
+        if (!rowChanged) viewportY = this.vt.history().viewportTop;
         this.drawSelection(this.makeRowSelection(drawn, viewportY), true);
       }
       if (this.selectionLayer) {
@@ -1225,9 +1221,9 @@ export class GhosttyTerminal {
         vt.scrollFromBottom(this.fromBottom);
         const history = vt.history();
         this.nativeLaidOut = history.scrollback;
-        const hidden = Math.max(0, history.scrollback - vt.scrollback);
-        const baseY = Math.max(0, history.scrollback - hidden);
-        const viewportY = drawn ? Math.max(0, history.viewportTop - hidden) : 0;
+        // native scrolling is on only while the terminal keeps history (vt.scrollback), which shows every row kept
+        const baseY = history.scrollback;
+        const viewportY = drawn ? history.viewportTop : 0;
         const selected = this.makeRowSelection(drawn, viewportY);
         const announce = hadOutput && performance.now() >= this.announceUntil;
         const syncScrollTop = this.nativeScrollNeedsTop;
@@ -1235,7 +1231,6 @@ export class GhosttyTerminal {
         this.written = false;
         const changed = renderer.drawNative(selected, this.fromBottom === 0, announce, {
           baseY,
-          hidden,
           fromBottom: this.fromBottom,
           subRow: this.subRow,
           hadOutput,

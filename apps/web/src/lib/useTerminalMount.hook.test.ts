@@ -362,6 +362,7 @@ describe("useTerminalMount follow-cursor typing re-engagement (#3329)", () => {
         setViewHeld: noop,
         sharedGridRef: ref({ cols, rows }),
         shortcutSettings: ref({}),
+        scrollbackBytesRef: ref(10_000_000),
         shownRef: ref(true),
         sizesPty: () => !options.fixed && !options.follow,
         socketRef,

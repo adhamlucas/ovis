@@ -12,7 +12,7 @@ const SCREEN = Array.from({ length: 14 }, (_, index) => `\x1b[3${index % 8}m● 
   + "\x1b[2m╭────────────────────────────╮\x1b[0m\r\n│ > fix the 테스트 please    │\r\n\x1b[2m╰────────────────────────────╯\x1b[0m\r\n  ? for shortcuts\x1b[2A\x1b[25G";
 
 async function read<T>(take: (rows: ScreenRows) => T): Promise<T> {
-  const term = await testTerminal({ cols: 32, rows: 10, scrollback: 100 });
+  const term = await testTerminal({ cols: 32, rows: 10, scrollback: 1_000_000 });
   try { term.write(SCREEN); return take(term.buffer.active); }
   finally { term.dispose(); }
 }

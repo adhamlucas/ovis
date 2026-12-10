@@ -363,7 +363,7 @@ test("toggling native scroll off on mouse-mode entry repaints the primary screen
   const vt = await GhosttyVt.create(20, 4);
   try {
     vt.resize(20, 4, 8, 16);
-    vt.setScrollback(50);
+    vt.setScrollback(1_000_000);
     const screen = makeElement("div");
     const renderer = createRowsRenderer(screen as unknown as HTMLElement, vt, () => ({
       fontFamily: "monospace",
@@ -373,7 +373,7 @@ test("toggling native scroll off on mouse-mode entry repaints the primary screen
     renderer.fit(20, 4, 8, 16);
     renderer.setNativeScroll(true);
     vt.write("FIRST-LINE\r\nSECOND-LINE");
-    renderer.drawNative(() => null, true, false, { baseY: 0, hidden: 0, fromBottom: 0, subRow: 0, hadOutput: true, syncScrollTop: true });
+    renderer.drawNative(() => null, true, false, { baseY: 0, fromBottom: 0, subRow: 0, hadOutput: true, syncScrollTop: true });
     const textLayer = screen.children[0]!.children[1]!;
     expect(textLayer.children.filter((c) => c.className === "ghostty-row").map((c) => c.innerHTML).join("")).toContain("FIRST-LINE");
 
@@ -388,7 +388,7 @@ test("toggling native scroll off on mouse-mode entry repaints the primary screen
     // Disable mouse mode without text output and switch back to native mode.
     vt.write("\x1b[?1000l");
     renderer.setNativeScroll(true);
-    renderer.drawNative(() => null, true, false, { baseY: 0, hidden: 0, fromBottom: 0, subRow: 0, hadOutput: false, syncScrollTop: true });
+    renderer.drawNative(() => null, true, false, { baseY: 0, fromBottom: 0, subRow: 0, hadOutput: false, syncScrollTop: true });
     const nativeHtml = textLayer.children.filter((c) => c.className === "ghostty-row").map((c) => c.innerHTML).join("");
     expect(nativeHtml).toContain("FIRST-LINE");
     expect(nativeHtml).toContain("SECOND-LINE");
@@ -406,7 +406,7 @@ test("resetNative clears previous pane text in native mode when no subsequent ou
   const vt = await GhosttyVt.create(20, 4);
   try {
     vt.resize(20, 4, 8, 16);
-    vt.setScrollback(50);
+    vt.setScrollback(1_000_000);
     const screen = makeElement("div");
     const renderer = createRowsRenderer(screen as unknown as HTMLElement, vt, () => ({
       fontFamily: "monospace",
@@ -416,11 +416,11 @@ test("resetNative clears previous pane text in native mode when no subsequent ou
     renderer.fit(20, 4, 8, 16);
     renderer.setNativeScroll(true);
     vt.write("OLD-PANE-LINE-1\r\nOLD-PANE-LINE-2");
-    renderer.drawNative(() => null, true, false, { baseY: 0, hidden: 0, fromBottom: 0, subRow: 0, hadOutput: true, syncScrollTop: true });
+    renderer.drawNative(() => null, true, false, { baseY: 0, fromBottom: 0, subRow: 0, hadOutput: true, syncScrollTop: true });
 
     vt.reset();
     renderer.resetNative();
-    renderer.drawNative(() => null, true, false, { baseY: 0, hidden: 0, fromBottom: 0, subRow: 0, hadOutput: false, syncScrollTop: true });
+    renderer.drawNative(() => null, true, false, { baseY: 0, fromBottom: 0, subRow: 0, hadOutput: false, syncScrollTop: true });
     const textLayer = screen.children[0]!.children[1]!;
     const shown = textLayer.children.filter((c) => c.className === "ghostty-row").map((c) => c.innerHTML).join("");
     expect(shown).not.toContain("OLD-PANE-LINE");
@@ -447,7 +447,7 @@ test("syncNativeScroll refreshes Kitty image placements when scrolling out of vi
   const vt = await GhosttyVt.create(20, 4);
   try {
     vt.resize(20, 4, 8, 16);
-    vt.setScrollback(50);
+    vt.setScrollback(1_000_000);
     const screen = makeElement("div");
     const renderer = createRowsRenderer(screen as unknown as HTMLElement, vt, () => ({
       fontFamily: "monospace",
@@ -460,7 +460,7 @@ test("syncNativeScroll refreshes Kitty image placements when scrolling out of vi
     // Place a 1x1 Kitty image on row 0, then push it 6 lines into scrollback.
     vt.write("\x1b_Ga=T,f=32,s=1,v=1,i=1;/wAA/w==\x1b\\\r\n1\r\n2\r\n3\r\n4\r\n5\r\n6\r\n");
     const h = vt.history();
-    renderer.drawNative(() => null, true, false, { baseY: h.scrollback, hidden: 0, fromBottom: 0, subRow: 0, hadOutput: true, syncScrollTop: true });
+    renderer.drawNative(() => null, true, false, { baseY: h.scrollback, fromBottom: 0, subRow: 0, hadOutput: true, syncScrollTop: true });
     const layer = screen.children[0]!;
     const above = layer.children[2]!;
     expect(above.children.length).toBe(0);
@@ -494,7 +494,7 @@ test("the cursor stays on its row while a legacy view scrolled back still shows 
   const vt = await GhosttyVt.create(20, 4);
   try {
     vt.resize(20, 4, 8, 16);
-    vt.setScrollback(50);
+    vt.setScrollback(1_000_000);
     const screen = makeElement("div");
     const renderer = createRowsRenderer(screen as unknown as HTMLElement, vt, () => ({
       fontFamily: "monospace",

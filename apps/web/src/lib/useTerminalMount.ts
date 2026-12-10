@@ -14,7 +14,6 @@ import { copyText, hasNativeClipboardWrite, writeOsc52Clipboard } from "./clipbo
 import { unwrapAgentRows } from "./agentCopy.ts";
 import { paneStorageId } from "../../../../packages/protocol/machines.ts";
 import { createSecretScreen, throttledReads } from "./secretScreen.ts";
-import { TERMINAL_HISTORY_LINES } from "../../../../packages/protocol/terminal-flow.ts";
 import type { ClientRole, ServerMessage } from "../../../../packages/protocol/protocol.ts";
 import type { ConversationDeltaFrame } from "./conversationStream.ts";
 import type { Settings } from "./settings.ts";
@@ -175,6 +174,7 @@ export interface TerminalMountDeps {
   setViewHeld: (held: boolean) => void;
   sharedGridRef: RefObject<{ cols: number; rows: number; } | null>;
   shortcutSettings: RefObject<ShortcutOverrides>;
+  scrollbackBytesRef: RefObject<number>;
   shownRef: RefObject<boolean>;
   sizesPty: () => boolean;
   socketRef: RefObject<HerdrSocket | null>;
@@ -209,7 +209,7 @@ const isNonTypingControlSequence = (data: string): boolean => data === "\x1b[I" 
 
 export function useTerminalMount(deps: TerminalMountDeps): void {
   const { chatDeltaRef } = deps;
-  const { setTerminalHistory, typeAheadRef, activeRef, agentRef, barKeyRef, baseFontRef, pinchingRef, cachedRef, watchedRef, cachedReleaseRef, cancelLeaveRef, cancelTouchRef, chatMountedRef, chatOutputRef, chatViewRef, clearModifiers, clipboardTimerRef, coarseRef, commitPendingText, composingRef, compositionCommitPendingRef, consumeModifiers, deferAttachRef, draftHeldForRef, draftPaneRef, endedRef, findOpenRef, fitRef, fittedRef, fixedGridRef, followCursorRef, followRef, frameGateRef, heldRef, hostRef, hyperlinksRef, keyboardHoldsRef, keyboardToggleFocusRef, leaveRef, lineScroll, machineId, machineSessions, mirroredRef, mirrorWrapRef, modifiersRef, modifyOtherKeysRef, noteClipboard, observeRef, onChatSuggestion, onInputRowFrameRef, onRoleAckRef, onServerMessageRef, openFileRef, openWebRef, reuseExternalLinkTabRef, osc52AllowedRef, codexDragRef, outputTargetRef, colors, paneRef, pendingEpochRef, pendingScopeRef, pendingSubmissionsRef, pinchBadgeRef, pinchStatusRef, presentationRef, presentedRef, reassertIfStaleRef, reattachRef, redrawGreeting, releaseAwayRef, idleReleaseRef, setIdleView, releaseRef, releasedRef, retireOutputRef, secretRef, secretNowRef, sessionRef, setChatInvalidation, setChatRefresh, setChatSent, setComposing, setConnected, setConnectedBefore, setConversationPushes, setDraft, setEnded, setHeld, setInputError, setInputReady, setObserving, setOutputError, setOutputReady, setParsedTarget, setReleased, setSecret, setSelectionQuote, setTouchHandles, touchHandleDragRef, captureNativeSelectTextRef, setTerminal, setUnsupported, setViewHeld, setWatching, sharedGridRef, shortcutSettings, shownRef, sizesPty, socketRef, stackRef, stalledRef, stopKeyRef, submitRetention, syncNativeScrollRef, t, tRef, termRef, terminalFontSize, updateSettings, uploadFileRef, attachFilesRef, gridPasteRef, watchingRef, wheelStateRef } = deps;
+  const { setTerminalHistory, scrollbackBytesRef, typeAheadRef, activeRef, agentRef, barKeyRef, baseFontRef, pinchingRef, cachedRef, watchedRef, cachedReleaseRef, cancelLeaveRef, cancelTouchRef, chatMountedRef, chatOutputRef, chatViewRef, clearModifiers, clipboardTimerRef, coarseRef, commitPendingText, composingRef, compositionCommitPendingRef, consumeModifiers, deferAttachRef, draftHeldForRef, draftPaneRef, endedRef, findOpenRef, fitRef, fittedRef, fixedGridRef, followCursorRef, followRef, frameGateRef, heldRef, hostRef, hyperlinksRef, keyboardHoldsRef, keyboardToggleFocusRef, leaveRef, lineScroll, machineId, machineSessions, mirroredRef, mirrorWrapRef, modifiersRef, modifyOtherKeysRef, noteClipboard, observeRef, onChatSuggestion, onInputRowFrameRef, onRoleAckRef, onServerMessageRef, openFileRef, openWebRef, reuseExternalLinkTabRef, osc52AllowedRef, codexDragRef, outputTargetRef, colors, paneRef, pendingEpochRef, pendingScopeRef, pendingSubmissionsRef, pinchBadgeRef, pinchStatusRef, presentationRef, presentedRef, reassertIfStaleRef, reattachRef, redrawGreeting, releaseAwayRef, idleReleaseRef, setIdleView, releaseRef, releasedRef, retireOutputRef, secretRef, secretNowRef, sessionRef, setChatInvalidation, setChatRefresh, setChatSent, setComposing, setConnected, setConnectedBefore, setConversationPushes, setDraft, setEnded, setHeld, setInputError, setInputReady, setObserving, setOutputError, setOutputReady, setParsedTarget, setReleased, setSecret, setSelectionQuote, setTouchHandles, touchHandleDragRef, captureNativeSelectTextRef, setTerminal, setUnsupported, setViewHeld, setWatching, sharedGridRef, shortcutSettings, shownRef, sizesPty, socketRef, stackRef, stalledRef, stopKeyRef, submitRetention, syncNativeScrollRef, t, tRef, termRef, terminalFontSize, updateSettings, uploadFileRef, attachFilesRef, gridPasteRef, watchingRef, wheelStateRef } = deps;
 
     // Where this terminal is: its pane, and whether it is active, presented, shown and not the chat view.
     // Counted on every commit that changes it: an explicit copy still waiting for herdr's text is
@@ -1226,14 +1226,13 @@ export function useTerminalMount(deps: TerminalMountDeps): void {
       const session = machineSessions?.get(machineId) ?? new MachineSession(machineId);
       const socket = session.socket;
       sessionRef.current = session;
-      // On a herdr-core server (`terminal-history`) this terminal keeps the scrollback, as VS Code's
-      // does: the wheel scrolls it natively unless the program reads the mouse, touch below. herdr's
-      // TUI keeps its own. Returns whether it changed.
+      // On a herdr-core server (`terminal-history`) this terminal keeps the scrollback, as VS Code's does (the wheel scrolls it natively
+      // unless the program reads the mouse, touch below), Settings' bytes of it; herdr's TUI keeps its own. Returns whether it changed.
       const syncHistory = (): boolean => {
-        const lines = socket.hasTerminalHistory() ? TERMINAL_HISTORY_LINES : 0;
-        setTerminalHistory(lines > 0);
-        if (term.options.scrollback === lines) return false;
-        term.options.scrollback = lines;
+        const bytes = socket.hasTerminalHistory() ? scrollbackBytesRef.current : 0;
+        setTerminalHistory(bytes > 0);
+        if (term.options.scrollback === bytes) return false;
+        term.options.scrollback = bytes;
         return true;
       };
       syncHistory();
@@ -2859,6 +2858,7 @@ export function useTerminalMount(deps: TerminalMountDeps): void {
         }
         const away = !inUse();
         adoptTypeAhead(current);
+        syncHistory();
         socket.attach(current, term.cols, term.rows, chatViewRef.current || away || !shownRef.current || followRef.current || keyboardHeld, true);
         if (away) leave();
       };

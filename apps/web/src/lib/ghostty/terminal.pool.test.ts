@@ -222,7 +222,7 @@ test("a neighbour that meets the refusal before the loss is told stays a neighbo
 });
 
 test("a trap in a read an input event makes is that terminal's: it starts again alone and charged, its neighbour uncharged", async () => {
-  await openTerminals(2, { scrollback: 100 });
+  await openTerminals(2, { scrollback: 1_000_000 });
   const [culprit, neighbour] = terms as [GhosttyTerminal, GhosttyTerminal];
   expect(moduleOf(culprit)).toBe(moduleOf(neighbour));
   const engine = inside(culprit).vt!.engine as unknown as { x: Record<string, (...args: number[]) => number>; e: { GhosttyTerminalData: { ACTIVE_SCREEN: number } } };

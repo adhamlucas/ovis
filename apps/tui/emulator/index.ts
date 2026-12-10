@@ -93,7 +93,6 @@ export interface Emulator {
   encodeMouse(mouse: EngineMouse): EmulatorResult<Uint8Array>;
   encodePaste(text: string): EmulatorResult<Uint8Array>;
 
-  setScrollback(lines: number): EmulatorResult<void>;
   scrollFromBottom(rowsAboveBottom: number): EmulatorResult<void>;
   history(): EmulatorResult<EngineHistory>;
   rowContinues(y: number): EmulatorResult<boolean | null>;

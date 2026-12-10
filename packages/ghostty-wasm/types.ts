@@ -172,10 +172,10 @@ export interface EngineOptions {
   /** bytes of decoded Kitty pictures the terminal keeps; false keeps none, and a graphics query then gets no answer */
   images: bigint | false;
   /**
-   * a terminal screen's lines of history above the screen: sets the line limit and lifts the module's byte
-   * limit for the engine's life; absent (the browser's loader) leaves both as the module sets them
+   * bytes of history above the screen, as libghostty's pages take them (Ghostty's `scrollback-limit`): see
+   * GhosttyEngine.setScrollbackBytes; absent leaves the module's own limits
    */
-  scrollbackLines?: number;
+  scrollbackBytes?: number;
   /**
    * a terminal screen's: the module calls back with replies, holds and effects, and the engine follows 9001
    * and records traps; without it none of that happens

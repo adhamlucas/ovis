@@ -45,8 +45,6 @@ export interface GhosttyColors { foreground: string; background: string; cursor:
 const MODE_GRAPHEME_CLUSTER = 2027;
 /** DEC private mode 40, which lets a program switch the grid to 132 columns (DECCOLM, mode 3) */
 const MODE_ALLOW_DECCOLM = 40;
-/** history kept past the lines asked for: more than the rows of one of libghostty's pages at any width */
-const HISTORY_SLACK_LINES = 4096;
 const CSI_GROUND = 0, CSI_ESC = 1, CSI_BRACKET = 2, CSI_PRIVATE = 3, CSI_OTHER = 4, CSI_STRING = 5;
 /**
  * Whether a code point joins the emoji before it into one cell: ZWJ, the emoji- and text-presentation
@@ -119,7 +117,7 @@ export function rgb(color: string): [number, number, number] | null {
 export class GhosttyVt {
   cols: number;
   rows: number;
-  /** the history asked for: libghostty frees history a page at a time, so it can hold a few rows more */
+  /** the rows of history shown: none while the terminal keeps no history (herdr's TUI keeps it), else every row kept */
   scrollback = 0;
   private readonly engine: GhosttyEngine;
   private readonly encoder = new TextEncoder();
@@ -135,8 +133,8 @@ export class GhosttyVt {
     this.cols = cols;
     this.rows = rows;
     this.lease = lease;
-    // history is cut by lines alone, as xterm cuts it: libghostty's byte limit would keep far fewer than a herdr-core pane's 2,000
-    this.engine = new GhosttyEngine(module, cols, rows, { widths: "xterm", images: IMAGE_STORAGE_BYTES, scrollbackLines: 0, ...(events ? { events } : {}) });
+    // no history until the terminal says how much it keeps (setScrollback)
+    this.engine = new GhosttyEngine(module, cols, rows, { widths: "xterm", images: IMAGE_STORAGE_BYTES, scrollbackBytes: 0, ...(events ? { events } : {}) });
   }
 
   /**
@@ -361,13 +359,10 @@ export class GhosttyVt {
     this.rows = rows;
   }
 
-  /**
-   * lines of history above the screen; 0 keeps none. libghostty frees history a whole page at a time, so it is
-   * let keep a few pages more than asked, and the rows past `lines` are left out where it is read (screenRows.ts)
-   */
-  setScrollback(lines: number): void {
-    this.engine.setScrollback(lines === 0 ? 0 : lines + HISTORY_SLACK_LINES);
-    this.scrollback = lines;
+  /** bytes of history above the screen (Ghostty's `scrollback-limit`), however many rows they hold; 0 shows none */
+  setScrollback(bytes: number): void {
+    this.engine.setScrollbackBytes(bytes);
+    this.scrollback = bytes === 0 ? 0 : Number.POSITIVE_INFINITY;
   }
 
   scrollFromBottom(rowsAboveBottom: number): void {

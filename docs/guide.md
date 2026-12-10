@@ -835,7 +835,10 @@ See [INSTALL.md](../INSTALL.md#2-choose-the-install-method).
   reports none shows no status.
 - **Pins and read finishes** are shared with the Herdr app, through herdr-core's terminal labels.
 - **Terminal:** the terminal takes the size of the viewer that last typed in it or resized it, and
-  the browser keeps the scrollback: each attach starts with the terminal's last 2,000 lines.
+  the browser keeps the scrollback, 10 MB of it for each terminal unless Settings > Terminal >
+  Scrollback says otherwise (2 to 50 MB, for terminals opened after the change). Each attach starts
+  with all the history herdr-core keeps for the terminal, up to its last 10,000 lines; a second
+  device that opens a pane already open elsewhere starts with its newest 128 KB.
 - **Chat:** while a line the terminal wrapped is on screen, a grey suggestion Claude Code or Hermes
   leaves in an empty input box reads as typed text, and a send waits for you to confirm it. pi's
   chat needs the pi extension ([Supported agents](#supported-agents)); agents whose chat needs

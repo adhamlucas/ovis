@@ -1,7 +1,7 @@
 import wasmFile from "../../../packages/ghostty-wasm/ghostty-vt.wasm" with { type: "file" };
 import { GhosttyEngine } from "../../../packages/ghostty-wasm/engine.ts";
 import { GhosttyModule } from "../../../packages/ghostty-wasm/module.ts";
-import { TERMINAL_HISTORY_LINES } from "../../../packages/protocol/terminal-flow.ts";
+import { TERMINAL_SCROLLBACK_BYTES } from "../../../packages/protocol/terminal-flow.ts";
 import type { EngineEvents } from "../../../packages/ghostty-wasm/types.ts";
 import { GraphicsQueries } from "./graphics.ts";
 import type { Emulator, EmulatorError, EmulatorLoader, EmulatorOptions, EmulatorResult } from "./index.ts";
@@ -19,6 +19,8 @@ export interface LoaderOptions {
   read: () => Promise<ArrayBuffer>;
   /** called with each emulator's module before its engine is made */
   onModule?: (module: GhosttyModule) => void;
+  /** bytes of history each emulator keeps (TERMINAL_SCROLLBACK_BYTES unless a test wants its history cut sooner) */
+  scrollbackBytes?: number;
 }
 
 const inRange = (value: number, max: number): boolean => Number.isInteger(value) && value >= MIN_CELLS && value <= max;
@@ -62,7 +64,7 @@ export function createEmulatorLoader(options: LoaderOptions): EmulatorLoader {
         options.onModule?.(module);
         // always a screen's engine (one made with `events`), never the browser's, whatever the caller passed as `events`
         const emulator = new GhosttyEmulator(module, events ?? {}, (guarded) =>
-          new GhosttyEngine(module, cols, rows, { widths: "core", images: false, scrollbackLines: TERMINAL_HISTORY_LINES, events: guarded }));
+          new GhosttyEngine(module, cols, rows, { widths: "core", images: false, scrollbackBytes: options.scrollbackBytes ?? TERMINAL_SCROLLBACK_BYTES, events: guarded }));
         return { ok: true, value: emulator };
       } catch (error) {
         return refuse(errorOf(error));
@@ -224,7 +226,6 @@ class GhosttyEmulator implements Emulator {
   encodeKey: Emulator["encodeKey"] = (key) => this.call((engine) => engine.encodeKey(key));
   encodeMouse: Emulator["encodeMouse"] = (mouse) => this.call((engine) => engine.encodeMouse(mouse));
   encodePaste: Emulator["encodePaste"] = (text) => this.call((engine) => engine.encodePaste(text));
-  setScrollback: Emulator["setScrollback"] = (lines) => this.call((engine) => engine.setScrollback(lines));
   scrollFromBottom: Emulator["scrollFromBottom"] = (rows) => this.call((engine) => engine.scrollFromBottom(rows));
   history: Emulator["history"] = () => this.call((engine) => engine.history());
   rowContinues: Emulator["rowContinues"] = (y) => this.call((engine) => engine.rowContinues(y));

@@ -12,7 +12,7 @@ import { DEFAULT_KEY_BAR_ITEMS, KEY_BAR_FULL_ITEMS, KEY_BAR_LEAN_ITEMS, migrateK
 import { SHARED_SETTING_KEYS } from "../../../../packages/protocol/preferences.ts";
 import { TELEMETRY_SETTINGS_KEYS, TELEMETRY_THEME_SIDE_KEYS, telemetrySettings } from "../../../../packages/protocol/telemetry.ts";
 import { NOTICE_VERSION } from "../../../../packages/protocol/telemetry-notice.ts";
-import { SETTING_SCOPE, telemetrySettingsSnapshot, alertPrefs, CHAT_FONT_MAX, CHAT_FONT_MIN, CHAT_LANE_MAX_REM, CHAT_LANE_MIN, CHAT_WIDTHS, chatFontSize, chatLaneLength, DEFAULT_SETTINGS, QUICK_REPLIES_MAX, QUICK_REPLY_MAX_CHARS, quickReplyButtons, sanitizeSettings, terminalTheme, forgetPaneViews, DICTATION_LANGUAGES, VOICE_BUTTONS, VOICE_ENGINES, wantsVoiceInput } from "./settings.ts";
+import { SETTING_SCOPE, telemetrySettingsSnapshot, alertPrefs, CHAT_FONT_MAX, CHAT_FONT_MIN, CHAT_LANE_MAX_REM, CHAT_LANE_MIN, CHAT_WIDTHS, chatFontSize, chatLaneLength, DEFAULT_SETTINGS, QUICK_REPLIES_MAX, QUICK_REPLY_MAX_CHARS, quickReplyButtons, sanitizeSettings, terminalScrollbackBytes, terminalTheme, forgetPaneViews, DICTATION_LANGUAGES, VOICE_BUTTONS, VOICE_ENGINES, wantsVoiceInput } from "./settings.ts";
 import { applyToDocument, KEY_BAR_REVISION_STORAGE_KEY, KEY_BAR_STORAGE_KEY, loadSettings, pcLoadOn, saveBootRows, saveSettings, secretFieldOn, TERMINAL_SECRET_FIELD_STORAGE_KEY, WORKING_STYLE_STORAGE_KEY, WORKING_STYLES } from "./settings.ts";
 import { customRow, NO_CUSTOM_THEMES, readThemeFile, withTheme } from "./customThemes.ts";
 import { CUSTOM_ROWS_STORAGE_KEY, CUSTOM_THEMES_STORAGE_KEY } from "./themeBoot.ts";
@@ -253,6 +253,16 @@ describe("saved theme migration", () => {
     expect(loadSettings().terminalFontSize).toBe(18);
     saveSettings(sanitizeSettings({ uiFontFamily: "" }));
     expect(loadSettings().uiFontFamily).toBe("");
+  });
+
+  it("keeps the terminal's scrollback size in its own key, out of an old tab's whole-record save", () => {
+    expect(loadSettings().terminalScrollbackMb).toBeNull();
+    saveSettings(sanitizeSettings({ terminalScrollbackMb: 2 }));
+    expect(JSON.parse(records.get(main) ?? "{}")).not.toHaveProperty("terminalScrollbackMb");
+    oldSaveSettings({ ...readOld(), terminalFontSize: 18 });
+    expect([loadSettings().terminalScrollbackMb, loadSettings().terminalFontSize]).toEqual([2, 18]);
+    saveSettings({ ...loadSettings(), terminalScrollbackMb: null });
+    expect(loadSettings().terminalScrollbackMb).toBeNull();
   });
 
   it("keeps Tabs on a phone in its own key, out of an old tab's whole-record save", () => {
@@ -815,6 +825,12 @@ it("keeps the screen wake lock off until this device explicitly enables it", () 
   expect(sanitizeSettings({ terminalWheelSpeed: 99 }).terminalWheelSpeed).toBe(10);
   expect(sanitizeSettings({ terminalWheelSpeed: 0 }).terminalWheelSpeed).toBe(1);
   expect(sanitizeSettings({ terminalWheelSpeed: "3" }).terminalWheelSpeed).toBe(1);
+});
+
+it("keeps a terminal's scrollback at one of the offered sizes, and gives a new terminal its bytes", () => {
+  const kept = (value: unknown) => sanitizeSettings({ terminalScrollbackMb: value }).terminalScrollbackMb;
+  expect([kept(undefined), kept(2), kept(50), kept(7), kept(0), kept(-10), kept("20"), kept(1e9)]).toEqual([null, 2, 50, null, null, null, null, null]);
+  expect([null, 2, 20].map((terminalScrollbackMb) => terminalScrollbackBytes({ terminalScrollbackMb }))).toEqual([10_000_000, 2_000_000, 20_000_000]);
 });
 
 it("keeps the suggestion chip off until this device turns it on, whatever an older version stored", () => {
