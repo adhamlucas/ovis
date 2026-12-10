@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { isAbsolute, relative } from "node:path";
 import { coreSocket, plainSession } from "../../../packages/hc/core-socket.ts";
-import { aclReader, discoverHc, findHc, harmlessGroups, herdrCoreFacts, macAclGrantsWrite, ownedByUser, privateGroup, PROBE_TIMEOUT_MS, trustRefusal } from "./discovery.ts";
+import { aclReader, discoverHc, findHc, herdrCoreFacts, macAclGrantsWrite, ownedByUser, PROBE_TIMEOUT_MS, trustRefusal } from "./discovery.ts";
+import { harmlessGroups, privateGroup } from "../platform/harmless-groups.ts";
 
 const unix = process.platform !== "win32";
 let cleanup = () => {};

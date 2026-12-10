@@ -20,7 +20,7 @@
 import { randomBytes } from "node:crypto";
 import { chmodSync, closeSync, fchmodSync, fchownSync, fstatSync, fsyncSync, lstatSync, mkdirSync, openSync, realpathSync, renameSync, statSync, unlinkSync, writeSync, type Stats } from "node:fs";
 import { dirname } from "node:path";
-import { harmlessGroups } from "../herdr-core/discovery.ts";
+import { harmlessGroups } from "./harmless-groups.ts";
 
 /**
  * Why the private record at `path` cannot be trusted, or null. It grants access (a devices.json row is

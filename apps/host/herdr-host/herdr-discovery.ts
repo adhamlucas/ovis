@@ -3,7 +3,8 @@ import type { Stats } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { normalize, posix } from "node:path";
-import { aclReader, harmlessGroups, trustRefusal } from "../herdr-core/discovery.ts";
+import { aclReader, trustRefusal } from "../herdr-core/discovery.ts";
+import { harmlessGroups } from "../platform/harmless-groups.ts";
 import { herdrAcceptsConnection } from "../herdr/client.ts";
 import type { FoundHerdrSession } from "../../../packages/protocol/machines.ts";
 

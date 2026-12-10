@@ -3,7 +3,7 @@ import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, w
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { chosenHerdrSocketStatus, discoverHerdrSessions, parseFoundHerdrSessions, profileGroups, throwawayPath } from "./herdr-discovery.ts";
-import { harmlessGroups } from "../herdr-core/discovery.ts";
+import { harmlessGroups } from "../platform/harmless-groups.ts";
 
 const roots: string[] = [];
 const listeners: ReturnType<typeof Bun.listen>[] = [];

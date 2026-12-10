@@ -3,7 +3,8 @@ import { createHash } from "node:crypto";
 import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { harmlessGroups, trustRefusal } from "../../herdr-core/discovery.ts";
+import { trustRefusal } from "../../herdr-core/discovery.ts";
+import { harmlessGroups } from "../../platform/harmless-groups.ts";
 import { bounded, deferred } from "../../relay/test-helpers.ts";
 
 /**

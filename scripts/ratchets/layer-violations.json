@@ -8,6 +8,5 @@
   "apps/host/herdr-core/terminal-env.ts": 1,
   "apps/host/platform/http.ts": 1,
   "apps/host/services/machines/machines.ts": 1,
-  "apps/host/agents/omo/omo-status.ts": 1,
-  "apps/host/platform/private-state.ts": 1
+  "apps/host/agents/omo/omo-status.ts": 1
 }
