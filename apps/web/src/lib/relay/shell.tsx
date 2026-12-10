@@ -52,7 +52,6 @@ import { accountOpenablePcs, lastFirst, openablePcs, pcOpenability } from "./pcP
 import { PAGE_LEAVING_EVENT } from "../paneLifetime.ts";
 import { createUpdateFlow, loadObservedVersions, observedVersions, reloadPage, freshShellNext, forgetSavedPc } from "./updateFlow.ts";
 export type { RelayShellMount } from "./shellState.ts";
-export { forgetSavedPc } from "./updateFlow.ts";
 declare const __APP_VERSION__: string;
 const HOLD_RETRY_MIN_MS = 1_000;
 const HOLD_RETRY_MAX_MS = 30_000;

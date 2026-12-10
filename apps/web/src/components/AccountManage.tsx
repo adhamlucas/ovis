@@ -8,7 +8,7 @@ import { accountNow, AccountService, sameSignIn, type DirectoryPc } from "../lib
 import { indexedAccountStore, type AccountSession } from "../lib/account/store.ts";
 import { fetchDevices } from "../lib/api.ts";
 import { useT } from "../lib/i18n.ts";
-import { loadRelayShell } from "../lib/relay.ts";
+import { loadSavedPcs } from "../lib/relay/savedPcs.ts";
 import { indexedDeviceStore } from "../lib/relay/device.ts";
 import { pcRow } from "../lib/relay/pcRow.ts";
 import { nameTails, tailedName } from "../lib/pcNames.ts";
@@ -170,7 +170,7 @@ function AccountPcs({ account, watching, settling }: { readonly account: string;
     // a PC that was never added leaves the account only: a pairing made with it itself stays
     if (listingRemovals.current.delete(serverId)) { window.dispatchEvent(new Event(ACCOUNT_PCS_CHANGED_EVENT)); return; }
     // this device's own pairing with the gone PC goes too, so no list here offers it again
-    if (inRelayShell()) await (await loadRelayShell()).forgetSavedPc(serverId).catch(() => undefined);
+    if (inRelayShell()) await (await loadSavedPcs()).forgetSavedPc(serverId).catch(() => undefined);
     window.dispatchEvent(new Event(ACCOUNT_PCS_CHANGED_EVENT));
   });
   // Reads overlap: only the newest one draws, so an older answer, or an older failure, never takes the place of a newer one

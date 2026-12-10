@@ -10,7 +10,8 @@ import { ACCOUNT_PCS_CHANGED_EVENT } from "../lib/account/myPcs.ts";
 import * as Service from "../lib/account/service.ts";
 import * as Store from "../lib/account/store.ts";
 import { SettingsProvider } from "../lib/settings.ts";
-import * as Shell from "../lib/relay/shell.tsx";
+import * as SavedPcs from "../lib/relay/updateFlow.ts";
+import * as SavedPcsLoader from "../lib/relay/savedPcs.ts";
 import * as UseRelay from "../lib/useRelay.ts";
 import { AccountManageLists } from "./AccountManage.tsx";
 import { DEVICES_REREAD_MS } from "./RegisteredDevices.tsx";
@@ -71,7 +72,7 @@ function stubAccount(store: Store.AccountStore, myKey: string) {
       return bound;
     }),
     spyOn(UseRelay, "inRelayShell").mockImplementation(() => inShell),
-    spyOn(Shell, "forgetSavedPc").mockImplementation(async (id) => { calls.push(`forget pairing ${id}`); }),
+    spyOn(SavedPcs, "forgetSavedPc").mockImplementation(async (id) => { calls.push(`forget pairing ${id}`); }),
   ];
 }
 
@@ -344,6 +345,30 @@ describe("Manage account's devices and PCs", () => {
     expect(textOf(dialog(root))).toContain("Remove Dead box from your account?");
     await act(async () => { press(root, "Remove"); });
     expect(calls).toEqual([`remove ${"b".repeat(32)}`]);
+  });
+
+  it("forgets this device's own pairing with a PC it removes in the relay shell, once the account let the PC go", async () => {
+    inShell = true;
+    try {
+      const root = await mount();
+      await act(async () => { action(root, "remove-pc").click(); });
+      await act(async () => { press(root, "Remove"); });
+      expect(calls).toEqual([`remove ${"b".repeat(32)}`, `forget pairing ${"b".repeat(32)}`]);
+    } finally { inShell = false; }
+  });
+
+  it("still removes a PC from the account when the saved PCs' module cannot load, and keeps this device's pairing", async () => {
+    inShell = true;
+    const failed = spyOn(SavedPcsLoader, "loadSavedPcs").mockImplementation(() => Promise.reject(new Error("chunk gone")));
+    try {
+      const root = await mount();
+      await act(async () => { action(root, "remove-pc").click(); });
+      await act(async () => { press(root, "Remove"); });
+      // the account let the PC go; the pairing is untouched, and the confirm stays open with the load's failure in it
+      expect(calls).toEqual([`remove ${"b".repeat(32)}`]);
+      expect(failed).toHaveBeenCalledTimes(1);
+      expect(textOf(one(dialog(root), '[role="alert"]'))).not.toBe("");
+    } finally { failed.mockRestore(); inShell = false; }
   });
 
   it("tells two PCs of one name apart by the start of their relay IDs, in their rows and in Remove's confirm", async () => {

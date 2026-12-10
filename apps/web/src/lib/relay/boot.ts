@@ -6,7 +6,7 @@ import type { Root } from "react-dom/client";
 import { AppCrash, AppLoadFailed } from "../../components/AppCrash.tsx";
 import { inNativeApp } from "../nativeApp.ts";
 import { moveQueryToFragment, queryWithoutSignIn } from "../pageQuery.ts";
-import { loadRelayShell } from "../relay.ts";
+import type { loadRelayShell } from "../relay.ts";
 import { browserKeptMark } from "./keptStorage.ts";
 import { SHEEP_FOR } from "./sheepBadges.ts";
 
@@ -126,7 +126,7 @@ function tabMemory(): TabMemory | null {
   try { return window.sessionStorage; } catch { return null; }
 }
 
-export function bootRelayShell(container: HTMLElement, renderApp: () => Root, load: typeof loadRelayShell = loadRelayShell): void {
+export function bootRelayShell(container: HTMLElement, renderApp: () => Root, load: typeof loadRelayShell): void {
   const entryUrl = takeEntryUrl(window);
   const navigatedSinceEntry = watchNavigation(window);
   void showStart(container);

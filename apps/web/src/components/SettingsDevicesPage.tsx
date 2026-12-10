@@ -11,7 +11,7 @@ import type { AddPcPreset } from "../lib/actions.ts";
 import { useInstallPrompt } from "../lib/install.ts";
 import { changePc, inNativeApp } from "../lib/nativeApp.ts";
 import { demoBuild } from "../lib/demo.ts";
-import { loadRelayShell } from "../lib/relay.ts";
+import { loadSavedPcs } from "../lib/relay/savedPcs.ts";
 import { inRelayShell, useRelay, type RelayState } from "../lib/useRelay.ts";
 import { serverIdOfPath, shellMode } from "../lib/shellMode.ts";
 import { useSettings } from "../lib/settings.ts";
@@ -264,7 +264,7 @@ export function DevicesPage({ auth, security, onSignOut, onRevokedAll, machines,
                   <ConfirmDialog title={t("Forget this PC?")}
                     body={t("This phone's key for it is deleted here, and the PC keeps listing this phone until it is revoked there. Pairing again takes a new QR code from the PC.")}
                     confirmLabel={t("Forget")} onClose={() => setConfirmForget(false)}
-                    onConfirm={async () => { await (await loadRelayShell()).forgetSavedPc(relayPc); window.location.assign("/"); }} />
+                    onConfirm={async () => { await (await loadSavedPcs()).forgetSavedPc(relayPc); window.location.assign("/"); }} />
                 )}
               </>
             )}

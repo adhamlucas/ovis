@@ -1,14 +1,5 @@
 [
   [
-    "apps/web/src/components/AccountHead.tsx",
-    "apps/web/src/components/AccountManage.tsx",
-    "apps/web/src/components/ConnectStart.tsx",
-    "apps/web/src/components/RelayShell.tsx",
-    "apps/web/src/lib/relay.ts",
-    "apps/web/src/lib/relay/boot.ts",
-    "apps/web/src/lib/relay/shell.tsx"
-  ],
-  [
     "apps/host/account/routes.ts",
     "apps/host/core/index.ts",
     "apps/host/core/server-core.ts",
