@@ -160,7 +160,8 @@ linux("the pinned ffmpeg download does not execute the downloaded binary", () =>
   const archive = join(f.dir, "fixture.gz");
   writeFileSync(archive, compressed.stdout);
   f.plant("bin/bun", "ffmpeg-download", 'cp "$FIXTURE_ARCHIVE" "$3"');
-  f.plant("bin/sha256sum", "ffmpeg-checksum", "exit 0");
+  // reads the list it is given, as sha256sum does: one that exits unread can end the script's `echo |` with SIGPIPE (141)
+  f.plant("bin/sha256sum", "ffmpeg-checksum", "cat >/dev/null");
   const download = f.run(["bash", script, "--pinned"], { FIXTURE_ARCHIVE: archive });
   expect(download.exitCode, download.stderr.toString()).toBe(0);
   expect(f.seen()).toEqual(["ffmpeg-download:present", "ffmpeg-checksum:"]);
