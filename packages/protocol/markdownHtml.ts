@@ -57,6 +57,12 @@ function readHtml(source: string): MarkdownBlock[] {
   const aligns: Array<"center" | undefined> = [];
   let heading: 1 | 2 | 3 | 4 | 5 | 6 | null = null;
   const holders: Holder[] = [];
+  // how many of each kind are open, so a closing tag that opens nothing is dropped without a look
+  const opened: Record<Holder["kind"], number> = { link: 0, strong: 0, em: 0 };
+  const open = (...added: Holder[]): void => {
+    for (const holder of added) opened[holder.kind] += 1;
+    holders.push(...added);
+  };
   const target = (): InlineNode[] => holders.at(-1)?.children ?? lines[lines.length - 1]!;
   const flush = (): void => {
     while (holders.length > 0) close(holders[holders.length - 1]!.kind);
@@ -75,10 +81,13 @@ function readHtml(source: string): MarkdownBlock[] {
     else into.push(node);
   };
   const close = (kind: Holder["kind"]): void => {
-    const at = holders.map((holder) => holder.kind).lastIndexOf(kind);
-    if (at === -1) return;
+    if (opened[kind] === 0) return;
+    // from the top: what lies above the match is popped below, so a closing tag costs what it closes
+    let at = holders.length - 1;
+    while (holders[at]!.kind !== kind) at -= 1;
     while (holders.length > at) {
       const holder = holders.pop()!;
+      opened[holder.kind] -= 1;
       const children = holder.children;
       if (holder.kind === "link") {
         if (holder.href !== null) push({ type: "link", href: holder.href, children });
@@ -118,7 +127,7 @@ function readHtml(source: string): MarkdownBlock[] {
       const reopened: Holder[] = holders.map((holder) => holder.kind === "link" ? { kind: "link", href: holder.href, file: holder.file, children: [] } : { kind: holder.kind, children: [] });
       while (holders.length > 0) close(holders[holders.length - 1]!.kind);
       lines.push([]);
-      holders.push(...reopened);
+      open(...reopened);
       continue;
     }
     if (name === "hr") { flush(); blocks.push({ type: "hr" }); continue; }
@@ -133,11 +142,11 @@ function readHtml(source: string): MarkdownBlock[] {
       if (closing) { close("link"); continue; }
       const raw = attribute(attributes, "href") ?? "";
       const href = safeMarkdownHref(raw) ?? webLikeHref(raw);
-      holders.push({ kind: "link", href, file: href === null ? raw : null, children: [] });
+      open({ kind: "link", href, file: href === null ? raw : null, children: [] });
       continue;
     }
-    if (name === "strong" || name === "b") { if (closing) close("strong"); else holders.push({ kind: "strong", children: [] }); continue; }
-    if (name === "em" || name === "i") { if (closing) close("em"); else holders.push({ kind: "em", children: [] }); continue; }
+    if (name === "strong" || name === "b") { if (closing) close("strong"); else open({ kind: "strong", children: [] }); continue; }
+    if (name === "em" || name === "i") { if (closing) close("em"); else open({ kind: "em", children: [] }); continue; }
   }
   flush();
   return blocks;

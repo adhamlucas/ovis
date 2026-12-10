@@ -1,6 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
 import type { InlineNode, MarkdownBlock } from "../../../../packages/protocol/markdown.ts";
+import { linear } from "./linearTime.test-helpers.ts";
+import { previewBlocks } from "./markdownCommonmark.ts";
 import { knownPreview, parsePreviewOffThread } from "./markdownPreview.ts";
 
 type Link = Extract<InlineNode, { type: "link" }>;
@@ -18,7 +20,10 @@ function linksIn(blocks: readonly MarkdownBlock[]): Link[] {
 }
 
 async function previewLinks(text: string): Promise<{ text: string; href: string; title?: string }[]> {
-  const blocks = await parsePreviewOffThread(text).promise;
+  return shownLinks(await parsePreviewOffThread(text).promise);
+}
+
+function shownLinks(blocks: readonly MarkdownBlock[] | null): { text: string; href: string; title?: string }[] {
   expect(blocks).not.toBeNull();
   return linksIn(blocks!).map((link) => ({
     text: link.children.map((child) => (child.type === "text" ? child.value : "")).join(""),
@@ -73,27 +78,35 @@ describe("parsePreviewOffThread", () => {
     expect(links).toEqual([]);
   });
 
-  it("previews a 40,000-character line of unclosed brackets beside a definition", async () => {
-    const links = await previewLinks(`${"[".repeat(40_000)}x\n\n[r]: https://a.dev\n\n[r]`);
+});
+
+// The worker answers with previewBlocks; a reading that grows with its square takes minutes, the worker gives up
+// past PREVIEW_BUDGET_MS and the file opens as its source. Each input is read here, on this thread, in linear
+// time, so a busy machine slows these tests without failing them, as it would against the worker's deadline.
+// Each is sized to a few tens of milliseconds: the ratio shows a square at any size, and a runner with a
+// seventeenth of a core still finishes it well inside the test's own time limit.
+describe("previewBlocks", () => {
+  it("previews a 20,000-character line of unclosed brackets beside a definition", () => {
+    const links = shownLinks(linear((size) => `${"[".repeat(size)}x\n\n[r]: https://a.dev\n\n[r]`, 20_000, previewBlocks));
     expect(links.filter((link) => link.text === "r")).toEqual([{ text: "r", href: "https://a.dev" }]);
   });
 
-  // each input is read in a fraction of the Preview's budget; a reading that grows with its square
-  // takes minutes and the worker gives up, so the file would open as its source
-  it.each([
-    ["a 150 KB line of unclosed brackets", `${"a [".repeat(50_000)}x\n\n[r]: https://a.dev`],
-    ["one definition repeated 20,000 times", `${"[r]: https://a.dev\n".repeat(20_000)}\n[r]`],
-    ["10,000 references to one definition", `[r]: https://a.dev\n\n${"[x][r] ".repeat(10_000)}`],
-    ["5,000 nested HTML tags around a reference", `${"<b>".repeat(5_000)}prose${"</b>".repeat(5_000)}\n\n[r]: https://a.dev\n\n[r]`],
-    ["quotes and lists nested 20,000 deep", `${"> ".repeat(20_000)}x\n\n${"- ".repeat(20_000)}[r]\n\n[r]: https://a.dev`],
-    ["20,000 nested emphasis marks", `${"*_".repeat(20_000)}[r]${"_*".repeat(20_000)}\n\n[r]: https://a.dev`],
-    ["a 100,000-character label", `[${"a".repeat(100_000)}]: https://a.dev\n\n[${"a".repeat(100_000)}]`],
-    ["a line of 300,000 formula openers closed on the next line", `${"\\(".repeat(300_000)}\n\\)`],
-    ["10,000 formula openers that never close", "$$ x\n".repeat(10_000)],
-    ["25,000 bare `www.` in a row", "www.".repeat(25_000)],
-    ["a bare address of 50,000 open parentheses", `https://a.dev/${"(".repeat(50_000)}`],
-  ])("previews %s", async (_, text) => {
-    expect(await parsePreviewOffThread(text).promise).not.toBeNull();
+  it.each<[string, (size: number) => string, number]>([
+    ["a 30 KB line of unclosed brackets", (size) => `${"a [".repeat(size)}x\n\n[r]: https://a.dev`, 10_000],
+    ["one definition repeated 10,000 times", (size) => `${"[r]: https://a.dev\n".repeat(size)}\n[r]`, 10_000],
+    ["5,000 references to one definition", (size) => `[r]: https://a.dev\n\n${"[x][r] ".repeat(size)}`, 5_000],
+    ["5,000 nested HTML tags around a reference", (size) => `${"<b>".repeat(size)}prose${"</b>".repeat(size)}\n\n[r]: https://a.dev\n\n[r]`, 5_000],
+    ["10,000 nested HTML tags, then 10,000 closing tags that open nothing", (size) => `${"<b>".repeat(size)}prose${"</i>".repeat(size)}`, 10_000],
+    ["quotes and lists nested 20,000 deep", (size) => `${"> ".repeat(size)}x\n\n${"- ".repeat(size)}[r]\n\n[r]: https://a.dev`, 20_000],
+    ["10,000 nested emphasis marks", (size) => `${"*_".repeat(size)}[r]${"_*".repeat(size)}\n\n[r]: https://a.dev`, 10_000],
+    ["a 50,000-character label", (size) => `[${"a".repeat(size)}]: https://a.dev\n\n[${"a".repeat(size)}]`, 50_000],
+    ["a line of 100,000 formula openers closed on the next line", (size) => `${"\\(".repeat(size)}\n\\)`, 100_000],
+    ["5,000 formula openers that never close", (size) => "$$ x\n".repeat(size), 5_000],
+    // half the length where linkify-it's own patterns, which the Preview links bare addresses with,
+    // turn about a hundred times dearer a character (past 4,000 `www.` or 8,000 `(` on a test VM)
+    ["2,000 bare `www.` in a row", (size) => "www.".repeat(size), 2_000],
+    ["a bare address of 4,000 open parentheses", (size) => `https://a.dev/${"(".repeat(size)}`, 4_000],
+  ])("previews %s", (_, text, size) => {
+    expect(linear(text, size, previewBlocks)).not.toBeNull();
   });
-
 });

@@ -3,6 +3,7 @@ import MarkdownIt, { type StateBlock, type StateInline, type Token } from "markd
 import { type InlineNode, LIST_NUMBER_LIMIT, type ListBlock, type ListItem, type MarkdownBlock, trimUrl } from "../../../../packages/protocol/markdown.ts";
 import { parseHtmlBlock, startsHtml } from "../../../../packages/protocol/markdownHtml.ts";
 import { markdownFileNode, safeMarkdownHref, webLikeHref } from "../../../../packages/protocol/markdownLinks.ts";
+import { PREVIEW_ELEMENT_LIMIT, previewElements } from "./textPreview.ts";
 
 /**
  * A file's Preview read the CommonMark way by markdown-it, so reference links (`[text][label]` with
@@ -39,6 +40,12 @@ md.inline.ruler.before("escape", "math_inline", mathInline);
 export function parsePreviewMarkdown(source: string): MarkdownBlock[] {
   const env: Env = { unclosedMath: {}, found: null };
   return readBlocks(md.parse(source, env), { at: 0 }, null);
+}
+
+/** What the Preview's worker answers for a file: its blocks, or null when they draw too many elements. */
+export function previewBlocks(source: string): MarkdownBlock[] | null {
+  const blocks = parsePreviewMarkdown(source);
+  return previewElements(blocks) > PREVIEW_ELEMENT_LIMIT ? null : blocks;
 }
 
 /**
