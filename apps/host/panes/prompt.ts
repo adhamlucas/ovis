@@ -1060,7 +1060,7 @@ async function kiroOwnsInput(paneId: string): Promise<boolean> {
 /**
  * Whether an idle shell holds the pane's input: Antigravity or Devin exited or was suspended, and its last dialog can
  * stay above a shell row shaped like its own last row, where a key answered would go to the shell. The test of an idle
- * shell in front that a typed command makes (shell-agent.ts): an agy the terminal started as its first program is its
+ * shell in front that a typed command makes (shell-agents.ts): an agy the terminal started as its first program is its
  * own group's leader too, so the group alone does not tell. An unknown answer (Windows, a failed read) keeps the card.
  */
 async function idleShellHoldsInput(paneId: string): Promise<boolean> {

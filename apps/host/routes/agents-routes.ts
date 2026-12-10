@@ -1,6 +1,6 @@
 /**
  * GET /api/agents: the agent kinds this PC can start, with display labels: herdr's agent manifests,
- * Oh My Pi and Claude Code on herdr, and the shell-started agents this server finds (shell-agent.ts).
+ * Oh My Pi and Claude Code on herdr, and the shell-started agents this server finds (shell-agents.ts).
  * The dispatcher in index.ts runs the access gate first.
  */
 import type { AgentKind } from "../../../packages/protocol/agents.ts";
@@ -8,7 +8,7 @@ import { agentManifests } from "../herdr/client.ts";
 import { hcMachine } from "../herdr-core/runtime.ts";
 import { capabilities } from "../runtime/capabilities.ts";
 import { badRequest, errorResponse, jsonResponse, setRequestRoute } from "../platform/http.ts";
-import { SHELL_AGENTS, type ShellAgentLocator } from "../agents/common/shell-agent.ts";
+import { SHELL_AGENTS, type ShellAgentLocator } from "../agents/shell-agents.ts";
 import { AGENT_LABELS } from "../../../packages/hc/agent-identity.ts";
 
 export async function handleAgentsRequest(request: Request, pathname: string, shellAgents: Pick<ShellAgentLocator, "executable">, has?: (kind: string) => Promise<boolean>): Promise<Response | null> {

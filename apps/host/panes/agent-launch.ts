@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync, t
 import { join } from "node:path";
 import { freeAgentName } from "./agent-name.ts";
 import { launchedAgents } from "./launched-agents.ts";
-import { isShellAgentKind, shellAgentExecutable, startShellAgent, type ShellAgentLocator } from "../agents/common/shell-agent.ts";
+import { isShellAgentKind, shellAgentExecutable, startShellAgent, type ShellAgentLocator } from "../agents/shell-agents.ts";
 import { cmdLauncher } from "../approvals/cmd.ts";
 import { agentStart, HerdrError, paneGet, sessionSnapshot } from "../herdr/client.ts";
 import { requestFault } from "../platform/http.ts";

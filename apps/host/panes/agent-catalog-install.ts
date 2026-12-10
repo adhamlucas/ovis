@@ -83,7 +83,7 @@ const FIELDS: Record<string, readonly string[]> = { [INSTALL_PATH]: ["agent", "a
 
 type Running = { paneId: string | null; typedAt: number | null; seenRunning: boolean };
 
-/** Types `text` into the pane's shell and runs it: the Enter a person presses (CR) on POSIX, the Enter key on Windows (see shell-agent.ts). */
+/** Types `text` into the pane's shell and runs it: the Enter a person presses (CR) on POSIX, the Enter key on Windows (see shell-agents.ts). */
 async function typeAndRun(paneId: string, text: string, shell: PaneShell): Promise<void> {
   if (shell === "posix") {
     await paneSendText(paneId, `${text}\r`);

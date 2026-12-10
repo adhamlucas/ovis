@@ -16,7 +16,7 @@ import { badRequest, errorResponse, jsonResponse, setRequestRoute, wordHerdrFail
 import { requestOrigin, serveStatic } from "./static.ts";
 import { compressResponse } from "./compress.ts";
 import { AGENT_MODELS_PATH } from "../../../packages/protocol/agent-models.ts";
-import type { ShellAgentLocator } from "../agents/common/shell-agent.ts";
+import type { ShellAgentLocator } from "../agents/shell-agents.ts";
 import type { AgentDetector } from "../panes/agent-catalog-detect.ts";
 import { type AgentInstaller, INSTALL_PATH, SIGN_IN_PATH } from "../panes/agent-catalog-install.ts";
 import { textEditAllowed } from "../services/files/file-edit.ts";

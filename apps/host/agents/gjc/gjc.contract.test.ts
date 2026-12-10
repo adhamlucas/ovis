@@ -9,7 +9,7 @@ import { processStartedAt } from "../../platform/process-start.ts";
 import { ConversationUnavailable, paneConversation } from "../../panes/conversation.ts";
 import { herdrRpc, herdrSocketPath, paneRead, paneSendText, sessionSnapshot, workspaceClose, workspaceCreate } from "../../herdr/client.ts";
 import { gjcTranscriptForPane, isGjcProcess } from "./gjc-runtime.ts";
-import { startShellAgent } from "../common/shell-agent.ts";
+import { startShellAgent } from "../shell-agents.ts";
 import { createServer } from "../../index.ts";
 
 const home = realpathSync(mkdtempSync(join(tmpdir(), "herdr-gjc-native-binding-")));

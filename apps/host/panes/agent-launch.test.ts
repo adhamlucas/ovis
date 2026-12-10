@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import * as herdr from "../herdr/client.ts";
 import * as runtime from "../herdr-core/runtime.ts";
 import * as served from "../runtime/capabilities.ts";
-import * as shellAgent from "../agents/common/shell-agent.ts";
+import * as shellAgent from "../agents/shell-agents.ts";
 import * as sessionResume from "./session-resume.ts";
 import { agentLaunch, dshEffortArgs, readAgentAliases, useApprovalHub } from "./agent-launch.ts";
 import { ApprovalHub, type ApprovalAdapter } from "../approvals/hub.ts";
@@ -126,7 +126,7 @@ describe("agentLaunch", () => {
       }
       starts.length = 0;
       runtime.mockReturnValue(served.HERDR);
-      // on herdr the pane's shell starts Command Code (shell-agent.ts), without the mod
+      // on herdr the pane's shell starts Command Code (shell-agents.ts), without the mod
       const typed = spyOn(shellAgent, "startShellAgent").mockResolvedValue(null);
       try {
         expect(await agentLaunch(PANE, { kind: "cmd", name: "cmd-launch-test", args: plain }, undefined, undefined, { platform: "linux", settingsDir: dir })).toEqual({ agent_started: true });

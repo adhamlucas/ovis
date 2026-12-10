@@ -3,13 +3,14 @@ import { chmodSync, closeSync, constants, existsSync, mkdirSync, mkdtempSync, op
 import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
-import * as client from "../../herdr/client.ts";
-import { isGjcProcess } from "../gjc/gjc-runtime.ts";
-import { AgentDetector, catalogLocator } from "../../panes/agent-catalog-detect.ts";
-import { agentPathProbe, paneShell, shellAgentExecutable, ShellAgentLocator, startShellAgent } from "./shell-agent.ts";
-import { loginPathProbe, parseLoginAliases, parseLoginPath, type LoginPathProbe, type LoginPathResult } from "../../platform/login-shell.ts";
-import { powershellNativeArgs, shellCommandLine } from "../../platform/shell-quote.ts";
-import { descendantArgv, descendantProcesses, parseProcessTable, windowsArgv, windowsProcessTable } from "../../platform/windows-processes.ts";
+import * as client from "../herdr/client.ts";
+import { isGjcProcess } from "./gjc/gjc-runtime.ts";
+import { AgentDetector, catalogLocator } from "../panes/agent-catalog-detect.ts";
+import { agentPathProbe, paneShell } from "./common/shell-agent.ts";
+import { shellAgentExecutable, ShellAgentLocator, startShellAgent } from "./shell-agents.ts";
+import { loginPathProbe, parseLoginAliases, parseLoginPath, type LoginPathProbe, type LoginPathResult } from "../platform/login-shell.ts";
+import { powershellNativeArgs, shellCommandLine } from "../platform/shell-quote.ts";
+import { descendantArgv, descendantProcesses, parseProcessTable, windowsArgv, windowsProcessTable } from "../platform/windows-processes.ts";
 
 it("tells a pane's shell from the program herdr reports in front", () => {
   expect(paneShell("C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe")).toBe("powershell");

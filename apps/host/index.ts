@@ -33,7 +33,7 @@ import { CodexServers } from "./approvals/codex.ts";
 import { SeenStore } from "./services/notify/seen.ts";
 import type { SeenFinish } from "../../packages/protocol/seen.ts";
 import { TailnetIdentitySource } from "./services/access/tailscale.ts";
-import { SHELL_AGENTS, ShellAgentLocator } from "./agents/common/shell-agent.ts";
+import { SHELL_AGENTS, ShellAgentLocator } from "./agents/shell-agents.ts";
 import { AgentDetector, catalogLocator, defaultLoginProbe } from "./panes/agent-catalog-detect.ts";
 import { InstalledLookup } from "./platform/installed-lookup.ts";
 import { agentCatalogFor } from "./routes/agent-catalog-routes.ts";
@@ -41,7 +41,7 @@ import { AGENT_CATALOG, catalogPlatform } from "../../packages/protocol/agent-ca
 import { AgentInstaller } from "./panes/agent-catalog-install.ts";
 import { herdrSocketPath, ping } from "./herdr/client.ts";
 import { coreConnection, coreHistoryBudget, coreRestoreScreen, coreSeenMarker, hcBin, hcMachine, NoHerdrCoreError, runtime, type RuntimeAgents, setRuntime, startRuntime } from "./herdr-core/runtime.ts";
-import { platformProcesses, ResumeReports } from "./agents/common/resume-report.ts";
+import { platformProcesses, ResumeReports } from "./agents/resume-report.ts";
 import { opencodeDatabasePath, opencodeRootSessions, opencodeSessionsTitled, opencodeTabsOn } from "./agents/opencode/opencode.ts";
 import { processEnvironment } from "./agents/letta/letta-store.ts";
 import { capabilities } from "./runtime/capabilities.ts";

@@ -21,7 +21,7 @@ import type { VoiceService } from "../services/voice.ts";
 import type { MachineHc } from "../services/files/machine-files.ts";
 import type { AlertTiming } from "../services/notify/push.ts";
 import type { BackgroundAgentDeps } from "../panes/background-agent.ts";
-import type { ShellAgentLocator } from "../agents/common/shell-agent.ts";
+import type { ShellAgentLocator } from "../agents/shell-agents.ts";
 import type { AgentDetector } from "../panes/agent-catalog-detect.ts";
 
 export type ServerOptions = {

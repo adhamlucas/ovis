@@ -38,7 +38,7 @@ import type { RepoDiffFileList, RepoDiffFilePatch, RepoDiffRefs, SessionHistoryR
 import { claudeProjectDir } from "./agents/claude/claude-store.ts";
 import { testShellEnv } from "../../scripts/test-shell.ts";
 import { PendingInputError, PendingInputs } from "./panes/pending-input.ts";
-import { ShellAgentLocator } from "./agents/common/shell-agent.ts";
+import { ShellAgentLocator } from "./agents/shell-agents.ts";
 import { loginPathProbe, type LoginPathProbe } from "./platform/login-shell.ts";
 import { DeviceStore } from "./services/access/devices.ts";
 import type { HerdrCoreFacts, HerdrRuntimeFacts, MachineEvent, MachineSettings } from "../../packages/protocol/machines.ts";

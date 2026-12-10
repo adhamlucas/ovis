@@ -471,7 +471,7 @@ jobs:
             ./apps/host/herdr-core/live.test.ts
             ./packages/hc/socket-transport.live.test.ts
             ./packages/hc/core.fake.live.test.ts
-            ./apps/host/agents/common/resume-report.live.test.ts
+            ./apps/host/agents/resume-report.live.test.ts
             ./apps/host/herdr-core/terminal-env.contract.test.ts
             ./apps/host/herdr-core/attach-session.contract.test.ts
             ./apps/tui/testing/with-core.contract.test.ts

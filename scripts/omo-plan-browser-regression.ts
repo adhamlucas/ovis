@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Page } from "playwright-core";
 import { omoSessionFolder } from "../apps/host/agents/omo/omo.ts";
-import { startShellAgent } from "../apps/host/agents/common/shell-agent.ts";
+import { startShellAgent } from "../apps/host/agents/shell-agents.ts";
 import type { HerdrPane, PlanSummary, ServerMessage } from "../packages/protocol/protocol.ts";
 import { withLiveBrowser } from "./live-browser-harness.ts";
 

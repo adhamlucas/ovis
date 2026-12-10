@@ -10,7 +10,7 @@ import { HERDR_CORE } from "../runtime/capabilities.ts";
 import { HerdrError } from "../herdr/client.ts";
 import { AgentDetector } from "../panes/agent-catalog-detect.ts";
 import { createServer } from "../index.ts";
-import type { ShellAgentLocator } from "../agents/common/shell-agent.ts";
+import type { ShellAgentLocator } from "../agents/shell-agents.ts";
 
 describe("GET /api/agents", () => {
   let server: ReturnType<typeof createServer>;

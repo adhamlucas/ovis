@@ -5,7 +5,7 @@ import { bridgeIdentity, descriptorLive, descriptorPath, registerBridge } from "
 import { acquireOwnerDirectory } from "./platform/owner-guard.ts";
 import { parseProcessLine, refusedSocket, staleMarker } from "./herdr-host/herdr-marker.ts";
 import { startHeadlessWindowsHerdr, startInteractiveWindowsHerdr, windowsStartupStatus } from "./herdr-host/windows-herdr-start.ts";
-import { ShellAgentLocator } from "./agents/common/shell-agent.ts";
+import { ShellAgentLocator } from "./agents/shell-agents.ts";
 import { AgentDetector, catalogLocator, defaultLoginProbe } from "./panes/agent-catalog-detect.ts";
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { delimiter, dirname, join, resolve } from "node:path";

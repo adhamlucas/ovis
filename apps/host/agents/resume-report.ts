@@ -15,16 +15,16 @@
 import { createHash } from "node:crypto";
 import { closeSync, constants, openSync, writeSync } from "node:fs";
 import { readlink } from "node:fs/promises";
-import { meetsMinVersion } from "../../../../packages/protocol/agent-catalog.ts";
-import { claudeForegroundSession, claudeResumeArgv, isClaudeProcess } from "../claude/claude-store.ts";
-import { codexShownRollout, rolloutThread } from "../codex/codex.ts";
-import { codexResumeArgv } from "../../approvals/codex.ts";
-import { isCodexExecutable } from "../codex/codex-executable.ts";
-import { darwinProcess, darwinTerminal } from "../../platform/darwin-process.ts";
-import { envEntry, readLinuxEnviron } from "../../platform/process-env.ts";
-import type { HcConnection } from "../../../../packages/hc/connection.ts";
-import type { Foreground, Terminal } from "../../../../packages/hc/hc-api.generated.ts";
-import { onOtherMachine } from "../../../../packages/hc/snapshot.ts";
+import { meetsMinVersion } from "../../../packages/protocol/agent-catalog.ts";
+import { claudeForegroundSession, claudeResumeArgv, isClaudeProcess } from "./claude/claude-store.ts";
+import { codexShownRollout, rolloutThread } from "./codex/codex.ts";
+import { codexResumeArgv } from "../approvals/codex.ts";
+import { isCodexExecutable } from "./codex/codex-executable.ts";
+import { darwinProcess, darwinTerminal } from "../platform/darwin-process.ts";
+import { envEntry, readLinuxEnviron } from "../platform/process-env.ts";
+import type { HcConnection } from "../../../packages/hc/connection.ts";
+import type { Foreground, Terminal } from "../../../packages/hc/hc-api.generated.ts";
+import { onOtherMachine } from "../../../packages/hc/snapshot.ts";
 
 /** The first hc that resumes a lost terminal from a report (its CHANGELOG, 0.1.23); an older one only reads the token. */
 export const RESUME_REPORT_MIN_VERSION = "0.1.23";

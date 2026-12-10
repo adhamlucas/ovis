@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import { createHash } from "node:crypto";
-import { codexResumeArgv } from "../../approvals/codex.ts";
-import { claudeResumeArgv } from "../claude/claude-store.ts";
-import type { Terminal } from "../../../../packages/hc/hc-api.generated.ts";
+import { codexResumeArgv } from "../approvals/codex.ts";
+import { claudeResumeArgv } from "./claude/claude-store.ts";
+import type { Terminal } from "../../../packages/hc/hc-api.generated.ts";
 import { agentResume, type FrontedTerminal, type ResumeProcesses, resumeReport, ResumeReports } from "./resume-report.ts";
 
 const SESSION = "5f3c1a2e-8b44-4d0e-9a51-2c8e6f0b1d77";
