@@ -11,7 +11,7 @@ import { darwinProcess } from "../../platform/darwin-process.ts";
 import * as darwinKernel from "../../platform/darwin-process.ts";
 import * as served from "../../runtime/capabilities.ts";
 import { HERDR, HERDR_CORE } from "../../runtime/capabilities.ts";
-import { terminalBreadcrumb } from "../gjc/gjc-runtime.ts";
+import { terminalBreadcrumb } from "../common/held-transcript.ts";
 import { isOmpHelper, isOmpProcess, ompConfigDir, ompHeldOpen, ompLaunch, ompLaunchDir, ompLoadsIntegration, ompPaneRoute, ompRouteTranscript, ompStoreLayout, readOmpHeldFilesSetting } from "./omp.ts";
 import layouts from "../../fixtures/omp-18.8.7-store-layouts.json";
 import * as ompProbe from "../common/process-memory.ts";

@@ -5,7 +5,7 @@ import { basename, dirname, join } from "node:path";
 import { dlopen, FFIType } from "bun:ffi";
 import type { HerdrPane } from "../../../../packages/protocol/protocol.ts";
 import { paneProcessInfo } from "../../herdr/client.ts";
-import { recentProcessTable } from "../gjc/gjc-runtime.ts";
+import { recentProcessTable } from "../common/agent-processes.ts";
 import { descendantProcesses, forgetWindowsProcessTable, type ProcessRow } from "../../platform/windows-processes.ts";
 import { windowsHolders } from "../../platform/windows-restart-manager.ts";
 export { windowsHolders, type RestartManagerApi } from "../../platform/windows-restart-manager.ts";

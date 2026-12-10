@@ -5,7 +5,7 @@ import { uptime } from "node:os";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { HerdrPane } from "../../../../packages/protocol/protocol.ts";
 import { paneProcessInfo } from "../../herdr/client.ts";
-import { recentProcessTable } from "../gjc/gjc-runtime.ts";
+import { recentProcessTable } from "../common/agent-processes.ts";
 import { processAlive, processStartedAt, processStartedAtAsync } from "../../platform/process-start.ts";
 import { descendantProcesses, type ProcessRow } from "../../platform/windows-processes.ts";
 import { userHome } from "../../../../packages/protocol/user-home.ts";

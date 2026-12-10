@@ -8,7 +8,7 @@ import type { SlashCommand } from "../../../../packages/protocol/protocol.ts";
 import { labelledAgent } from "../../../../packages/protocol/supported-agents.ts";
 import { registerCatalogSource } from "../common/catalog-sources.ts";
 import { agentGet, paneProcessInfo } from "../../herdr/client.ts";
-import { runsAgent } from "../gjc/gjc-runtime.ts";
+import { runsAgent } from "../common/agent-processes.ts";
 import { processEnviron } from "../../platform/process-env.ts";
 import { piAgentDir } from "./pi-models.ts";
 import { authorizedTranscript, unwrittenSession } from "../common/transcript-store.ts";

@@ -16,7 +16,7 @@ import { agentStartArgs } from "../../agents/claude/claude-settings-file.ts";
 import { Database } from "bun:sqlite";
 
 import { codexRolloutPath, directoryKey, sameDirectory, storedCwdCondition } from "../../agents/codex/codex.ts";
-import { gjcSessionFile, storeRelative } from "../../agents/gjc/gjc-runtime.ts";
+import { gjcSessionFile, storeRelative } from "../../agents/common/held-transcript.ts";
 import { descendantArgv, windowsProcessTable } from "../../platform/windows-processes.ts";
 import { windowsBridgeFiles, windowsHost } from "./remote-host.ts";
 import { bridgeRegistry } from "./bridge.ts";

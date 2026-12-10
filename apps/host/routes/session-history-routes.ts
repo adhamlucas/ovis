@@ -19,7 +19,7 @@ import { AmbiguousClaudeStore, claudeRecordOnlyIn, claudeStoreOf, herdrLaunchSou
 import { coreConnection } from "../herdr-core/runtime.ts";
 import { capabilities } from "../runtime/capabilities.ts";
 import { agentLaunch } from "../panes/agent-launch.ts";
-import { recentProcessTable } from "../agents/gjc/gjc-runtime.ts";
+import { recentProcessTable } from "../agents/common/agent-processes.ts";
 import { herdrSocketPath, paneProcessInfo, sessionSnapshot, tabClose, tabCreate } from "../herdr/client.ts";
 import { badRequest, errorResponse, jsonResponse, readJsonObject } from "../platform/http.ts";
 import { isSessionHistoryAgent, listSessions, type SessionHistoryOptions } from "../panes/session-history.ts";

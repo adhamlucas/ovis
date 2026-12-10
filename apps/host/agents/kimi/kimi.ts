@@ -16,7 +16,7 @@ import { basename, dirname, join, sep } from "node:path";
 import type { ConversationPart, ConversationTurn } from "../../../../packages/protocol/protocol.ts";
 import type { HerdrPane } from "../../../../packages/protocol/protocol.ts";
 import { openBound } from "../common/conversation-shared.ts";
-import { runsAgent } from "../gjc/gjc-runtime.ts";
+import { runsAgent } from "../common/agent-processes.ts";
 import { paneProcessInfo } from "../../herdr/client.ts";
 import { processAlive, processStartedAt, processStartUpperBound } from "../../platform/process-start.ts";
 import { trimOutput } from "../common/tool-output.ts";

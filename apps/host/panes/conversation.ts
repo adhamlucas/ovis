@@ -52,7 +52,9 @@ import { AmbiguousClaudeStore, claudeAttachSession, claudeProcessSession, claude
 import { coreSocket } from "../../../packages/hc/core-socket.ts";
 import { coreSocketPath } from "../herdr-core/runtime.ts";
 import { capabilities } from "../runtime/capabilities.ts";
-import { forgetGjcPane, forgetGjcState, gjcPidUnderShell, gjcTranscriptFileForPane, isGjcProcess, recentProcessTable, storeRelative } from "../agents/gjc/gjc-runtime.ts";
+import { forgetGjcPane, forgetGjcState, gjcPidUnderShell, gjcTranscriptFileForPane, isGjcProcess } from "../agents/gjc/gjc-runtime.ts";
+import { recentProcessTable } from "../agents/common/agent-processes.ts";
+import { storeRelative } from "../agents/common/held-transcript.ts";
 import { isOmoProcess, omoProcessIdentity, omoSessionForPane, processInfo as omoPaneProcessInfo, withOmoDescendants, type ProcessInfo as OmoProcessInfo } from "../agents/omo/omo.ts";
 import { processAlive, processStartedAtAsync } from "../platform/process-start.ts";
 import { ompBlobStore, ompHeldOpen, ompPaneRoute, ompRouteOwns, ompRouteStore, ompRouteTranscript } from "../agents/omp/omp.ts";

@@ -5,7 +5,8 @@ import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { darwinProcess } from "../../platform/darwin-process.ts";
 import { darwinStartTime } from "../../platform/darwin-process.ts";
 import { paneProcessInfo, processInfoAskedAt, type ProcessInfo } from "../../herdr/client.ts";
-import { heldTranscript, runsAgent, storeRelative, type StoreRoots, transcriptHeader } from "../gjc/gjc-runtime.ts";
+import { runsAgent } from "../common/agent-processes.ts";
+import { heldTranscript, storeRelative, type StoreRoots, transcriptHeader } from "../common/held-transcript.ts";
 import { ompProcessMemory, ompRoutingEnviron, processStartTicks } from "../common/process-memory.ts";
 import { processStartIdentity } from "../../platform/process-start.ts";
 import { windowsHeldFile } from "../../platform/windows-held-file.ts";
@@ -164,7 +165,7 @@ function ompProfileName(value: string | undefined): string | undefined | null {
 }
 
 /**
- * Where one omp process writes its sessions and terminal breadcrumbs (gjc-runtime.ts StoreRoots):
+ * Where one omp process writes its sessions and terminal breadcrumbs (held-transcript.ts StoreRoots):
  * `sessions/<cwd>/<id>.jsonl` (depth 2), or a session directory of its own holding `<id>.jsonl`
  * (depth 1) while its breadcrumbs stay where the agent directory puts them.
  */

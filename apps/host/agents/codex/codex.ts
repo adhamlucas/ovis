@@ -27,7 +27,7 @@ import { tmuxCodexProcess, tmuxWrapper } from "./tmux-terminal.ts";
 import { codexUnixPeer } from "./codex-unix-peer.ts";
 import { descriptorTargets, sameDescriptors, socketInodes } from "../../platform/unix-peer.ts";
 import { windowsHeldFile } from "../../platform/windows-held-file.ts";
-import { recentProcessTable } from "../gjc/gjc-runtime.ts";
+import { recentProcessTable } from "../common/agent-processes.ts";
 import { descendantProcesses, type ProcessRow } from "../../platform/windows-processes.ts";
 
 type RecordValue = Record<string, unknown>;

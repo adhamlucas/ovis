@@ -21,7 +21,7 @@ import { tmpdir } from "node:os";
 import nodePath, { basename, dirname, isAbsolute, join, normalize, type PlatformPath } from "node:path";
 import { directoryKey, withoutVerbatimPrefix } from "../codex/codex.ts";
 import { darwinProcess } from "../../platform/darwin-process.ts";
-import { recentProcessTable } from "../gjc/gjc-runtime.ts";
+import { recentProcessTable } from "../common/agent-processes.ts";
 import { processAlive, processStartUpperBoundAsync } from "../../platform/process-start.ts";
 import { psEnvironmentLine } from "../../platform/process-env.ts";
 import { jobProcessesBelow, type JobProcess } from "../../platform/foreground-job.ts";
