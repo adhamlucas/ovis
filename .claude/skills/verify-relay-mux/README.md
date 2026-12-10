@@ -29,6 +29,35 @@ of a pump that submitted several frames.
 | `credit` | GET; the first write is 320 KiB + 1 byte (21 DATA frames), the second 2 bytes. Flight receipts alone cannot unblock the last fragment. |
 | `pressure` | Same GET plus WS, 128 KiB server message and 2-byte client message. Synthetic padded wire cost `max(16 KiB, 4 × ceil((frame.length + 24) / 3))`. One control fills its entire reserve; bulk and interactive compete for ordinary flight. |
 | `ws-window` | One WS, each side offers a full 1 MiB message (65 DATA frames) and a separate 2-byte message. The latter needs application credit, not just a wire receipt. |
+| `resume` | WS as above, with a real `ResumeAdapter` between each engine and its carrier (below). At most one cut, at any step after setup while work is left. |
+
+## The resume scenario
+
+Each engine's `send` and clock are its end's `ResumeAdapter` (`packages/mux/relay-resume.ts`), wired as
+`apps/host/relay/session.ts` and `packages/mux/relay-channel.ts` wire them. Every record handed to an end goes
+through `inbound`, and then `creditReceipt`, before the engine. The steps the scenario adds, each one choice:
+
+* `cut carrier`: both FIFOs are emptied, and the carrier of each end swallows whatever is written to it
+  later, as a dead socket does.
+* `lose carrier`, once per end and in either order: that end notices and calls `suspend`. Until then it
+  keeps writing into the dead carrier; after it, its pump parks with at most one frame in hand, unnumbered
+  (a parked receipt is dropped at the resume).
+* `resume on a new carrier`, once both ends noticed: the request signs the client's `received` and
+  `submitted` and the answer the PC's (nothing reaches either end while both are suspended, and a parked
+  frame is not numbered, so they cannot move). The client writes its receipt, its first record on the new
+  carrier.
+* `receive receipt` at the PC: `grantReplay` with the client's `submitted`, the proof written, then
+  `acknowledge` and `resume` with the client's count; only when `resume` installed the carrier is the
+  receipt handed on like any record (session.ts `confirm`, resume.ts `record`).
+* `receive proof` at the client: `grantReplay` with the PC's `submitted`, `acknowledge`, the proof counted,
+  `resume` with the PC's count, then the proof reaches the engine (relay-channel.ts `adopt`).
+
+A pump parked with no live carrier is expected, so the settle check asks for an idle sender and a paid
+receipt only while the adapter has one. The finish check also finds a close deadline that a thaw moved
+to the adapter's 10 s grace. The attempt rules, deadlines, lanes, keys and refusals of the resume
+handshake are not modelled: they are E-02's tests. Neither are the terminal paths (who retires a
+carrier, the order of wipe and close, a session that did not select resume), a second cut, nor a cut
+during the resume.
 
 Apart from `pressure`, wire cost is the encoded length + 24 bytes. Neither the real frame sizes,
 engine windows nor flight constants are shrunk. Cost is charged even to tiny counted frames;
@@ -44,6 +73,7 @@ unread message is not a reason for the harness to advance a slow-consumer timer 
 | `ReceiptSymmetry` | A separate per-direction wire log counts every non-RECEIVED submission and arrival, even after retirement. Each outgoing cumulative receipt must report exactly the counted arrivals and advance. Only delivering a receipt advances the log's release cursor. Compare its counters and all three byte totals with engine stats; no flight may remain at finish. An unexpected session failure is always a failed run. |
 | `Progress` | An idle pump owes no receipt, including when control flight is full. At a maximal schedule every stream must have both ends finished and be retired; clean HTTP reaches EOF with all intended response bytes, WS delivers all intended messages/bytes and notifies close once per endpoint. A stopped upload need not deliver its unsent bytes. Only the explicit reset/timeout workloads allow the corresponding cancellation. No 5 s timer remains after a clean finish. |
 | `ReservationBalance` | Keep the stream handles, including after disposal. Each admitted, not-yet-retired HTTP/WS stream must own exactly its v1 window; a retired stream owns zero. Compare count and sum to endpoint stats at every step. Cancelled streams awaiting cleanup are still charged. |
+| `ExactlyOnce` | Copy every non-RECEIVED frame an engine submits, in order, outside any adapter. Before the peer's engine is handed a frame, it must be the next copy byte for byte: a frame handed twice or skipped fails there, and at finish every copy must have been handed. In every scenario; without a cut it holds by FIFO order. |
 
 ## Why replay and reduction are sound within these bounds
 
@@ -62,8 +92,10 @@ not mean equal queued frames, pending reads, commitments or timers).
   End-state checks see the same pair. Thus exploring `a;b` covers `b;a` for these rules. An earlier
   sibling sleeps only across independent steps, and wakes on a dependent step. Same-endpoint
   events (even on different streams) are never presumed independent. Ticks share a one-fire
-  budget and are never commuted. This argument needs rechecking if, e.g., a callback starts
-  consulting peer state or send starts delivering inline.
+  budget and are never commuted. The cut (it empties both FIFOs) and the resume step (it reads
+  both ends' counts) are never commuted either. A `lose carrier` step changes its own end only.
+  This argument needs rechecking if, e.g., a callback starts consulting peer state or send starts
+  delivering inline.
 * **At most D deviations:** at every step enumerate every enabled alternative to the first choice
   until D such alternatives have been taken. Choosing the first costs nothing, so alternatives
   remain possible **anywhere**, including behind the last DATA or at retirement. At D, execute
@@ -81,13 +113,15 @@ client's OPENs ..."), not by this search. Recheck this if a workload opens more 
 There are no idle/no-op time steps. Exhausting choices with work left fails progress; exceeding
 the runaway step guard is a harness error, never a success. This is not general liveness under
 unbounded traffic, loss, arbitrary send-promise delays, or interleavings *inside* a JS task.
-It does not cover setup races, reauthentication, reordered frames, untrusted peers, reconnection,
-large-message negotiation or WS rejection. Those are outside the modeled inputs.
+It does not cover setup races, reauthentication, reordered frames, untrusted peers, reconnection
+other than the one resume above, large-message negotiation or WS rejection. Those are outside the
+modeled inputs.
 
 ## Broken runs and counterexamples
 
-`broken-*` changes one uniquely matched expression or block in a temporary engine module. Both
-endpoints load that copy; it imports the same real codec. The oracle is unchanged. The CLI prints
+`broken-*` changes one uniquely matched expression or block in a temporary copy of the engine, or
+of the resume adapter when its `mutation.file` names it. Both endpoints load that copy; it imports
+the same real codec and engine. The oracle is unchanged. The CLI prints
 the full order through the first failure and exits nonzero for a missing or wrong failure. The
 unread-END mutation is deliberate evidence that reordering matters: the default schedule passes.
 For an unexpected real path, check that its API operations and cost are legal, then play them in
