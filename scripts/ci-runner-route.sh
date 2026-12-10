@@ -257,7 +257,7 @@ pool_jobs() {
       && { [[ -n "$winvm_why" ]] || (( winvm_taken > 0 )); } \
       && { [[ "$fast_prefer" == '[]' ]] || (( fast_wait > prefer_queue_limit )); } \
       && { [[ "$integration_prefer" == '[]' ]] || (( integration_wait > prefer_queue_limit )); } \
-      && { [[ "$vm_labels" == '[]' ]] || { (( vm_shared_wait > vm_queue_limit )) && { [[ "$vm_ci_labels" == '[]' ]] || (( vm_ci_wait > vm_queue_limit )); }; }; } \
+      && { [[ "$vm_labels" == '[]' ]] || { (( vm_shared_wait > vm_queue_limit )) && { [[ "$vm_ci_labels" == '[]' && "$hook_labels" == '[]' ]] || (( vm_ci_wait > vm_queue_limit )); }; }; } \
       && { [[ "$overflow_labels" == '[]' ]] || [[ "$event" != pull_request && "$queue_pool" != true ]] || (( overflow_wait > prefer_queue_limit )); }; then break; fi
   done
   echo "$longest $running $rust_longest $winvm_taken $fast_wait $fast_live $integration_wait $integration_live $vm_wait $vm_live $vm_queued $integration_queued $overflow_wait $overflow_live $vm_started $vm_ci_queued $vm_ci_started $vm_own_ci $vm_shared_wait $vm_shared_live $vm_ci_wait $vm_ci_live $common_queued $common_started"
@@ -381,13 +381,16 @@ route_pull_request() {
   fi
   # The VMs' kernel has no UNIX_DIAG, so `ss` there names no Unix socket's peer, which Fast checks' and Integration
   # tests' Codex app server cases read: only the browser jobs go there (pool= keeps the others' route).
-  local vm_ready=false browser_vm="" free="" ci_free=0 shared_free=0 vm_free hc_vm=""
+  local vm_ready=false browser_vm="" free="" ci_free=0 shared_free=0 vm_free hc_vm="" hook_vm=false
   if [[ -z "$(vm_unready)" ]] && (( vm_wait <= vm_queue_limit )) && ! (( vm_live == 0 && vm_wait > offline_wait )); then vm_ready=true; fi
   if [[ "$vm_first" == true && -z "$(vm_unready)" ]] && vm_free=$(vm_free_runners "$vm_live" "$vm_queued" "$vm_started" "$vm_ci_queued" "$vm_ci_started" "$vm_own_ci" "$common_queued" "$common_started"); then
     read -r free ci_free shared_free <<<"$vm_free"
     # each kind on its own queue: a long wait, or a wait with none of its jobs running, closes that kind alone
     if (( vm_shared_wait > vm_queue_limit )) || (( vm_shared_live == 0 && vm_shared_wait > offline_wait )); then shared_free=0; fi
     if (( vm_ci_wait > vm_queue_limit )) || (( vm_ci_live == 0 && vm_ci_wait > offline_wait )); then ci_free=0; fi
+    # Hook kill tests first: it has only a CI-only VM or GitHub-hosted, while the browser and live contract jobs can take
+    # any Linux runner, so it takes its CI-only runner before they are counted
+    if [[ "$hook_labels" != '[]' ]] && (( ci_free >= 1 )); then hook_vm=true; ci_free=$((ci_free - 1)); fi
     browser_vm=$(vm_batch "$vm_run_jobs")
   fi
   if [[ "$vm_first" == true ]]; then
@@ -429,13 +432,13 @@ route_pull_request() {
     ci_free=$(( ci_free > vm_hc_jobs ? ci_free - vm_hc_jobs : 0 ))
   fi
   # Hook kill tests: a CI-only VM's Docker API of its own (scripts/self-hosted-runner/hook-docker-proxy.ts) when
-  # CI_HOOK_VM_LABELS opts in and one of those runners is still free after this run's browser and live contract jobs;
+  # CI_HOOK_VM_LABELS opts in and one of those runners was free (taken above, before this run's other jobs);
   # GitHub-hosted else, as before
-  if [[ "$hook_labels" != '[]' ]] && (( ci_free >= 1 )); then
-    echo "Hook kill tests: self-hosted $hook_labels (CI_HOOK_VM_LABELS: $ci_free CI-only runners free after this run's other VM jobs)" >&2
+  if [[ "$hook_vm" == true ]]; then
+    echo "Hook kill tests: self-hosted $hook_labels (CI_HOOK_VM_LABELS: a CI-only runner free, taken before this run's other VM jobs)" >&2
     echo "hook=$hook_labels"
   elif [[ "$hook_labels" != '[]' ]]; then
-    echo "Hook kill tests: ubuntu-24.04 (CI_HOOK_VM_LABELS: no CI-only runner free after this run's other VM jobs)" >&2
+    echo "Hook kill tests: ubuntu-24.04 (CI_HOOK_VM_LABELS: no CI-only runner free)" >&2
   fi
   if [[ -n "$hc_vm" ]]; then
     echo "herdr-core live contract: self-hosted $hc_vm (CI_VM_FIRST, $free VM runners free after this run's browser jobs, $ci_free CI-only and $shared_free shared, for its $vm_hc_jobs jobs)" >&2
