@@ -60,12 +60,12 @@ describe("shared preferences", () => {
     expect(await get()).toMatchObject({ revision: 3, pins: stale.pins });
   });
 
-  it("ignores removed agentHarnessTool keys from older saved preferences.json and incoming PUTs", async () => {
+  it("ignores a setting it no longer knows, from an older saved preferences.json and from incoming PUTs", async () => {
     const dir = root();
-    writeFileSync(join(dir, "preferences.json"), JSON.stringify({ revision: 3, settings: { language: "ko", agentHarnessTool: { level: "start", depth: 2, harnesses: ["codex"] } } }));
+    writeFileSync(join(dir, "preferences.json"), JSON.stringify({ revision: 3, settings: { language: "ko", retiredSetting: { level: "start", depth: 2, harnesses: ["codex"] } } }));
     const store = new PreferenceStore(dir);
     expect(store.get()).toEqual({ revision: 3, settings: { language: "ko" }, muted_panes: [] });
-    const response = await put(store, JSON.stringify({ settings: { theme: "dark", agentHarnessTool: { level: "off", depth: 1, harnesses: [] } } }));
+    const response = await put(store, JSON.stringify({ settings: { theme: "dark", retiredSetting: { level: "off", depth: 1, harnesses: [] } } }));
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(named({ revision: 4, settings: { language: "ko", theme: "dark" }, muted_panes: [] }));
     expect(new PreferenceStore(dir).get()).toEqual(named({ revision: 4, settings: { language: "ko", theme: "dark" }, muted_panes: [] }));
