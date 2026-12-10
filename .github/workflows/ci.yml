@@ -46,6 +46,8 @@ jobs:
     permissions:
       contents: read
       actions: read
+      # the merge queue group's pull requests, for covered (scripts/ci-queue-covered.ts)
+      pull-requests: read
     outputs:
       code: ${{ steps.filter.outputs.code }}
       browser: ${{ steps.filter.outputs.browser }}
@@ -60,6 +62,7 @@ jobs:
       hc: ${{ steps.route.outputs.hc }}
       ratchet_base: ${{ steps.ratchet.outputs.base }}
       pull: ${{ steps.pull.outputs.number }}
+      covered: ${{ steps.covered.outputs.run }}
     steps:
       # the pull request a run checks, for CI verdict's title check: its own, or the one a merge queue run carries
       - id: pull
@@ -156,8 +159,28 @@ jobs:
             sleep $((try * 5))
           done
           echo "::warning::The Actions API did not list main's passed CI runs."
+      # CI's own run of a push to main whose exact commit a merge queue run of this workflow passed: that run was its CI
+      # (the queue makes main that very commit), so the heavy jobs do not run again and CI verdict names the run. Any
+      # other run, a workflow that calls ci.yml, or an API that does not answer, validates in full. A release still runs
+      # CI in full for such a commit (scripts/release-ci-reuse.ts takes strict push runs only).
+      - id: covered
+        name: Find the merge queue run that passed this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LAST_GREEN: ${{ steps.ratchet.outputs.base }}
+        # scripts/ci-queue-covered.ts checks the run (ci.yml's own, a push to main) from the runner's environment, then
+        # the merge queue run, its jobs and its group; anything else, or a failure, leaves covered empty
+        run: |
+          # only ci.yml's own run of a push to main, decided here before any script of the checkout runs
+          if [ "$GITHUB_EVENT_NAME" != push ] || [ "$GITHUB_REF" != refs/heads/main ] \
+            || [ "$GITHUB_WORKFLOW_REF" != "$GITHUB_REPOSITORY/.github/workflows/ci.yml@refs/heads/main" ]; then exit 0; fi
+          # bounded well inside Detect changes' five minutes: a lookup that runs out covers nothing, and the push validates in full
+          if command -v bun > /dev/null && run=$(timeout -k 5 90 bun scripts/ci-queue-covered.ts) && [[ "$run" =~ ^run=[0-9]+$ ]]; then
+            echo "$run" >> "$GITHUB_OUTPUT"
+          fi
       - id: filter
         env:
+          COVERED: ${{ steps.covered.outputs.run }}
           EVENT_NAME: ${{ github.event_name }}
           PR_DRAFT: ${{ github.event.pull_request.draft }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -169,6 +192,11 @@ jobs:
             echo "draft=true" >> "$GITHUB_OUTPUT"
           else
             echo "draft=false" >> "$GITHUB_OUTPUT"
+          fi
+          # the commit a merge queue run passed (above): nothing runs again
+          if [ -n "$COVERED" ]; then
+            printf '%s\n' code=false browser=false server=false >> "$GITHUB_OUTPUT"
+            exit 0
           fi
           # Only a pull request may skip the heavy jobs as docs-only. Every other event validates in
           # full, including workflow_call for a release (release-validate.yml) and manual pages.yml
@@ -474,6 +502,8 @@ jobs:
   fast:
     name: Fast checks
     needs: changes
+    # not again for a push to main whose commit a merge queue run passed (Detect changes' covered)
+    if: needs.changes.outputs.covered == ''
     runs-on: ${{ inputs.hosted_only && 'ubuntu-24.04' || fromJSON(needs.changes.outputs.fast) }}
     timeout-minutes: 15
     env:
@@ -482,7 +512,9 @@ jobs:
       # Whether this run's event gives the ratchets of scripts/conventions.test.ts (fixed sleeps, the
       # tools typecheck's exclude list) a base to compare with: a pull request or a push to main does,
       # a Release run (or a manual one) does not.
-      EVENT_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+      # A merge queue run compares with its commit's parent, as a pull request does: main's push of a commit it passed
+      # does not run Fast checks again (covered), so every commit of main is compared once.
+      EVENT_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -504,7 +536,10 @@ jobs:
         run: |
           if [ -z "$EVENT_BASE" ]; then echo "No base in this run: the ratchets compare with nothing."; exit 0; fi
           if [ "$GITHUB_EVENT_NAME" = push ] && [ -z "$LAST_GREEN" ]; then echo "::error::No passed main commit to compare the ratchets with (see Detect changes)."; exit 1; fi
-          if [ "$GITHUB_EVENT_NAME" = push ]; then base=$LAST_GREEN; else base=$(git cat-file -p HEAD | awk '/^parent /{print $2; exit}'); fi
+          # a merge queue run: the main commit its group was built on, so every pull request of the group is compared
+          if [ "$GITHUB_EVENT_NAME" = push ]; then base=$LAST_GREEN
+          elif [ "$GITHUB_EVENT_NAME" = merge_group ]; then base=$EVENT_BASE
+          else base=$(git cat-file -p HEAD | awk '/^parent /{print $2; exit}'); fi
           git fetch --no-tags --depth=1 origin "$base"
           echo "RATCHET_BASE=$base" >> "$GITHUB_ENV"
       - id: upgrade-fixtures
@@ -829,6 +864,9 @@ jobs:
   hook-kill-tests:
     # the check's name, as branch protection and the merge tool match it: never renamed
     name: Hook kill tests (container)
+    needs: changes
+    # not again for a push to main whose commit a merge queue run passed (Detect changes' covered)
+    if: needs.changes.outputs.covered == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -891,7 +929,13 @@ jobs:
           INTEGRATION_BROWSER_RESULT: ${{ needs.integration-browser.result }}
           WINDOWS_RESULT: ${{ needs.windows-install.result }}
           HOOK_RESULT: ${{ needs.hook-kill-tests.result }}
+          COVERED: ${{ needs.changes.outputs.covered }}
         run: |
+          # a push to main whose exact commit a merge queue run passed: that run is this commit's verdict
+          if [ -n "$COVERED" ] && [ "$CHANGES_RESULT" = success ] && [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ]; then
+            echo "main's commit $GITHUB_SHA passed merge queue run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$COVERED"
+            exit 0
+          fi
           failed=""
           [ "$CHANGES_RESULT" = success ] || failed="$failed Detect changes ($CHANGES_RESULT);"
           [ "$FAST_RESULT" = success ] || failed="$failed Fast checks ($FAST_RESULT);"
