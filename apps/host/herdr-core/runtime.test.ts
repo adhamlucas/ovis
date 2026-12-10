@@ -175,13 +175,11 @@ it.skipIf(platform === "win32")("tightens an existing state directory and socket
  * A process of the test's own that runs `code` until it is killed, once it said `ready` on a line of its own. It is
  * killed (by its pid alone) and awaited after the test whatever happens, from the moment it starts.
  */
-/** `keepStdin`: the child's stdin is a pipe this test holds until it ends, killed or not: what the child hands it on to ends then */
-async function holding(code: string, keepStdin = false): Promise<{ kill: () => Promise<void> }> {
-  const child = Bun.spawn([process.execPath, "-e", `${code}\nconsole.log("ready");\nsetInterval(() => {}, 60_000);`], { stdin: keepStdin ? "pipe" : "ignore", stdout: "pipe", stderr: "inherit" });
+async function holding(code: string): Promise<{ kill: () => Promise<void> }> {
+  const child = Bun.spawn([process.execPath, "-e", `${code}\nconsole.log("ready");\nsetInterval(() => {}, 60_000);`], { stdin: "ignore", stdout: "pipe", stderr: "inherit" });
   let killed: Promise<void> | null = null;
   const handle = { kill: () => { killed ??= (async () => { child.kill("SIGKILL"); await child.exited; })(); return killed; } };
   children.push(handle);
-  if (keepStdin) children.push({ kill: async () => { await (child.stdin as import("bun").FileSink).end(); } });
   const said = child.stdout.getReader();
   let text = "";
   while (!text.includes("\n")) {
@@ -211,9 +209,9 @@ it.skipIf(platform === "win32")("starts once a server that held the state folder
   const dir = mkdtempSync(join(tmpdir(), "ovis-hc-heir-"));
   const pidFile = join(dir, "..", `${dir.split("/").pop()}.heir`);
   const previous = { HC_SOCKET: process.env["HC_SOCKET"], OVIS_HC_ENV: process.env["OVIS_HC_ENV"] };
-  // the child reads the holder's stdin, a pipe this test holds until teardown: it outlives the holder, and ends when
-  // teardown closes the pipe whether or not its pid was handed over; a pid handed over whole (written, then renamed)
-  // is also killed
+  // the child sleeps on its own, reading nothing: one that read the holder's stdin was seen to end with the holder (the
+  // pipe closed with it, about 1 in 4 starts). Its pid is handed over whole (written, then renamed) before the holder
+  // says it is ready, and teardown kills it; a sleep that is bounded ends by itself if a run is cut short
   cleanup = () => {
     const pid = existsSync(pidFile) ? Number(readFileSync(pidFile, "utf8")) : NaN;
     if (Number.isInteger(pid) && pid > 1) { try { process.kill(pid, "SIGKILL"); } catch {} }
@@ -226,7 +224,7 @@ it.skipIf(platform === "win32")("starts once a server that held the state folder
   delete process.env["OVIS_HC_ENV"];
   // as hc's core outlives the server that started it: a child started the way that keeps every open file a program
   // did not mark close-on-exec (node:child_process, as hc connect's own children are) must not keep the lock
-  const holder = await holding(`const { holdFolderForLife } = await import(${JSON.stringify(join(import.meta.dir, "..", "platform", "owner-guard.ts"))});\nholdFolderForLife(${JSON.stringify(dir)});\nconst heir = (await import("node:child_process")).spawn("cat", [], { stdio: ["inherit", "ignore", "ignore"], detached: true });\nheir.unref();\nawait Bun.write(${JSON.stringify(`${pidFile}.part`)}, String(heir.pid));\n(await import("node:fs")).renameSync(${JSON.stringify(`${pidFile}.part`)}, ${JSON.stringify(pidFile)});`, true);
+  const holder = await holding(`const { holdFolderForLife } = await import(${JSON.stringify(join(import.meta.dir, "..", "platform", "owner-guard.ts"))});\nholdFolderForLife(${JSON.stringify(dir)});\nconst heir = (await import("node:child_process")).spawn("sleep", ["300"], { stdio: "ignore", detached: true });\nheir.unref();\nawait Bun.write(${JSON.stringify(`${pidFile}.part`)}, String(heir.pid));\n(await import("node:fs")).renameSync(${JSON.stringify(`${pidFile}.part`)}, ${JSON.stringify(pidFile)});`);
   const heir = Number(readFileSync(pidFile, "utf8"));
   await holder.kill();
   expect(() => process.kill(heir, 0)).not.toThrow();
