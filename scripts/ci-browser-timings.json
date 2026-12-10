@@ -1,5 +1,4 @@
 {
-  "scripts/sidebar-filter-demo-regression.ts": 436,
   "scripts/ui-contexts-regression.ts": 265,
   "scripts/device-security-demo-regression.ts": 151,
   "scripts/relay-shell-browser-qa.ts": 141,
@@ -23,6 +22,7 @@
   "scripts/ui-access-regression.ts": 66,
   "scripts/sidebar-heads-demo-regression.ts": 63,
   "scripts/settings-pages-demo-regression.ts": 62,
+  "scripts/sidebar-filter-demo-regression.ts": 59,
   "scripts/push-health-demo-regression.ts": 58,
   "scripts/theme-first-paint-demo-regression.ts": 57,
   "scripts/sidebar-machine-layout-demo-regression.ts": 56,
