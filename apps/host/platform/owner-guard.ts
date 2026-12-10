@@ -37,6 +37,8 @@ const LOCK_SH = 1, LOCK_EX = 2, LOCK_NB = 4, LOCK_UN = 8, EINTR = 4;
 /** what flock sets when LOCK_NB finds the lock held (EWOULDBLOCK, which is EAGAIN) */
 const EWOULDBLOCK = process.platform === "darwin" ? 35 : 11;
 const GENERIC_READ_WRITE = 0xc000_0000, FILE_SHARE_READ_WRITE = 3, OPEN_ALWAYS = 4, FILE_ATTRIBUTE_NORMAL = 0x80, LOCKFILE_EXCLUSIVE_LOCK = 2;
+/** opens a link itself, never what it points to, as O_NOFOLLOW does on POSIX: a link planted as a lock file locks nothing elsewhere */
+const FILE_FLAG_OPEN_REPARSE_POINT = 0x0020_0000;
 const LOCKFILE_FAIL_IMMEDIATELY = 1, ERROR_LOCK_VIOLATION = 33;
 const INVALID_HANDLE = 0xffff_ffff_ffff_ffffn;
 
@@ -75,11 +77,11 @@ function library() {
 
 const describeError = (error: unknown) => (error as NodeJS.ErrnoException)?.code ?? (error instanceof Error ? error.message : String(error));
 
-function lockGuard(path: string, wait = true, shared = false): () => void {
+function lockGuard(path: string, wait = true, shared = false, folder = false): () => void {
   if (process.platform === "win32") {
     const loaded: WindowsGuardCalls = (library() as ReturnType<typeof windowsLibrary>).symbols;
     const calls = guardLibrary.windows ? guardLibrary.windows(loaded) : loaded;
-    const handle = calls.CreateFileW(Buffer.from(`${path}\0`, "utf16le"), GENERIC_READ_WRITE, FILE_SHARE_READ_WRITE, null, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, null);
+    const handle = calls.CreateFileW(Buffer.from(`${path}\0`, "utf16le"), GENERIC_READ_WRITE, FILE_SHARE_READ_WRITE, null, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT, null);
     if (handle === INVALID_HANDLE) throw new OwnerGuardUnavailable(`${path} could not be opened (error ${calls.GetLastError()})`);
     const overlapped = new Uint8Array(32);
     if (!calls.LockFileEx(handle, LOCKFILE_EXCLUSIVE_LOCK | (wait ? 0 : LOCKFILE_FAIL_IMMEDIATELY), 0, 1, 0, overlapped)) {
@@ -99,8 +101,9 @@ function lockGuard(path: string, wait = true, shared = false): () => void {
   const loaded: PosixGuardCalls = { ...(library() as ReturnType<typeof posixLibrary>), close: closeSync };
   const calls = guardLibrary.posix ? guardLibrary.posix(loaded) : loaded;
   let fd: number;
-  // never through a link: a guard planted as one would make this create, and lock, a file elsewhere
-  try { fd = openSync(path, constants.O_RDWR | constants.O_CREAT | constants.O_NOFOLLOW, 0o600); }
+  // never through a link: a guard planted as one would make this create, and lock, a file elsewhere. A folder is
+  // locked as it is, nothing written in it
+  try { fd = openSync(path, folder ? constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW : constants.O_RDWR | constants.O_CREAT | constants.O_NOFOLLOW, 0o600); }
   catch (error) { throw new OwnerGuardUnavailable(`${path} could not be opened: ${describeError(error)}`); }
   for (;;) {
     if (calls.flock(fd, (shared ? LOCK_SH : LOCK_EX) | (wait ? 0 : LOCK_NB)) === 0) break;
@@ -123,12 +126,23 @@ function lockGuard(path: string, wait = true, shared = false): () => void {
 export function guardPath(lockPath: string): string { return `${lockPath}.guard`; }
 
 /**
- * Holds the file `path` (made 0600 where absent, never through a link) for the rest of this process, POSIX
- * only: `shared` beside other shared holders, `exclusive` alone. The
+ * Holds the file `path` for the rest of this process. On POSIX an flock on the file (made 0600 where absent, never
+ * through a link): `shared` beside other shared holders, `exclusive` alone. On Windows a LockFileEx byte lock, which is
+ * always exclusive: a `shared` hold there keeps every other holder out too. The
  * kernel drops the hold when the process ends, however it ends, so a killed holder keeps nobody out.
  */
 export function holdForLife(path: string, kind: "shared" | "exclusive"): () => void {
   return lockGuard(path, false, kind === "shared");
+}
+
+/**
+ * Holds the folder `dir` itself, alone, for the rest of this process, POSIX only (an flock on the folder, never
+ * through a link): nothing is written in it, so a holder that has to leave the folder as it found it can. The kernel
+ * drops the hold when the process ends, however it ends.
+ */
+export function holdFolderForLife(dir: string): () => void {
+  if (process.platform === "win32") throw new OwnerGuardUnavailable("a folder cannot be locked on Windows: hold a file in it");
+  return lockGuard(dir, false, false, true);
 }
 
 export function withOwnerGuard<T>(lockPath: string, fn: () => T, { wait = true }: { wait?: boolean } = {}): T {

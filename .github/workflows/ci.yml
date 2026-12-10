@@ -219,7 +219,7 @@ jobs:
         if: needs.changes.outputs.draft != 'true'
       - run: bun run build
         if: needs.changes.outputs.draft != 'true'
-      - run: bun test ./scripts/windows-plugin.test.ts ./scripts/plugin-stop-forms.test.ts ./scripts/plugin-stop-identity.test.ts ./apps/cli/plugin-runtime.test.ts ./scripts/phone-setup.test.ts ./apps/host/services/machines/windows-native.test.ts ./apps/host/agents/omp/omp-images.test.ts ./apps/host/agents/claude/claude-command-history.test.ts
+      - run: bun test ./scripts/windows-plugin.test.ts ./scripts/plugin-stop-forms.test.ts ./scripts/plugin-stop-identity.test.ts ./apps/cli/plugin-runtime.test.ts ./scripts/phone-setup.test.ts ./apps/host/services/machines/windows-native.test.ts ./apps/host/agents/omp/omp-images.test.ts ./apps/host/agents/claude/claude-command-history.test.ts ./apps/host/herdr-core/runtime.test.ts
         if: needs.changes.outputs.draft != 'true'
       # This pull request's install.ps1 run on this runner as a user runs it, its plugin installed from the pull request's
       # head (scripts/windows-install-e2e.ps1): with herdr stopped (one an earlier step left is stopped first) it must

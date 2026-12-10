@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { chmodSync, mkdirSync, realpathSync, statSync } from "node:fs";
+import { chmodSync, lstatSync, mkdirSync, realpathSync } from "node:fs";
 import { startHerdrCoreAdapter, type HerdrCoreAdapter } from "./adapter.ts";
 import { HcConnection, HcReplyError } from "../../../packages/hc/connection.ts";
 import { spawnHcConnect } from "./hc-connect.ts";
@@ -17,6 +17,7 @@ import { platformProcesses, ResumeReports } from "../agents/common/resume-report
 import { opencodeDatabasePath, opencodeRootSessions, opencodeSessionsTitled, opencodeTabsOn } from "../agents/opencode/opencode.ts";
 import { processEnvironment } from "../agents/letta/letta-store.ts";
 import { HERDR_CORE, serveRuntime } from "../runtime/capabilities.ts";
+import { holdFolderForLife, holdForLife, OwnerGuardBusy } from "../platform/owner-guard.ts";
 import type { RuntimeName } from "../../../packages/protocol/machines.ts";
 
 export type Runtime = RuntimeName;
@@ -145,6 +146,9 @@ export function coreEnvironmentSettled(): Promise<void> {
 
 let connection: HcConnection | null = null;
 
+/** on Windows, the file whose lock says which server serves herdr-core from a state folder */
+const STATE_OWNER = "herdr-core.own";
+
 let marker: SeenMarker | null = null;
 
 export function coreSeenMarker(): SeenMarker {
@@ -171,7 +175,7 @@ export async function coreRestoreScreen(on: boolean): Promise<void> {
   writeRestoreScreen(hcConfigPath(hcEnv() ?? process.env), on);
 }
 
-export async function startRuntime(stateDir: string, find: (onRefused?: (bin: string, reason: string) => void) => Promise<FoundHc | null> = (onRefused) => findHc(onRefused ? { onRefused } : {}),
+export async function startRuntime(stateDirGiven: string, find: (onRefused?: (bin: string, reason: string) => void) => Promise<FoundHc | null> = (onRefused) => findHc(onRefused ? { onRefused } : {}),
   terminalEnv: () => Promise<Record<string, string>> = () => userTerminalEnv(hcEnv() ?? process.env)): Promise<HerdrCoreAdapter | null> {
   if (runtime() !== "herdr-core") return null;
   const platform = process.platform;
@@ -186,6 +190,11 @@ export async function startRuntime(stateDir: string, find: (onRefused?: (bin: st
   };
   const reading = hcMachine() === null ? terminalEnv().catch(failed) : Promise.resolve({});
   const unix = platform !== "win32";
+  // a trailing slash makes a path to a link name the folder it points to: it is checked, held and changed as written
+  // without one, and nothing else of the spelling is changed
+  const stateDir = unix ? stateDirGiven.replace(/\/+$/, "") || (stateDirGiven === "" ? "" : "/") : stateDirGiven;
+  // this start's hold on the state folder, let go of by its own failure or stop only
+  let release: () => void = () => {};
   try {
     // before the first `hc connect`: the plugin's or a service's PATH may not hold hc, or hold another one
     const refused: string[] = [];
@@ -202,20 +211,74 @@ export async function startRuntime(stateDir: string, find: (onRefused?: (bin: st
     found = core.bin;
     search = find;
     mkdirSync(stateDir, { recursive: true, mode: 0o700 });
-    // Windows has no owner uid or mode bits to check: the folder is in the user's own profile
-    if (unix && statSync(stateDir).uid !== process.geteuid?.()) throw new Error("the herdr-core state directory is not owned by this user");
+    // Windows has no owner uid or mode bits to check: the folder is in the user's own profile. A folder that is a link
+    // is refused before anything is changed (its lock never follows one either), so that refusal changes nothing
+    if (unix && lstatSync(stateDir).isSymbolicLink()) throw new Error(`the herdr-core state directory is a link: ${stateDir}`);
+    if (unix && lstatSync(stateDir).uid !== process.geteuid?.()) throw new Error("the herdr-core state directory is not owned by this user");
+    // made the owner's alone before it is opened to be held: an owner's folder it may not read is repaired, not refused
     if (unix) chmodSync(stateDir, 0o700);
+    // one server serves herdr-core from a state folder: a second one's labels, resumes and moves would race the first's.
+    // A kernel lock (owner-guard.ts), taken before this server touches the core, which a killed holder lets go of, and
+    // which another spelling of the folder reaches as the same one: on the folder itself on POSIX, so a start that is
+    // refused afterwards (a machine profile marked the folder meanwhile) leaves nothing in it, and on a file in it on
+    // Windows (LockFileEx), where a folder cannot be locked. The adapter's socket still refuses a server of the
+    // previous version, which takes no such lock
+    const held = unix ? stateDir : join(stateDir, STATE_OWNER);
+    try { release = unix ? holdFolderForLife(stateDir) : holdForLife(held, "exclusive"); }
+    catch (error) {
+      if (error instanceof OwnerGuardBusy) throw new Error(`Another Ovis owns this state directory: ${held} is held`);
+      throw error;
+    }
   } catch (error) {
     await reading;
     throw error;
   }
-  // a core this server's `hc connect` may start keeps the environment it is started in: wait for the read.
-  // One already running has its own, and its terminals wait for the read themselves (terminalEnvFor), so
-  // the server does not wait on a slow profile at its start
-  const coreRuns = await coreAnswers(coreSocketPath());
-  if (!coreRuns) terminalEnvironment = await reading;
-  const hc = coreConnection();
-  if (coreRuns) void reading.then((env) => { if (connection === hc) terminalEnvironment = env; });
+  let adapter: HerdrCoreAdapter | null = null;
+  let resumes: ResumeReports | null = null;
+  let hc: HcConnection | null = null;
+  let address: string;
+  let coreRuns = false;
+  try {
+    // on Windows the pipe is named after the folder itself: a junction or a short (8.3) spelling of it names the same pipe
+    address = adapterAddress(unix ? stateDir : realpathSync.native(stateDir), platform);
+    // a server of the previous version takes no lock: its adapter's socket says it serves the folder. Asked before
+    // this server reaches the core, so a refused start restarts nothing there
+    if (await coreAnswers(address)) throw new Error("Another Ovis owns this state directory: the herdr-core socket is still listening");
+    // a core this server's `hc connect` may start keeps the environment it is started in: wait for the read.
+    // One already running has its own, and its terminals wait for the read themselves (terminalEnvFor), so
+    // the server does not wait on a slow profile at its start
+    coreRuns = await coreAnswers(coreSocketPath());
+    if (!coreRuns) terminalEnvironment = await reading;
+    hc = coreConnection();
+    const reached_ = hc;
+    if (coreRuns) void reading.then((env) => { if (connection === reached_) terminalEnvironment = env; });
+    adapter = await startHerdrCoreAdapter(hc, address, (terminal, turn, labels) => coreSeenMarker().observe(terminal, turn, labels),
+      // another machine's OpenCode keeps its sessions there: none of its panes is bound to one here
+      hcMachine() !== null ? { otherMachine: true } : { opencodeTitled: (title) => opencodeSessionsTitled(opencodeDatabasePath(), title), opencodeRoots: (ids, pid) => opencodeTabsOn((pid === null ? null : processEnvironment(pid)) ?? process.env) ? [] : opencodeRootSessions(opencodeDatabasePath(), ids), terminalEnv: terminalEnvFor(hc, reading, hcEnv() ?? process.env, coreEnvironment, unix ? join(stateDir, "shell") : undefined) });
+    if (unix) chmodSync(adapter.socketPath, 0o600);
+    // how its Claude or Codex comes back after hc lost a kept terminal, read off this PC's processes: another machine's are not here
+    const processes = hcMachine() === null ? platformProcesses(platform) : null;
+    resumes = processes === null ? null : new ResumeReports({ hc, processes });
+    if (herdrSocketBefore === null || process.env["HERDR_SOCKET"] !== adapterSocket) herdrSocketBefore = { HERDR_SOCKET: process.env["HERDR_SOCKET"] };
+    adapterSocket = adapter.socketPath;
+    process.env["HERDR_SOCKET"] = adapter.socketPath;
+    // before the server reads its first snapshot: what it names the herdr by is fixed for the run
+    reached = unix && hcMachine() === null ? await reachedCore(hc) : null;
+    serveRuntime(HERDR_CORE);
+    // its first call starts `hc connect`, which takes HERDR_SOCKET as it was before the adapter's (herdrSocketBefore)
+    resumes?.start();
+  } catch (error) {
+    // a start that fails leaves nothing it started: no adapter, no line to the core, no hold on the folder, so a later
+    // start in this process begins afresh. The start's own failure is what the caller is told; one in cleaning up
+    // after it is logged
+    resumes?.stop();
+    if (adapter !== null) await Promise.resolve().then(() => adapter!.stop()).catch((stopError: unknown) => console.warn(`[herdr-core] a failed start's adapter did not stop: ${stopError instanceof Error ? stopError.message : String(stopError)}`));
+    try { finish(); }
+    catch (cleanupError) { console.warn(`[herdr-core] a failed start did not let go of everything: ${cleanupError instanceof Error ? cleanupError.message : String(cleanupError)}`); }
+    throw error;
+  }
+  const won = hc!;
+  // only a start that won the folder and its address reaches the core to fix its environment
   // a core someone else started (an agent's `hc server start`) hands its own NO_COLOR or short PATH to the terminals hc
   // starts by itself: restarted once with the login's, its programs running on, where the login shell was read
   if (coreRuns && unix && hcMachine() === null && !coreEnvironmentFixed) {
@@ -223,40 +286,37 @@ export async function startRuntime(stateDir: string, find: (onRefused?: (bin: st
     coreFix = reading.then(async () => {
       const source = hcEnv() ?? process.env;
       const read = answeredTerminalEnv(source);
-      if (read === null || connection !== hc) return;
+      if (read === null || connection !== won) return;
       // the read keeps only what differs from this server's own: a PATH it left out is this server's
       const login = { ...(source["PATH"] ? { PATH: source["PATH"] } : {}), ...read };
-      if (await fixCoreEnvironment(hc, login)) console.log("[herdr-core] restarted the running core with the login shell's PATH and colour; its programs kept running");
+      if (await fixCoreEnvironment(won, login)) console.log("[herdr-core] restarted the running core with the login shell's PATH and colour; its programs kept running");
     }).catch((error: unknown) => console.warn(`[herdr-core] the running core's environment could not be fixed: ${error instanceof Error ? error.message : String(error)}`));
   }
-  // on Windows the pipe is named after the folder itself: a junction or a short (8.3) spelling of it names the same pipe
-  const adapter = await startHerdrCoreAdapter(hc, adapterAddress(unix ? stateDir : realpathSync.native(stateDir), platform), (address, turn, labels) => coreSeenMarker().observe(address, turn, labels),
-    // another machine's OpenCode keeps its sessions there: none of its panes is bound to one here
-    hcMachine() !== null ? { otherMachine: true } : { opencodeTitled: (title) => opencodeSessionsTitled(opencodeDatabasePath(), title), opencodeRoots: (ids, pid) => opencodeTabsOn((pid === null ? null : processEnvironment(pid)) ?? process.env) ? [] : opencodeRootSessions(opencodeDatabasePath(), ids), terminalEnv: terminalEnvFor(hc, reading, hcEnv() ?? process.env, coreEnvironment, unix ? join(stateDir, "shell") : undefined) });
-  if (unix) chmodSync(adapter.socketPath, 0o600);
-  // how its Claude or Codex comes back after hc lost a kept terminal, read off this PC's processes: another machine's are not here
-  const processes = hcMachine() === null ? platformProcesses(platform) : null;
-  const resumes = processes === null ? null : new ResumeReports({ hc, processes });
-  if (herdrSocketBefore === null || process.env["HERDR_SOCKET"] !== adapterSocket) herdrSocketBefore = { HERDR_SOCKET: process.env["HERDR_SOCKET"] };
-  adapterSocket = adapter.socketPath;
-  process.env["HERDR_SOCKET"] = adapter.socketPath;
-  // before the server reads its first snapshot: what it names the herdr by is fixed for the run
-  reached = unix && hcMachine() === null ? await reachedCore(hc) : null;
-  serveRuntime(HERDR_CORE);
-  // its first call starts `hc connect`, which takes HERDR_SOCKET as it was before the adapter's (herdrSocketBefore)
-  resumes?.start();
+  const served = adapter;
   return {
-    socketPath: adapter.socketPath,
+    socketPath: served.socketPath,
     stop: (options) => {
       resumes?.stop();
-      const drained = adapter.stop(options);
+      let drained: void | Promise<void>;
+      try { drained = served.stop(options); }
+      catch (error) { finish(); throw error; }
       if (drained) return drained.finally(finish);
       finish();
     },
   };
 
   function finish(): void {
-    hc.close();
+    // the hold is let go of last, whatever else fails: the folder is free only once nothing of this start is left
+    const letGo = release;
+    release = () => {};
+    try { hc?.close(); }
+    finally {
+      clearRun();
+      letGo();
+    }
+  }
+
+  function clearRun(): void {
     connection = null;
     marker = null;
     terminalEnvironment = {};
