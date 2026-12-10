@@ -1,6 +1,6 @@
 import type { HerdrPane } from "../../../../packages/protocol/protocol.ts";
 import { omoTranscriptForPane } from "./omo.ts";
-import { OmoAskReader, omoAsksAfter, type OmoAskCall, type OmoAsks } from "./omo-ask.ts";
+import { OmoAskReader, omoAsksAfter, type OmoAskCall, type OmoAsks } from "../common/omo-ask.ts";
 import type { OmoAsk } from "../../dialogs/shared.ts";
 
 /**

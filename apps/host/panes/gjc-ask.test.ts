@@ -8,7 +8,7 @@ import { gjcAskPrompt, withGjcFallback } from "./gjc-ask.ts";
 import { gjcCustomEditorMatches, parseFallbackPrompt } from "../dialogs/fallback.ts";
 import { parsedByPublicPrompt } from "../dialogs/shared.ts";
 import * as herdr from "../herdr/client.ts";
-import { OmoAskReader, ompAsksAfter, type OmoAsks } from "../agents/omo/omo-ask.ts";
+import { OmoAskReader, ompAsksAfter, type OmoAsks } from "../agents/common/omo-ask.ts";
 import { answerKeys, handlePromptRequest } from "./prompt.ts";
 
 /**

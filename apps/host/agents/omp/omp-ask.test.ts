@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { OmoAskReader, ompAsksAfter, type OmoAsks } from "../omo/omo-ask.ts";
+import { OmoAskReader, ompAsksAfter, type OmoAsks } from "../common/omo-ask.ts";
 import { cardDrawn, ompMarkdownPrompt } from "./omp-ask.ts";
 import { answerKeys, parseInteractivePrompt } from "../../panes/prompt.ts";
 

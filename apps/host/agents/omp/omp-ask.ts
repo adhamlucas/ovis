@@ -3,7 +3,7 @@ import type { InteractivePrompt } from "../../../../packages/protocol/protocol.t
 import { parseInline, parseMarkdown, shownText, type InlineNode, type MarkdownBlock } from "../../../../packages/protocol/markdown.ts";
 import { parsedByPublicPrompt, publicPrompt, type ParsedPrompt } from "../../dialogs/shared.ts";
 import { bindFormChoiceGroup, bindLegacyFormChoiceGroup, wrappedRowsMatch } from "../../dialogs/omp-form.ts";
-import type { OmoAsks } from "../omo/omo-ask.ts";
+import type { OmoAsks } from "../common/omo-ask.ts";
 
 export function ompOpenCall(open: OmoAsks, session: string): string | null {
   return open.length === 1 && session ? JSON.stringify([session, open[0]!.id]) : null;

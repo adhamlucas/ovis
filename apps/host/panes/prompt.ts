@@ -18,7 +18,7 @@ import { kiroRecord } from "../dialogs/kiro-record.ts";
 import { isPiProcess, piTranscriptPath } from "../agents/pi/pi.ts";
 import { PI_BUILTIN_REGISTRY } from "../skills/pi.ts";
 import { heldOmoProcess } from "../agents/omo/omo.ts";
-import { OmoAskReader, ompAsksAfter, type OmoAsks } from "../agents/omo/omo-ask.ts";
+import { OmoAskReader, ompAsksAfter, type OmoAsks } from "../agents/common/omo-ask.ts";
 import { ompCallPrompt, ompFormPrompt, ompMarkdownPrompt, ompOpenCall, ompStepPrompt } from "../agents/omp/omp-ask.ts";
 import { ompFormOnScreen, ompFormTextareaFocus } from "../dialogs/omp-form.ts";
 import { gjcCallStillOpen, gjcCallStillOpenInFile, withGjcFallback } from "./gjc-ask.ts";

@@ -26,7 +26,7 @@
 import type { HerdrPane, SessionSnapshot } from "../../../../packages/protocol/protocol.ts";
 import { paneProcessInfo } from "../../herdr/client.ts";
 import { gjcPidUnderShell, gjcTranscriptForPane, isGjcProcess, type GjcProcess } from "./gjc-runtime.ts";
-import type { OmoAsks } from "../omo/omo-ask.ts";
+import type { OmoAsks } from "../common/omo-ask.ts";
 import { processStartedAtAsync } from "../../platform/process-start.ts";
 import type { OmoDetachedCell } from "../omo/omo-detached.ts";
 import { OmoStatus, type OmoLine, type OmoPane, type OmoStatusDeps, type OmoTurn } from "../omo/omo-status.ts";

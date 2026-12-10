@@ -16,7 +16,7 @@ import { gjcTurnAfter } from "../gjc/gjc-status.ts";
 import { lettaMessagesPath, resolveLettaTranscript } from "./letta-store.ts";
 import { closeSync, constants, fstatSync, lstatSync, openSync, realpathSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { readOmoLinesCooperatively, type OmoLine } from "../omo/omo-records.ts";
+import { readOmoLinesCooperatively, type OmoLine } from "../common/omo-records.ts";
 import { OmoStatus, type OmoFile, type OmoPane, type OmoStatusDeps, type OmoTurn } from "../omo/omo-status.ts";
 
 /**
