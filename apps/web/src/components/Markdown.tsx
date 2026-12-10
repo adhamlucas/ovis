@@ -145,7 +145,9 @@ function MermaidDiagram({ value }: { value: string }) {
     return () => { live = false; window.clearTimeout(timer); };
   }, [value, dark, shown]);
   const { svg } = shown;
-  if (svg === null) return <CodeBlock language="mermaid" value={value} />;
+  // a diagram shown as its code says whether a render is still to come or failed for this source
+  const failed = shown.failed === true && shown.value === value && shown.dark === dark;
+  if (svg === null) return <CodeBlock language="mermaid" value={value} state={failed ? "failed" : "loading"} />;
   return (
     <div className="markdown-mermaid-frame">
       <div className="markdown-mermaid" onClick={() => setZoomed(true)} dangerouslySetInnerHTML={{ __html: svg }} />
@@ -433,7 +435,7 @@ function parseFenceInfo(info: string): { lang: string; title: string | null } {
   return { lang, title: null };
 }
 
-function CodeBlock({ language, value }: { language: string; value: string }) {
+function CodeBlock({ language, value, state }: { language: string; value: string; state?: "loading" | "failed" }) {
   const t = useT();
   const open = useContext(OpenFileContext);
   const { lang: parsedLang, title: fenceTitle } = parseFenceInfo(language);
@@ -471,7 +473,7 @@ function CodeBlock({ language, value }: { language: string; value: string }) {
   const fenceLang = parsedLang || "text";
   const lineCount = value.length === 0 ? 0 : value.replace(/\n$/, "").split("\n").length;
   return (
-    <div className={`markdown-code${wrapped ? " is-wrapped" : ""}`} ref={block}>
+    <div className={`markdown-code${wrapped ? " is-wrapped" : ""}`} ref={block} data-state={state}>
       <div className="markdown-code-header">
         <span className="markdown-code-meta">
           <span>{fenceTitle ?? fenceLang}</span>

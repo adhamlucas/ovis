@@ -9,11 +9,14 @@ import { MachineContext } from "../apps/web/src/lib/machineContext.tsx";
 import { useUpdates } from "../apps/web/src/lib/updates.ts";
 import { observePaneSessions, paneSessionKey, prefetchPaneConversation } from "../apps/web/src/lib/api.ts";
 import { UpdateNotice } from "../apps/web/src/components/UpdateControls.tsx";
+import { loadKatex } from "../apps/web/src/components/Markdown.tsx";
 import "../apps/web/src/styles.css";
 
-declare global { interface Window { qa: { requests: { url: string; signal: AbortSignal; resolve: (text: string) => void; reject: () => void }[]; commits: string[][]; answered: string[]; target: (url: string, scope: string) => void; chat: (pane: string, machine?: string) => void; select: (pane: string, machine: string, agent?: string) => void; refresh: () => void; session: (pane: string, value: string) => void; press: (pane: string) => void; visible: (visible: boolean) => void } } }
+declare global { interface Window { qa: { requests: { url: string; signal: AbortSignal; resolve: (text: string) => void; reject: () => void }[]; commits: string[][]; answered: string[]; target: (url: string, scope: string) => void; chat: (pane: string, machine?: string) => void; select: (pane: string, machine: string, agent?: string) => void; refresh: () => void; session: (pane: string, value: string) => void; press: (pane: string) => void; visible: (visible: boolean) => void; katex: () => Promise<"loaded" | "failed"> } } }
 const nativeFetch = window.fetch;
-window.qa = { requests: [], commits: [], answered: [], target: () => {}, chat: () => {}, select: () => {}, refresh: () => {}, session: () => {}, press: () => {}, visible: () => {} };
+window.qa = { requests: [], commits: [], answered: [], target: () => {}, chat: () => {}, select: () => {}, refresh: () => {}, session: () => {}, press: () => {}, visible: () => {},
+  // how the page's one KaTeX load ended: call it once an expression has started that load
+  katex: () => loadKatex().then(() => "loaded" as const, () => "failed" as const) };
 const rosterSessions = new Map<string, string>();
 let rosterChanged = () => {};
 window.qa.session = (pane, value) => {

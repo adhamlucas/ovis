@@ -5,7 +5,6 @@
   "scripts/file-viewer-regression.ts": 1,
   "scripts/follow-focus-regression.ts": 1,
   "scripts/machines-browser-qa.ts": 2,
-  "scripts/math-browser-qa.ts": 1,
   "apps/cli/plugin.test.ts": 5,
   "scripts/prompt-card-timing-demo-regression.ts": 3,
   "scripts/prompt-dock-demo-regression.ts": 5,
