@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import type { GhosttyModule } from "../../../../../packages/ghostty-wasm/engine.ts";
+import type { GhosttyModule } from "../../../../../packages/ghostty-wasm/module.ts";
 import { openPage, type Page } from "../page.fixture.ts";
 import { GhosttyTerminal, TERMINAL_FAILED_EVENT, type TerminalFailure } from "./terminal.ts";
 import { enginePoolStats } from "./vt.ts";

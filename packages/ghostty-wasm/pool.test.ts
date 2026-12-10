@@ -1,6 +1,7 @@
 import { expect, spyOn, test } from "bun:test";
 import { join } from "node:path";
-import { GhosttyEngine, GhosttyModule, type GhosttyExports } from "./engine.ts";
+import { GhosttyEngine } from "./engine.ts";
+import { GhosttyModule, type GhosttyExports } from "./module.ts";
 import { EnginePool, TERMINALS_PER_ENGINE, type EngineLease } from "./pool.ts";
 
 const wasm = await WebAssembly.compile(await Bun.file(join(import.meta.dir, "ghostty-vt.wasm")).arrayBuffer());

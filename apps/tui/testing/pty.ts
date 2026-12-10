@@ -3,7 +3,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PtySession } from "../../host/pty/session.ts";
-import { GhosttyEngine, GhosttyModule } from "../../../packages/ghostty-wasm/engine.ts";
+import { GhosttyEngine } from "../../../packages/ghostty-wasm/engine.ts";
+import { GhosttyModule } from "../../../packages/ghostty-wasm/module.ts";
 
 /**
  * Runs a command on a real pseudo-terminal for tests, through apps/host/pty/session.ts on the Rust PTY

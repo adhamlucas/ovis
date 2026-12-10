@@ -5,7 +5,8 @@
  * through: its two palettes and the answers it gives to a program's questions.
  */
 import { join } from "node:path";
-import { GhosttyEngine, GhosttyModule } from "../../../packages/ghostty-wasm/engine.ts";
+import { GhosttyEngine } from "../../../packages/ghostty-wasm/engine.ts";
+import { GhosttyModule } from "../../../packages/ghostty-wasm/module.ts";
 
 export type Rgb = readonly [number, number, number];
 /** a colour as written: a palette index, an RGB value, or null for the host's default */

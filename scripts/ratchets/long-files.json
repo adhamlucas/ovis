@@ -12,7 +12,6 @@
     "apps/host/services/machines/machines.ts": 3286,
     "apps/host/panes/prompt.ts": 2956,
     "apps/host/services/usage/usage.ts": 1770,
-    "packages/ghostty-wasm/engine.ts": 2001,
     "packages/protocol/protocol.ts": 1678,
     "apps/web/src/components/AccountSection.tsx": 1598,
     "apps/web/src/components/ChatView.tsx": 2156,

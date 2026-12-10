@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { GhosttyEngine, GhosttyModule } from "../../../packages/ghostty-wasm/engine.ts";
+import { GhosttyEngine } from "../../../packages/ghostty-wasm/engine.ts";
+import { GhosttyModule } from "../../../packages/ghostty-wasm/module.ts";
 import type { LayoutNode } from "../../../packages/hc/layout-doc.ts";
 import { createEmulator } from "../emulator/ghostty.ts";
 import { type Emulator, type EngineEvents, STYLE_INVERSE, type WrittenColor } from "../emulator/index.ts";

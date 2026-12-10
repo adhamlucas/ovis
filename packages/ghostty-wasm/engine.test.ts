@@ -1,19 +1,9 @@
 import { describe, expect, it } from "bun:test";
 import { join } from "node:path";
 
-import {
-  ENGINE_ENUMS,
-  ENGINE_FIELDS,
-  ENGINE_FUNCTIONS,
-  GhosttyEngine,
-  GhosttyModule,
-  readTypeLayout,
-  type EngineEffect,
-  type EngineOptions,
-  type GhosttyExports,
-  type GhosttyRun,
-  type WrittenColor,
-} from "./engine.ts";
+import { GhosttyEngine } from "./engine.ts";
+import { ENGINE_ENUMS, ENGINE_FIELDS, ENGINE_FUNCTIONS, GhosttyModule, readTypeLayout, type GhosttyExports } from "./module.ts";
+import type { EngineEffect, EngineOptions, GhosttyRun, WrittenColor } from "./types.ts";
 
 const repo = join(import.meta.dir, "../..");
 const wasmPath = join(import.meta.dir, "ghostty-vt.wasm");
@@ -1071,5 +1061,141 @@ describe("a screen engine's size, slot and hold", () => {
     } finally {
       engine.dispose();
     }
+  });
+});
+
+describe("the engine's row reading, search and key encoding", () => {
+  const palette = Array.from({ length: 256 }, (_, i) => [i, 255 - i, 7] as const);
+  const runsOf = (runs: GhosttyRun<unknown>[]) => runs.map((run) => [run.x, run.cells.map((cell) => cell.text).join(""), run.fg, run.bg, run.flags]);
+
+  it("frame hands styled, coloured and erased cells over as hex or as written", () => {
+    const engine = new GhosttyEngine(new GhosttyModule(instantiate()), 6, 2, { widths: "xterm", images: false });
+    try {
+      engine.setColors({ foreground: [1, 2, 3], background: [4, 5, 6], cursor: null, palette });
+      engine.write(bytesOf("\x1b[1;31mR\x1b[0m\x1b[38;2;10;20;30;48;5;9mG\x1b[0m\x1b[44m\x1b[K\r\n\x1b[48;2;50;60;70m\x1b[K"));
+      const hex: unknown[] = [];
+      engine.frame((y, runs) => hex.push([y, runsOf(runs)]));
+      expect(hex).toEqual([
+        [0, [[0, "R", "#01fe07", null, 1], [1, "G", "#0a141e", "#09f607", 0], [2, "    ", null, "#04fb07", 0]]],
+        [1, [[0, "      ", null, "#323c46", 0]]],
+      ]);
+      const written: unknown[] = [];
+      engine.frameAll((y, runs) => written.push([y, runsOf(runs)]), "written");
+      expect(written).toEqual([
+        [0, [[0, "R", 1, null, 1], [1, "G", [10, 20, 30], 9, 0], [2, "    ", null, 4, 0]]],
+        [1, [[0, "      ", null, [50, 60, 70], 0]]],
+      ]);
+      expect([engine.palette()[1], engine.palette()[255]]).toEqual(["#01fe07", "#ff0007"]);
+    } finally {
+      engine.dispose();
+    }
+  });
+
+  it("rowText reads codes, widths, graphemes, links (a long one too) and the soft wrap of a kept row", () => {
+    const { engine } = screenEngine(12, 3, { scrollbackLines: 100 });
+    const long = `https://x.example/${"p".repeat(400)}`;
+    try {
+      engine.write(bytesOf(`\x1b]8;;https://a.example\x1b\\ab\x1b]8;;\x1b\\한e\u0301\x1b]8;;${long}\x1b\\L\x1b]8;;\x1b\\\r\n`
+        + "0123456789A\x1b]8;;https://w.example\x1b\\한\x1b]8;;\x1b\\"));
+      const read = (y: number) => {
+        const row = engine.rowText(y);
+        return row && { continues: row.continues, codes: [...row.codes], widths: [...row.widths], graphemes: [...row.graphemes], hyperlinks: [...row.hyperlinks] };
+      };
+      expect([read(-1), read(3)]).toEqual([null, null]);
+      expect(read(0)).toEqual({
+        continues: false, codes: [97, 98, 54620, 0, 101, 76, 0, 0, 0, 0, 0, 0], widths: [1, 1, 2, 0, 1, 1, 1, 1, 1, 1, 1, 1],
+        graphemes: [[4, "e\u0301"]], hyperlinks: [[0, "https://a.example"], [1, "https://a.example"], [5, long]],
+      });
+      // the wide glyph did not fit at the end of row 1: the blank it left there is no part of its link
+      expect(read(1)).toEqual({
+        continues: false, codes: [48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 65, 0], widths: Array(12).fill(1), graphemes: [], hyperlinks: [],
+      });
+      expect(read(2)).toEqual({
+        continues: true, codes: [54620, ...Array(11).fill(0)], widths: [2, 0, ...Array(10).fill(1)], graphemes: [],
+        hyperlinks: [[0, "https://w.example"], [1, "https://w.example"]],
+      });
+    } finally {
+      engine.dispose();
+    }
+  });
+
+  it("rowCells reads styles, written colours, erased backgrounds and graphemes past the scratch block", () => {
+    const { engine } = screenEngine(6, 3, { scrollbackLines: 100 });
+    const family = "\u{1f469}" + "\u200d\u{1f469}".repeat(40);
+    try {
+      engine.write(bytesOf(`\x1b[1;31mA\x1b[0m\x1b[38;2;1;2;3;48;5;200mB\x1b[0m\x1b[41m\x1b[K\r\n\x1b[48;2;9;8;7m\x1b[K\x1b[0m\r\n${family}x`));
+      const read = (y: number) => engine.rowCells(y)?.map((cell) => [cell.text, cell.width, cell.flags, cell.fg, cell.bg]) ?? null;
+      expect([read(-1), read(3)]).toEqual([null, null]);
+      expect(read(0)).toEqual([["A", 1, 1, 1, null], ["B", 1, 0, [1, 2, 3], 200], ...Array(4).fill(["", 1, 0, null, 1])]);
+      expect(read(1)).toEqual(Array(6).fill(["", 1, 0, null, [9, 8, 7]]));
+      // the module keeps 65 code points in the first cell, more than the 64 the scratch block holds
+      const third = engine.rowCells(2)!;
+      expect(third.map((cell) => [[...cell.text].length, cell.width])).toEqual([[65, 2], [0, 0], [15, 2], [0, 0], [1, 1], [0, 1]]);
+      expect(third[0]!.text).toBe([...family].slice(0, 65).join(""));
+    } finally {
+      engine.dispose();
+    }
+  });
+
+  it("search lists matches newest first, steps through them both ways and wraps, and an empty needle ends it", () => {
+    const { engine } = screenEngine(20, 3, { scrollbackLines: 100 });
+    const at = (y: number, x: number) => ({ start: { x, y }, end: { x: x + 2, y } });
+    try {
+      expect(engine.searchStep("older")).toBeNull();
+      engine.write(bytesOf("abc x abc\r\n\r\nabc"));
+      expect(engine.search("abc")).toEqual([at(2, 0), at(0, 6), at(0, 0)]);
+      expect(["older", "older", "older", "older", "newer", "newer"].map((toward) => engine.searchStep(toward as "older" | "newer")))
+        .toEqual([at(2, 0), at(0, 6), at(0, 0), at(2, 0), at(0, 0), at(0, 6)]);
+      expect(engine.search("")).toEqual([]);
+      expect(engine.searchStep("older")).toBeNull();
+      expect(engine.lineAt({ x: 0, y: 1 })).toBeNull();
+      expect(engine.wordAt({ x: 0, y: 50 })).toBeNull();
+      expect(engine.textOf({ start: { x: 0, y: 50 }, end: { x: 3, y: 50 } })).toBe("");
+    } finally {
+      engine.dispose();
+    }
+  });
+
+  it("encodeKey refuses a key the module has no name for and text past its scratch room", () => {
+    const { engine } = screenEngine(20, 3);
+    try {
+      expect(message(() => engine.encodeKey({ key: "NOPE" }))).toBe("ghostty-vt: no key NOPE");
+      expect(message(() => engine.encodeKey({ key: "A", text: "x".repeat(113) }))).toBe("ghostty-vt: key text of 113 bytes");
+      expect(message(() => engine.encodeKey({ key: "A", text: "x".repeat(112) }))).toBe("returned");
+    } finally {
+      engine.dispose();
+    }
+  });
+
+  it("a trap inside a frame, a row read, a search or an encode marks a screen engine's module, never the browser's", () => {
+    const cases: [keyof GhosttyExports, (engine: GhosttyEngine) => unknown][] = [
+      ["ghostty_render_state_row_iterator_next_dirty", (engine) => engine.frame(() => {})],
+      ["ghostty_grid_ref_cell", (engine) => engine.rowCells(0)],
+      ["ghostty_grid_ref_cell", (engine) => engine.rowText(0)],
+      ["ghostty_search_run", (engine) => engine.search("abc")],
+      ["ghostty_terminal_selection_format_alloc", (engine) => engine.textOf({ start: { x: 0, y: 0 }, end: { x: 2, y: 0 } })],
+      ["ghostty_terminal_select_word", (engine) => engine.wordAt({ x: 0, y: 0 })],
+      ["ghostty_key_encoder_encode", (engine) => engine.encodeKey({ key: "A", text: "a" })],
+      ["ghostty_mouse_encoder_encode", (engine) => engine.encodeMouse({ action: "press", button: "left", col: 0, row: 0 })],
+      ["ghostty_paste_encode", (engine) => engine.encodePaste("a")],
+    ];
+    const trapping = (name: keyof GhosttyExports) =>
+      new GhosttyModule({ ...(instantiate().exports as unknown as GhosttyExports), [name]: () => { throw new WebAssembly.RuntimeError("unreachable"); } });
+    const seen = cases.map(([name, call]) => {
+      const screens = trapping(name);
+      const { engine } = screenEngine(20, 3, {}, screens);
+      engine.write(bytesOf("abc"));
+      const trap = thrown(() => call(engine));
+      const browsers = trapping(name);
+      const browser = new GhosttyEngine(browsers, 20, 3, { widths: "xterm", images: false });
+      browser.write(bytesOf("abc"));
+      const browserTrap = thrown(() => call(browser));
+      browser.dispose();
+      return {
+        name, trap: trap instanceof WebAssembly.RuntimeError, marked: screens.trap === trap, by: screens.trappedBy === engine,
+        browserTrap: browserTrap instanceof WebAssembly.RuntimeError, browserMarked: browsers.trap !== null,
+      };
+    });
+    expect(seen).toEqual(cases.map(([name]) => ({ name, trap: true, marked: true, by: true, browserTrap: true, browserMarked: false })));
   });
 });

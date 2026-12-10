@@ -1,7 +1,8 @@
 import wasmFile from "../../../packages/ghostty-wasm/ghostty-vt.wasm" with { type: "file" };
-import { GhosttyEngine, GhosttyModule } from "../../../packages/ghostty-wasm/engine.ts";
+import { GhosttyEngine } from "../../../packages/ghostty-wasm/engine.ts";
+import { GhosttyModule } from "../../../packages/ghostty-wasm/module.ts";
 import { TERMINAL_HISTORY_LINES } from "../../../packages/protocol/terminal-flow.ts";
-import type { EngineEvents } from "../../../packages/ghostty-wasm/engine.ts";
+import type { EngineEvents } from "../../../packages/ghostty-wasm/types.ts";
 import { GraphicsQueries } from "./graphics.ts";
 import type { Emulator, EmulatorError, EmulatorLoader, EmulatorOptions, EmulatorResult } from "./index.ts";
 

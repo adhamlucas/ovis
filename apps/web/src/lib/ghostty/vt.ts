@@ -6,22 +6,22 @@
  * palette and pictures as ImageData.
  */
 import { EnginePool, type EngineLease } from "../../../../../packages/ghostty-wasm/pool.ts";
-import {
-  GhosttyEngine,
-  GhosttyModule,
-  type EngineCell,
-  type EngineEvents,
-  type EngineHistory,
-  type EngineModes,
-  type EngineRowText,
-  type GhosttyCursor,
-  type GhosttyImage,
-  type GhosttyRun,
-  type GhosttyRunCell,
-  type Rgb,
-  type ScreenPoint,
-  type WrittenColor,
-} from "../../../../../packages/ghostty-wasm/engine.ts";
+import { GhosttyEngine } from "../../../../../packages/ghostty-wasm/engine.ts";
+import { GhosttyModule } from "../../../../../packages/ghostty-wasm/module.ts";
+import type {
+  EngineCell,
+  EngineEvents,
+  EngineHistory,
+  EngineModes,
+  EngineRowText,
+  GhosttyCursor,
+  GhosttyImage,
+  GhosttyRun,
+  GhosttyRunCell,
+  Rgb,
+  ScreenPoint,
+  WrittenColor,
+} from "../../../../../packages/ghostty-wasm/types.ts";
 
 export {
   STYLE_BOLD,
@@ -37,7 +37,7 @@ export {
   type GhosttyCursor,
   type GhosttyImage,
   type GhosttyRun,
-} from "../../../../../packages/ghostty-wasm/engine.ts";
+} from "../../../../../packages/ghostty-wasm/types.ts";
 
 export interface GhosttyColors { foreground: string; background: string; cursor: string; ansi: readonly string[] }
 

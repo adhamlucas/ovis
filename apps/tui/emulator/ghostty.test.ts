@@ -1,7 +1,7 @@
 import { describe, expect, it, spyOn } from "bun:test";
 import { join } from "node:path";
 
-import type { GhosttyExports, GhosttyModule } from "../../../packages/ghostty-wasm/engine.ts";
+import type { GhosttyExports, GhosttyModule } from "../../../packages/ghostty-wasm/module.ts";
 import { TERMINAL_HISTORY_LINES } from "../../../packages/protocol/terminal-flow.ts";
 import { createEmulatorLoader, MAX_COLS, MAX_ROWS } from "./ghostty.ts";
 import type { Emulator, EmulatorResult } from "./index.ts";
