@@ -24,7 +24,7 @@ import type { RelayLinkOptions } from "./link.ts";
 import { RelayPairingApprovals } from "./pairing-approvals.ts";
 import { RelayPairCodes } from "./pair-code.ts";
 import { RelayPassKeeper, type RelayPassClock } from "./pass.ts";
-import { forgetIssuedSeq, signedSuiteRecord, suitesPath } from "./suites.ts";
+import { forgetIssuedSeq, pcSuites, signedSuiteRecord, suitesPath } from "./suites.ts";
 import type { RelayPassNotice } from "./link.ts";
 
 export const ACCOUNT_ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -465,7 +465,7 @@ export class RelayService {
   private startDirect(services: RequestServices, identity: RelayIdentity): void {
     if (!this.options.direct || !this.directAvailable || this.directCarrier || !this.directEnabled()) return;
     this.directCarrier = new DirectCarrier({ ...this.options.direct, identity, services, port: this.port, sessions: this.signedIn,
-      suiteRecord: () => signedSuiteRecord(this.options.stateDir, identity),
+      suites: () => pcSuites(), suiteRecord: (suites) => signedSuiteRecord(this.options.stateDir, identity, suites),
       ...(this.options.clock ? { clock: this.options.clock } : {}), ...(this.options.serverVersion ? { serverVersion: this.options.serverVersion } : {}),
       ...(this.options.minSupportedClient ? { minSupportedClient: this.options.minSupportedClient } : {}) });
     this.directStarting = this.directCarrier.start();
@@ -525,7 +525,8 @@ export class RelayService {
       const { relay } = choice;
       if (choice.save) try { writePrivateState(this.regionPath(), { relay, measured_at: Date.now() }); } catch {}
       const regional = new RelayLink({
-        relay, identity, services, port: this.port, ...this.passOptions(relay, false), suiteRecord: () => signedSuiteRecord(this.options.stateDir, identity),
+        relay, identity, services, port: this.port, ...this.passOptions(relay, false),
+        suites: () => pcSuites(), suiteRecord: (suites) => signedSuiteRecord(this.options.stateDir, identity, suites),
         connect: this.options.connect, clock: this.options.clock, random: this.options.random, serverVersion: this.options.serverVersion,
         minSupportedClient: this.options.minSupportedClient,
         relayHints: () => this.relayHints(), directCarriers: (tailnet) => this.directCarriers(tailnet), sessions: this.signedIn,
@@ -589,7 +590,7 @@ export class RelayService {
       this.startPass(this.identity);
       const link = new RelayLink({
         relay: this.relay, identity: this.identity, services, port: this.port, ...this.passOptions(this.relay, true),
-        suiteRecord: () => signedSuiteRecord(this.options.stateDir, identity),
+        suites: () => pcSuites(), suiteRecord: (suites) => signedSuiteRecord(this.options.stateDir, identity, suites),
         connect: this.options.connect, clock: this.options.clock, random: this.options.random, serverVersion: this.options.serverVersion,
         minSupportedClient: this.options.minSupportedClient,
         relayHints: () => this.relayHints(), directCarriers: (tailnet) => this.directCarriers(tailnet), sessions: this.signedIn,

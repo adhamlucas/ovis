@@ -101,6 +101,8 @@ function pcChannel(daemon: SecureChannel, change: Partial<Pick<SecureChannel, "s
     outboundWireByteLength: (data) => daemon.outboundWireByteLength(data),
     enableRekey: change.enableRekey ?? ((every) => daemon.enableRekey(every)),
     epochs: () => daemon.epochs(),
+    suite: () => daemon.suite(),
+    handshakeHash: () => daemon.handshakeHash(),
     onTransitionToOpen: (cb) => daemon.onTransitionToOpen(cb),
     onClose: (cb) => daemon.onClose(cb),
   };

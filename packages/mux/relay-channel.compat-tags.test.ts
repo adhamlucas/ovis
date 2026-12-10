@@ -64,7 +64,8 @@ for (const [tag, commit] of RELAY_COMPAT_TAGS) {
       const [channel, { channel: secure }] = await wait(Promise.all([openRelayChannel(through, { store, socket: () => carrier.socket }), pc]),
         "admission and the PC's channel");
       cleanups.push(() => channel.close());
-      // the old PC answered on the classical suite, in protected mode
+      // this client offered suite 2 beside the classical message; the old PC ignored it and answered classically, in protected mode
+      expect(carrier.hello).toMatchObject({ type: "e2ee_hello", protected: { v: 1 }, ovis: { v: 2, suites: [2, 1] } });
       expect(carrier.ready).toMatchObject({ type: "e2ee_ready", protected: { v: 1 } });
       expect(carrier.ready).not.toHaveProperty("ovis");
       expect(secure.securityMode()).toBe("protected");

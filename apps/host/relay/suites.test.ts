@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { verifySuiteRecord } from "../../../packages/crypto/suite-record.ts";
 import { privateStateFs } from "../platform/private-state.ts";
 import { loadRelayIdentity } from "./identity.ts";
-import { forgetIssuedSeq, PC_SUITES, signedSuiteRecord, suitesPath, suitesSeq } from "./suites.ts";
+import { forgetIssuedSeq, PC_SUITES, pcSuites, signedSuiteRecord, suitesPath, suitesSeq } from "./suites.ts";
 
 const dirs: string[] = [];
 const restores: (() => void)[] = [];
@@ -83,7 +83,7 @@ describe("the suite record's seq file", () => {
     const dir = stateDir(last);
     const identity = loadRelayIdentity(dir);
     expect(suitesSeq(dir, [1], 1_000)).toBeUndefined();
-    expect(signedSuiteRecord(dir, identity, () => 1_000)).toBeUndefined();
+    expect(signedSuiteRecord(dir, identity, [1], () => 1_000)).toBeUndefined();
     expect(readFileSync(suitesPath(dir), "utf8")).toBe(last);
     expect(errors().filter((line) => line.includes("cannot go past"))).toHaveLength(2);
   });
@@ -145,9 +145,19 @@ describe("the suite record's seq file", () => {
   it("signs the PC's suites with its identity's suite key, under the seq the file holds", () => {
     const dir = stateDir();
     const identity = loadRelayIdentity(dir);
-    const record = signedSuiteRecord(dir, identity, () => 7_000);
+    const record = signedSuiteRecord(dir, identity, PC_SUITES, () => 7_000);
     expect(verifySuiteRecord(record, identity.server_id)).toBe(true);
-    expect(record).toMatchObject({ server_id: identity.server_id, suites: [...PC_SUITES], seq: 7_000 });
-    expect(signedSuiteRecord(dir, identity, () => 8_000)?.seq).toBe(7_000);
+    expect(record).toMatchObject({ server_id: identity.server_id, suites: [2, 1], seq: 7_000 });
+    expect(signedSuiteRecord(dir, identity, PC_SUITES, () => 8_000)?.seq).toBe(7_000);
+    // the kill switch's reading moves the record to [1] under a new seq
+    expect(signedSuiteRecord(dir, identity, [1], () => 8_000)).toMatchObject({ suites: [1], seq: 8_000 });
+  });
+});
+
+describe("the kill switch", () => {
+  it("accepts suite 2 then suite 1 by default, and suite 1 alone with OVIS_RELAY_SUITE2=0", () => {
+    expect(pcSuites({})).toEqual([2, 1]);
+    expect(pcSuites({ OVIS_RELAY_SUITE2: "1" })).toEqual([2, 1]);
+    expect(pcSuites({ OVIS_RELAY_SUITE2: "0" })).toEqual([1]);
   });
 });

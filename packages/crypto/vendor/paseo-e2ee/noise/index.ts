@@ -1,4 +1,4 @@
-// Ovis fork of getpaseo/paseo@1aef1ec6 packages/relay/src/noise/index.ts (Apache-2.0), modified by Ovis: the handshake pattern is data, with the Noise HFS tokens e1 and ekem1 and the NKhfs pattern over ML-KEM-768; split() also returns the resume key; destroy() abandons a handshake, zeroing what a split would.
+// Ovis fork of getpaseo/paseo@1aef1ec6 packages/relay/src/noise/index.ts (Apache-2.0), modified by Ovis: the handshake pattern is data, with the Noise HFS tokens e1 and ekem1 and the NKhfs pattern over ML-KEM-768; split() also returns the resume key; destroy() abandons a handshake, zeroing what a split would; the DH and KEM outputs are wiped on every path.
 /**
  * Conforming Noise_NK_25519_ChaChaPoly_SHA256 (Noise Protocol Framework rev 34),
  * and Noise_NKhfs_25519+MLKEM768_ChaChaPoly_SHA256: NK with the `hfs` modifier
@@ -215,9 +215,12 @@ class HandshakeState implements NoiseHandshake {
           } catch {
             throw new NoiseProtocolError("invalid KEM public key");
           }
-          parts.push(this.symmetric.encryptAndHash(encapsulated.cipherText));
-          this.symmetric.mixKey(encapsulated.sharedSecret);
-          encapsulated.sharedSecret.fill(0);
+          try {
+            parts.push(this.symmetric.encryptAndHash(encapsulated.cipherText));
+            this.symmetric.mixKey(encapsulated.sharedSecret);
+          } finally {
+            encapsulated.sharedSecret.fill(0);
+          }
           break;
         }
       }
@@ -267,8 +270,11 @@ class HandshakeState implements NoiseHandshake {
           const cipherText = this.symmetric.decryptAndHash(field);
           // A wrong ciphertext decapsulates to another secret (implicit rejection): the payload then fails to authenticate.
           const shared = ml_kem768.decapsulate(cipherText, this.e1.secretKey);
-          this.symmetric.mixKey(shared);
-          shared.fill(0);
+          try {
+            this.symmetric.mixKey(shared);
+          } finally {
+            shared.fill(0);
+          }
           this.e1.secretKey.fill(0);
           this.e1 = null;
           break;
@@ -338,9 +344,12 @@ class HandshakeState implements NoiseHandshake {
     } catch {
       throw new NoiseProtocolError("invalid DH public key");
     }
-    if (isAllZero(shared)) throw new NoiseProtocolError("invalid DH public key");
-    this.symmetric.mixKey(shared);
-    shared.fill(0);
+    try {
+      if (isAllZero(shared)) throw new NoiseProtocolError("invalid DH public key");
+      this.symmetric.mixKey(shared);
+    } finally {
+      shared.fill(0);
+    }
   }
 }
 

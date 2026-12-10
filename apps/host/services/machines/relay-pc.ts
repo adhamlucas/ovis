@@ -96,7 +96,9 @@ function savedObservations(value: unknown): SuiteObservation[] {
   if (!Array.isArray(value)) return [];
   return value.filter((entry): entry is SuiteObservation => typeof entry === "object" && entry !== null
     && typeof (entry as SuiteObservation).id === "string" && Number.isSafeInteger((entry as SuiteObservation).at)
-    && typeof (entry as SuiteObservation).checked === "boolean").slice(-16);
+    && typeof (entry as SuiteObservation).checked === "boolean"
+    && ((entry as SuiteObservation).suite === undefined || (Number.isSafeInteger((entry as SuiteObservation).suite) && (entry as SuiteObservation).suite! >= 1))
+    && ((entry as SuiteObservation).classical_only === undefined || (entry as SuiteObservation).classical_only === true)).slice(-16);
 }
 
 /** The saved suite history, kept only as far as it still holds: a record that no longer verifies for this PC is dropped. */

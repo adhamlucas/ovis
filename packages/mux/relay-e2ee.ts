@@ -15,7 +15,13 @@ import { toBase64Url } from "../crypto/relay-pair-sas.ts";
 import { MAX_FRAME_BYTES } from "./relay-mux.ts";
 
 export type ClientSecureChannelOptions = Omit<ClientOptions, "minimumMode">;
-export type DaemonSecureChannelOptions = Omit<DaemonOptions, "minimumMode">;
+export type DaemonSecureChannelOptions = Omit<DaemonOptions, "minimumMode" | "hybrid"> & {
+  /**
+   * The suites this PC accepts, strongest first (apps/host/relay/suites.ts): read once per connection, as its hello
+   * arrives, and that one reading decides whether suite 2 is answered and is what `acceptedSuites` returns. [1] without it.
+   */
+  readonly suites?: () => readonly number[];
+};
 
 export const MAX_CARRIER_BINARY_BYTES = protectedRecordByteLength(MAX_FRAME_BYTES);
 export const MAX_CARRIER_TEXT_BYTES = 4 * Math.ceil(MAX_CARRIER_BINARY_BYTES / 3);
@@ -31,6 +37,8 @@ const DAEMON_RECORD_FAILURE_CLOSE_CODE = 1011;
 let handshakeInboundBytes = 0;
 
 const BINDING_DOMAIN = utf8ToBytes("ovis-relay-channel-binding/1");
+const HYBRID_BINDING_DOMAIN = utf8ToBytes("ovis-relay-channel-binding/2");
+const CLASSICAL_SUITES: readonly number[] = [1];
 
 /**
  * The two Noise handshake messages one end of a channel sent and accepted, as the carrier saw them.
@@ -45,6 +53,8 @@ interface HandshakeRecord {
   ready?: string;
   /** the client's latest inbound handshake text: the ready the vendor accepts is the one that opens it */
   latest?: string;
+  /** a PC's one reading of the suites it accepts, taken as the hello arrived */
+  suites?: readonly number[];
 }
 const bindings = new WeakMap<Channel, { record: HandshakeRecord; serverPublicKey: Uint8Array }>();
 
@@ -85,13 +95,18 @@ const lengthPrefixed = (bytes: Uint8Array): Uint8Array => {
 };
 
 /**
- * 32 bytes both ends of one protected handshake agree on and nobody else can make them share:
- * SHA-256 over a domain, the PC's static key and the two handshake messages. The pairing by
- * comparing digits (shared/relay-pair-sas.ts) is bound to it.
+ * 32 bytes both ends of one protected handshake agree on and nobody else can make them share. Suite 1: SHA-256 over a
+ * domain, the PC's static key and the two handshake messages, unchanged so an older peer agrees. Suite 2: SHA-256 over
+ * another domain, the PC's static key and the handshake hash, which covers both messages and the prologue. The pairing
+ * by comparing digits (shared/relay-pair-sas.ts) is bound to it.
  */
 export function channelBinding(channel: Channel): Uint8Array | undefined {
   const entry = bindings.get(channel);
   if (!entry || !channel.isOpen() || channel.securityMode() !== "protected") return;
+  if (channel.suite() === 2) {
+    const hash = channel.handshakeHash();
+    return hash && sha256(concatBytes(HYBRID_BINDING_DOMAIN, entry.serverPublicKey, hash));
+  }
   const hello = handshakeMessage(entry.record.hello);
   const ready = handshakeMessage(entry.record.ready);
   if (!hello || !ready) return;
@@ -106,6 +121,11 @@ export function channelBinding(channel: Channel): Uint8Array | undefined {
 export function helloDigest(channel: Channel): string | undefined {
   const bytes = bindings.get(channel)?.record.helloBytes;
   return bytes && toBase64Url(sha256(bytes));
+}
+
+/** The suites a PC's channel accepted, read once as its hello arrived: what the suite record it sends must list. */
+export function acceptedSuites(channel: Channel): readonly number[] {
+  return bindings.get(channel)?.record.suites ?? CLASSICAL_SUITES;
 }
 
 interface CarrierGuard {
@@ -297,11 +317,13 @@ export function openDaemonSecureChannel(transport: Transport, options: DaemonSec
       if (record.hello === undefined) {
         record.hello = carrierText(data);
         record.helloBytes = bytes;
+        record.suites = options.suites?.() ?? CLASSICAL_SUITES;
       }
       return true;
     });
+  const { suites: _suites, ...vendorOptions } = options;
   const opening = openDaemon(guard.transport, {
-    ...options, minimumMode: "protected",
+    ...vendorOptions, minimumMode: "protected", hybrid: () => (record.suites ?? CLASSICAL_SUITES).includes(2),
     events: {
       ...options.events,
       // The vendor may finish a handshake whose carrier already closed; that channel never opens.

@@ -114,9 +114,6 @@ export class SecurityOfferChangedError extends MuxProtocolError {
   }
 }
 
-/** The Noise suite every channel opened here runs: NK, suite 1. */
-const CHANNEL_SUITE = 1;
-
 export class RelayPcOfflineError extends MuxProtocolError {
   constructor() {
     super("timeout", "The PC did not answer through the relay");
@@ -210,10 +207,15 @@ function enqueue(kept: KeyHistory, serverId: string, step: () => Promise<void>):
  * applied, left on a row, changes nothing when it is found again; any other is applied now by the record's own rule
  * (nextSuiteRecord), so a later authentic lower seq is still taken, and logged. No max-seq shortcut. A pc_older it decides
  * is kept as `untold` until the write's follow-up said it (writeObservations), so a stop in between does not lose it.
+ *
+ * The suite is the one the observation's connection negotiated (suite 1 for one saved before it said). A client that left
+ * suite 2 out (`classical_only`) and ran suite 1 chose the weaker suite itself: no notice, and `best` stays (Q30).
  */
 function applyObservation(value: RelayDevice["suite"], observation: SuiteObservation, serverId: string, claimed: boolean) {
   if (value?.applied?.includes(observation.id)) return { suite: value, outcome: { notices: [] }, claimed };
-  const decided = suiteNotice(value?.best, CHANNEL_SUITE, observation.checked);
+  const negotiated = observation.suite ?? 1;
+  const decided: { best: number; notice?: SuiteNotice } = observation.classical_only && negotiated === 1
+    ? { best: value?.best ?? negotiated } : suiteNotice(value?.best, negotiated, observation.checked);
   const next = observation.checked ? nextSuiteRecord(value?.record, observation.record, serverId) : { record: value?.record };
   const applied = [...value?.applied ?? [], observation.id].slice(-SUITE_APPLIED_MAX);
   const notices: SuiteNotice[] = [];
@@ -444,6 +446,11 @@ export interface RelayChannelOptions {
    * found none of them answering.
    */
   readonly onRelay?: (relay: string | null, candidates: readonly string[]) => void;
+  /**
+   * Leave suite 2 (hybrid X25519 + ML-KEM-768) out of the hello: only the classical suite 1 is offered. A PC that would
+   * run suite 2 then connects on suite 1 with no refusal, and nothing is shown for a weaker suite this client chose.
+   */
+  readonly noHybrid?: boolean;
   /**
    * Shows a weaker-suite notice for this PC (packages/crypto/suite-record.ts suiteNotice). It comes after admission, once
    * this connection's observation is in the suite history, never before the channel opens and never as a reason to refuse.
@@ -747,6 +754,9 @@ export async function openRelayChannel(offer: RelayOffer, options: RelayChannelO
       if (offer.code === undefined && !comparing && frame.payload.device_id !== device.device_id) {
         throw new MuxProtocolError("auth_failed", "AUTH_OK named a different device");
       }
+      // the suite this connection negotiated: what it reports, and what its observation tells the history
+      const suite = secure?.suite() ?? 1;
+      security = { suite };
       // what this connection saw of the PC's suites, kept on its row with admission until the history has it
       const stamps = keyHistory(suiteHistory(store), `${offer.server_id} ${device.server_public_key}`);
       const made: { observation?: SuiteObservation } = {};
@@ -761,9 +771,10 @@ export async function openRelayChannel(offer: RelayOffer, options: RelayChannelO
         // in place of the PC's own preference: the next start opens there first
         const { relays: _named, ...rest } = kept;
         const relays = hintedRelays(kept.relay, frame.payload.relays);
-        // admission writes no history: the row's own suite only seeds a history by key that holds nothing yet
+        // admission writes no history: the row's own suite only seeds a history by key that holds nothing yet.
+        // A client that left suite 2 out chose the weaker suite itself: its observation says so (applyObservation)
         const observation: SuiteObservation = { id: crypto.randomUUID(), at: admissionStamp(stamps, kept), checked: stated !== undefined,
-          ...(stated?.record === undefined ? {} : { record: stated.record }) };
+          suite, ...(options.noHybrid ? { classical_only: true } : {}), ...(stated?.record === undefined ? {} : { record: stated.record }) };
         made.observation = observation;
         const pending = [...kept.suite_pending ?? [], observation];
         if (pending.length > SUITE_PENDING_MAX) console.warn(`Ovis: PC ${offer.server_id} has more suite observations waiting than are kept; the oldest go`);
@@ -791,11 +802,12 @@ export async function openRelayChannel(offer: RelayOffer, options: RelayChannelO
         historySaved: historySaved.promise,
         close: () => stop(new MuxProtocolError("internal_error", "Relay channel closed")) });
     };
-    let security: { readonly suite: number; readonly notice?: SuiteNotice } = { suite: CHANNEL_SUITE };
+    // the negotiated suite is set at AUTH_OK; nothing reads this before the channel is handed over
+    let security: { readonly suite: number; readonly notice?: SuiteNotice } = { suite: 1 };
     const historySaved = Promise.withResolvers<void>();
     /** Shows `notice` (options.onSecurityNotice) and logs it; one that is shown once leaves the history only once it was shown. */
     const deliver = (notice: SuiteNotice, history: SuiteHistory): void => {
-      security = { suite: CHANNEL_SUITE, notice };
+      security = { suite: security.suite, notice };
       console.warn(`Ovis: the connection to PC ${offer.server_id} uses a weaker security suite (${notice})`);
       if (!options.onSecurityNotice) return;
       // a caller whose listener throws was not told: a notice owed stays owed
@@ -914,11 +926,12 @@ export async function openRelayChannel(offer: RelayOffer, options: RelayChannelO
         // stop() can close the carrier before `await opened.promise` is reached, rejecting `opened` synchronously
         opened.promise.catch(() => {});
         const channel = await openClientSecureChannel(transport, {
-          daemonPublicKeyB64: offer.server_public_key,
+          daemonPublicKeyB64: offer.server_public_key, hybrid: options.noHybrid !== true,
           events: {
             onopen: () => opened.resolve(),
             onmessage: (data) => { onFinalWelcome(data); incoming = incoming.then(() => receive(data)).catch(failed); },
-            onerror: (error) => { opened.reject(error); stop(error); },
+            // a failed protected handshake ends with its own close, 4002, which the vendor sends only after reporting it
+            onerror: (error) => { opened.reject(error); stop(error, secure?.isOpen() ? undefined : PROTECTED_HANDSHAKE_FAILED_CLOSE_CODE); },
             onclose: () => { const error = new MuxProtocolError("internal_error", "Secure relay channel closed"); opened.reject(error); stop(error); },
           },
         });
