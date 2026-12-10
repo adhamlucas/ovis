@@ -12,11 +12,15 @@ import {
   type ReactNode,
 } from "react";
 import { flushSync } from "react-dom";
-import { ArrowUp, ClipboardList, ClipboardPaste, FileText, FolderGit2, LoaderCircle, Package, Plus, Puzzle, Square, TriangleAlert, UserRound, X, type LucideIcon } from "lucide-react";
+import { ArrowUp, ClipboardPaste, LoaderCircle, Plus, Square } from "lucide-react";
 
 import "./Composer.css";
 
 import type { AgentStatus, ClientRole, ConversationMetadata, PlanSummary, SlashCommand } from "../../../../packages/protocol/protocol.ts";
+import { AttachmentTiles, type Attachment, type ComposerNote, type PastedAttachmentNote } from "./ComposerAttachments.tsx";
+import { ComposerMenus } from "./ComposerMenu.tsx";
+import { ComposerNoteLine } from "./ComposerNoteLine.tsx";
+import { ComposerStatusRow, fitComposerStatus, useComposerUsage } from "./ComposerStatus.tsx";
 import { skillSyntax } from "../../../../packages/protocol/skill-syntax.ts";
 import { labelledAgent } from "../../../../packages/protocol/supported-agents.ts";
 import { useMachineApi, useMachineId } from "../lib/machineContext.tsx";
@@ -31,16 +35,13 @@ import {
   agentDisplayLabel,
   atSkillCommands,
   atSkillReplacement,
-  briefDescription,
   COMMAND_GROUPS,
   commandGroup,
   commandListed,
   commandsForTrigger,
-  composerModelDraw,
   composerSendShown,
   composerStatusCompact,
   composerStatusHint,
-  composerStatusWord,
   type DraftRefusal,
   draftSendNote,
   editBetween,
@@ -66,14 +67,12 @@ import { countPasteLines, createPastedTextFile, shouldAttachLongPaste } from "..
 import { normalizeComposerImageFile } from "../lib/composerImageMime.ts";
 import { ImageLabels, imageLabel, labelsUpload, type BoxEdit } from "../lib/imageLabels.ts";
 import { paneStatus } from "../lib/status.ts";
-import { ContextRing } from "./ComposerContextRing.tsx";
-import { ModelSwitch, reportedModelName, usePaneModel } from "./ComposerModel.tsx";
+import { reportedModelName, usePaneModel } from "./ComposerModel.tsx";
 import { useFacesArrived } from "../lib/fontFaces.ts";
 import { activeTrigger, applyCompletion, type ActiveTrigger } from "../lib/mentions.ts";
 import { resolveComposerMenuActiveItemId } from "../lib/composerMenuHighlight.ts";
 import { enterSendsOn, quickReplyButtons, useSettings } from "../lib/settings.ts";
-import { composerUsage, formatPercent, formatResetIn, HIGH_PERCENT, isCurrent, meterPercent, meterText, planForPane, recordedNote, resetSinceReadText, startedOver, statusWindows, usageName, useUsage, windowLabel } from "../lib/usage.ts";
-import { AgentMark } from "./AgentMark.tsx";
+import { planForPane } from "../lib/usage.ts";
 import { Artifacts } from "./Artifacts.tsx";
 import { ImageLightbox } from "./ImageLightbox.tsx";
 import { OmpBtw } from "./OmpBtw.tsx";
@@ -85,7 +84,7 @@ import { MicButton, VoiceRecordingPill, useDictation } from "./VoiceInput.tsx";
 import { usePaneCommands } from "../lib/usePaneCommands.ts";
 import { isTaskAgent } from "../../../../packages/protocol/task-agents.ts";
 import { useT } from "../lib/i18n.ts";
-import { failureReason, offersRetry, uploadFailure, type UserFailure } from "../lib/userError.ts";
+import { uploadFailure } from "../lib/userError.ts";
 import { AttachmentTooLargeError } from "../lib/api.ts";
 import { modalOpen } from "../lib/focus.ts";
 import { trackAcceptSwipe, type SwipeMove, type SwipeVerdict } from "../lib/swipeAccept.ts";
@@ -130,31 +129,8 @@ const ATTACH_LIMIT = 100;
 const PREVIEW_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp", "image/svg+xml"] as const;
 const SLASH_USAGE_KEY = "ovis:slash-usage";
 const COMMIT_WAIT_MS = 300;
-export const SOURCE_LABEL: Record<SlashCommand["source"], string> = {
-  builtin: "Built in",
-  user: "User",
-  project: "Project",
-  skill: "Skills",
-  plugin: "Plugins",
-};
-const ORIGIN_ICON: Record<NonNullable<SlashCommand["origin"]>, LucideIcon> = { user: UserRound, project: FolderGit2, bundled: Package, plugin: Puzzle };
 
 let attachmentSequence = 0;
-
-type Attachment = {
-  id: number;
-  file: File;
-  previewUrl: string;
-  path: string | null;
-  state: "uploading" | "ready" | "error" | "no-room";
-  missing?: number;
-  leftOut: string | null;
-};
-
-type PastedAttachmentNote = { readonly pastedAttachment: Attachment; readonly text: string; readonly place: number; readonly lines: number; readonly chars: number };
-type UploadFailure = { attachment: Attachment; failure: UserFailure; readonly pastedFallback?: PastedAttachmentNote };
-type TooLargePasteNote = { readonly attachment: Attachment; readonly message: string; readonly pastedFallback: PastedAttachmentNote };
-type ComposerNote = string | DraftRefusal | UploadFailure | TooLargePasteNote | PastedAttachmentNote;
 
 /** The browser's undo or redo that made the box's input, if one did. */
 function undone(event: Event): BoxEdit["history"] {
@@ -227,26 +203,8 @@ export function Composer({
   // the agent the pane runs, for every decision of its kind; herdr's label is the one shown
   const kind = labelledAgent(agent);
   const usageEnabled = settings.showUsage && !mobile && machineId === "local" && planForPane(kind, metadata?.provider) !== null;
-  const { report: usageReport } = useUsage(usageEnabled);
-  const usage = useMemo(
-    () => usageEnabled && usageReport !== null ? composerUsage(usageReport.providers, kind, settings.usageOrder, settings.usageHidden, metadata?.provider) : undefined,
-    [usageEnabled, usageReport, kind, settings.usageOrder, settings.usageHidden, metadata?.provider],
-  );
-  const usageWindows = useMemo(() => (usage === undefined ? [] : statusWindows(usage)), [usage]);
-  const [usageNow, setUsageNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!usageEnabled || usageWindows.length === 0) return;
-    const now = Date.now();
-    // Schedule a wake-up at the soonest upcoming reset deadline (plus a 30s fallback for relative reset countdowns)
-    // so an unchanged report object still drops expired percentages once resets_at passes.
-    const nextReset = usageWindows
-      .map((window) => window.resets_at === null ? NaN : Date.parse(window.resets_at))
-      .filter((at) => Number.isFinite(at) && at > now)
-      .reduce<number | null>((soonest, at) => soonest === null || at < soonest ? at : soonest, null);
-    const delay = nextReset === null ? 30_000 : Math.min(30_000, Math.max(0, nextReset - now));
-    const timer = setTimeout(() => setUsageNow(Date.now()), delay);
-    return () => clearTimeout(timer);
-  }, [usageEnabled, usageWindows, usageNow]);
+  const usageMeter = useComposerUsage(usageEnabled, kind, metadata?.provider, settings, resolvedLanguage);
+  const { usage, usageCaption } = usageMeter;
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const measurementRef = useRef<HTMLTextAreaElement | null>(null);
   const surfaceRef = useRef<HTMLDivElement | null>(null);
@@ -621,54 +579,7 @@ export function Composer({
 
   const fitStatus = useCallback((): void => {
     const status = statusRef.current;
-    if (!status) return;
-    // Fitting temporarily exposes hidden labels and unwraps hints. Keep those measurement
-    // layouts from moving the focused textarea before the final attributes are restored.
-    const surface = surfaceRef.current;
-    const rows = surface?.style.gridTemplateRows ?? "";
-    if (surface) surface.style.gridTemplateRows = getComputedStyle(surface).gridTemplateRows;
-    try {
-      status.removeAttribute("data-model");
-      status.removeAttribute("data-hint-alone");
-      status.removeAttribute("data-meta-empty");
-      surface?.removeAttribute("data-step-out");
-      const clipped = (selector: string): boolean => {
-        const item = status.querySelector<HTMLElement>(selector);
-        return item !== null && item.scrollWidth > item.clientWidth;
-      };
-      // the model's name and the plan mode icon stand whole: while the row cuts the name or pushes the icon out, the rest
-      // gives way one step at a time. The level first, then the plan chip's step, its background part and its counts,
-      // then the pill's own room (the agent's mark, the gaps); only a name too long for the row alone wraps
-      const mode = status.querySelector<HTMLElement>(".composer-mode");
-      const short = (): boolean => clipped(".composer-model")
-        || (mode !== null && mode.getBoundingClientRect().left < status.getBoundingClientRect().left - 0.5);
-      if (composerModelDraw({ modelClipped: clipped(".composer-model"), effortClipped: clipped(".composer-reasoning") }) === "no-effort") {
-        status.setAttribute("data-model", "no-effort");
-      }
-      // the chip gives way only where it shares the row: beside a sentence on a line of its own it takes no room from the name
-      const toggle = surface?.querySelector<HTMLElement>(".bg-tasks-toggle")?.getBoundingClientRect();
-      const row = status.getBoundingClientRect();
-      const chipBeside = toggle !== undefined && toggle.width > 0 && toggle.top < row.bottom && toggle.bottom > row.top;
-      const chip: string[] = [];
-      for (const part of ["step", "tasks", "counts"] as const) {
-        if (!surface || !chipBeside || !short()) break;
-        chip.push(part);
-        surface.setAttribute("data-step-out", chip.join(" "));
-      }
-      for (const draw of ["tight", "wrap"] as const) {
-        if (!short()) break;
-        status.setAttribute("data-model", draw);
-      }
-      const hint = hintRef.current;
-      if (!hint) return;
-      const meta = status.querySelector<HTMLElement>(".composer-status-meta")?.getBoundingClientRect();
-      if (!meta || meta.width <= 1) status.setAttribute("data-meta-empty", "");
-      const line = hint.getBoundingClientRect();
-      const beside = meta !== undefined && meta.width > 1 && meta.bottom > line.top && meta.top < line.top + line.height / 2 && meta.right <= line.left + 1;
-      if (!beside) status.setAttribute("data-hint-alone", "");
-    } finally {
-      if (surface) surface.style.gridTemplateRows = rows;
-    }
+    if (status) fitComposerStatus(status, surfaceRef.current, hintRef.current);
   }, []);
 
   useEffect(() => {
@@ -1608,74 +1519,18 @@ export function Composer({
   // a pane whose agent names nothing yet still shows the pill where there is something to say of its model (a read that
   // failed, or why it is picked in its terminal) or something to pick (its agent listed choices)
   const modelShown = Boolean(shownModel || shownEffort || paneModel.trouble || paneModel.state);
-  const { usageActiveLimit, usageDetail, usageCaption, usageRecorded, usageAccessible } = useMemo(() => {
-    const now = usageNow;
-    const activeLimit = usageWindows.find((window) => !startedOver(window, now));
-    const detail = usageWindows.map((window) => {
-      const reset = formatResetIn(window.resets_at, now);
-      if (startedOver(window, now)) return `${windowLabel(window)} — · ${resetSinceReadText()}`;
-      return `${windowLabel(window)} ${meterText(window, settings.usageCount)}${reset ? ` · ${t("Resets in {time}", { time: reset })}` : ""}`;
-    }).join("\n");
-    const caption = activeLimit === undefined ? "" : `${activeLimit.kind === "session" ? "5h" : windowLabel(activeLimit)} ${formatPercent(meterPercent(activeLimit, settings.usageCount))}`;
-    const recorded = usage === undefined ? null : recordedNote(usage, now);
-    const accessible = usage === undefined ? "" : `${t("Subscription usage")}: ${usageName(usage)}, ${recorded ? `${recorded.join(", ")}, ` : ""}${detail.replaceAll("\n", ", ")}`;
-    return { usageActiveLimit: activeLimit, usageDetail: detail, usageCaption: caption, usageRecorded: recorded, usageAccessible: accessible };
-  }, [usageWindows, usage, usageNow, settings.usageCount, resolvedLanguage, t]);
   const hintText = hint === null ? null
     : hint === "no-room" ? t("{max}-character limit · {count} over", { max: formatChars(MAX_COMPOSER_CHARS), count: formatChars(roomless?.missing ?? 0) })
     : hint === "near-limit" ? composerFull(outgoing.length, MAX_COMPOSER_CHARS) ? t("{max}-character limit", { max: formatChars(MAX_COMPOSER_CHARS) }) : t("{count} characters left", { count: MAX_COMPOSER_CHARS - outgoing.length })
     : hint === "uploading" ? t("Uploading file…") : offlineSentence;
-  const failed = note !== null && typeof note === "object" && "failure" in note ? note : null;
-  const pastedNote = note !== null && typeof note === "object" && "pastedAttachment" in note ? note : null;
-  const pastedTile = pastedNote === null ? undefined : attachments.find(({ id }) => id === pastedNote.pastedAttachment.id);
-  const pastedFallback = failed?.pastedFallback;
-  const failedReason = failed === null ? null : failureReason(failed.failure);
-  const shownDetail = failed === null ? null
-    : failed.failure.cause !== null || (failed.failure.detail !== null && failedReason !== failed.failure.detail)
-      ? failed.failure.detail
-      : null;
-  const noteLine = note === null ? null : typeof note === "string" ? note : "failure" in note
-    ? [failedReason === null ? t("{name} could not be attached", { name: note.attachment.file.name }) : t("{name} could not be attached: {reason}", { name: note.attachment.file.name, reason: failedReason }), note.attachment.leftOut].filter((part) => part !== null).join(" ")
-    : "message" in note ? note.message
-    : "pastedAttachment" in note
-      ? pastedTile === undefined ? null
-        : pastedTile.state === "uploading" ? t("Uploading file…")
-        : note.lines === 1
-          ? t("Attached 1 line ({chars} chars) as {name}.", { chars: formatChars(note.chars), name: pastedTile.file.name })
-          : t("Attached {lines} lines ({chars} chars) as {name}.", { lines: formatChars(note.lines), chars: formatChars(note.chars), name: pastedTile.file.name })
-    : note.note;
   useLayoutEffect(fitStatus, [fitStatus, agent, shownModel, shownEffort, paneModel.state !== null, metadata?.permission_mode,
     metadata?.context?.window, mobile, usageCaption, usage?.problem, hintText, dictation.shown, backgroundTasks,
     plan?.done, plan?.total, plan?.current, statusCompact, facesLoaded, t]);
   const menuId = `composer-menu-${paneId}`;
-  const menuClose = (
-    <button type="button" className="composer-menu-close" aria-label={t("Close suggestions")} title={t("Close suggestions")}
-      onMouseDown={(event) => event.preventDefault()}
-      onClick={(event) => { setMenuDismissed(true); if (event.detail === 0) textareaRef.current?.focus({ preventScroll: true }); }}>
-      <X aria-hidden="true" />
-    </button>
-  );
   // the arrow keys move the selection, not the focus (it stays in the box), so the browser does not scroll to it
   useEffect(() => {
     if (menuOpen) document.getElementById(`${menuId}-${selectedIndex}`)?.scrollIntoView({ block: "nearest" });
   }, [menuOpen, menuId, selectedIndex, choices]);
-
-  const modelInner = (
-    <>
-      {/* a name where one is known for certain, or the agent lists the model by one (reportedModelName); any other id is drawn as received, in the identifier face */}
-      <span className={`composer-model${model ? model.named ? "" : " is-id" : " is-none"}`} title={shownModel ?? t("Model not available")}>{model?.text ?? t("Model —")}</span>
-      {/* behind a name the id as received is still read; a touch cannot reach the title */}
-      {model?.named && <span className="composer-model-id visually-hidden">{shownModel}</span>}
-      {/* no level recorded: nothing is drawn for it, no dot and no dash; the sentence is still read */}
-      <span className={`composer-reasoning${shownEffort ? "" : " visually-hidden"}`} title={shownEffort ? t("Reasoning effort: {effort}", { effort: shownEffort }) : t("Reasoning effort not available")}>
-        <span className="composer-reasoning-full visually-hidden">{t("Reasoning {effort}", { effort: shownEffort ?? "—" })}</span>
-        {shownEffort && <>
-          <span className="composer-reasoning-dot" aria-hidden="true">·</span>
-          <span className="composer-reasoning-short" aria-hidden="true">{shownEffort}</span>
-        </>}
-      </span>
-    </>
-  );
 
   return (
     <div className={`composer${notices ? " has-notices" : ""}`} role="group" aria-label={t("Message composer")} data-dictating={dictation.voice.state !== "idle" ? "" : undefined} inert={inert || undefined}>
@@ -1711,35 +1566,10 @@ export function Composer({
       <ReplyCommentsChip comments={comments} storageKey={commentsKey} waiting={commentsHeld} />
 
       {/* why the message in the box did not go: on the box's top edge, read with it, its one way on beside it */}
-      {note !== null && noteLine !== null && (
-        <div className={`composer-note${pastedNote !== null ? " is-info" : ""}`} role={pastedNote !== null ? "status" : "alert"}>
-          {pastedNote !== null ? <FileText className="composer-note-icon" aria-hidden="true" /> : <TriangleAlert className="composer-note-icon" aria-hidden="true" />}
-          <div className="composer-note-text">
-            {noteLine}
-            {failed !== null && (failed.failure.advice !== null || shownDetail !== null) && <details className="composer-note-details">
-              <summary>{t("Details")}</summary>
-              {failed.failure.advice !== null && <p>{failed.failure.advice}</p>}
-              {shownDetail !== null && <code>{shownDetail}</code>}
-            </details>}
-          </div>
-          {/* the draft named above, never what has replaced it since: the server checks; a box it could
-              not tell empty, sent over only in the same Claude terminal the refusal was for */}
-          {typeof note === "object" && ("failure" in note
-            ? (offersRetry(note.failure) || pastedFallback !== undefined) && <div className="composer-note-actions">
-              {offersRetry(note.failure) && <button type="button" className="composer-note-action" disabled={!connected} onClick={() => retryUpload(note.attachment)}>{t("Try again")}</button>}
-              {pastedFallback !== undefined && <button type="button" className="composer-note-action" onClick={() => pasteAttachmentAsText(pastedFallback)}>{t("Paste as text")}</button>}
-            </div>
-            : "message" in note
-              ? <button type="button" className="composer-note-action" onClick={() => pasteAttachmentAsText(note.pastedFallback)}>{t("Paste as text")}</button>
-            : "pastedAttachment" in note
-              ? <button type="button" className="composer-note-action" onClick={() => pasteAttachmentAsText(note)}>{t("Paste as text")}</button>
-            : <div className="composer-note-actions">
-              {"draft" in note && <button type="button" className="composer-note-action" disabled={!connected || sending} onClick={() => sendDraft(note.draft)}>{t("Send it")}</button>}
-              <button type="button" className="composer-note-action" disabled={!connected || uploading || roomless !== undefined || sending || (text.trim().length === 0 && carried.length === 0)}
-                onClick={() => "draft" in note ? send(note.draft) : send(undefined, true)}>{"draft" in note ? t("Clear it and send") : t("Send anyway")}</button>
-            </div>)}
-        </div>
-      )}
+      <ComposerNoteLine note={note} attachments={attachments} connected={connected} sending={sending}
+        cannotSend={!connected || uploading || roomless !== undefined || sending || (text.trim().length === 0 && carried.length === 0)}
+        onRetry={retryUpload} onPasteAsText={pasteAttachmentAsText} onSendDraft={sendDraft}
+        onSendOver={(clearDraft, sendAnyway) => send(clearDraft, sendAnyway)} />
 
       <SideQuestions paneId={paneId} readOnly={viewOnly} onAddToMessage={addToMessage} />
 
@@ -1757,179 +1587,16 @@ export function Composer({
         }}
         onDrop={onDrop}
       >
-        {menuOpen && trigger && (
-          <div className="menu composer-menu">
-            {menuClose}
-            <div id={menuId} className="composer-menu-list" role="listbox" aria-label={t(trigger.kind === "slash" ? "Slash commands" : atSkills.length > 0 ? "Skills and files" : "Files")}>
-            {(() => {
-                const groupLabel = (group: ReturnType<typeof commandGroup>): string => {
-                  switch (group) {
-                    case "skill-user": return t("Your skills");
-                    case "skill-project": return t("Project skills");
-                    case "skill-bundled": return t("Built-in skills");
-                    case "skill-plugin": return t("Plugin skills");
-                    case "builtin": case "plugin": case "project": case "skill": case "user":
-                    default: return t(SOURCE_LABEL[group]);
-                  }
-                };
-                const ownerLabel = (origin: NonNullable<SlashCommand["origin"]>): string => {
-                  switch (origin) {
-                    case "user": return t("Your skill");
-                    case "project": return t("Project skill");
-                    case "bundled": return t("Built-in skill");
-                    case "plugin": return t("Plugin skill");
-                  }
-                };
-                const row = (command: SlashCommand, index: number, prefix: string, withSource: boolean) => {
-                  const description = briefDescription(command.description);
-                  const owner = command.origin === undefined ? null : ownerLabel(command.origin);
-                  const Owner = command.origin === undefined ? null : ORIGIN_ICON[command.origin];
-                  return (
-                    <button
-                      id={`${menuId}-${index}`}
-                      key={`${command.source}:${command.name}`}
-                      type="button"
-                      className="menu-item"
-                      role="option"
-                      aria-selected={index === selectedIndex}
-                      data-origin={command.origin}
-                      title={command.description.trim() !== "" ? command.description : undefined}
-                      onMouseDown={(event) => event.preventDefault()}
-                      onClick={() => selectCompletion(command, trigger)}
-                    >
-                      {Owner !== null && <Owner aria-hidden="true" />}
-                      <span className="menu-item-main">{prefix}{command.name}</span>
-                      {owner !== null && <span className="visually-hidden">{owner}</span>}
-                      <span className="menu-item-hint">{withSource && owner === null ? `${t(SOURCE_LABEL[command.source])}${description ? " · " : ""}` : ""}{description}</span>
-                    </button>
-                  );
-                };
-                if (trigger.kind === "file") {
-                  return <>
-                    {atChoices.length > 0 && (
-                      <div className="composer-menu-group">
-                        <div className="menu-heading">{t("Skills")}</div>
-                        {atChoices.map((command, index) => row(command, index, "@", false))}
-                      </div>
-                    )}
-                    {(files.length > 0 || filesFailed) && (
-                      <div className="composer-menu-group">
-                        <div className="menu-heading">{t("Files")}</div>
-                        {files.map((file, index) => (
-                          <button
-                            id={`${menuId}-${atChoices.length + index}`}
-                            key={file}
-                            type="button"
-                            className="menu-item"
-                            role="option"
-                            aria-selected={atChoices.length + index === selectedIndex}
-                            onMouseDown={(event) => event.preventDefault()}
-                            onClick={() => selectCompletion(file, trigger)}
-                          >
-                            <span className="menu-item-main">{file}</span>
-                          </button>
-                        ))}
-                        {filesFailed && files.length === 0 && <p className="chat-inline-state chat-inline-error">{t("Couldn't load suggestions. Keep typing to try again.")}</p>}
-                      </div>
-                    )}
-                  </>;
-                }
-                const slashPrefix = (command: SlashCommand): string => syntax.skillTriggers.includes(trigger.prefix ?? "/") ? trigger.prefix ?? command.trigger ?? "/" : command.trigger ?? "/";
-                if (!groupedBySource) return <div className="composer-menu-group">{orderedCommands.map((command, index) => row(command, index, slashPrefix(command), true))}</div>;
-                return COMMAND_GROUPS.map((group) => {
-                  const rows = orderedCommands.filter((command) => commandGroup(command) === group);
-                  if (rows.length === 0) return null;
-                  return (
-                    <div className="composer-menu-group" key={group}>
-                      <div className="menu-heading">{groupLabel(group)}</div>
-                      {rows.map((command) => row(command, orderedCommands.indexOf(command), slashPrefix(command), false))}
-                    </div>
-                  );
-                });
-              })()}
-            </div>
-          </div>
-        )}
-
-        {filesFailedShown && (
-          <div className="menu composer-menu">
-            {menuClose}
-            <div className="composer-menu-group">
-              <div className="menu-heading">{t("Files")}</div>
-              <p className="chat-inline-state chat-inline-error">{t("Couldn't load suggestions. Keep typing to try again.")}</p>
-            </div>
-          </div>
-        )}
-
-        {slashUnmatched && (
-          <div className="menu composer-menu">
-            {menuClose}
-            <div className="composer-menu-group">
-              <div className="menu-heading">{t("Slash commands")}</div>
-              <p className="chat-inline-state" role="status">{t("No command matches. Keep typing, or change the word.")}</p>
-            </div>
-          </div>
-        )}
+        <ComposerMenus menuId={menuId} trigger={trigger} menuOpen={menuOpen} filesFailedShown={filesFailedShown} slashUnmatched={slashUnmatched}
+          selectedIndex={selectedIndex} atChoices={atChoices} hasAtSkills={atSkills.length > 0} files={files} filesFailed={filesFailed}
+          orderedCommands={orderedCommands} groupedBySource={groupedBySource} skillTriggers={syntax.skillTriggers} onPick={selectCompletion}
+          onClose={(event) => { setMenuDismissed(true); if (event.detail === 0) textareaRef.current?.focus({ preventScroll: true }); }} />
 
         {/* mounted before anything settles: a live region that appears with its text is not read */}
         <p className="visually-hidden" role="alert">{filesFailedShown ? t("Couldn't load suggestions. Keep typing to try again.") : null}</p>
         <p className="visually-hidden" aria-live="polite">{announcement && <span key={announcement.id}>{announcement.text}</span>}</p>
 
-        {attachments.length > 0 && (
-          <div className="composer-attachments" aria-label={t("Attached files")}>
-            {attachments.map((attachment) => {
-              const ready = attachment.state === "ready";
-              const attachedWord = t("Attached");
-              return (
-                <div
-                  className={`composer-attachment is-${attachment.state}`}
-                  data-kind={attachment.previewUrl ? "image" : "file"}
-                  key={attachment.id}
-                >
-                  {attachment.previewUrl ? (
-                    <button
-                      type="button"
-                      className="composer-attachment-preview"
-                      aria-label={ready
-                        ? `${t("Preview {file}", { file: attachment.file.name })} (${attachedWord})`
-                        : t("Preview {file}", { file: attachment.file.name })}
-                      title={ready ? `${attachment.file.name} · ${attachedWord}` : attachment.file.name}
-                      onClick={() => setPreviewAttachmentId(attachment.id)}
-                    >
-                      <img src={attachment.previewUrl} alt={attachment.file.name} />
-                    </button>
-                  ) : (
-                    <span
-                      className="composer-attachment-file"
-                      title={ready ? `${attachment.file.name} · ${attachedWord}` : attachment.file.name}
-                      aria-label={ready ? `${attachment.file.name} (${attachedWord})` : attachment.file.name}
-                    >
-                      <FileText aria-hidden="true" />
-                      <span>{attachment.file.name}</span>
-                    </span>
-                  )}
-                  {!ready && (
-                    <span className="composer-attachment-state">
-                      {/* a tile that failed or has no room shows the glyph alone: the line above or below the box
-                          already says what happened, once */}
-                      {attachment.state === "no-room" || attachment.state === "error"
-                        ? <><TriangleAlert aria-hidden="true" /><span className="visually-hidden">{t(attachment.state === "error" ? "Failed" : "No room")}</span></>
-                        : t("Uploading")}
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    className="composer-attachment-remove"
-                    aria-label={t("Remove {file}", { file: attachment.file.name })}
-                    onClick={() => removeAttachment(attachment)}
-                  >
-                    <X aria-hidden="true" />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
+        {attachments.length > 0 && <AttachmentTiles attachments={attachments} onPreview={setPreviewAttachmentId} onRemove={removeAttachment} />}
 
         <textarea
           ref={textareaRef}
@@ -2036,51 +1703,9 @@ export function Composer({
           {agent === "claude" && <Artifacts paneId={paneId} status={agentStatus} />}
           {agent === "omp" && <OmpBtw paneId={paneId} />}
         </div>
-        {/* between the two control groups of the card's last row. The agent's name, its separator and the
-            state word are read, not drawn: the mark and the header name the agent, and Stop, the live row and
-            the prompt card say the state. All state words stay available to assistive tech only.
-            The model's name is never cut: where the row is short, the rest gives way to it (fitStatus marks data-model) */}
-        <div ref={statusRef} className="composer-status" role="status" aria-live={active ? undefined : "off"} data-status={shownStatus}
-          data-offline={connected ? undefined : ""} data-hint={hint ?? undefined}>
-          {/* everything but the sentence: one row that never wraps, also where the sentence takes a line of its own */}
-          <span className="composer-status-meta">
-            <span className="composer-agent-label visually-hidden">{agentLabel}</span>
-            <span className="composer-status-separator visually-hidden" aria-hidden="true">·</span>
-            <strong className="visually-hidden">{t(composerStatusWord(shownStatus))}</strong>
-            {/* the mark, the model, the level and the context ring as one quiet pill. Nothing to press but the model where
-                its agent takes a change from here (ComposerModel.tsx), and on a touch screen the ring, which shows its
-                number (ComposerContextRing.tsx). A pane that names no model draws no pill
-                (.is-bare): the mark, a level if it has one, and the ring stand in the row as they are */}
-            <span className={`composer-pill${shownModel ? "" : " is-bare"}`}>
-              {agent && <AgentMark agent={agent} size={14} />}
-              {modelShown && <ModelSwitch control={paneModel}>{modelInner}</ModelSwitch>}
-              {/* plan mode (Claude Code's, or a Codex Ovis started) is the one mode the pill marks: in words on a desktop, as an
-                  icon on a phone, where the row has no room for them; every other mode draws nothing */}
-              {metadata?.permission_mode === "plan" && (mobile
-                ? <span className="composer-mode" role="img" aria-label={t("Plan mode")} title={t("Plan mode")}>
-                  <ClipboardList aria-hidden="true" />
-                </span>
-                : <span className="composer-mode is-text">
-                  <span className="composer-reasoning-dot" aria-hidden="true">·</span>{t("Plan mode")}
-                </span>)}
-              {metadata?.context && <ContextRing context={metadata.context} pressable={mobile} />}
-              {usage !== undefined && isCurrent(usage) && usageActiveLimit !== undefined && <span
-                className={`composer-usage${usageActiveLimit.used_percent >= HIGH_PERCENT ? " is-high" : ""}${usage.recorded ? " is-recorded" : ""}`}
-                title={`${usageName(usage)}${usageRecorded ? `\n${usageRecorded.join("\n")}` : ""}\n${usageDetail}`}
-              >
-                <span aria-hidden="true">{usageCaption}</span>
-                <span className="visually-hidden">{usageAccessible}</span>
-              </span>}
-            </span>
-            {/* the chip is a button in the left controls; its count is still said here, where a change is announced */}
-            {backgroundTasks > 0 && <span className="composer-task-count visually-hidden">{t(backgroundTasks === 1 ? "{n} background task" : "{n} background tasks", { n: backgroundTasks })}</span>}
-          </span>
-          {hintText !== null && (
-            <span ref={hintRef} className={`composer-status-hint${hint === "no-room" ? " is-over" : ""}`} title={hintText}>
-              <span className="composer-status-hint-dot" aria-hidden="true">· </span>{hintText}
-            </span>
-          )}
-        </div>
+        <ComposerStatusRow statusRef={statusRef} hintRef={hintRef} active={active} connected={connected} shownStatus={shownStatus}
+          hint={hint} hintText={hintText} agent={agent} agentLabel={agentLabel} model={model} shownModel={shownModel} shownEffort={shownEffort}
+          modelShown={modelShown} paneModel={paneModel} metadata={metadata} mobile={mobile} usage={usageMeter} backgroundTasks={backgroundTasks} />
         <div className="composer-controls composer-controls-right">
           {!sendShown ? (
             <button

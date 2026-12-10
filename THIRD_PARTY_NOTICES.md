@@ -284,7 +284,9 @@ Copyright (c) 2026 T3 Tools Inc.
 - `src/lib/typography.ts`, `src/lib/settings.ts`, `src/components/SettingsAppearancePage.tsx` <-
   `apps/web/src/appearanceFonts.ts`,
   `apps/web/src/components/settings/SettingsPanels.tsx`
-- `src/components/Composer.tsx`, `src/components/Composer.css` <-
+- `src/components/Composer.tsx`, `src/components/Composer.css`, `src/components/ComposerMenu.tsx`,
+  `src/components/ComposerAttachments.tsx`, `src/components/ComposerNoteLine.tsx`,
+  `src/components/ComposerStatus.tsx` <-
   `apps/web/src/components/chat/ComposerSurface.tsx`,
   `apps/web/src/components/chat/ComposerControl.tsx`,
   `apps/web/src/components/chat/ChatComposer.tsx`

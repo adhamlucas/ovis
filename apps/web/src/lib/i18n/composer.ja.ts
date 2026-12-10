@@ -1,6 +1,6 @@
 /**
  * Japanese for the keys only the composer files use:
- * components/Composer.tsx (with SOURCE_LABEL), components/SideQuestions.tsx, components/ComposerModel.tsx, components/ComposerNotices.tsx,
+ * components/Composer.tsx and the parts cut out of it (SOURCE_LABEL in ComposerMenu.tsx; PART_FILES in lib/i18n.test.ts lists them), components/SideQuestions.tsx, components/ComposerModel.tsx, components/ComposerNotices.tsx,
  * components/VoiceInput.tsx, components/SecretInput.tsx, components/TerminalInput.tsx,
  * components/PendingMessages.tsx, lib/compose.ts, components/PromptCard.tsx, lib/promptAnswer.ts,
  * and ../../../packages/protocol/card-text.ts (CARD_TEXT, the card text the bridge writes itself).
