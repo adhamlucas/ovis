@@ -4,6 +4,7 @@ import { basename, dirname, isAbsolute, join, parse, relative, sep } from "node:
 
 import { MAX_EDITABLE_TEXT_BYTES, type EditableText, type TextSaved } from "../../../../packages/protocol/files.ts";
 import type { Access } from "../access/access.ts";
+import type { FileOperation } from "../../platform/file-pool.ts";
 import { copyFileAttributes } from "../../platform/file-attributes.ts";
 import { openAuthorized, ownedFolders, release, resolveFilePath } from "./file-view.ts";
 
@@ -27,6 +28,12 @@ import { openAuthorized, ownedFolders, release, resolveFilePath } from "./file-v
  * when it is answered, never still running after a timeout. It is at most 1 MiB written to the
  * disk the file was just read from; a disk that stalls during it holds the server for that long.
  */
+
+/** A text file read to edit, or why not: a refusal crosses the thread as plain fields, not as the error. */
+export type TextTaskResult = { done: EditableText } | { refused: { status: number; code: string; message: string; revision?: string } };
+
+/** a text file in the pane's folder `cwd` read to edit (`file-edit.ts`; its save runs on the server's thread) */
+export type TextReadOperation = FileOperation<"text-read", { readonly path: string; readonly cwd: string }, TextTaskResult>;
 
 export class TextEditRefused extends Error {
   constructor(readonly status: number, readonly code: string, message: string, readonly revision?: string) { super(message); }
@@ -237,4 +244,10 @@ export async function readCappedText(request: Request, limit: number): Promise<s
     chunks.push(value);
   }
   return Buffer.concat(chunks).toString("utf8");
+}
+
+declare module "../../platform/file-pool.ts" {
+  interface FileOperations {
+    "text-read": TextReadOperation;
+  }
 }

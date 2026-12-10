@@ -1,7 +1,9 @@
 import type { OmoTask } from "../../../../packages/protocol/protocol.ts";
 import { PARENT_WINDOW, type ClaudeSubagentStatus } from "./claude-subagents.ts";
-import { historyVersion, waitCommandHistory } from "./claude-command-history.ts";
-import { FileBusyError, fileTask } from "../../platform/file-pool.ts";
+import { historyVersion, waitCommandHistory, type HistoryEvidence } from "./claude-command-history.ts";
+import { FileBusyError, fileTask, type FileOperation } from "../../platform/file-pool.ts";
+
+export type ClaudeTasksOperation = FileOperation<"claude-tasks", { readonly path: string; readonly live: boolean; readonly since: number | null; readonly history?: HistoryEvidence | null }, OmoTask[]>;
 
 interface Scan { promise: Promise<OmoTask[]>; waiters: number; abort: AbortController }
 const scans = new Map<string, Scan>();
@@ -15,12 +17,12 @@ export function scanClaudeTasks(session: NonNullable<ReturnType<ClaudeSubagentSt
   if (scan === undefined) {
     const abort = new AbortController();
     const promise = (async () => {
-      const tasks = await fileTask<OmoTask[]>({ op: "claude-tasks", path, live, since }, abort.signal);
+      const tasks = await fileTask({ op: "claude-tasks", path, live, since }, abort.signal);
       const version = historyVersion(path);
       if (!version || version.size <= PARENT_WINDOW || !tasks.some((task) => task.category === "shell" && (task.status === "running" || task.status === "lost"))) return tasks;
       const history = await waitCommandHistory(path, version.size, 10_000, abort.signal);
       if (abort.signal.aborted) throw new FileBusyError("the request was cancelled");
-      return fileTask<OmoTask[]>({ op: "claude-tasks", path, live, since, history }, abort.signal);
+      return fileTask({ op: "claude-tasks", path, live, since, history }, abort.signal);
     })();
     scan = { promise, waiters: 0, abort };
     scans.set(key, scan);
@@ -42,4 +44,10 @@ export function scanClaudeTasks(session: NonNullable<ReturnType<ClaudeSubagentSt
     signal?.addEventListener("abort", cancel, { once: true });
     void shared.promise.then((tasks) => { release(); resolve(tasks); }, (error) => { release(); reject(error); });
   });
+}
+
+declare module "../../platform/file-pool.ts" {
+  interface FileOperations {
+    "claude-tasks": ClaudeTasksOperation;
+  }
 }

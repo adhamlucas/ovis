@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { forgetTranscriptState, paneConversation, paneTranscript, toolOutput, transcriptPage } from "../../panes/conversation.ts";
 import { ConversationUnavailable } from "../common/conversation-shared.ts";
 import { FileBusyError, fileTask, setFilePoolOptions } from "../../platform/file-pool.ts";
-import { runFileTask } from "../../services/files/file-tasks.ts";
+import { runFileTask, type FileTask } from "../../services/files/file-tasks.ts";
 import * as herdr from "../../herdr/client.ts";
 import * as letta from "./letta.ts";
 import { LettaScanCut, LettaUnavailable, lettaToolOutput, parseLettaTranscript } from "./letta.ts";
@@ -304,7 +304,7 @@ describe("Letta transcript", () => {
     const own = lettaPane(path);
     const { dev, ino } = fs.statSync(path);
     expect(await fileTask({ op: "letta-output", path, ref: "Bash-1-1", file: { dev, ino }, max: 100, budgetMs: 0 })).toEqual({ cut: true });
-    setFilePoolOptions({ inline: (task) => runFileTask(task.op === "letta-output" ? { ...task, budgetMs: 0 } : task) });
+    setFilePoolOptions({ inline: (task: FileTask) => runFileTask(task.op === "letta-output" ? { ...task, budgetMs: 0 } : task) });
     await expect(toolOutput(own.id, "Bash-1-1")).rejects.toBeInstanceOf(FileBusyError);
     await expect(toolOutput(own.id, "Bash-9-9")).rejects.toBeInstanceOf(FileBusyError);
     setFilePoolOptions();

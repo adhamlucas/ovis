@@ -5,8 +5,7 @@ import { basename, delimiter, dirname, isAbsolute, join, parse, type PlatformPat
 
 import type { FileInfo, FileKind } from "../../../../packages/protocol/protocol.ts";
 import { pagePolicy } from "../../../../packages/protocol/web-policy.ts";
-import { fileTask } from "../../platform/file-pool.ts";
-import type { OpenedFile, RenderedPage } from "./file-tasks.ts";
+import { fileTask, type FileOperation } from "../../platform/file-pool.ts";
 import { filesNamed } from "./files.ts";
 import { jsonResponse } from "../../platform/http.ts";
 import { otherHostsShare } from "../../platform/windows-share.ts";
@@ -99,10 +98,10 @@ export function pathsByName(path: string): string[] {
 
 export async function locateFile(input: string, cwd: string | null, anyForm = false): Promise<{ info: FileInfo } | { candidates: string[] } | null> {
   const path = resolveFilePath(input, cwd);
-  const info = anyForm || path === null ? null : await fileTask<FileInfo | null>({ op: "info", path });
+  const info = anyForm || path === null ? null : await fileTask({ op: "info", path });
   if (info !== null) return { info };
   if (anyForm && path !== null) {
-    const matches = await fileTask<FileInfo[]>({ op: "named", path });
+    const matches = await fileTask({ op: "named", path });
     if (matches.length === 1) return { info: matches[0]! };
     if (matches.length > 1) return { candidates: matches.map((match) => match.path) };
   }
@@ -111,7 +110,7 @@ export async function locateFile(input: string, cwd: string | null, anyForm = fa
   if (anyForm && !/[^\x00-\x7f]/.test(relative)) return null;
   const found = (await filesNamed(cwd, relative, 10, anyForm)).map((match) => resolve(cwd, match));
   if (found.length === 1) {
-    const only = await fileTask<FileInfo | null>({ op: "info", path: found[0]! });
+    const only = await fileTask({ op: "info", path: found[0]! });
     return only === null ? null : { info: only };
   }
   return found.length > 1 ? { candidates: found } : null;
@@ -134,8 +133,8 @@ export async function locateFileInFolder(input: string, folder: string, anyForm 
   if (isAbsolute(relative) || relative.startsWith("~") || !resolve(folder, relative).startsWith(resolve(folder) + sep)) return null;
   const found = walk ? await locateFile(relative, folder, anyForm) : await locateFile(resolve(folder, relative), null, anyForm);
   if (found === null) return null;
-  if ("candidates" in found) return await fileTask<boolean>({ op: "within", paths: found.candidates, folder }) ? found : null;
-  return await fileTask<{ info: FileInfo; within: string } | null>({ op: "describe", path: found.info.path, folder });
+  if ("candidates" in found) return await fileTask({ op: "within", paths: found.candidates, folder }) ? found : null;
+  return await fileTask({ op: "describe", path: found.info.path, folder });
 }
 
 /**
@@ -156,6 +155,12 @@ export function describeWithin(path: string, folder: string, cell?: Int32Array<S
     if (cell === undefined || Atomics.compareExchange(cell, 0, file.fd, -1) === file.fd) release(file.fd);
   }
 }
+
+export type InfoOperation = FileOperation<"info", { readonly path: string }, FileInfo | null>;
+export type NamedOperation = FileOperation<"named", { readonly path: string }, FileInfo[]>;
+export type WithinOperation = FileOperation<"within", { readonly paths: string[]; readonly folder: string }, boolean>;
+/** a file the scratch fallback found, described from what was opened in `folder` (`describeWithin`); `opened` as for `open` */
+export type DescribeOperation = FileOperation<"describe", { readonly path: string; readonly folder: string; readonly opened?: Int32Array<SharedArrayBuffer> }, { info: FileInfo; within: string } | null>;
 
 /**
  * Try every exact place before opening a name stored in another form. A file named by a path in
@@ -954,6 +959,17 @@ export function fileHeaders(info: FileInfo, download: boolean, pageCsp: string |
   return { headers, type };
 }
 
+export interface RenderedPage { html: Uint8Array<ArrayBuffer> | null; grants: PageMediaGrant[] }
+export interface OpenedFile { size: number; range: [number, number] | "unsatisfiable" | null; bytes: Uint8Array<ArrayBuffer> | null; fd: number | null; fast: boolean }
+
+/** `within`: the folder a page found in it must have been opened in (`pageWithLocalFiles`) */
+export type RenderOperation = FileOperation<"render", { readonly path: string; readonly media: PageMedia | null; readonly within?: string | null }, RenderedPage>;
+/**
+ * `within`: the folder the file must be opened in (`openAuthorized`), for a file the scratch
+ * fallback found
+ */
+export type OpenOperation = FileOperation<"open", { readonly path: string; readonly get: { range: string | null; ifRange: boolean } | null; readonly opened?: Int32Array<SharedArrayBuffer>; readonly fastDiskMs?: number; readonly within?: string | null }, OpenedFile | null>;
+
 export async function fileResponse(info: FileInfo, download: boolean, render = false, media: PageMedia | null = null, request: Request | null = null, watched?: ReturnType<typeof watchPageMedia>, within: string | null = null, stream = false): Promise<Response> {
   const page = render && !download && isHtmlPage(info);
   const { headers, type } = fileHeaders(info, download, page ? pagePolicy(media?.source ?? null) : null);
@@ -962,7 +978,7 @@ export async function fileResponse(info: FileInfo, download: boolean, render = f
     const watch = media === null ? null : (watched ?? watchPageMedia());
     let rendered: RenderedPage;
     try {
-      rendered = await fileTask<RenderedPage>({ op: "render", path: info.path, media, within }, request?.signal);
+      rendered = await fileTask({ op: "render", path: info.path, media, within }, request?.signal);
       if (rendered.html === null) return gone();
       if (watch !== null) keepPageMedia(rendered.grants, Date.now(), watch.since);
     } finally {
@@ -977,7 +993,7 @@ export async function fileResponse(info: FileInfo, download: boolean, render = f
   // A Bun file body is sized/chunked by Bun.serve, which relay dispatch never enters. Its JS
   // reader may return the entire file at once, overflowing the mux's per-session buffer.
   // Keep the descriptor and use bounded reads for relay files, including their Content-Length.
-  const opened = await fileTask<OpenedFile | null>({ op: "open", path: info.path, get, within, fastDiskMs: stream ? 0 : pageFileHooks.fastDiskMs }, request?.signal);
+  const opened = await fileTask({ op: "open", path: info.path, get, within, fastDiskMs: stream ? 0 : pageFileHooks.fastDiskMs }, request?.signal);
   if (opened === null) return gone();
   headers.set("content-type", type);
   headers.set("accept-ranges", "bytes");
@@ -1013,4 +1029,15 @@ export async function fileResponse(info: FileInfo, download: boolean, render = f
     return response;
   }
   return new Response(descriptorBody(opened.fd!, start, length, null), { status, headers });
+}
+
+declare module "../../platform/file-pool.ts" {
+  interface FileOperations {
+    "info": InfoOperation;
+    "named": NamedOperation;
+    "within": WithinOperation;
+    "describe": DescribeOperation;
+    "render": RenderOperation;
+    "open": OpenOperation;
+  }
 }

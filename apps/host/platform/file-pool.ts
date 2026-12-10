@@ -1,7 +1,27 @@
 import { closeSync } from "node:fs";
 
 import { threadEntry } from "./entries.ts";
-import type { FileTask, FileTaskResult } from "../services/files/file-tasks.ts";
+
+/** The names shared with the worker; request and result shapes belong to the producers. */
+export type FileOpName =
+  | "info" | "named" | "within" | "describe" | "walk" | "documents" | "agy-catalog" | "record-tail"
+  | "agy-pending" | "hermes-pending" | "letta-output" | "claude-tasks" | "commands" | "render" | "open" | "text-read";
+
+export type FileOperation<Name extends FileOpName, Fields extends object, Result> = {
+  readonly request: { readonly op: Name } & Readonly<Fields>;
+  readonly result: Result;
+};
+
+/**
+ * Each operation by its name, as its producer declares it: the producer registers it beside its declaration with
+ * `declare module "<path>/platform/file-pool.ts" { interface FileOperations { "<name>": <Operation> } }`. A caller names
+ * the operation in its task, and `fileTask` takes the request and result from here, never from the caller.
+ */
+export interface FileOperations {}
+type RequestOf<Name extends keyof FileOperations> = FileOperations[Name] extends { readonly request: infer Request } ? Request : never;
+type ResultOf<Name extends keyof FileOperations> = FileOperations[Name] extends { readonly result: infer Result } ? Result : never;
+
+type PoolTask = { readonly op: FileOpName; readonly opened?: Int32Array<SharedArrayBuffer> };
 
 /**
  * The threads the file routes read the filesystem on (#790): a file's type and size, a folder's
@@ -47,8 +67,8 @@ interface PoolOptions {
   scans: number;
   taskScans: number;
   worker: URL;
-  /** run each task on the calling thread instead (tests that set `pageFileHooks`, which a thread cannot see) */
-  inline: ((task: FileTask) => FileTaskResult) | null;
+  /** Tests may supply the worker handler directly, with its more specific request type. */
+  inline: { run(task: PoolTask): unknown }["run"] | null;
 }
 
 const DEFAULTS: PoolOptions = {
@@ -64,10 +84,10 @@ const DEFAULTS: PoolOptions = {
 };
 let options = DEFAULTS;
 
-interface Pending { task: FileTask; done: (result: FileTaskResult) => void; fail: (error: Error) => void; timer: ReturnType<typeof setTimeout>; settled: boolean; unlisten?: () => void; onRun?: () => void }
+interface Pending { task: PoolTask; done: (result: unknown) => void; fail: (error: Error) => void; timer: ReturnType<typeof setTimeout>; settled: boolean; unlisten?: () => void; onRun?: () => void }
 /** Bun's Worker, which the DOM's type does not describe: `unref` lets the process end with the thread idle. */
 type BunWorker = Worker & { ref(): void; unref(): void };
-interface Thread { worker: BunWorker; pending: Pending | null; orphaned: FileTask | null; closed: Promise<void> }
+interface Thread { worker: BunWorker; pending: Pending | null; orphaned: PoolTask | null; closed: Promise<void> }
 
 const threads = new Set<Thread>();
 const idle: Thread[] = [];
@@ -131,16 +151,23 @@ export function filePoolSize(): { threads: number; idle: number; waiting: number
  * until its call returns, and what that late answer opened is closed then, never under it.
  * `onRun`: called once the task is handed to a thread (it no longer waits for one).
  */
-export function fileTask<T extends FileTaskResult>(task: FileTask, signal?: AbortSignal, onRun?: () => void): Promise<T> {
+export function fileTask<Name extends keyof FileOperations>(
+  task: { readonly op: Name } & RequestOf<Name>, signal?: AbortSignal, onRun?: () => void,
+): Promise<ResultOf<Name>> {
+  // A thread answers only the task it took. The worker checks that each handler returns its operation's result.
+  return runTask(task, signal, onRun) as Promise<ResultOf<Name>>;
+}
+
+function runTask(task: PoolTask, signal?: AbortSignal, onRun?: () => void): Promise<unknown> {
   const inline = options.inline;
-  if (inline !== null) return Promise.resolve().then(() => inline(task) as T);
+  if (inline !== null) return Promise.resolve().then(() => inline(task));
   if (signal?.aborted) return Promise.reject(new FileBusyError("the request was cancelled"));
   // the thread names the descriptor it opens here at once, so one never answered (a thread that
   // failed or was ended mid-task) can still be closed (`abandon`)
   if (task.op === "open" || task.op === "describe") task = { ...task, opened: openedCell() };
-  return new Promise<T>((done, fail) => {
+  return new Promise((done, fail) => {
     const deadline = task.op === "commands" ? options.scanDeadlineMs : task.op === "render" || task.op === "walk" || task.op === "documents" || task.op === "claude-tasks" || task.op === "agy-catalog" || task.op === "agy-pending" || task.op === "hermes-pending" || task.op === "letta-output" || task.op === "text-read" ? options.longDeadlineMs : options.deadlineMs;
-    const pending: Pending = { task, done: done as (result: FileTaskResult) => void, fail, settled: false, timer: setTimeout(() => expire(pending, "the file system did not answer in time"), deadline), ...(onRun ? { onRun } : {}) };
+    const pending: Pending = { task, done, fail, settled: false, timer: setTimeout(() => expire(pending, "the file system did not answer in time"), deadline), ...(onRun ? { onRun } : {}) };
     if (signal !== undefined) {
       const cancel = () => expire(pending, "the request was cancelled");
       signal.addEventListener("abort", cancel, { once: true });
@@ -153,7 +180,7 @@ export function fileTask<T extends FileTaskResult>(task: FileTask, signal?: Abor
   });
 }
 
-function mayRun(task: FileTask): boolean {
+function mayRun(task: PoolTask): boolean {
   if (task.op === "documents") return ![...threads].some((thread) => thread.pending?.task.op === "documents");
   // a Letta transcript's scan (GET /api/pane/conversation/tool-output) reads up to 256 MiB, and past its
   // deadline keeps its thread until it returns: one at a time, so long ones hold a single thread (#3326).
@@ -177,7 +204,7 @@ function nextWaiting(): Pending | undefined {
   return at < 0 ? undefined : queue.splice(at, 1)[0];
 }
 
-function settle(pending: Pending, outcome: FileTaskResult | Error): void {
+function settle(pending: Pending, outcome: unknown): void {
   if (pending.settled) return;
   pending.settled = true;
   clearTimeout(pending.timer);
@@ -198,7 +225,7 @@ function start(): Thread {
   let gone = () => {};
   const thread: Thread = { worker, pending: null, orphaned: null, closed: new Promise<void>((done) => { gone = done; }) };
   threads.add(thread);
-  worker.addEventListener("message", (event: MessageEvent<{ result?: FileTaskResult; error?: string }>) => {
+  worker.addEventListener("message", (event: MessageEvent<{ result?: unknown; error?: string }>) => {
     const pending = thread.pending;
     thread.pending = null;
     if (pending !== null) {
@@ -244,8 +271,8 @@ function next(thread: Thread): void {
   idle.push(thread);
 }
 
-function discard(task: FileTask, result: FileTaskResult | undefined): void {
-  if (task.op === "open" && result != null && typeof result === "object" && "fd" in result && result.fd !== null) {
+function discard(task: PoolTask, result: unknown): void {
+  if (task.op === "open" && result != null && typeof result === "object" && "fd" in result && typeof result.fd === "number") {
     try { closeSync(result.fd); } catch { }
   }
 }
@@ -256,7 +283,7 @@ function openedCell(): Int32Array<SharedArrayBuffer> {
   return cell;
 }
 
-function abandon(task: FileTask): void {
+function abandon(task: PoolTask): void {
   if ((task.op !== "open" && task.op !== "describe") || task.opened === undefined) return;
   const fd = Atomics.exchange(task.opened, 0, -1);
   if (fd < 0) return;

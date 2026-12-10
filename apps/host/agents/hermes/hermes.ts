@@ -10,7 +10,7 @@ import { envEntry, psEnvironmentLine, readLinuxEnviron } from "../../platform/pr
 import { answerVersion, ConversationNotStarted, ConversationUnavailable, type ConversationPage, HistoryChanged, type RecognizedConversation, TRANSCRIPT_WINDOW_BYTES } from "../common/conversation-shared.ts";
 import type { HermesMessage } from "../../dialogs/hermes-record.ts";
 import { readSqliteSnapshot, SnapshotUnavailable } from "../../platform/sqlite-snapshot.ts";
-import { FileBusyError, fileTask } from "../../platform/file-pool.ts";
+import { FileBusyError, fileTask, type FileOperation } from "../../platform/file-pool.ts";
 import { toolSummary } from "../common/transcript-records.ts";
 import { TOOL_OUTPUT_CHARS, trimOutput } from "../common/tool-output.ts";
 import { darwinTerminal } from "../../platform/darwin-process.ts";
@@ -624,9 +624,11 @@ export function hermesPendingMessages(dbPath: string, sessionId: string): Hermes
   ).all(sessionId, HERMES_PENDING_ROWS).reverse(), null, HERMES_PENDING_BYTES, undefined, "always");
 }
 
+export type HermesPendingOperation = FileOperation<"hermes-pending", { readonly path: string; readonly session: string }, HermesMessage[]>;
+
 /** `hermesPendingMessages` on a file thread: copying state.db must not hold the server's thread. */
 export async function hermesPendingMessagesOffThread(dbPath: string, sessionId: string): Promise<HermesMessage[]> {
-  try { return await fileTask<HermesMessage[]>({ op: "hermes-pending", path: dbPath, session: sessionId }); }
+  try { return await fileTask({ op: "hermes-pending", path: dbPath, session: sessionId }); }
   catch (error) { throw error instanceof FileBusyError ? error : new SnapshotUnavailable(); }
 }
 
@@ -907,4 +909,10 @@ export function parseHermesRows(rows: readonly HermesMessageRow[], identity?: st
       && !(turnContinues && turn === turns.at(-1))) last.phase = "final_answer";
   }
   return turns;
+}
+
+declare module "../../platform/file-pool.ts" {
+  interface FileOperations {
+    "hermes-pending": HermesPendingOperation;
+  }
 }

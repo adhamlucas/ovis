@@ -1,22 +1,18 @@
 import { constants, fstatSync, openSync, readSync, realpathSync } from "node:fs";
 import { sep } from "node:path";
 
-import type { MarkdownDocument } from "../../../../packages/protocol/files.ts";
-import type { FileInfo, OmoTask, SlashCommand } from "../../../../packages/protocol/protocol.ts";
-import { agyCatalogRows, agyPendingSteps, type AgyCatalogRows } from "../../agents/agy/agy.ts";
-import type { AgyPendingStep } from "../../dialogs/agy-record.ts";
-import type { HermesMessage } from "../../dialogs/hermes-record.ts";
-import { hermesPendingMessages } from "../../agents/hermes/hermes.ts";
+import { agyCatalogRows, agyPendingSteps, type AgyCatalogOperation, type AgyPendingOperation } from "../../agents/agy/agy.ts";
+import { hermesPendingMessages, type HermesPendingOperation } from "../../agents/hermes/hermes.ts";
 import { recordTail } from "../../platform/record-tail.ts";
-import type { HistoryEvidence } from "../../agents/claude/claude-command-history.ts";
 import { wholeClaudeSubagents } from "../../agents/claude/claude-subagents.ts";
-import { paneCommands } from "../../panes/commands.ts";
-import type { FileIdentity } from "../../agents/common/conversation-shared.ts";
-import { type LettaScanCutAnswer, lettaToolOutputIn } from "../../agents/letta/letta.ts";
-import type { ProcessRoots } from "../../skills/index.ts";
-import { byteRange, describeWithin, fileInfo, openAuthorized, pageFileHooks, pageWithLocalFiles, pathsByName, release, STREAM_CHUNK_BYTES, type PageMedia, type PageMediaGrant } from "./file-view.ts";
-import { readMarkdownDocuments, walkFiles } from "./files.ts";
-import { readEditableText, TextEditRefused } from "./file-edit.ts";
+import type { ClaudeTasksOperation } from "../../agents/claude/claude-task-scan.ts";
+import { paneCommands, type CommandsOperation } from "../../panes/commands.ts";
+import type { RecordTailOperation } from "../../panes/record-cards.ts";
+import { type LettaOutputOperation, lettaToolOutputIn } from "../../agents/letta/letta.ts";
+import type { FileOpName } from "../../platform/file-pool.ts";
+import { byteRange, describeWithin, fileInfo, openAuthorized, pageFileHooks, pageWithLocalFiles, pathsByName, release, STREAM_CHUNK_BYTES, type DescribeOperation, type InfoOperation, type NamedOperation, type OpenedFile, type OpenOperation, type PageMedia, type PageMediaGrant, type RenderedPage, type RenderOperation, type WithinOperation } from "./file-view.ts";
+import { readMarkdownDocuments, walkFiles, type DocumentsOperation, type WalkOperation } from "./files.ts";
+import { readEditableText, TextEditRefused, type TextReadOperation, type TextTaskResult } from "./file-edit.ts";
 import type { EditableText } from "../../../../packages/protocol/files.ts";
 
 /**
@@ -33,43 +29,21 @@ const CLAUDE_TASKS_READ_MS = 10_000;
  */
 const LETTA_OUTPUT_READ_MS = 10_000;
 
-export type FileTask =
-  | { op: "info"; path: string }
-  | { op: "named"; path: string }
-  | { op: "within"; paths: string[]; folder: string }
-  /** a file the scratch fallback found, described from what was opened in `folder` (`describeWithin`); `opened` as for `open` */
-  | { op: "describe"; path: string; folder: string; opened?: Int32Array<SharedArrayBuffer> }
-  | { op: "walk"; cwd: string }
-  | { op: "documents"; cwd: string; paths: string[] | null; budgetMs?: number }
-  | { op: "agy-catalog"; path: string }
-  | { op: "record-tail"; path: string }
-  | { op: "agy-pending"; path: string }
-  | { op: "hermes-pending"; path: string; session: string }
-  /**
-   * The whole output of the call `ref` names in a Letta transcript (`lettaToolOutputOffThread`), read
-   * only from the file `file` names at `path` and cut to `max` characters before it is answered;
-   * `budgetMs`: how long it reads (tests).
-   */
-  | { op: "letta-output"; path: string; ref: string; file: FileIdentity; max: number; budgetMs?: number }
-  | { op: "claude-tasks"; path: string; live: boolean; since: number | null; history?: HistoryEvidence | null }
-  /**
-   * The commands `agent` offers in `cwd`: its skill and command folders scanned (`paneCommands`,
-   * #2254), each a call to a disk that may be slow. `home` and `serverEnv` are the server's own, as a
-   * thread does not see what the server's environment became after the process started.
-   */
-  | { op: "commands"; agent: string; cwd: string | null; home: string; roots: ProcessRoots; version: string | null | undefined; serverEnv: Record<string, string | undefined> }
-  /** `within`: the folder a page found in it must have been opened in (`pageWithLocalFiles`) */
-  | { op: "render"; path: string; media: PageMedia | null; within?: string | null }
-  /**
-   * `within`: the folder the file must be opened in (`openAuthorized`), for a file the scratch
-   * fallback found
-   */
-  | { op: "open"; path: string; get: { range: string | null; ifRange: boolean } | null; opened?: Int32Array<SharedArrayBuffer>; fastDiskMs?: number; within?: string | null }
-  /** a text file in the pane's folder `cwd` read to edit (`file-edit.ts`; its save runs on the server's thread) */
-  | { op: "text-read"; path: string; cwd: string };
+type Operations =
+  | InfoOperation | NamedOperation | WithinOperation | DescribeOperation | WalkOperation | DocumentsOperation
+  | AgyCatalogOperation | RecordTailOperation | AgyPendingOperation | HermesPendingOperation | LettaOutputOperation
+  | ClaudeTasksOperation | CommandsOperation | RenderOperation | OpenOperation | TextReadOperation;
 
-/** A text file read to edit, or why not: a refusal crosses the thread as plain fields, not as the error. */
-export type TextTaskResult = { done: EditableText } | { refused: { status: number; code: string; message: string; revision?: string } };
+type OperationsByName = { [Operation in Operations as Operation["request"]["op"]]: Operation };
+type RequestByName = { [Name in keyof OperationsByName]: OperationsByName[Name]["request"] };
+type ResultByName = { [Name in keyof OperationsByName]: OperationsByName[Name]["result"] };
+
+type NoExtraNames<Names extends never> = Names;
+export type FileOpNamesMatch = NoExtraNames<Exclude<FileOpName, keyof OperationsByName> | Exclude<keyof OperationsByName, FileOpName>>;
+
+export type FileTask<Name extends FileOpName = FileOpName> = { [Op in Name]: RequestByName[Op] & { readonly op: Op } }[Name];
+export type FileTaskResult = ResultByName[FileOpName];
+export type FileTaskHandlers = { [Name in FileOpName]: (task: FileTask<Name>) => ResultByName[Name] };
 
 function textTask(run: () => EditableText): TextTaskResult {
   try { return { done: run() }; } catch (error) {
@@ -77,9 +51,6 @@ function textTask(run: () => EditableText): TextTaskResult {
     return { refused: { status: error.status, code: error.code, message: error.message, ...(error.revision ? { revision: error.revision } : {}) } };
   }
 }
-
-export interface RenderedPage { html: Uint8Array<ArrayBuffer> | null; grants: PageMediaGrant[] }
-export interface OpenedFile { size: number; range: [number, number] | "unsatisfiable" | null; bytes: Uint8Array<ArrayBuffer> | null; fd: number | null; fast: boolean }
 
 /**
  * How quickly opening, describing and reading the start of a large file must go for its disk to
@@ -89,27 +60,28 @@ export interface OpenedFile { size: number; range: [number, number] | "unsatisfi
 export const FAST_DISK_MS = 50;
 const PROBE_BYTES = 64 * 1024;
 
-export type FileTaskResult = FileInfo | FileInfo[] | { documents: MarkdownDocument[]; cut: boolean } | string[] | number[] | SlashCommand[] | OmoTask[] | AgyCatalogRows | AgyPendingStep[] | HermesMessage[] | boolean | string | LettaScanCutAnswer | RenderedPage | OpenedFile | { info: FileInfo; within: string } | TextTaskResult | null;
+const handlers: FileTaskHandlers = {
+  "info": (task) => fileInfo(task.path),
+  "named": (task) => pathsByName(task.path).map(fileInfo).filter((info) => info !== null),
+  "within": (task) => within(task.paths, task.folder),
+  "describe": (task) => describeWithin(task.path, task.folder, task.opened),
+  "walk": (task) => walkFiles(task.cwd),
+  "documents": (task) => readMarkdownDocuments(task.cwd, task.paths, task.budgetMs),
+  "agy-catalog": (task) => agyCatalogRows(task.path),
+  "record-tail": (task) => recordTail(task.path),
+  "agy-pending": (task) => agyPendingSteps(task.path),
+  "hermes-pending": (task) => hermesPendingMessages(task.path, task.session),
+  "letta-output": (task) => lettaToolOutputIn(task.path, task.ref, task.file, task.max, task.budgetMs ?? LETTA_OUTPUT_READ_MS),
+  "claude-tasks": (task) => wholeClaudeSubagents(task.path, task.live, Date.now(), task.since, Date.now() + CLAUDE_TASKS_READ_MS, Date.now, task.history ?? null),
+  "commands": (task) => paneCommands(task.agent, task.cwd, task.home, task.roots, task.version, task.serverEnv),
+  "render": (task) => render(task.path, task.media, task.within ?? null),
+  "open": (task) => open(task.path, task.get, task.opened, task.fastDiskMs ?? FAST_DISK_MS, task.within ?? null),
+  "text-read": (task) => textTask(() => readEditableText(task.path, task.cwd)),
+};
 
-export function runFileTask(task: FileTask): FileTaskResult {
-  switch (task.op) {
-    case "info": return fileInfo(task.path);
-    case "named": return pathsByName(task.path).map(fileInfo).filter((info) => info !== null);
-    case "within": return within(task.paths, task.folder);
-    case "describe": return describeWithin(task.path, task.folder, task.opened);
-    case "walk": return walkFiles(task.cwd);
-    case "documents": return readMarkdownDocuments(task.cwd, task.paths, task.budgetMs);
-    case "agy-catalog": return agyCatalogRows(task.path);
-    case "record-tail": return recordTail(task.path);
-    case "agy-pending": return agyPendingSteps(task.path);
-    case "hermes-pending": return hermesPendingMessages(task.path, task.session);
-    case "letta-output": return lettaToolOutputIn(task.path, task.ref, task.file, task.max, task.budgetMs ?? LETTA_OUTPUT_READ_MS);
-    case "claude-tasks": return wholeClaudeSubagents(task.path, task.live, Date.now(), task.since, Date.now() + CLAUDE_TASKS_READ_MS, Date.now, task.history ?? null);
-    case "commands": return paneCommands(task.agent, task.cwd, task.home, task.roots, task.version, task.serverEnv);
-    case "render": return render(task.path, task.media, task.within ?? null);
-    case "open": return open(task.path, task.get, task.opened, task.fastDiskMs ?? FAST_DISK_MS, task.within ?? null);
-    case "text-read": return textTask(() => readEditableText(task.path, task.cwd));
-  }
+export function runFileTask<Name extends FileOpName>(task: FileTask<Name>): ResultByName[Name] {
+  const op: Name = task.op;
+  return handlers[op](task);
 }
 
 export function transferablesOf(result: FileTaskResult): ArrayBuffer[] {

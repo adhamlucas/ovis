@@ -12,7 +12,7 @@
 import { closeSync, constants, fstatSync, readSync } from "node:fs";
 import type { ConversationPart, ConversationTurn } from "../../../../packages/protocol/protocol.ts";
 import { type FileIdentity, openBound, readBound } from "../common/conversation-shared.ts";
-import { FileBusyError, fileTask } from "../../platform/file-pool.ts";
+import { FileBusyError, fileTask, type FileOperation } from "../../platform/file-pool.ts";
 import { trimOutput } from "../common/tool-output.ts";
 import { toolSummary } from "../common/transcript-records.ts";
 
@@ -153,14 +153,27 @@ export function lettaToolOutputIn(path: string, ref: string, file: FileIdentity,
 }
 
 /**
+ * The whole output of the call `ref` names in a Letta transcript (`lettaToolOutputOffThread`), read
+ * only from the file `file` names at `path` and cut to `max` characters before it is answered;
+ * `budgetMs`: how long it reads (tests).
+ */
+export type LettaOutputOperation = FileOperation<"letta-output", { readonly path: string; readonly ref: string; readonly file: FileIdentity; readonly max: number; readonly budgetMs?: number }, string | LettaScanCutAnswer | null>;
+
+/**
  * lettaToolOutput on a file thread (`file-pool.ts`), read from the file `file` names at `path` and cut
  * to `max` characters there: on the server's thread one long line held every request and terminal for
  * as long as it took to join, decode and parse (#3326).
  */
 export async function lettaToolOutputOffThread(path: string, ref: string, file: FileIdentity, max: number): Promise<string | null> {
   let answer: string | LettaScanCutAnswer | null;
-  try { answer = await fileTask<string | LettaScanCutAnswer | null>({ op: "letta-output", path, ref, file: { dev: file.dev, ino: file.ino }, max }); }
+  try { answer = await fileTask({ op: "letta-output", path, ref, file: { dev: file.dev, ino: file.ino }, max }); }
   catch (error) { if (error instanceof FileBusyError) throw error; return null; }
   if (answer !== null && typeof answer === "object") throw new FileBusyError(SCAN_CUT);
   return answer;
+}
+
+declare module "../../platform/file-pool.ts" {
+  interface FileOperations {
+    "letta-output": LettaOutputOperation;
+  }
 }

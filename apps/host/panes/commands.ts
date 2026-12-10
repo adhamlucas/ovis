@@ -1,6 +1,5 @@
 import type { CommandForm, HerdrPane, SlashCommand } from "../../../packages/protocol/protocol.ts";
-import { FileBusyError, fileTask } from "../platform/file-pool.ts";
-import type { FileTask } from "../services/files/file-tasks.ts";
+import { FileBusyError, fileTask, type FileOperation } from "../platform/file-pool.ts";
 import { AGENT_SOURCES } from "../skills/index.ts";
 import type { AgentCommandSource, ProcessRoots } from "../skills/index.ts";
 import { ancestorsToRepoRoot } from "../skills/walk.ts";
@@ -104,6 +103,13 @@ export async function commandScansSettled(): Promise<void> {
 }
 
 /**
+ * The commands `agent` offers in `cwd`: its skill and command folders scanned (`paneCommands`,
+ * #2254), each a call to a disk that may be slow. `home` and `serverEnv` are the server's own, as a
+ * thread does not see what the server's environment became after the process started.
+ */
+export type CommandsOperation = FileOperation<"commands", { readonly agent: string; readonly cwd: string | null; readonly home: string; readonly roots: ProcessRoots; readonly version: string | null | undefined; readonly serverEnv: Record<string, string | undefined> }, SlashCommand[]>;
+
+/**
  * `paneCommands` run on a file thread (`file-pool.ts`), never on the server's: the scan reads every
  * skill and command folder the agent would, synchronously, and a folder on a slow mount (9p, a
  * network share) took 10-27 s there, stalling every terminal and request with it (#2254).
@@ -121,7 +127,7 @@ export function scanPaneCommands(agent: string | null | undefined, cwd: string |
   if (!agent || !Object.hasOwn(AGENT_SOURCES, agent)) return Promise.resolve([]);
   if (signal?.aborted) return Promise.reject(new FileBusyError("the request was cancelled"));
   const roots: ProcessRoots = { agentDir: process.agentDir ?? null, pluginDir: process.pluginDir ?? null, environ: process.environ ?? null };
-  const task: FileTask = { op: "commands", agent, cwd: cwd ?? null, home: userHome(), roots, version: version ?? null, serverEnv: { ...globalThis.process.env } };
+  const task: CommandsOperation["request"] = { op: "commands", agent, cwd: cwd ?? null, home: userHome(), roots, version: version ?? null, serverEnv: { ...globalThis.process.env } };
   const key = JSON.stringify(task);
   const kept = dropUnclaimed(key);
   if (kept !== undefined) return Promise.resolve(kept);
@@ -129,7 +135,7 @@ export function scanPaneCommands(agent: string | null | undefined, cwd: string |
   if (scan === undefined) {
     const abort = new AbortController();
     const started: Scan = { result: Promise.resolve([]), waiters: 0, running: false, abort };
-    started.result = fileTask<SlashCommand[]>(task, abort.signal, () => { started.running = true; });
+    started.result = fileTask(task, abort.signal, () => { started.running = true; });
     started.result.then((commands) => {
       if (scans.get(key) === started) scans.delete(key);
       if (started.waiters === 0) keepUnclaimed(key, commands);
@@ -184,4 +190,10 @@ export function paneCommands(agent: string | null | undefined, cwd: string | nul
     .map<SlashCommand>((command) => command.source === "builtin" && source.chatPaletteHidden?.includes(command.name)
       ? { ...command, chatPaletteHidden: true } : command)
     .sort((left, right) => left.name.localeCompare(right.name) || left.source.localeCompare(right.source));
+}
+
+declare module "../platform/file-pool.ts" {
+  interface FileOperations {
+    "commands": CommandsOperation;
+  }
 }

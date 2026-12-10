@@ -6,7 +6,7 @@ import { lettaMessagesPath } from "../agents/letta/letta-store.ts";
 import { grokHeldTranscript } from "../agents/grok/grok-store.ts";
 import { paneProcessInfo, sessionSnapshot } from "../herdr/client.ts";
 import { readKiroV3MessagesTail } from "../agents/kiro/kiro.ts";
-import { FileBusyError, fileTask } from "../platform/file-pool.ts";
+import { FileBusyError, fileTask, type FileOperation } from "../platform/file-pool.ts";
 import { AgyUnavailable, agyPendingStepsOffThread } from "../agents/agy/agy.ts";
 import { hermesPendingMessagesOffThread } from "../agents/hermes/hermes.ts";
 import { SnapshotUnavailable } from "../platform/sqlite-snapshot.ts";
@@ -104,9 +104,11 @@ export function recordFor(agent: string): Omit<AgentRecord, "pending"> | undefin
   return RECORDS[agent]?.record;
 }
 
+export type RecordTailOperation = FileOperation<"record-tail", { readonly path: string }, string>;
+
 /** A session file's last lines (record-tail.ts), read on a file thread. */
 async function tail(path: string): Promise<string> {
-  return await fileTask<string>({ op: "record-tail", path });
+  return await fileTask({ op: "record-tail", path });
 }
 
 /**
@@ -195,4 +197,10 @@ export async function withGjcRecordAt(paneId: string, card: InteractivePrompt, s
   }
   const shown = withRecord(parsed, request, screen, gjcRecord);
   return shown === parsed ? card : publicPrompt(shown);
+}
+
+declare module "../platform/file-pool.ts" {
+  interface FileOperations {
+    "record-tail": RecordTailOperation;
+  }
 }

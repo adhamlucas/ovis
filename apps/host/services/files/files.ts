@@ -3,8 +3,11 @@ import { realpath } from "node:fs/promises";
 import { join, relative, resolve, sep } from "node:path";
 
 import type { MarkdownDocument, PaneDocuments } from "../../../../packages/protocol/files.ts";
-import { fileTask } from "../../platform/file-pool.ts";
+import { fileTask, type FileOperation } from "../../platform/file-pool.ts";
 import { gitEnvironment } from "../../../../packages/hc/worktrees.ts";
+
+export type WalkOperation = FileOperation<"walk", { readonly cwd: string }, string[]>;
+export type DocumentsOperation = FileOperation<"documents", { readonly cwd: string; readonly paths: string[] | null; readonly budgetMs?: number }, { documents: MarkdownDocument[]; cut: boolean }>;
 
 const CACHE_MS = 5_000;
 const MAX_ENTRIES = 5_000;
@@ -199,7 +202,7 @@ async function inventory(cwd: string): Promise<CachedInventory> {
   if (shared === undefined) {
     const begun = generation;
     const pending = ((async (): Promise<CachedInventory> => {
-      const files = (await gitFiles(dir)) ?? await fileTask<string[]>({ op: "walk", cwd: dir });
+      const files = (await gitFiles(dir)) ?? await fileTask({ op: "walk", cwd: dir });
       files.sort();
       const entry: CachedInventory = { expires: Date.now() + CACHE_MS, files, index: null };
       if (begun === generation) {
@@ -349,7 +352,7 @@ export function readMarkdownDocuments(cwd: string, listed: string[] | null, budg
  */
 export async function paneDocuments(cwd: string, signal?: AbortSignal): Promise<PaneDocuments> {
   const listed = await gitFiles(cwd, Number.POSITIVE_INFINITY);
-  const { documents, cut } = await fileTask<{ documents: MarkdownDocument[]; cut: boolean }>({ op: "documents", cwd, paths: listed === null ? null : listed.filter((path) => MARKDOWN_NAME.test(path)) }, signal);
+  const { documents, cut } = await fileTask({ op: "documents", cwd, paths: listed === null ? null : listed.filter((path) => MARKDOWN_NAME.test(path)) }, signal);
   documents.sort((left, right) => left.modified === right.modified ? left.path.localeCompare(right.path) : left.modified < right.modified ? 1 : -1);
   return { root: cwd, documents: documents.slice(0, MAX_MARKDOWN_DOCUMENTS), truncated: cut || documents.length > MAX_MARKDOWN_DOCUMENTS };
 }
@@ -374,7 +377,7 @@ export async function filesNamed(cwd: string, name: string, limit = 10, anyForm 
     if (shared === undefined) {
       const begun = generation;
       const pending: Promise<string[]> = gitFiles(cwd, Infinity).then(async (listed) => {
-        const found = [...new Set([...listed ?? [], ...await fileTask<string[]>({ op: "walk", cwd })])];
+        const found = [...new Set([...listed ?? [], ...await fileTask({ op: "walk", cwd })])];
         if (begun === generation) {
           walked.set(cwd, { expires: Date.now() + CACHE_MS, files: found });
           if (walked.size > 16) walked.delete(walked.keys().next().value!);
@@ -398,4 +401,11 @@ export function clearFileCache(): void {
   walked.clear();
   listing.clear();
   generation += 1;
+}
+
+declare module "../../platform/file-pool.ts" {
+  interface FileOperations {
+    "walk": WalkOperation;
+    "documents": DocumentsOperation;
+  }
 }
