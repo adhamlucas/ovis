@@ -289,6 +289,16 @@ function attachDeltaStream(on, isMain) {
     sock.on("close", drop);
     return { conn, fresh: true };
   };
+  // A new turn or message opens a new replay window: the frames of an earlier message, which the hub may well have
+  // shown already, are never sent again to a hub that restarted since, where they would show as stale text.
+  const trackNextMessage = () => {
+    trackReused = true;
+    const conn = activeConn;
+    if (conn === null) return;
+    if (conn.confirmTimer !== null) { clearTimeout(conn.confirmTimer); conn.confirmTimer = null; }
+    conn.reusedWrites = [];
+    conn.reusedOverflow = false;
+  };
   const sendPayload = (payload) => {
     clearIdle();
     const entry = ensureConn(false);
@@ -403,7 +413,7 @@ function attachDeltaStream(on, isMain) {
   on("agent_start", (event, ctx) => {
     if (!isMain(event, ctx)) return;
     msgSeq += 1;
-    trackReused = true;
+    trackNextMessage();
     emitReset(false);
   });
   on("message_start", (event, ctx) => {
@@ -412,7 +422,7 @@ function attachDeltaStream(on, isMain) {
     msgSeq += 1;
     activeMsg = false;
     messageBroken = false;
-    trackReused = true;
+    trackNextMessage();
     lastTextIndex = null;
     lastThinkingIndex = null;
     pending = null;

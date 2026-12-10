@@ -1,4 +1,6 @@
-import { afterEach, describe, expect, it } from "bun:test";
+import { afterEach, describe, expect, it, spyOn } from "bun:test";
+import { EventEmitter } from "node:events";
+import * as net from "node:net";
 import { mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -373,4 +375,80 @@ if (runs > 2) process.stdout.write(process.argv[2]!);
     await waitUntil(() => received.slice(beforeShutdown).some((e) => "reset" in e.delta));
     expect(received.at(-1)).toEqual({ paneId: "p1", kind: "pi", delta: { reset: true } });
   }, 5_000);
+
+  it("replays to a restarted hub only the message in flight, never an earlier one the old hub already showed", async () => {
+    const received: ConversationDeltaEvent[] = [];
+    const waiters: { match: () => boolean; resolve: () => void }[] = [];
+    const record = (_paneId: string, _kind: string, delta: ConversationDeltaEvent) => {
+      received.push(delta);
+      for (let i = waiters.length - 1; i >= 0; i--) if (waiters[i]!.match()) waiters.splice(i, 1)[0]!.resolve();
+    };
+    const waitUntil = (match: () => boolean) => new Promise<void>((resolve) => {
+      if (match()) resolve();
+      else waiters.push({ match, resolve });
+    });
+    const textSince = (from: number, to = received.length) => received.slice(from, to).map((e) => "reset" in e ? "" : e.delta).join("");
+    const resetSince = (from: number, final: boolean) => () => received.slice(from).some((e) => "reset" in e && (e.final === true) === final);
+
+    // The extension's first socket writes to the hub, but hears of its end only at notice(); every later one is real.
+    const realConnect = net.connect;
+    let notice: (() => void) | undefined;
+    const connecting = spyOn(net, "connect").mockImplementation(((...args: Parameters<typeof net.connect>) => {
+      const socket = realConnect(...args);
+      if (notice !== undefined) return socket;
+      socket.on("error", () => {});
+      const ear = new EventEmitter();
+      let destroyed = false;
+      notice = () => { destroyed = true; ear.emit("close"); };
+      const standIn = {
+        get destroyed() { return destroyed; },
+        get writableLength() { return socket.writableLength; },
+        on: (event: string, listener: () => void) => { if (event === "connect") socket.on("connect", listener); else ear.on(event, listener); return standIn; },
+        unref: () => socket.unref(),
+        resume: () => socket.resume(),
+        write: (line: string) => socket.destroyed || socket.write(line),
+        end: () => { destroyed = true; socket.end(); },
+        destroy: () => { destroyed = true; socket.destroy(); },
+      };
+      return standIn;
+    }) as unknown as typeof net.connect);
+    // From the earlier message's first frame until that end is noticed, no timer runs: the copy kept for a replay stays.
+    const realSetTimeout = globalThis.setTimeout;
+    let still = false;
+    const timers = spyOn(globalThis, "setTimeout").mockImplementation(((callback: () => void, ms?: number) =>
+      still ? realSetTimeout(() => {}, 2 ** 31 - 1) : realSetTimeout(callback, ms)) as unknown as typeof setTimeout);
+    try {
+      const { hub, root } = hubIn(undefined, record);
+      const pi = await loaded(hub.launchArgs("pi", "p1", undefined, "1.4.0")!);
+      const message = async (pieces: ["text_delta" | "thinking_delta", string][], stopReason: string) => {
+        await pi.run("message_start", { message: { role: "assistant" } });
+        for (const [type, delta] of pieces) await pi.run("message_update", { message: { role: "assistant" }, assistantMessageEvent: { type, contentIndex: 0, delta } });
+        await pi.run("message_end", { message: { role: "assistant", stopReason } });
+      };
+      // the stream's socket is open, and the next message reuses it
+      await message([["text_delta", "first"]], "stop");
+      await waitUntil(resetSince(0, true));
+
+      // a message the old hub shows in full: the thinking flushes its text at once, however soon after the last flush it came
+      still = true;
+      const beforeCut = received.length;
+      await message([["text_delta", "cut off"], ["thinking_delta", "x"]], "aborted");
+      await waitUntil(resetSince(beforeCut, false));
+      expect(textSince(beforeCut)).toBe("cut off");
+
+      // the server restarts, the next message is written to the old socket, and only then is its end noticed
+      hub.stop();
+      hubIn(undefined, record, root).hub.resume();
+      const beforeResume = received.length;
+      await message([["text_delta", "after restart"]], "stop");
+      expect(received.length).toBe(beforeResume);
+      notice!();
+      still = false;
+      await waitUntil(resetSince(beforeResume, true));
+      expect(textSince(beforeResume)).toBe("after restart");
+    } finally {
+      connecting.mockRestore();
+      timers.mockRestore();
+    }
+  });
 });
