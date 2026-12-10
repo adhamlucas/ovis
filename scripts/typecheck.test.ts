@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { appendFileSync, copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { repo } from "./source-scan.ts";
@@ -36,7 +36,18 @@ const run = (cwd: string, args: string[]) => {
   const result = spawnSync(process.execPath, args, { cwd, env, encoding: "utf8" });
   return { status: result.status, output: `${result.stdout}${result.stderr}` };
 };
-const build = (cwd: string, project: string) => run(cwd, ["--bun", "tsc", "-b", project, "--emitDeclarationOnly", "--pretty", "false"]);
+// --force: each build checks every file again, so no state an earlier build left (file times included) can call a planted project up to date
+const build = (cwd: string, project: string) => run(cwd, ["--bun", "tsc", "-b", project, "--force", "--emitDeclarationOnly", "--pretty", "false"]);
+/**
+ * `tsc -b` hashes a known file only when its time is newer than the project's .tsbuildinfo, so a content change whose
+ * time is not newer (two writes inside one coarse clock tick, or a tool that keeps or sets back file times) leaves the
+ * project up to date with the change unchecked. Plant and take out each violation that way, keeping the file's time.
+ */
+const keepTime = (path: string, write: () => void): void => {
+  const { atime, mtime } = statSync(path);
+  write();
+  utimesSync(path, atime, mtime);
+};
 
 describe("bun run typecheck's environments", () => {
   it("fail the project of the environment each planted violation breaks, and only that one", () => {
@@ -59,10 +70,10 @@ describe("bun run typecheck's environments", () => {
       for (const plant of PLANTS) {
         const path = join(root, plant.file);
         const before = readFileSync(path, "utf8");
-        appendFileSync(path, `\n${plant.code}\n`);
+        keepTime(path, () => appendFileSync(path, `\n${plant.code}\n`));
         const failed = build(root, plant.fails);
         const built = plant.builds === undefined ? undefined : build(root, plant.builds);
-        writeFileSync(path, before);
+        keepTime(path, () => writeFileSync(path, before));
         expect([plant.what, failed.status === 0, failed.output.includes(`error ${plant.error}`)], failed.output).toEqual([plant.what, false, true]);
         if (built !== undefined) expect([plant.what, plant.builds, built.status], built.output).toEqual([plant.what, plant.builds, 0]);
       }
