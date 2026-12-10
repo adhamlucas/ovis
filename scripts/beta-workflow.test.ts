@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { buildRevision, buildVersion } from "../apps/host/services/updates/app-revision.ts";
 import { taggedVersion } from "../packages/protocol/update.ts";
 import { parseWorkflow, root, runScript, scriptProblems, stepList, type Job, type Step, type Workflow } from "./shell-workflow-rules.ts";
+import { evaluateValue, truthy } from "./workflow-expression.ts";
 
 const loadBeta = (): Workflow => parseWorkflow(join(root, ".github/workflows/beta.yml"));
 const findStep = (job: Job, predicate: (step: Step) => boolean): Step => {
@@ -27,6 +28,20 @@ function git(cwd: string, ...args: string[]): string {
   if (result.exitCode !== 0) throw new Error(`git ${args.join(" ")} failed: ${result.stderr.toString()}`);
   return result.stdout.toString().trim();
 }
+
+test("the scheduled beta runs only while the repository variable BETA_NIGHTLY is 'on', and a run by hand always does", () => {
+  const condition = loadBeta().jobs["pick"]!.if;
+  const runs = (event: string, vars: Record<string, string>, repositoryId = "1374928133") =>
+    truthy(evaluateValue(condition, { github: { ref: "refs/heads/main", event_name: event, repository_id: repositoryId }, vars }, true));
+  expect([
+    runs("schedule", {}),
+    runs("schedule", { BETA_NIGHTLY: "off" }),
+    runs("schedule", { BETA_NIGHTLY: "on" }),
+    runs("schedule", { BETA_NIGHTLY: "on" }, "1"),
+    runs("workflow_dispatch", {}),
+    runs("workflow_dispatch", { BETA_NIGHTLY: "on" }),
+  ]).toEqual([false, false, true, false, true, true]);
+});
 
 test("native build jobs resolve the layout of the revision being built", async () => {
   const beta = loadBeta().jobs;

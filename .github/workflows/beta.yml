@@ -7,6 +7,9 @@ name: Beta
 # Once a day, for the newest main commit whose CI passed (pick finds it, and makes no beta of a commit
 # that has one). Until 2026-11-22 every green main run started this: ten betas a day, each holding three
 # GitHub-hosted runners, the signed Mac build for about twelve minutes. Run it by hand for a beta sooner.
+# The nightly is switched by the repository variable BETA_NIGHTLY, not by disabling this workflow: the scheduled
+# run goes ahead only while it is 'on' (`gh variable set BETA_NIGHTLY --body on`), and deleting it
+# (`gh variable delete BETA_NIGHTLY`) turns the nightly off. A run by hand works either way.
 on:
   schedule:
     - cron: "23 19 * * *"
@@ -25,7 +28,7 @@ jobs:
     if: >-
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'schedule' && github.repository_id == '1374928133'))
+      (github.event_name == 'schedule' && github.repository_id == '1374928133' && vars.BETA_NIGHTLY == 'on'))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
