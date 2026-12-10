@@ -1,9 +1,13 @@
 import { expect, it } from "bun:test";
 import { openRelayChannel, openRelayChannelWithFallback, orderDirectRoutes, RelayPcOfflineError, type RelayChannel, type RelayChannelOptions, type RelaySocket } from "./relay-channel.ts";
-import { exportPublicKey, generateKeyPair, importPublicKey } from "./relay-e2ee.ts";
+import { exportPublicKey, generateKeyPair, importPublicKey, openDaemonSecureChannel } from "./relay-e2ee.ts";
 import { deriveServerId } from "../crypto/relay-server-proof.ts";
 import { GLOBAL_RELAY, SEOUL_RELAY } from "../protocol/relay-regions.ts";
+import { getDevice } from "./relay-device.ts";
 import type { RelayDevice, RelayDeviceStore } from "./relay-device.ts";
+import { decodeFrame, FrameType, MuxProtocolError } from "./relay-mux.ts";
+import type { RelayOffer } from "./relay-offer.ts";
+import { memoryDeviceStore, relayCarrier, within } from "./relay-carrier.test-helpers.ts";
 
 const lan = "ws://192.168.1.20:7319";
 const lan2 = "ws://10.0.0.5:7319";
@@ -143,3 +147,49 @@ it("includes eligible extraRelays only when stored.relays is absent and the save
   expect(narrowed.relay).toBe(SEOUL_RELAY);
   expect(narrowed.missed).toBeUndefined();
 });
+
+// relay-mux.ts refuses a HELLO with more than 16 feature names: no set of options may make this client send one
+it.each(["pc", "account", "vouched", undefined] as const)("offers at most 16 features in HELLO with intent %p and every other option on or off", async (intent) => {
+  const keys = generateKeyPair();
+  const base: RelayOffer = { v: 1, server_id: "cd".repeat(16), server_public_key: exportPublicKey(keys.publicKey), relay: "wss://relay.example" };
+  const paired: RelayDevice = { ...await getDevice(base, memoryDeviceStore()), device_id: "ab".repeat(8) };
+  const options = ["code", "paired", "compare", "accountOpensAll", "keyProof", "pcCodeAdd", "offerDirect", "offerTailnet"] as const;
+  const wrong: string[] = [];
+  for (let set = 0; set < 1 << options.length; set++) {
+    const on = (option: typeof options[number]): boolean => (set & 1 << options.indexOf(option)) !== 0;
+    const named = options.filter(on).join(", ") || "no option";
+    const store = memoryDeviceStore();
+    if (on("paired")) await store.update(base.server_id, () => paired);
+    const carrier = relayCarrier();
+    const hello = Promise.withResolvers<readonly string[]>();
+    void openDaemonSecureChannel(carrier.pc, { daemonKeyPair: keys, events: { onmessage: (data) => {
+      if (typeof data === "string") return;
+      try {
+        const frame = decodeFrame(new Uint8Array(data));
+        if (frame.type === FrameType.HELLO) hello.resolve(frame.payload.features);
+      } catch (error) { hello.reject(error); }
+    } } }).catch(() => {});
+    const opening = openRelayChannel(on("code") ? { ...base, code: "123456" } : base, {
+      store, socket: () => carrier.socket, ...(intent === undefined ? {} : { intent }),
+      ...(on("compare") ? { compare: () => new Promise<void>(() => {}) } : {}), ...(on("keyProof") ? { keyProof: () => {} } : {}),
+      accountOpensAll: on("accountOpensAll"), pcCodeAdd: on("pcCodeAdd"), offerDirect: on("offerDirect"), offerTailnet: on("offerTailnet"),
+    });
+    const ended = opening.then(() => { throw new Error(`Opened with ${named} and no PC behind the carrier`); }, (error: unknown) => error);
+    let sent: readonly string[] | undefined;
+    let end: unknown;
+    try {
+      const first = await within(Promise.race([hello.promise, ended.then((error) => ({ error }))]), `HELLO with ${named}`);
+      if (Array.isArray(first)) sent = first;
+    } finally {
+      carrier.close();
+      end = await within(ended, `the channel's end with ${named}`);
+    }
+    // known bug: a comparison with accountOpensAll requires account-opens-all without offering it, and the codec refuses
+    // that HELLO before it is sent. Only that row may send none, and only with that refusal; it may also send a valid one.
+    const comparing = on("accountOpensAll") && !on("code") && !on("paired") && (on("compare") || intent === "vouched");
+    const knownRefusal = end instanceof MuxProtocolError && end.code === "protocol_error" && end.message === "Required features not offered";
+    if (sent === undefined && !(comparing && knownRefusal)) wrong.push(`${named}: no HELLO, ended with ${String(end)}`);
+    else if (sent !== undefined && sent.length > 16) wrong.push(`${named}: ${sent.length} features`);
+  }
+  expect(wrong).toEqual([]);
+}, 30_000);
