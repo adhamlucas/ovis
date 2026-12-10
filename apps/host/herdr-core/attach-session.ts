@@ -1,4 +1,4 @@
-import { TERMINAL_HISTORY_LINES } from "../../../packages/protocol/terminal-flow.ts";
+import { TERMINAL_REPLAY_LINES } from "../../../packages/protocol/terminal-flow.ts";
 import type { Channel, HcConnection } from "../../../packages/hc/connection.ts";
 
 /** Asks the viewer's terminal for its colours, cursor colour and cell size; DA1 marks the end (as `hc attach` asks). */
@@ -160,7 +160,7 @@ export interface CoreAttachOptions {
  * stream once hc's window is spent.
  *
  * The viewer keeps the scrollback (`terminal-history`): each attach starts with the terminal's last
- * TERMINAL_HISTORY_LINES lines, main screen only, as `hc attach --history` shows them.
+ * TERMINAL_REPLAY_LINES lines (all hc keeps, as a rule), main screen only, as `hc attach --history` shows them.
  */
 export class CoreAttachSession {
   /** goes ahead of a joiner's cut main-screen replay, which lost the first attach's CLEAR_HISTORY */
@@ -218,7 +218,7 @@ export class CoreAttachSession {
       options.onExit(code);
       resolve();
     };
-    options.hc.open("terminal.attach", { terminal: options.terminal, cols: options.cols, rows: options.rows, history: TERMINAL_HISTORY_LINES }, {
+    options.hc.open("terminal.attach", { terminal: options.terminal, cols: options.cols, rows: options.rows, history: TERMINAL_REPLAY_LINES }, {
       credit: "manual",
       onData: (payload) => {
         this.owed += payload.length;

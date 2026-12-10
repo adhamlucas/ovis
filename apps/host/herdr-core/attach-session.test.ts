@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { TERMINAL_HISTORY_LINES } from "../../../packages/protocol/terminal-flow.ts";
+import { TERMINAL_REPLAY_LINES } from "../../../packages/protocol/terminal-flow.ts";
 import { CoreAttachSession } from "./attach-session.ts";
 import { encodeFrame, FRAME_AUTOMATIC_INPUT, FRAME_CLOSE, FRAME_CREDIT, FRAME_DATA, FRAME_FACTS, FRAME_FOCUS, FRAME_RESIZE, type Frame, HcConnection, type HcTransport, makeFrameReader } from "../../../packages/hc/connection.ts";
 
@@ -129,7 +129,7 @@ describe("CoreAttachSession", () => {
     session.write("a");
     session.write("b");
     await core.until(FRAME_DATA, 2);
-    expect(core.attachParams).toEqual({ terminal: "t3", cols: 80, rows: 24, history: TERMINAL_HISTORY_LINES });
+    expect(core.attachParams).toEqual({ terminal: "t3", cols: 80, rows: 24, history: TERMINAL_REPLAY_LINES });
     expect(core.of(FRAME_DATA).map((frame) => new TextDecoder().decode(frame.payload))).toEqual(["a", "b"]);
   });
 

@@ -41,7 +41,7 @@
 
 import { type Channel, type ChannelHandlers, HcError } from "../../../packages/hc/connection.ts";
 import type { Display, TerminalAttachParams } from "../../../packages/hc/hc-api.generated.ts";
-import { TERMINAL_HISTORY_LINES } from "../../../packages/protocol/terminal-flow.ts";
+import { TERMINAL_REPLAY_LINES } from "../../../packages/protocol/terminal-flow.ts";
 import { createEmulator } from "../emulator/ghostty.ts";
 import type { Emulator, EmulatorOptions, EmulatorResult, EngineEvents } from "../emulator/index.ts";
 import type { InputEvent } from "../input/decode.ts";
@@ -362,7 +362,7 @@ class Pane {
     const display = this.set.display;
     const caller = this.set.options.caller;
     const params: TerminalAttachParams = {
-      terminal: this.terminal, cols: size.cols, rows: size.rows, history: TERMINAL_HISTORY_LINES, resumed: true,
+      terminal: this.terminal, cols: size.cols, rows: size.rows, history: TERMINAL_REPLAY_LINES, resumed: true,
       ...(display === undefined ? {} : { display }), ...(caller === undefined ? {} : { caller }),
     };
     attempt.toldDisplay = JSON.stringify(display ?? {});

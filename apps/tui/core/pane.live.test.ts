@@ -228,7 +228,7 @@ describe.skipIf(!bin || process.platform === "win32")("the pane machine against 
     screen.panes.focus(t);
     screen.show([t, 80, 24]);
     await live(t);
-    expect(screen.asked(t)).toEqual([{ terminal: t, cols: 80, rows: 24, history: 2000, resumed: true }]);
+    expect(screen.asked(t)).toEqual([{ terminal: t, cols: 80, rows: 24, history: 10_000, resumed: true }]);
     expect([await size(t), frames(t), screen.attaches[0]!.automaticInput]).toEqual(["80x24", [], automatic]);
     // the first paint starts with CAN, and its output is in the pane's emulator
     expect(screen.attaches[0]!.received[0]![0]).toBe(0x18);
@@ -263,7 +263,7 @@ describe.skipIf(!bin || process.platform === "win32")("the pane machine against 
     expect(screen.attaches.length).toBe(1);
     await stage.advance(1);
     await live(t);
-    expect(screen.asked(t).at(-1)).toEqual({ terminal: t, cols: 100, rows: 30, history: 2000, resumed: true });
+    expect(screen.asked(t).at(-1)).toEqual({ terminal: t, cols: 100, rows: 30, history: 10_000, resumed: true });
     expect([await size(t), screen.attaches.length, frames(t).filter((frame) => frame.startsWith("RESIZE") || frame === "CLOSE")]).toEqual(["100x30", 2, ["CLOSE"]]);
     expect([screen.view(t).actual, screen.view(t).sizedBy]).toEqual([{ cols: 100, rows: 30 }, null]);
 
@@ -275,7 +275,7 @@ describe.skipIf(!bin || process.platform === "win32")("the pane machine against 
     await until("the other viewer's size at the pane", () => screen.view(t).actual?.cols === 120);
     await stage.advance(REATTACH_SETTLE_MS);
     await live(t);
-    expect(screen.asked(t).at(-1)).toEqual({ terminal: t, cols: 120, rows: 40, history: 2000, resumed: true });
+    expect(screen.asked(t).at(-1)).toEqual({ terminal: t, cols: 120, rows: 40, history: 10_000, resumed: true });
     expect([await size(t), screen.view(t).sizedBy, screen.view(t).advertised]).toEqual(["120x40", { cols: 120, rows: 40 }, { cols: 120, rows: 40 }]);
     expect(frames(t).filter((frame) => frame.startsWith("RESIZE"))).toEqual([]);
 
@@ -301,7 +301,7 @@ describe.skipIf(!bin || process.platform === "win32")("the pane machine against 
     expect([await size(t), screen.view(t).actual, screen.view(t).sizedBy]).toEqual(["200x120", { cols: 90, rows: 28 }, { cols: 90, rows: 28 }]);
     screen.release();
     await live(t);
-    expect(screen.asked(t).at(-1)).toEqual({ terminal: t, cols: 90, rows: 28, history: 2000, resumed: true });
+    expect(screen.asked(t).at(-1)).toEqual({ terminal: t, cols: 90, rows: 28, history: 10_000, resumed: true });
     expect(await idle(t)).toEqual(Array(6).fill("90x28"));
     expect([screen.attaches.length, screen.state(t), screen.view(t).sizedBy, frames(t).filter((frame) => frame.startsWith("RESIZE"))]).toEqual([4, "Live", { cols: 90, rows: 28 }, []]);
 
@@ -345,7 +345,7 @@ describe.skipIf(!bin || process.platform === "win32")("the pane machine against 
     }
     expect(screen.link.state).toEqual({ kind: "Online", epoch: 2 });
     await live(t);
-    expect([screen.view(t).gen, screen.attaches.length, screen.asked(t).at(-1)]).toEqual([5, attachesBefore + 1, { terminal: t, cols: 100, rows: 30, history: 2000, resumed: true }]);
+    expect([screen.view(t).gen, screen.attaches.length, screen.asked(t).at(-1)]).toEqual([5, attachesBefore + 1, { terminal: t, cols: 100, rows: 30, history: 10_000, resumed: true }]);
     // nothing typed while the core was gone reached the new terminal: its program reads the next key and only that
     expect(screen.type("n")).toEqual([{ sent: true }]);
     await until("the next key at the new program", () => read("two.log").length > 0);

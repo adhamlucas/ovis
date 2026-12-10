@@ -1527,7 +1527,7 @@ export interface ClientConnectionTrace {
 /**
  * What a server supports beyond the base protocol, listed in its `features` frame and its first snapshot; older bridges list nothing.
  * `terminal-history` (herdr-core, which has no viewport to scroll): each attach clears the client's scrollback and replays
- * the pane's last TERMINAL_HISTORY_LINES lines, so the client keeps the scrollback and scrolls it itself. Without it herdr
+ * the pane's last TERMINAL_REPLAY_LINES lines (all hc keeps, as a rule), so the client keeps the scrollback and scrolls it itself. Without it herdr
  * owns the scrollback and the client keeps none.
  * `terminal-modes` (herdr-core, whose attach stream carries the program's modes, application cursor keys included): the
  * client's own terminal knows how the program reads a plain arrow, so the browser types it as xterm encodes it (`input`),

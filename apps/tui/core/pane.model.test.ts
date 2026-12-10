@@ -148,7 +148,7 @@ async function sequence(seed: number, totals: Totals, deep: boolean): Promise<vo
     totals.attaches++;
     const { terminal } = record;
     const params = record.params;
-    if (params["resumed"] !== true || params["history"] !== 2000 || "observe" in params || "resize_notifications" in params) broken.push(`I8 attach params ${JSON.stringify(params)}`);
+    if (params["resumed"] !== true || params["history"] !== 10_000 || "observe" in params || "resize_notifications" in params) broken.push(`I8 attach params ${JSON.stringify(params)}`);
     const size = `${String(params["cols"])}x${String(params["rows"])}`;
     const past = screen.attaches.filter((other) => other !== record && other.terminal === terminal);
     const before = past.at(-1);

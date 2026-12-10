@@ -21,7 +21,7 @@
   "apps/host/herdr-core/attach-session.ts#CLEAR_HISTORY": "fe8ac7c228469804eadd1de6b2df45cd437b706abe0b1a22eb81febcc63bd72a",
   "apps/host/herdr-core/attach-session.ts#PAINT_END": "6e8dbf78b7d15c4918da0126e924fcde5b74504cd4035250d7b52d4cd5be1662",
   "apps/host/herdr-core/attach-session.ts#PAINT_ENDED": "233be9fe000c8e87269cc41a5a23824d9cf7b3546dd88b9c759adc35d214a24c",
-  "apps/host/herdr-core/attach-session.ts#CoreAttachSession.constructor": "6bd2448777661489cf838a98df5226541958503b4a1015c5e85b4028def76c09",
+  "apps/host/herdr-core/attach-session.ts#CoreAttachSession.constructor": "2ecc875a552617e39db5d6b0781549b9d5d84af38c5f7875ffbb0d3cd589fcb5",
   "apps/host/herdr-core/attach-session.ts#winch": "b1f7e1d5ee5ffc3caa3ca680b3d40d9552af9f79318eb0427265d647c9a7573e",
   "apps/host/terminal/output-window.ts#ReplayBuffer": "63fee4e77610da28bc6fc18c6ff1cebb15357429efec419cb2d954072e7edc30",
   "apps/host/terminal/output-window.ts#OutputWindow": "fc6e2ba015ebaf9d657c99af055a65455cbcaab1e840dc5944f0d248d38b8e3f"

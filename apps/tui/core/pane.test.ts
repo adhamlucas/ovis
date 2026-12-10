@@ -61,12 +61,12 @@ describe("the pane attach machine", () => {
     await stage.settle();
     await stage.advance(REATTACH_SETTLE_MS);
     expect(attachesOf(core, a!)).toEqual([
-      { terminal: a, cols: 80, rows: 24, history: 2000, resumed: true },
-      { terminal: a, cols: 90, rows: 28, history: 2000, resumed: true },
+      { terminal: a, cols: 80, rows: 24, history: 10_000, resumed: true },
+      { terminal: a, cols: 90, rows: 28, history: 10_000, resumed: true },
     ]);
     expect(attachesOf(core, b!).filter((params) => params["resumed"] === true)).toEqual([
-      { terminal: b, cols: 100, rows: 30, history: 2000, resumed: true },
-      { terminal: b, cols: 120, rows: 40, history: 2000, resumed: true },
+      { terminal: b, cols: 100, rows: 30, history: 10_000, resumed: true },
+      { terminal: b, cols: 120, rows: 40, history: 10_000, resumed: true },
     ]);
   });
 
@@ -251,7 +251,7 @@ describe("the pane attach machine", () => {
     screen.release();
     await stage.settle();
     await stage.pass();
-    expect([screen.state(t), screen.attaches.length, screen.asked(t).at(-1)]).toEqual(["Live", 3, { terminal: t, cols: 90, rows: 28, history: 2000, resumed: true }]);
+    expect([screen.state(t), screen.attaches.length, screen.asked(t).at(-1)]).toEqual(["Live", 3, { terminal: t, cols: 90, rows: 28, history: 10_000, resumed: true }]);
     screen.faults.holdCloses = true;
     screen.show();
     screen.show([t, 90, 28]);
