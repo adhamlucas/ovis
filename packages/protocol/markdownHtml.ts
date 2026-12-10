@@ -1,5 +1,5 @@
 import type { InlineNode, MarkdownBlock } from "./markdown.ts";
-import { markdownFileNode, safeMarkdownHref, webLikeHref } from "./markdown.ts";
+import { markdownFileNode, safeMarkdownHref, webLikeHref } from "./markdownLinks.ts";
 
 /**
  * The HTML a README carries (a centered logo, a row of badges, `<details>`), read into the blocks

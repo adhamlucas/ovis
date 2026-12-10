@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { markdownFileTarget } from "./markdown.ts";
+import { markdownFileTarget } from "./markdownLinks.ts";
 import { fc } from "./property.test-helpers.ts";
 
 const name = fc.string({ unit: fc.constantFrom("A", "한", "字", "é", "👩‍💻", "#", "%"), minLength: 1, maxLength: 10 });

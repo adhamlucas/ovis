@@ -42,10 +42,6 @@
     "packages/hc/snapshot.ts"
   ],
   [
-    "packages/protocol/markdown.ts",
-    "packages/protocol/markdownHtml.ts"
-  ],
-  [
     "apps/web/src/components/RelayOrbitDialog.tsx",
     "apps/web/src/components/RelayOrbitMap.tsx"
   ]

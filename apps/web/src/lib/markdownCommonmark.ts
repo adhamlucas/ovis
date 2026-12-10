@@ -1,7 +1,8 @@
 import MarkdownIt, { type StateBlock, type StateInline, type Token } from "markdown-it";
 
-import { type InlineNode, LIST_NUMBER_LIMIT, type ListBlock, type ListItem, type MarkdownBlock, markdownFileNode, safeMarkdownHref, trimUrl, webLikeHref } from "../../../../packages/protocol/markdown.ts";
+import { type InlineNode, LIST_NUMBER_LIMIT, type ListBlock, type ListItem, type MarkdownBlock, trimUrl } from "../../../../packages/protocol/markdown.ts";
 import { parseHtmlBlock, startsHtml } from "../../../../packages/protocol/markdownHtml.ts";
+import { markdownFileNode, safeMarkdownHref, webLikeHref } from "../../../../packages/protocol/markdownLinks.ts";
 
 /**
  * A file's Preview read the CommonMark way by markdown-it, so reference links (`[text][label]` with
