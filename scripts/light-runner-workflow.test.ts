@@ -26,6 +26,8 @@ const ROUTED_RUST = "${{ fromJSON(needs.changes.outputs.rust) }}";
 const MAC_FORK_GUARD = "github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository && 'macos-15'";
 const MAC = `\${{ ${MAC_FORK_GUARD} || fromJSON(github.workflow == 'CI' && vars.CI_MAC_LABELS || '"macos-15"') }}`;
 const MAC_PULL_REQUEST = "${{ fromJSON(matrix.os == 'macos-15' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && vars.CI_MAC_LABELS || toJSON(matrix.os)) }}";
+// remote-bundles.yml's bundle-linux: CI_LIGHT_LABELS for this repository's pull requests alone, else ubuntu-24.04
+const LINUX_PULL_REQUEST = "${{ fromJSON(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && vars.CI_LIGHT_LABELS || '\"ubuntu-24.04\"') }}";
 const HOSTED = /^(ubuntu|windows|macos)-[\w.-]+$/;
 const hostedOnly = (label: string, expression: string): string => `\${{ inputs.hosted_only && '${label}' || ${expression.slice("${{ ".length)}`;
 const HOSTED_ONLY_LIGHT = hostedOnly("ubuntu-24.04", LIGHT);
@@ -66,6 +68,7 @@ function forkSafe(job: Job & { strategy?: { matrix?: { include?: { os?: unknown 
   if (runsOn === HC_LIVE || runsOn === hostedOnly("ubuntu-24.04", HC_LIVE)) return "herdr-core live";
   if (runsOn === ROUTED_WINDOWS || runsOn === hostedOnly("windows-latest", ROUTED_WINDOWS)) return "routed (Windows)";
   if (runsOn === ROUTED_RUST || runsOn === hostedOnly("ubuntu-24.04", ROUTED_RUST)) return "routed (rust)";
+  if (runsOn === LINUX_PULL_REQUEST) return "light on this repository's pull requests";
   if (runsOn === "${{ matrix.os }}" || runsOn === MAC_PULL_REQUEST) {
     const include = job.strategy?.matrix?.include ?? [];
     const hosted = include.length > 0 && include.every((entry) => typeof entry.os === "string" && HOSTED.test(entry.os));
@@ -91,6 +94,16 @@ describe("self-hosted runners and fork pull requests", () => {
     expect(run("macos-15", "pull_request", "ovis-sh/ovis", {})).toBe("macos-15");
     for (const event of ["push", "workflow_dispatch", "workflow_run", "pull_request_target"]) expect(run("macos-15", event, null)).toBe("macos-15");
     for (const os of ["macos-15-intel", "ubuntu-24.04", "ubuntu-24.04-arm"]) expect(run(os, "pull_request", "ovis-sh/ovis")).toBe(os);
+  });
+
+  test("the pull-request Linux form sends only a pull request from this repository to CI_LIGHT_LABELS", () => {
+    const light = '["self-hosted","ovis-vm"]';
+    const run = (event: string, head: string | null, vars: Record<string, string> = { CI_LIGHT_LABELS: light }) =>
+      evaluateValue(LINUX_PULL_REQUEST, { github: { event_name: event, repository: "ovis-sh/ovis", event: head === null ? {} : { pull_request: { head: { repo: { full_name: head } } } } }, vars } as Contexts);
+    expect(run("pull_request", "ovis-sh/ovis")).toEqual(["self-hosted", "ovis-vm"]);
+    expect(run("pull_request", "someone/fork")).toBe("ubuntu-24.04");
+    expect(run("pull_request", "ovis-sh/ovis", {})).toBe("ubuntu-24.04");
+    for (const event of ["push", "workflow_dispatch", "workflow_run", "pull_request_target", "merge_group"]) expect(run(event, null)).toBe("ubuntu-24.04");
   });
 
   test("ci.yml's macOS session job keeps forks on macos-15 and stays there while CI_MAC_LABELS is unset", () => {

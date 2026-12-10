@@ -9,12 +9,18 @@ const needsOf = (job: Job): string[] => (job.needs === undefined ? [] : Array.is
 type Run = { event: string; ref: string; ran: (id: string) => boolean };
 const SMOKE_WINDOWS = "!cancelled() && (needs.bundle-linux.outputs.windows != '' || needs.bundle-windows.result == 'success')";
 const RELEASE = "!cancelled() && startsWith(github.ref, 'refs/tags/remote-v') && needs.bundle.result == 'success' && needs.smoke-windows.result == 'success' && needs.ssh.result == 'success'";
+const SSH_PASSWORD = "!cancelled() && needs.bundle-linux.outputs.linux != ''";
+const REMOTE_CHECKS = "always() && github.event_name == 'pull_request'";
+// a same-repository pull request's runner: CI_LIGHT_LABELS', else ubuntu-24.04 (scripts/privileged-jobs-workflow.test.ts)
+const LINUX_PULL_REQUEST = "${{ fromJSON(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && vars.CI_LIGHT_LABELS || '\"ubuntu-24.04\"') }}";
 // What each job condition of the workflow means when every job passes; a condition missing here fails the test.
 const CONDITIONS: Record<string, (run: Run) => boolean> = {
   "github.event_name == 'pull_request'": (run) => run.event === "pull_request",
   "github.event_name != 'pull_request'": (run) => run.event !== "pull_request",
   [SMOKE_WINDOWS]: (run) => run.ran("bundle-linux") || run.ran("bundle-windows"),
   [RELEASE]: (run) => run.ref.startsWith("refs/tags/remote-v") && ["bundle", "smoke-windows", "ssh"].every(run.ran),
+  [SSH_PASSWORD]: (run) => run.ran("bundle-linux"),
+  [REMOTE_CHECKS]: (run) => run.event === "pull_request",
 };
 
 function ran(event: string, ref: string): Record<string, Job> {
@@ -51,12 +57,15 @@ describe("remote-bundles.yml", () => {
     expect(workflow.on["push"]).toEqual({ tags: ["remote-v*"] });
   });
 
-  it("runs a pull request's checks on two GitHub-hosted runners: Linux builds both bundles and runs the SSH checks, Windows smokes its bundle", () => {
+  it("runs a pull request's checks with the Linux bundle on CI_LIGHT_LABELS' runners, its password flow and the Windows smoke GitHub-hosted", () => {
     const jobs = ran("pull_request", "refs/pull/1/merge");
-    expect(Object.keys(jobs).sort()).toEqual(["bundle-linux", "smoke-windows"]);
+    expect(Object.keys(jobs).sort()).toEqual(["bundle-linux", "remote-checks", "smoke-windows", "ssh-password"]);
     expect(checks(jobs)).toEqual(EVERY_CHECK);
-    expect(smokedOn(jobs)).toEqual(["ubuntu-24.04", "windows-latest"]);
-    expect(sshParts(jobs["bundle-linux"]!)).toEqual(["server", "integration", "password"]);
+    expect(smokedOn(jobs)).toEqual([LINUX_PULL_REQUEST, "windows-latest"].sort());
+    expect(sshParts(jobs["bundle-linux"]!)).toEqual(["server", "integration"]);
+    // the password flow itself there, not through ci-ssh-checks.sh, whose password part skips where Docker is missing
+    expect([sshParts(jobs["ssh-password"]!), checks({ password: jobs["ssh-password"]! })]).toEqual([[], ["scripts/ssh-password-docker.ts"]]);
+    expect(jobs["ssh-password"]!["runs-on"]).toBe("ubuntu-24.04");
     expect(sshParts(workflow.jobs["ssh"]!)).toEqual(["server", "integration", "password"]);
   });
 
@@ -72,7 +81,7 @@ describe("remote-bundles.yml", () => {
     const upload = at(steps, (step) => step.id === "windows-artifact");
     expect(at(steps, runs("build-remote-bundle.ts win32-x64"))).toBeLessThan(upload);
     for (const later of ["pty-sidecar.ts build", "remote-bundle-smoke.ts", "ci-ssh-checks.sh"]) expect([later, at(steps, runs(later)) > upload]).toEqual([later, true]);
-    expect(linux.outputs).toEqual({ windows: "${{ steps.windows-artifact.outputs.artifact-id }}" });
+    expect(linux.outputs).toEqual({ windows: "${{ steps.windows-artifact.outputs.artifact-id }}", linux: "${{ steps.linux-artifact.outputs.artifact-id }}" });
     expect(workflow.jobs["smoke-windows"]!.if).toBe(SMOKE_WINDOWS);
     expect(needsOf(workflow.jobs["smoke-windows"]!).sort()).toEqual(["bundle-linux", "bundle-windows"]);
   });
@@ -80,10 +89,12 @@ describe("remote-bundles.yml", () => {
   it("gives smoke-windows the artifact both builders upload, holding the Windows bundle alone", () => {
     const uploads = (id: string): Step[] => workflow.jobs[id]!.steps!.filter((step) => (step.uses ?? "").startsWith("actions/upload-artifact@"));
     const download = workflow.jobs["smoke-windows"]!.steps!.find((step) => (step.uses ?? "").startsWith("actions/download-artifact@"))!;
-    for (const id of ["bundle-linux", "bundle-windows"]) expect([id, uploads(id).map((step) => step.with?.["name"])]).toEqual([id, [download.with?.["name"]]]);
+    // bundle-linux also uploads its Linux bundle (remote-linux-x64) for ssh-password: the Windows one is its windows-artifact step
+    const windowsUpload = (id: string): Step[] => uploads(id).filter((step) => id !== "bundle-linux" || step.id === "windows-artifact");
+    for (const id of ["bundle-linux", "bundle-windows"]) expect([id, windowsUpload(id).map((step) => step.with?.["name"])]).toEqual([id, [download.with?.["name"]]]);
     const linux = workflow.jobs["bundle-linux"]!.steps!;
     const build = linux[at(linux, runs("build-remote-bundle.ts win32-x64"))]!;
-    expect(uploads("bundle-linux")[0]!.with?.["path"]).toBe(`${build.env?.["HERDR_BUNDLE_OUTPUT"]}/*`);
+    expect(windowsUpload("bundle-linux")[0]!.with?.["path"]).toBe(`${build.env?.["HERDR_BUNDLE_OUTPUT"]}/*`);
     expect(build.env?.["HERDR_BUNDLE_OUTPUT"]).not.toBe("remote-bundles");
   });
 
@@ -97,12 +108,47 @@ describe("remote-bundles.yml", () => {
     const linux = workflow.jobs["bundle-linux"]!.steps!;
     expect(linux.some((step) => step.env?.["HERDR_BUNDLE_PTY_SIDECAR"] !== undefined)).toBe(false);
     const ssh = linux.filter(runs("ci-ssh-checks.sh"));
-    expect(ssh.length).toBe(3);
+    expect(ssh.length).toBe(2);
     for (const step of ssh) expect([step.name, step.if]).toEqual([step.name, "!cancelled() && steps.linux-bundle.outcome == 'success'"]);
     expect(Math.min(...ssh.map((step) => linux.indexOf(step)))).toBeGreaterThan(at(linux, runs("remote-bundle-smoke.ts")));
     const tag = workflow.jobs["ssh"]!;
     expect(tag.env?.["HERDR_BUNDLE_PTY_SIDECAR"]).toBe(workflow.jobs["bundle-linux"]!.env?.["HERDR_BUNDLE_PTY_SIDECAR"]);
     expect(at(tag.steps!, runs("pty-sidecar.ts build linux-x64"))).toBeLessThan(at(tag.steps!, runs("build-remote-bundle.ts")));
+  });
+
+  it("runs the password flow GitHub-hosted on the Linux bundle bundle-linux built, wherever that ran", () => {
+    const linux = workflow.jobs["bundle-linux"]!;
+    const upload = linux.steps!.find((step) => step.id === "linux-artifact")!;
+    expect(upload.if).toBe("!cancelled() && steps.linux-bundle.outcome == 'success'");
+    expect(upload.with).toEqual({ name: "remote-linux-x64", path: "remote-bundles/*" });
+    expect(linux.outputs?.["linux"]).toBe("${{ steps.linux-artifact.outputs.artifact-id }}");
+    const password = workflow.jobs["ssh-password"]!;
+    expect(needsOf(password)).toEqual(["bundle-linux"]);
+    expect(password.if).toBe(SSH_PASSWORD);
+    const steps = password.steps!;
+    const download = steps.find((step) => (step.uses ?? "").startsWith("actions/download-artifact@"))!;
+    expect(download.with).toEqual({ name: "remote-linux-x64", path: "remote-bundles" });
+    // the flow itself, never a wrapper that may skip it, after a check that the bundle under test is this run's
+    const manifest = at(steps, (step) => step.run === "test -s remote-bundles/manifest-linux-x64.json");
+    const flow = at(steps, (step) => step.run === "bun run scripts/ssh-password-docker.ts");
+    expect(steps.some(runs("ci-ssh-checks.sh"))).toBe(false);
+    expect([at(steps, (step) => step === download) < manifest, manifest < flow, flow]).toEqual([true, true, steps.length - 1]);
+    // no step of it is conditional or allowed to fail
+    for (const step of steps) expect([step.name ?? step.run ?? step.uses, step.if, step["continue-on-error"]]).toEqual([step.name ?? step.run ?? step.uses, undefined, undefined]);
+    expect(password["continue-on-error"]).toBeUndefined();
+  });
+
+  it("fails a pull request's bundle checks unless the Linux bundle, its password flow and the Windows smoke all passed", () => {
+    const aggregate = workflow.jobs["remote-checks"]!;
+    expect(aggregate.if).toBe(REMOTE_CHECKS);
+    expect(needsOf(aggregate).sort()).toEqual(["bundle-linux", "smoke-windows", "ssh-password"]);
+    const step = aggregate.steps!.find((each) => each.env?.["RESULTS"] !== undefined)!;
+    // the verdict reads the results of exactly the jobs it needs
+    expect(step.env?.["RESULTS"]).toBe("${{ join(needs.*.result, ' ') }}");
+    expect([step.if, step["continue-on-error"], aggregate["continue-on-error"]]).toEqual([undefined, undefined, undefined]);
+    const verdict = (results: string): number => Bun.spawnSync(["bash", "-c", step.run!], { env: { ...process.env, RESULTS: results }, stdout: "ignore" }).exitCode;
+    expect(verdict("success success success")).toBe(0);
+    for (const results of ["success skipped success", "success failure success", "success cancelled success", "failure skipped success", "success success skipped"]) expect([results, verdict(results)]).toEqual([results, 1]);
   });
 
   it("publishes a tag's bundles only when every job it needs passed", () => {
