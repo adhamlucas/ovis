@@ -300,7 +300,7 @@ self.addEventListener("fetch", (event) => {
         }
         const response = await fetch(request);
         if (response.ok && response.type === "basic" && !isPage(response)) {
-          cache.put(request, response.clone());
+          void cache.put(request, response.clone());
         }
         return response;
       })(),

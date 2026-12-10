@@ -1242,7 +1242,7 @@ function demoRelayPass(): RelayStatus["pass"] | undefined {
     case "not-listed": return { state: "not_listed", relay: null, enforce_at: null, refused: true };
     case "limit": return { state: "limit", relay: null, enforce_at: null, refused: true };
     case "data-limit": return { state: "ok", relay: "ok", enforce_at: new Date(Date.now() - 86_400_000).toISOString(), refused: false, new_sessions: false };
-    default: return undefined;
+    case null: default: return undefined;
   }
 }
 const demoRelayStatus = (): RelayStatus => {

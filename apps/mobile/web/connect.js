@@ -293,12 +293,12 @@ function showTailscaleOff() {
 
 if (COLUMN) void checkTailscale();
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && (COLUMN || tab === "tailscale")) void checkTailscale(); });
-document.getElementById("open-tailscale").addEventListener("click", async () => {
+document.getElementById("open-tailscale").addEventListener("click", () => { void (async () => {
   feedbackAt(document.getElementById("tailscale-off"));
   error.textContent = "";
   try { await shell("openTailscale"); }
   catch (err) { error.textContent = String(err?.message ?? err); }
-});
+})(); });
 
 const account = document.getElementById("account");
 /** Draws a button for each sign-in named, in the build's order. */
@@ -320,7 +320,7 @@ if (account !== null && ACCOUNT_SIGN_IN) {
   // that screen (Home.homeStart): the PC this was opened from stays current until a PC is picked there, and a sign-in
   // page that does not load comes back here
   const buttons = [...account.querySelectorAll("[data-provider]")];
-  for (const button of buttons) button.addEventListener("click", async () => {
+  for (const button of buttons) button.addEventListener("click", () => { void (async () => {
     error.textContent = "";
     for (const each of buttons) each.disabled = true;
     try { await shell("open", { url: `${APP_ORIGIN}/#sign-in=${button.dataset.provider}`, name: "Ovis" }); }
@@ -328,10 +328,10 @@ if (account !== null && ACCOUNT_SIGN_IN) {
       error.textContent = String(err?.message ?? err);
       for (const each of buttons) each.disabled = false;
     }
-  });
+  })(); });
 }
 
-for (const scan of document.querySelectorAll("[data-scan]")) scan.addEventListener("click", async () => {
+for (const scan of document.querySelectorAll("[data-scan]")) scan.addEventListener("click", () => { void (async () => {
   feedbackAt(scan);
   error.textContent = "";
   try {
@@ -347,7 +347,7 @@ for (const scan of document.querySelectorAll("[data-scan]")) scan.addEventListen
   } catch (err) {
     error.textContent = String(err?.message ?? err);
   }
-});
+})(); });
 
 /** the way a row connects, on its second line, in the hosted My PCs' words (ConnectStart.tsx PcRow) */
 const WAY_TAGS = { relay: () => t("Relay", "릴레이"), tailscale: () => "Tailscale", ssh: () => "SSH", address: () => t("Address", "주소"), broken: () => t("Unreadable", "읽을 수 없음") };
@@ -606,11 +606,11 @@ function showBack(state) {
   back.setAttribute("aria-label", home ? t("Back to Connect a PC", "PC 연결로 돌아가기") : t(`Back to ${name}`, `${name} 화면으로 돌아가기`));
 }
 
-document.getElementById("back-to-pc").addEventListener("click", async () => {
+document.getElementById("back-to-pc").addEventListener("click", () => { void (async () => {
   error.textContent = "";
   try { await shell(backTo); }
   catch (err) { error.textContent = String(err?.message ?? err); }
-});
+})(); });
 
 /**
  * This page standing in for the hosted Connect a PC screen, which did not load (getState's `fallback`): it says so, and
@@ -632,11 +632,11 @@ function showFallback(state) {
   screen.classList.toggle("offline", fallback || stuck);
 }
 
-document.getElementById("try-home").addEventListener("click", async () => {
+document.getElementById("try-home").addEventListener("click", () => { void (async () => {
   error.textContent = "";
   try { await shell("goHome"); }
   catch (err) { error.textContent = String(err?.message ?? err); }
-});
+})(); });
 
 /**
  * Change PC where an SSH PC did not open (getState's `manage`): straight to that PC's Manage, where its error page sent
