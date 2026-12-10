@@ -17,7 +17,9 @@ concurrency:
 jobs:
   changes:
     name: Detect renderer changes
-    runs-on: ubuntu-24.04
+    # light: same-repository runs take a self-hosted Linux runner (CI_LIGHT_LABELS), fork pull requests stay GitHub-hosted
+    # (scripts/light-runner-workflow.test.ts)
+    runs-on: ${{ github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-24.04' || fromJSON(github.ref == 'refs/heads/main' && vars.CI_MAIN_SELF_HOSTED_LABELS || vars.CI_LIGHT_LABELS || vars.CI_SELF_HOSTED_LABELS || '["self-hosted","self-hosted-ovis"]') }}
     outputs:
       renderer: ${{ steps.paths.outputs.renderer }}
       base: ${{ steps.paths.outputs.base }}
@@ -104,7 +106,8 @@ jobs:
     name: Render bench verdict
     needs: [changes, bench]
     if: always()
-    runs-on: ubuntu-24.04
+    # light, as Detect renderer changes
+    runs-on: ${{ github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-24.04' || fromJSON(github.ref == 'refs/heads/main' && vars.CI_MAIN_SELF_HOSTED_LABELS || vars.CI_LIGHT_LABELS || vars.CI_SELF_HOSTED_LABELS || '["self-hosted","self-hosted-ovis"]') }}
     steps:
       - name: Pass when the bench passed or had nothing to measure
         env:
