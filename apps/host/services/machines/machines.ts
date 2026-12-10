@@ -1,9 +1,8 @@
 import { authenticatedWebSocket } from "../../platform/remote-websocket.ts";
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
-import { createServer as tcpServer } from "node:net";
 import { hostname } from "node:os";
-import { basename, join, posix } from "node:path";
+import { basename, join } from "node:path";
 import { accountAddRelay, BRIDGE_PROTOCOL, LOCAL_MACHINE, OWN_UPDATE_OFFER, pcServerId, REMOTE_BUNDLE_VERSION, WINDOW_PC_GRACE_MS, windowPcId, type AccountAddRelay, type AccountAddTarget, type BridgeIdentity, type HerdrIdentity, type RemoteOvis, type Machine, type MachineAction, type SetupErrorCode, type SetupStepCode, type MachineEvent, type MachineSettings, type PcInstallJob, type PcInstallRequest, type PcUpdateAll, type PcUpdateOffer, type SetupAction, type SetupJob, type SetupProgress, type SetupRequest, type SshTarget } from "../../../../packages/protocol/machines.ts";
 import type { ServerMessage, SessionSnapshot, HerdrPane } from "../../../../packages/protocol/protocol.ts";
 import type { PushService } from "../notify/push.ts";
@@ -27,14 +26,17 @@ import { detectHost, HERDR_INSTALL_CMD, installLockOwner, type RemoteHost } from
 import type { FoundHerdrSession, FoundOvis } from "../../../../packages/protocol/machines.ts";
 import { DESKTOP_APP_UPDATES, REVISION, type UpdateStatus } from "../../../../packages/protocol/update.ts";
 import { discard, readCappedJson, REMOTE_LIMITS } from "../../platform/remote-json.ts";
-import { SshConnection, sshClient, waitsOnTailscale, type SshForward } from "./ssh.ts";
+import { SshConnection, sshClient, waitsOnTailscale } from "./ssh.ts";
 import { WAITING_FOR_WINDOWS_LOGIN } from "../../herdr-host/windows-herdr-start.ts";
 import { decodeOffer, SERVER_ID_PATTERN, isWssOrigin, type RelayOffer } from "../../../../packages/mux/relay-offer.ts";
 import { offerFromCode, TypedCodeError } from "../../../../packages/mux/relay-code-offer.ts";
 import { TailnetPcError, TailnetPcs, type TailnetPcsOptions } from "./tailnet-pcs.ts";
 import { sshCandidates, type SshCandidatesOptions } from "./ssh-candidates.ts";
 import { followOwnUpdate, offerFromStatus, readOwnStatus, cancelledWords, cancelOwnUpdate, installIdOf, OwnUpdateCancelled } from "./pc-update.ts";
-import { appRelease, INSTALLER, installPlanFor, PcInstaller, registeredIn, samePc, type InstallConnect, type InstallPlan } from "./pc-install.ts";
+import { appRelease, INSTALLER, installPlanFor, PcInstaller, samePc, type InstallConnect, type InstallPlan } from "./pc-install.ts";
+import { coreSocketConfined, ownedRegistration } from "./bridge-proof.ts";
+import { freePort, openWebForward, type WebForwards } from "./port-forward.ts";
+import { AccountPcError, accountPcOffer } from "./account-pc-offer.ts";
 import { warmSshAddresses } from "./ssh-address.ts";
 import { readMoveOffer } from "./remote-move.ts";
 
@@ -47,7 +49,6 @@ import { base64url } from "../../../../packages/mux/relay-device.ts";
 import { relayClock } from "../../relay/session.ts";
 import { importPublicKey } from "../../../../packages/mux/relay-e2ee.ts";
 import { deriveServerId } from "../../../../packages/crypto/relay-server-proof.ts";
-import { validateOffer } from "../../../../packages/mux/relay-offer.ts";
 import type { HcMachine, MachineBridge } from "../../herdr-core/machine-bridge.ts";
 import { AccountAddChannel } from "./account-add-channel.ts";
 import { addressBootId, addressOrigin, AddressPcError, AddressPcRefused, checkAddressTarget, loadAddressPcToken, openAddressPcForward, pairAddressPc, removeAddressPcToken, saveAddressPcToken, type AddressPcForward } from "./address-pc.ts";
@@ -62,7 +63,6 @@ export const ACCOUNT_PC_CHECK_WINDOW_MS = 60_000;
 export const ACCOUNT_PC_CHECKS_PER_WINDOW = 8;
 const ACCOUNT_PC_NEGATIVE_CACHE_MS = 1_000;
 const ACCOUNT_PC_CHECK_CACHE_MAX = 128;
-const WEB_FORWARDS_PER_MACHINE = 8;
 
 export class WindowPcError extends Error {
   constructor(readonly code: "invalid_body" | "already_listed" | "machine_unavailable", message: string) { super(message); }
@@ -75,33 +75,11 @@ class WindowSignatureTimeout extends Error {
 interface WindowChallenge { readonly id: string; readonly server_id: string; readonly nonce: string }
 interface WindowSigner { send(line: WindowChallenge | { ready: true; retained?: string[] }): void; close(): void }
 
-export class MachineForwardError extends Error {
-  constructor(readonly code: "machine_not_found" | "forward_not_ssh" | "machine_offline" | "forward_busy" | "forward_cancelled" | "forward_failed", message: string) {
-    super(message);
-  }
-}
 
-interface WebForward { port: number; ssh: SshForward; retiring?: true }
-/** One opening shared by every request for the same bind and port: cancelled only once all of them left. */
-interface PendingWebForward { opening: Promise<number>; waiters: number; abort: AbortController }
-interface WebForwards {
-  open: Map<string, WebForward>;
-  pending: Map<string, PendingWebForward>;
-  tail: Promise<unknown>;
-}
 
-export type AccountPcFailure = "invalid" | "added" | "self" | "outdated" | "offline" | "throttled" | "gone" | "busy" | "refused" | "declined" | "unanswered" | "cancelled";
 
 /** A key this PC made for another PC of the account (startAccountPc), in memory only, and its comparison while one runs. */
 type HeldAccountPc = { offer: RelayOffer; key: RelayPcKey; id: string; name: string; at: number; running?: { comparison: AbortController; done: Promise<void> } };
-export class AccountPcError extends Error {
-  readonly retryAfterMs: number | undefined;
-  constructor(readonly failure: AccountPcFailure, message: string, options?: ErrorOptions & { readonly retryAfterMs?: number }) {
-    super(message, options);
-    this.name = "AccountPcError";
-    this.retryAfterMs = options?.retryAfterMs;
-  }
-}
 
 type StoredMachine = { id: string; name: string; enabled: boolean; snapshot?: SessionSnapshot | null }
   & ({ kind?: "ssh"; target: SshTarget; server_id?: string } | { kind: "relay"; relay: NonNullable<Machine["relay"]> } | { kind: "address"; address: string });
@@ -330,14 +308,6 @@ function bridgeUnreachable(descriptor: BridgeDescriptor, error: unknown): string
   if (descriptor.managed_remote) return `The bridge on this PC does not answer at ${at} through SSH. Reconnect after checking the remote bridge.`;
   if ((error as Error | null)?.name === "TimeoutError") return `This PC's Ovis did not answer at ${at} through SSH within ${BRIDGE_ANSWER_MS / 1000} seconds. Reconnect after checking that it runs.`;
   return `This PC's Ovis does not answer at ${at} through SSH. If it runs with HOST set to another address, update it or set HOST=127.0.0.1 there, restart it, then add the PC again.`;
-}
-
-async function freePort(host = "127.0.0.1"): Promise<number> {
-  const server = tcpServer();
-  await new Promise<void>((resolve, reject) => { server.once("error", reject); server.listen(0, host, resolve); });
-  const port = (server.address() as { port: number }).port;
-  await new Promise<void>((resolve) => server.close(() => resolve()));
-  return port;
 }
 
 /** A bundle newer than this app's: never this app's to replace, whichever app started it. */
@@ -1374,7 +1344,7 @@ export class MachineManager {
           else if (ownsRuntime && existing && runtime.machine.enabled && !this.stopped && e instanceof MachineActionRequired && e.action === "windows_login") { runtime.machine.error = error; runtime.machine.action_required = e.action; this.retryLater(runtime); }
           else if (ownsRuntime && existing && runtime.machine.enabled && !this.stopped && !(e instanceof MachineActionRequired) && (unreachable || resumeRetry || runtime.machine.action_required === "windows_login")) {
             runtime.machine.error = error;
-            if (!this.waitsOnApproval(runtime, error)) { runtime.machine.action_required = null; runtime.failingSince ??= this.now(); }
+            if (!waitsOnApproval(runtime, error)) { runtime.machine.action_required = null; runtime.failingSince ??= this.now(); }
             this.retryLater(runtime);
           }
           else if (ownsRuntime) { runtime.machine.state = "error"; runtime.machine.error = error; runtime.machine.action_required = e instanceof MachineActionRequired ? e.action : job.update && existing ? "update_bridge" : null; runtime.machine.found_herdr_sessions = e instanceof MachineActionRequired ? e.foundHerdrSessions : undefined; runtime.machine.found_ovis = e instanceof MachineActionRequired ? e.foundOvis : undefined; }
@@ -1607,7 +1577,7 @@ export class MachineManager {
         if (!target.own_ovis && candidate.socket_path === expectedSocket) continue;
         let owned = false;
         try {
-          owned = await this.ownedRegistration(ssh, candidate);
+          owned = await ownedRegistration(ssh, candidate);
           if (!owned) continue;
           const proved = await this.verify(ssh, candidate, candidate.socket_path, true, true);
           if (runtime.generation !== generation || this.stopped || job?.abort.signal.aborted) throw new Error("Setup cancelled");
@@ -1881,7 +1851,7 @@ export class MachineManager {
     if (runtime.generation !== generation || this.stopped || job?.abort.signal.aborted) throw new Error("Setup cancelled");
     if (target.own_ovis) {
       try {
-        if (verified.identity.pid !== descriptor.pid || verified.identity.managed_remote !== false || verified.identity.herdr.runtime !== "herdr-core" || !await this.ownedRegistration(ssh, descriptor)) throw await coreUnavailable();
+        if (verified.identity.pid !== descriptor.pid || verified.identity.managed_remote !== false || verified.identity.herdr.runtime !== "herdr-core" || !await ownedRegistration(ssh, descriptor)) throw await coreUnavailable();
       } catch (error) {
         if (error instanceof MachineActionRequired) throw error;
         throw await coreUnavailable();
@@ -1890,7 +1860,7 @@ export class MachineManager {
       // reported is this account's own, in its own herdr-core folder. This app starts nothing for a chosen Ovis: that
       // server reaches its socket by this path itself, and since only the account (or root) can change a folder on it,
       // the socket checked here (its device and inode, as the server reported them just before) stays the one it uses
-      if (!await this.coreSocketConfined(ssh, target.own_ovis, verified.identity.socket_id)) throw new MachineActionRequired(OWN_OVIS_SOCKET_REFUSED, "choose_herdr", false, await localSessions());
+      if (!await coreSocketConfined(ssh, target.own_ovis, verified.identity.socket_id)) throw new MachineActionRequired(OWN_OVIS_SOCKET_REFUSED, "choose_herdr", false, await localSessions());
       if (runtime.generation !== generation || this.stopped || job?.abort.signal.aborted) throw new Error("Setup cancelled");
     }
     if (verified.identity.pid !== descriptor.pid) throw new Error("Bridge process verification failed; ownership was not changed");
@@ -1905,155 +1875,15 @@ export class MachineManager {
     if (moving) runtime.move!.herdr = verified.identity.herdr; else runtime.machine.herdr = verified.identity.herdr;
     if (job) job.public.runtime = verified.identity.herdr.runtime ?? "herdr";
   }
-  /**
-   * The registry file and live process must belong to the SSH uid, not merely be readable by it. The process is the one
-   * registered by its recorded birth, or (an older registration, none recorded) by having started before its file was
-   * written; the authenticated request through the tunnel (verify) proves the rest. The token is never in a command
-   * here: another account on that PC can read a process's arguments.
-   */
-  private async ownedRegistration(ssh: SshConnection, descriptor: BridgeDescriptor): Promise<boolean> {
-    if (!Number.isSafeInteger(descriptor.pid) || descriptor.pid <= 0 || typeof descriptor.socket_path !== "string" || !descriptor.socket_path.startsWith("/") || descriptor.socket_path.length > 4096
-      || !Number.isInteger(descriptor.port) || descriptor.port < 1 || descriptor.port > 65535 || typeof descriptor.token !== "string" || !/^[a-f0-9]{64}$/.test(descriptor.token)) return false;
-    const name = createHash("sha256").update(descriptor.socket_path).digest("hex") + ".json";
-    const text = await ssh.run(`f="$HOME/.config/herdr-web-ui/bridges/${name}"; uid=$(id -u); test ! -L "$f" && test -f "$f" && test "$(stat -c %u "$f" 2>/dev/null || stat -f %u "$f")" = "$uid" && test "$(ps -o uid= -p ${descriptor.pid} | tr -d ' ')" = "$uid" && kill -0 ${descriptor.pid} 2>/dev/null && ${registeredIn(descriptor.pid, descriptor.birth)} && head -c 16384 "$f" || true`);
-    try {
-      const current: unknown = JSON.parse(text);
-      return !!current && typeof current === "object" && "pid" in current && current.pid === descriptor.pid && "token" in current && current.token === descriptor.token
-        && "socket_path" in current && current.socket_path === descriptor.socket_path && "port" in current && current.port === descriptor.port && "managed_remote" in current && current.managed_remote === false;
-    } catch { return false; }
-  }
-  /**
-   * Whether a chosen Ovis's herdr-core adapter socket is the SSH account's own, read on that PC: `herdr-core.sock`
-   * (apps/host/herdr-core/pipe.ts adapterAddress) in a folder of the SSH uid's that no other account may enter (startRuntime
-   * makes it 0700) and that no link leads to, the socket itself a socket of that uid's and no link; and the very socket the
-   * server reported (bridge.ts socket_id, its device and inode).
-   * That folder sits under a root of the account's (its home, or /run/user/<uid>: an XDG_RUNTIME_DIR anywhere else is no
-   * root), and every folder from it up to `/`, those roots included, is the account's or root's and writable by no one
-   * else (a sticky shared folder such as /tmp included), as sshd's StrictModes asks: no other account can rename or swap
-   * any of them for a folder holding another socket between this check and the server's use of that path.
-   */
-  private async coreSocketConfined(ssh: SshConnection, socket: string, socketId: string): Promise<boolean> {
-    if (!socket.startsWith("/") || socket.length > 4096 || /[\0\r\n]/.test(socket) || posix.normalize(socket) !== socket || !isCoreAdapterSocket(socket)) return false;
-    const found = await ssh.run([
-      `s=${shellQuote(socket)}; d=${shellQuote(posix.dirname(socket))}; uid=$(id -u)`,
-      `owner() { stat -c %u "$1" 2>/dev/null || stat -f %u "$1"; }`,
-      `mode() { stat -c %a "$1" 2>/dev/null || stat -f %Lp "$1"; }`,
-      `confined() {`,
-      `  test ! -L "$d" && test -d "$d" && test "$(cd -P "$d" 2>/dev/null && pwd -P)" = "$d" || return 1`,
-      `  test "$(owner "$d")" = "$uid" && m=$(mode "$d") && test $((0$m & 077)) -eq 0 || return 1`,
-      `  root=`,
-      `  for r in "$HOME" "/run/user/$uid"; do`,
-      `    test -n "$r" && test -d "$r" || continue`,
-      `    p=$(cd -P "$r" 2>/dev/null && pwd -P) || continue`,
-      `    case "$d" in "$p"/*) root=$p; break ;; esac`,
-      `  done`,
-      `  test -n "$root" && test "$root" != / || return 1`,
-      `  a=$d`,
-      `  while :; do`,
-      `    o=$(owner "$a") && m=$(mode "$a") || return 1`,
-      `    { test "$o" = "$uid" || test "$o" = 0; } && test $((0$m & 022)) -eq 0 || return 1`,
-      `    test "$a" = / && return 0`,
-      `    a=\${a%/*}`,
-      `    test -n "$a" || a=/`,
-      `  done`,
-      `}`,
-      `confined && test ! -L "$s" && test -S "$s" && test "$(owner "$s")" = "$uid" && { stat -c %d:%i "$s" 2>/dev/null || stat -f %d:%i "$s"; } || true`,
-    ].join("\n"));
-    return /^\d+:\d+$/.test(found.trim()) && found.trim() === socketId;
-  }
   private async tunnel(ssh: SshConnection, descriptor: BridgeDescriptor): Promise<{ url: string; token: string }> {
     if (!Number.isInteger(descriptor.port) || descriptor.port < 1 || descriptor.port > 65535 || typeof descriptor.token !== "string" || !/^[a-f0-9]{64}$/.test(descriptor.token)) throw new Error("Invalid bridge credentials");
     const port = await freePort();
     await ssh.forward(port, descriptor.port);
     return { url: `http://127.0.0.1:${port}`, token: descriptor.token };
   }
-  /** A browser's local TCP forward is separate from the bridge and belongs to this SSH connection. */
-  async forwardWebPort(id: string, remotePort: number, bind: string, ovisPort: number, signal: AbortSignal): Promise<number> {
-    const cancelled = () => new MachineForwardError("forward_cancelled", "Opening this SSH port forward was cancelled");
-    if (signal.aborted) throw cancelled();
-    const runtime = this.machines.get(id);
-    if (id === LOCAL_MACHINE || (runtime && runtime.machine.kind !== "ssh")) throw new MachineForwardError("forward_not_ssh", "This PC is not connected over SSH");
-    if (!runtime) throw new MachineForwardError("machine_not_found", "PC not found");
-    const ssh = runtime.ssh;
-    const offline = () => new MachineForwardError("machine_offline", "Connect this PC over SSH first");
-    if (!ssh?.connected() || runtime.machine.state !== "connected") throw offline();
-    const forwards: WebForwards = runtime.webForwards ??= { open: new Map(), pending: new Map(), tail: Promise.resolve() };
-    const key = `${bind}:${remotePort}`;
-    // Each request waits on its own signal; an aborted one alone is told so.
-    const wait = async (entry: PendingWebForward): Promise<number> => {
-      entry.waiters++;
-      const left = Promise.withResolvers<never>();
-      left.promise.catch(() => undefined);
-      const leave = () => {
-        if (--entry.waiters === 0) entry.abort.abort();
-        left.reject(cancelled());
-      };
-      signal.addEventListener("abort", leave, { once: true });
-      try { return await Promise.race([entry.opening, left.promise]); }
-      finally { signal.removeEventListener("abort", leave); }
-    };
-    const pending = forwards.pending.get(key);
-    if (pending) return wait(pending);
-    const reuse = () => {
-      const existing = forwards.open.get(key);
-      if (existing?.retiring) return undefined;
-      if (existing?.ssh.listening()) return existing.port;
-      forwards.open.delete(key);
-    };
-    const existing = reuse();
-    if (existing !== undefined) return existing;
-    if (forwards.pending.size >= WEB_FORWARDS_PER_MACHINE) throw new MachineForwardError("forward_busy", "Too many ports are being opened for this PC");
-
-    const current = () => runtime.ssh === ssh && runtime.webForwards === forwards && runtime.machine.state === "connected" && ssh.connected();
-    const shared = new AbortController();
-    const check = () => {
-      if (shared.signal.aborted) throw cancelled();
-      if (!current()) throw offline();
-    };
-    const retire = async (key: string, forward: WebForward) => {
-      // A failed cancellation may already have closed the listener. Keep counting it
-      // against the cap, but do not return it as a working forward.
-      forward.retiring = true;
-      await forward.ssh.close();
-      forwards.open.delete(key);
-    };
-    const opening = forwards.tail.then(async () => {
-      try {
-        check();
-        const cached = reuse();
-        if (cached !== undefined) return cached;
-        const port = await freePort(bind === "[::1]" ? "::1" : bind);
-        // If Ovis listens only on another interface, freePort may still pick its port number.
-        if (port === ovisPort) throw new Error("That port is in use by Ovis");
-        check();
-        const same = forwards.open.get(key);
-        if (same?.retiring) await retire(key, same);
-        else if (forwards.open.size >= WEB_FORWARDS_PER_MACHINE) {
-          const oldest = forwards.open.entries().next().value;
-          if (oldest) await retire(...oldest);
-        }
-        check();
-        const tunnel = await ssh.forward(port, remotePort, true, bind);
-        if (!current() || !tunnel.listening()) {
-          await tunnel.close();
-          throw new Error("The port forward is no longer listening");
-        }
-        const opened = { port, ssh: tunnel };
-        forwards.open.set(key, opened);
-        if (shared.signal.aborted) {
-          await retire(key, opened);
-          throw cancelled();
-        }
-        return port;
-      } catch {
-        check();
-        throw new MachineForwardError("forward_failed", "Ovis could not open this SSH port forward");
-      }
-    }).finally(() => forwards.pending.delete(key));
-    const entry: PendingWebForward = { opening, waiters: 0, abort: shared };
-    forwards.pending.set(key, entry);
-    forwards.tail = opening.catch(() => undefined);
-    return wait(entry);
+  /** A browser's local TCP forward is separate from the bridge and belongs to this SSH connection (port-forward.ts). */
+  forwardWebPort(id: string, remotePort: number, bind: string, ovisPort: number, signal: AbortSignal): Promise<number> {
+    return openWebForward(this.machines.get(id), id, remotePort, bind, ovisPort, signal);
   }
   private pause(signal?: AbortSignal): Promise<void> {
     return new Promise((resolve) => {
@@ -2447,17 +2277,8 @@ export class MachineManager {
       return;
     }
     runtime.machine.action_required = error instanceof MachineActionRequired ? error.action : null;
-    if (!(error instanceof MachineActionRequired)) this.waitsOnApproval(runtime, message);
+    if (!(error instanceof MachineActionRequired)) waitsOnApproval(runtime, message);
     this.retryLater(runtime);
-  }
-  /**
-   * A try Tailscale held for the person's approval (Tailscale SSH in check mode): the PC waits on them, as on a sign-in, so no
-   * failed try is counted, and the try after it comes at once, since the approval is the person's and lets the next try in.
-   */
-  private waitsOnApproval(runtime: Runtime, message: string): boolean {
-    if (runtime.machine.kind !== "ssh" || !waitsOnTailscale(message)) return false;
-    runtime.machine.action_required = "tailscale_check"; runtime.failingSince = undefined; runtime.attempts = 0;
-    return true;
   }
   private retryLater(runtime: Runtime): void {
     runtime.machine.state = "reconnecting";
@@ -2538,7 +2359,7 @@ export class MachineManager {
     runtime.ssh = new SshConnection(runtime.machine.target!, this.sshDir, join(this.sshDir, runtime.machine.id));
     // Tailscale holding this login for an approval is said while ssh still waits, with its link: a try after the approval gets in
     runtime.ssh.onOutput = (text) => {
-      if (generation !== runtime.generation || this.stopped || (runtime.machine.action_required === "tailscale_check" && runtime.machine.error === text) || !this.waitsOnApproval(runtime, text)) return;
+      if (generation !== runtime.generation || this.stopped || (runtime.machine.action_required === "tailscale_check" && runtime.machine.error === text) || !waitsOnApproval(runtime, text)) return;
       runtime.machine.error = text;
       this.emit();
     };
@@ -2821,21 +2642,6 @@ export class MachineManager {
     return this.addRelay(undefined, name, found.ticket);
   }
 
-  /**
-   * Another PC of the account as the page read it from the account's directory: an entry nobody vouches for, so its
-   * `server_id` must be the one its key gives (docs/account.md, rule 7) and its relay a wss: origin.
-   */
-  private accountPcOffer(pc: unknown): { offer: RelayOffer; name: string } {
-    const fields = typeof pc === "object" && pc !== null && !Array.isArray(pc) ? pc as Record<string, unknown> : {};
-    let offer: RelayOffer;
-    try { offer = validateOffer({ v: 1, server_id: fields.server_id, server_public_key: fields.server_public_key, relay: fields.relay }); }
-    catch { throw new AccountPcError("invalid", "That PC's entry in the account is not one this PC can use."); }
-    let derived: string | null = null;
-    try { derived = deriveServerId(importPublicKey(offer.server_public_key)); } catch { derived = null; }
-    if (derived !== offer.server_id) throw new AccountPcError("invalid", "That PC's ID is not the one its key gives. Nothing was added.");
-    const name = typeof fields.name === "string" && fields.name.trim() !== "" ? fields.name.trim().slice(0, 64) : "PC";
-    return { offer: { ...offer, name }, name };
-  }
 
   watchWindowSigns(signer: WindowSigner, publicKey: string): () => void {
     // another sign-in in the window: what the previous key opened, and its challenges, end now, whether or not the new
@@ -2947,7 +2753,7 @@ export class MachineManager {
 
   async openAccountPc(pc: unknown, publicKey: unknown, refusedPairing?: string): Promise<Machine> {
     if (this.stopped) throw new WindowPcError("machine_unavailable", "Server stopping");
-    const { offer, name } = this.accountPcOffer(pc);
+    const { offer, name } = accountPcOffer(pc);
     const serverId = offer.server_id;
     if (typeof publicKey !== "string" || !/^[A-Za-z0-9_-]{122}$/.test(publicKey)) throw new WindowPcError("invalid_body", "Expected the window's public sign-in key.");
     // another sign-in in the window: what the previous one opened, and its challenges, end before anything opens for this one
@@ -3045,7 +2851,7 @@ export class MachineManager {
   async checkAccountPcs(pcs: unknown): Promise<{ server_id: string; state: VouchedSupport; retry_after_ms?: number }[]> {
     if (this.stopped) throw new Error("Server stopping");
     if (!Array.isArray(pcs) || pcs.length > 32) throw new AccountPcError("invalid", "Expected the account's PCs");
-    const offers = pcs.map((pc) => this.accountPcOffer(pc).offer);
+    const offers = pcs.map((pc) => accountPcOffer(pc).offer);
     // as long as a device waits for a PC (PC_ANSWER_MS): a busy PC answers late, and a PC that does not answer is not known to be off
     return Promise.all(offers.map(async (offer) => {
       const result = await this.checkAccountPc(offer);
@@ -3060,7 +2866,7 @@ export class MachineManager {
    */
   async startAccountPc(pc: unknown): Promise<{ ticket: string; key: string; label: string }> {
     if (this.stopped) throw new Error("Server stopping");
-    const { offer, name } = this.accountPcOffer(pc);
+    const { offer, name } = accountPcOffer(pc);
     if (offer.server_id === this.serverId?.()) throw new AccountPcError("self", "That is this PC.");
     if (this.relayServerIds().has(offer.server_id)) throw new AccountPcError("added", "That PC is already added.");
     const { state: support, retry_after_ms: retryAfterMs } = await this.checkAccountPc(offer, "add");
@@ -3222,6 +3028,16 @@ export class MachineManager {
     this.stopping.abort();
     await Promise.allSettled(this.bridgeWork.values());
   }
+}
+
+/**
+ * A try Tailscale held for the person's approval (Tailscale SSH in check mode): the PC waits on them, as on a sign-in, so no
+ * failed try is counted, and the try after it comes at once, since the approval is the person's and lets the next try in.
+ */
+function waitsOnApproval(runtime: Runtime, message: string): boolean {
+  if (runtime.machine.kind !== "ssh" || !waitsOnTailscale(message)) return false;
+  runtime.machine.action_required = "tailscale_check"; runtime.failingSince = undefined; runtime.attempts = 0;
+  return true;
 }
 
 export function paneAfterStatus(p: HerdrPane, message: Extract<ServerMessage, { type: "pane-status" }>): HerdrPane {

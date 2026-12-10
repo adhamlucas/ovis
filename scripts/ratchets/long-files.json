@@ -9,7 +9,7 @@
     "apps/host/core/pending.ts": 1954,
     "apps/host/core/status.ts": 1518,
     "apps/host/services/access/devices.ts": 3228,
-    "apps/host/services/machines/machines.ts": 3286,
+    "apps/host/services/machines/machines.ts": 3102,
     "apps/host/panes/prompt.ts": 2956,
     "apps/host/services/usage/usage.ts": 1770,
     "packages/protocol/protocol.ts": 1678,

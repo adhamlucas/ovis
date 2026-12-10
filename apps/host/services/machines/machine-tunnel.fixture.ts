@@ -8,7 +8,7 @@ type Relay = ReturnType<typeof Bun.serve>;
 /**
  * Its stand-in serves the bridge's relay (`serve`, given
  * the bridge's port, kept in `relays`) on a port of its own (port 0), never on the number freed for it, which another
- * process on a busy host may take first (machines.ts freePort).
+ * process on a busy host may take first (port-forward.ts freePort).
  */
 export function tunnelRelays(relays: Relay[], serve: (remotePort: number) => Relay): { mockRestore(): void }[] {
   const forwarded = new Map<string, Relay[]>();
