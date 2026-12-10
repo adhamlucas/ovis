@@ -7,6 +7,7 @@
   "description": "The ovis binary: server, plugin and screen in one entry",
   "dependencies": {
     "@ovis/protocol": "workspace:*",
+    "@ovis/hc": "workspace:*",
     "@ovis/mux": "workspace:*",
     "@ovis/host": "workspace:*",
     "@ovis/tui": "workspace:*",

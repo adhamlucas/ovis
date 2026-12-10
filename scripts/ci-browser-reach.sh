@@ -15,7 +15,7 @@ set -euo pipefail
 
 apart='^(tui|push-relay|ovis-site|app/(android|ios|store|assets)|scripts/self-hosted-runner|changelog\.d)/.'
 files='^(\.coderabbit\.yaml|install\.sh|install\.ps1)$'
-tests='^((apps/host|apps/cli|server|packages/(protocol|crypto|mux|ghostty-wasm)|relay)/.+\.test\.ts|src/.+\.test\.tsx?|scripts/[^/]+\.test\.ts)$'
+tests='^((apps/host|apps/cli|server|packages/(protocol|crypto|mux|ghostty-wasm|hc)|relay)/.+\.test\.ts|src/.+\.test\.tsx?|scripts/[^/]+\.test\.ts)$'
 ci='^\.github/(workflows/ci\.yml$|actions/)'
 
 seen=0
@@ -26,7 +26,7 @@ while IFS= read -r path || [ -n "$path" ]; do
   if [[ $path == apps/host/fixtures/* ]]; then echo "browser=true"; exit 0; fi
   if [[ $path =~ $ci ]]; then echo "browser=true"; exit 0; fi
   if [[ $path == .github/* ]] || [[ $path =~ $apart ]] || [[ $path =~ $files ]] || [[ $path =~ $tests ]]; then continue; fi
-  if [[ $path == server/?* || $path == apps/host/?* || $path == apps/cli/?* ]]; then server=1; continue; fi
+  if [[ $path == server/?* || $path == apps/host/?* || $path == apps/cli/?* || $path == packages/hc/?* ]]; then server=1; continue; fi
   echo "browser=true"; exit 0
 done
 if [ "$seen" = 0 ]; then echo "browser=true"

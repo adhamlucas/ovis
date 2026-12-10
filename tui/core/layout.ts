@@ -1,6 +1,6 @@
 /**
  * The screen's layout writes: herdr's create, close, rename, split, zoom, resize, swap, move and reorder actions,
- * performed through the shared layout operations the server performs the browser's with (server/herdr-core/layout-ops.ts).
+ * performed through the shared layout operations the server performs the browser's with (packages/hc/layout-ops.ts).
  * Every rule of the layout lives there; this module holds only the screen's policy on top:
  * - one write in flight: an action chosen while one is under way is dropped with a notice, never queued;
  * - nothing is sent again: an answer that never came (the line ended, a timeout) is reported as unknown, and the
@@ -9,14 +9,14 @@
  * - a close ends only the terminals the user saw: their addresses and created_ms are read again first.
  */
 
-import type { HcConnection } from "../../server/herdr-core/connection.ts";
-import { HcError, HcReplyError } from "../../server/herdr-core/connection.ts";
-import { AdapterError } from "../../server/herdr-core/errors.ts";
-import { foreignLayout, leaves, OVIS_LAYOUT_DOC, OVIS_LAYOUT_SCHEMA, type PaneDirection, type SplitDirection } from "../../server/herdr-core/layout-doc.ts";
-import { type CloseTarget, collapseEdit, layoutCalls, LayoutStore, type LayoutView, newLayoutId, ownsLayout, passthroughEdit, readCore, RESIZE_STEP, resizeEdit, swapEdit, TERMINAL_COLOUR, zoomEdit } from "../../server/herdr-core/layout-ops.ts";
+import type { HcConnection } from "../../packages/hc/connection.ts";
+import { HcError, HcReplyError } from "../../packages/hc/connection.ts";
+import { AdapterError } from "../../packages/hc/errors.ts";
+import { foreignLayout, leaves, OVIS_LAYOUT_DOC, OVIS_LAYOUT_SCHEMA, type PaneDirection, type SplitDirection } from "../../packages/hc/layout-doc.ts";
+import { type CloseTarget, collapseEdit, layoutCalls, LayoutStore, type LayoutView, newLayoutId, ownsLayout, passthroughEdit, readCore, RESIZE_STEP, resizeEdit, swapEdit, TERMINAL_COLOUR, zoomEdit } from "../../packages/hc/layout-ops.ts";
 import { FIRST_CLAIM_MS } from "../model/deadlines.ts";
-import { type CoreHost, type FirstTurn, LAYOUT_DOC, OTHER_WORKSPACE_ID } from "../../server/herdr-core/snapshot.ts";
-import { checkoutHolding, factsOf, gitDirIdentity, type Repository, WORKTREE_LABEL, worktreeFolder, worktreeLabel } from "../../server/herdr-core/worktrees.ts";
+import { type CoreHost, type FirstTurn, LAYOUT_DOC, OTHER_WORKSPACE_ID } from "../../packages/hc/snapshot.ts";
+import { checkoutHolding, factsOf, gitDirIdentity, type Repository, WORKTREE_LABEL, worktreeFolder, worktreeLabel } from "../../packages/hc/worktrees.ts";
 import type { CheckoutRow } from "../model/overlays.ts";
 import { checkoutTop, repositoryFiles } from "./git-head.ts";
 import type { OvisServer } from "./ovis-server.ts";

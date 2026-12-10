@@ -7,7 +7,7 @@
  */
 import { readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
-import type { Checkout, Repository } from "../../server/herdr-core/worktrees.ts";
+import type { Checkout, Repository } from "../../packages/hc/worktrees.ts";
 
 /** More than any HEAD or `.git` file git writes: anything larger is not one. */
 const MOST_BYTES = 4096;

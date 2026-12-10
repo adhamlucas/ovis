@@ -27,7 +27,7 @@ import { join } from "node:path";
 import type { Browser, Page } from "playwright-core";
 import { startBunRelay } from "../relay/bun.ts";
 import { MAX_PENDING } from "../relay/core.ts";
-import { liveSessionsRefused } from "../server/herdr-core/test-session.ts";
+import { liveSessionsRefused } from "../packages/hc/test-session.ts";
 import { createServer } from "../apps/host/index.ts";
 import { RelayService } from "../apps/host/relay/service.ts";
 import { bounded } from "../apps/host/relay/test-helpers.ts";

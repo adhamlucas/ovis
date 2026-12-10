@@ -15,7 +15,7 @@ import { stat } from "node:fs/promises";
 import { userInfo } from "node:os";
 import { basename, isAbsolute, join } from "node:path";
 import { HerdrError, paneProcessInfo, paneSendKeys, paneSendText } from "../../herdr/client.ts";
-import { isCmdProcess } from "../../../../server/agent-identity.ts";
+import { isCmdProcess } from "../../../../packages/hc/agent-identity.ts";
 import { isDshProcess } from "../dsh/dsh.ts";
 import { isGjcProcess } from "../gjc/gjc-runtime.ts";
 import { isOmoProcess, omoProcessIdentity } from "../omo/omo.ts";

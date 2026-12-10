@@ -7,12 +7,12 @@ import { corePids, stopTestCores } from "../../../scripts/test-hc.ts";
 import { herdrRpc, paneMoveBeside, paneMoveToNewTab, paneRead, paneSendText, ping, sessionSnapshot, tabRename, workspaceClose, workspaceCreate, workspaceRename } from "../herdr/client.ts";
 import { startHerdrCoreAdapter } from "./adapter.ts";
 import { CoreAttachSession, PAINT_END } from "./attach-session.ts";
-import { HcConnection } from "../../../server/herdr-core/connection.ts";
+import { HcConnection } from "../../../packages/hc/connection.ts";
 import { spawnHcConnect } from "./hc-connect.ts";
 import { listHcMachines } from "./machine-bridge.ts";
 import { MachineScopedConnection } from "./machine-scope.ts";
 import { shellCommandLine, startShellAgent } from "../agents/common/shell-agent.ts";
-import { buildSnapshot } from "../../../server/herdr-core/snapshot.ts";
+import { buildSnapshot } from "../../../packages/hc/snapshot.ts";
 import type { HerdrPane } from "../../../packages/protocol/protocol.ts";
 
 /**

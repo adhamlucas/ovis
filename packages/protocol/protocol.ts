@@ -87,7 +87,7 @@ export type PaneContext = { used: number; window: number | null };
  * `plan`: how far the pane's agent's task list or checklist has progressed; absent when it keeps none.
  * `context`: how much of its context a Claude Code or Codex pane's last request filled, read from its transcript as the chat's ring reads it; absent before one reports it.
  *
- * What herdr-core (server/herdr-core/snapshot.ts) reports about the terminal, each absent where it
+ * What herdr-core (packages/hc/snapshot.ts) reports about the terminal, each absent where it
  * reported nothing (and always on herdr's TUI runtime):
  * `parent_pane_id`: the pane of the terminal that started this one (hc's `parent`), when that pane is shown.
  * `own_tab`: the pane is in a tab of its own terminal (in Other terminals, or a helper's under its
@@ -111,7 +111,7 @@ export type HerdrPane = PaneInfo & {
   agent_progress?: number;
   /**
    * herdr-core only: the terminal's own grid. Its layout rects are shares of a fixed area there
-   * (server/herdr-core/layout-doc.ts), not cells, so an attach that must not resize the terminal
+   * (packages/hc/layout-doc.ts), not cells, so an attach that must not resize the terminal
    * (an observer, a chat lens) starts at this size instead.
    */
   grid?: { cols: number; rows: number };

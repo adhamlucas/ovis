@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { FakeHcCore } from "../../server/herdr-core/core.fake.ts";
+import { FakeHcCore } from "../../packages/hc/core.fake.ts";
 import { place } from "./fixtures/fixture.ts";
 import { Run } from "./run.ts";
 

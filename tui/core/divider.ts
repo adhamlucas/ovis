@@ -4,8 +4,8 @@
  * the core's layout document with one write in flight at a time, across every divider, and each divider's newest
  * ratio kept for its next.
  */
-import { type LayoutNode, leaves, type OvisLayout, setRatio, type SplitDirection } from "../../server/herdr-core/layout-doc.ts";
-import { type Edited, ratioEdit } from "../../server/herdr-core/layout-ops.ts";
+import { type LayoutNode, leaves, type OvisLayout, setRatio, type SplitDirection } from "../../packages/hc/layout-doc.ts";
+import { type Edited, ratioEdit } from "../../packages/hc/layout-ops.ts";
 import { errorCode } from "../crash.ts";
 import type { TabShape } from "./world.ts";
 

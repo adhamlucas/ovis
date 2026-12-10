@@ -9,11 +9,11 @@
  * fail (`faults`). The wrappers change nothing the machine can see, except what a fault asks for.
  */
 
-import type { Channel, ChannelHandlers } from "../../server/herdr-core/connection.ts";
-import { HcConnection, HcError } from "../../server/herdr-core/connection.ts";
-import { describeFrame, type FakeHcCore, INPUT_KINDS } from "../../server/herdr-core/core.fake.ts";
-import type { TerminalAttachParams } from "../../server/herdr-core/hc-api.generated.ts";
-import { connectCoreSocket } from "../../server/herdr-core/socket-transport.ts";
+import type { Channel, ChannelHandlers } from "../../packages/hc/connection.ts";
+import { HcConnection, HcError } from "../../packages/hc/connection.ts";
+import { describeFrame, type FakeHcCore, INPUT_KINDS } from "../../packages/hc/core.fake.ts";
+import type { TerminalAttachParams } from "../../packages/hc/hc-api.generated.ts";
+import { connectCoreSocket } from "../../packages/hc/socket-transport.ts";
 import { type CoreLink, type LinkNotice, openLink } from "../core/link.ts";
 import { createPanes, type InputResult, type PaneInput, type PaneLink, type PaneNotice, type Panes, type PaneView } from "../core/pane.ts";
 import { createEmulator } from "../emulator/ghostty.ts";

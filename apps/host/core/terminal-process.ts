@@ -194,7 +194,7 @@ export type PaneAttachment = PtyAttachment | MirrorAttachment;
 
 /**
  * A pane's grid in cells: herdr's layout rect, or on herdr-core the terminal's own grid, where
- * layout rects are shares of a fixed area (server/herdr-core/layout-doc.ts); null when neither says.
+ * layout rects are shares of a fixed area (packages/hc/layout-doc.ts); null when neither says.
  */
 export function paneGrid(snapshot: Pick<SessionSnapshot, "layouts">, pane: Pick<HerdrPane, "pane_id" | "grid">): { width: number; height: number } | null {
   if (pane.grid) return { width: pane.grid.cols, height: pane.grid.rows };

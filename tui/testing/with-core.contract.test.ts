@@ -611,8 +611,8 @@ describe.skipIf(!bin)("with-core against a real hc", () => {
     // a terminal of the command's own: its core then has a holder, whose pid is read before the stop
     const script = join(scratch, "run-terminal.ts");
     writeFileSync(script, [
-      `import { HcConnection } from ${JSON.stringify(join(import.meta.dir, "..", "..", "server", "herdr-core", "connection.ts"))};`,
-      `import { connectCoreSocket } from ${JSON.stringify(join(import.meta.dir, "..", "..", "server", "herdr-core", "socket-transport.ts"))};`,
+      `import { HcConnection } from ${JSON.stringify(join(import.meta.dir, "../../packages/hc/connection.ts"))};`,
+      `import { connectCoreSocket } from ${JSON.stringify(join(import.meta.dir, "../../packages/hc/socket-transport.ts"))};`,
       "const transport = await connectCoreSocket(process.env.HC_SOCKET!);",
       "const hc = new HcConnection(() => transport);",
       'await hc.call("terminal.run", { argv: ["sleep", "1000"] });',

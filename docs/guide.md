@@ -1038,7 +1038,7 @@ A React client talks to a Bun HTTP/WebSocket server.
 herdr owns the processes and the scrollback.
 
 With `OVIS_RUNTIME=herdr-core`, the server answers herdr's socket API itself from herdr-core
-(`apps/host/herdr-core/` uses the socket transport in `server/herdr-core/`), through one `hc connect`, and streams the live terminals over that same
+(`apps/host/herdr-core/` uses the socket transport in `packages/hc/`), through one `hc connect`, and streams the live terminals over that same
 connection.
 
 ## FAQ

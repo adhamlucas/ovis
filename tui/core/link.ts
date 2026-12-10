@@ -23,13 +23,13 @@
  * acts on the due ones when the loop calls `fire`; it arms no timer of its own.
  */
 
-import { type Channel, type ChannelHandlers, HcConnection, HcError, type HcTransport, type HelloInfo } from "../../server/herdr-core/connection.ts";
-import { type CoreChange, coreModel, type HcEvent } from "../../server/herdr-core/core-model.ts";
-import { type MissedSnapshot, openEventStream } from "../../server/herdr-core/event-stream.ts";
-import type { DocGetResult, HcMethod, HcMethods, TerminalAttachParams } from "../../server/herdr-core/hc-api.generated.ts";
-import { OVIS_LAYOUT_DOC } from "../../server/herdr-core/layout-doc.ts";
-import { LAYOUT_DOC } from "../../server/herdr-core/snapshot.ts";
-import { connectCoreSocket } from "../../server/herdr-core/socket-transport.ts";
+import { type Channel, type ChannelHandlers, HcConnection, HcError, type HcTransport, type HelloInfo } from "../../packages/hc/connection.ts";
+import { type CoreChange, coreModel, type HcEvent } from "../../packages/hc/core-model.ts";
+import { type MissedSnapshot, openEventStream } from "../../packages/hc/event-stream.ts";
+import type { DocGetResult, HcMethod, HcMethods, TerminalAttachParams } from "../../packages/hc/hc-api.generated.ts";
+import { OVIS_LAYOUT_DOC } from "../../packages/hc/layout-doc.ts";
+import { LAYOUT_DOC } from "../../packages/hc/snapshot.ts";
+import { connectCoreSocket } from "../../packages/hc/socket-transport.ts";
 import { type Deadlines, LINE_SILENCE_MS, LINE_STABLE_MS, NO_DEADLINES, RECONNECT_FIRST_MS, RECONNECT_MOST_MS, setDeadline } from "../model/deadlines.ts";
 
 /**

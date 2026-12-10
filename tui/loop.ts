@@ -11,9 +11,9 @@
  * Time and the timer are the caller's (`LoopClock`), so a test runs it on an injected clock.
  */
 
-import type { HcTransport, HelloInfo } from "../server/herdr-core/connection.ts";
-import { editLayout } from "../server/herdr-core/layout-ops.ts";
-import { SeenMarker } from "../server/herdr-core/seen-label.ts";
+import type { HcTransport, HelloInfo } from "../packages/hc/connection.ts";
+import { editLayout } from "../packages/hc/layout-ops.ts";
+import { SeenMarker } from "../packages/hc/seen-label.ts";
 import { SeenWrites } from "./core/seen.ts";
 import type { ScreenRange } from "./emulator/index.ts";
 import { DividerWrites } from "./core/divider.ts";

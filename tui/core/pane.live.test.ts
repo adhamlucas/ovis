@@ -3,9 +3,9 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { constants } from "node:os";
 import { join } from "node:path";
 import { coreFolder, IsolatedCore, type StopReport, stoppedCleanly } from "../../scripts/test-hc.ts";
-import { AUTOMATIC_INPUT_FEATURE, type Channel, HcConnection } from "../../server/herdr-core/connection.ts";
-import { FakeHcCore } from "../../server/herdr-core/core.fake.ts";
-import { connectCoreSocket } from "../../server/herdr-core/socket-transport.ts";
+import { AUTOMATIC_INPUT_FEATURE, type Channel, HcConnection } from "../../packages/hc/connection.ts";
+import { FakeHcCore } from "../../packages/hc/core.fake.ts";
+import { connectCoreSocket } from "../../packages/hc/socket-transport.ts";
 import { REATTACH_SETTLE_MS, RESIZE_SETTLE_MS } from "../model/deadlines.ts";
 import { picture, type Screen, Stage } from "../testing/pane-harness.ts";
 

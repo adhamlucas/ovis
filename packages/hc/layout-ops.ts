@@ -1,11 +1,11 @@
-import type { LogoutWarning, PaneInfo, SessionSnapshot } from "../../packages/protocol/protocol.ts";
+import type { LogoutWarning, PaneInfo, SessionSnapshot } from "../protocol/protocol.ts";
 import { type HcConnection, HcError, type HelloInfo } from "./connection.ts";
 import type { Terminal } from "./hc-api.generated.ts";
 import { AdapterError } from "./errors.ts";
 import { foreignLayout, leaves, neighbour, OVIS_LAYOUT_DOC, type OvisLayout, type PaneDirection, resizeLeaf, setRatio, type SplitDirection, splitLeaf, swapLeaves, type TabLayout } from "./layout-doc.ts";
 import { buildSnapshot, type CoreHost, type FirstTurn, type HcTerminal, keptLayout, LAYOUT_DOC, OTHER_WORKSPACE_ID, PANE_NAME_LABEL, SEEN_LABEL, type SessionOf, SPACE_LABEL, statusTimeSupported, TAB_LABEL, TAB_NAME_LABEL, WORKSPACE_NAME_LABEL } from "./snapshot.ts";
 import { labeledWorktree, WORKTREE_LABEL } from "./worktrees.ts";
-import { logoutWarning } from "../../packages/protocol/logout-warning.ts";
+import { logoutWarning } from "../protocol/logout-warning.ts";
 
 /**
  * Whether Ovis keeps this core's workspace and tab names and places in labels: only where no Herdr app

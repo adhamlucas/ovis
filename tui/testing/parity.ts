@@ -12,7 +12,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { FakeHcCore } from "../../server/herdr-core/core.fake.ts";
+import { FakeHcCore } from "../../packages/hc/core.fake.ts";
 import { STRINGS } from "../strings.ts";
 import { TUI_THEMES, type TuiColorRole } from "../theme.generated.ts";
 import { place } from "./fixtures/fixture.ts";

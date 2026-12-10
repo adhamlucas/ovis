@@ -3,8 +3,8 @@ import { chmodSync, existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, r
 import { createServer, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { encodeFrame, FRAME_CLOSE, FRAME_DATA, HcError, type HcTransport, makeFrameReader } from "../../server/herdr-core/connection.ts";
-import { FakeHcCore } from "../../server/herdr-core/core.fake.ts";
+import { encodeFrame, FRAME_CLOSE, FRAME_DATA, HcError, type HcTransport, makeFrameReader } from "../../packages/hc/connection.ts";
+import { FakeHcCore } from "../../packages/hc/core.fake.ts";
 import { LINE_SILENCE_MS, LINE_STABLE_MS, RECONNECT_FIRST_MS, RECONNECT_MOST_MS } from "../model/deadlines.ts";
 import type { CoreLink, LinkNotice, LinkOptions } from "./link.ts";
 
@@ -200,7 +200,7 @@ describe.skipIf(process.platform === "win32" || standInRun === undefined)("the c
 
   beforeAll(async () => {
     ({ openLink } = await import("./link.ts"));
-    ({ connectCoreSocket } = await import("../../server/herdr-core/socket-transport.ts"));
+    ({ connectCoreSocket } = await import("../../packages/hc/socket-transport.ts"));
   });
 
   afterEach(async () => {

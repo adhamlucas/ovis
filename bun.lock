@@ -48,6 +48,7 @@
       "name": "@ovis/cli",
       "version": "0.0.0",
       "dependencies": {
+        "@ovis/hc": "workspace:*",
         "@ovis/host": "workspace:*",
         "@ovis/mux": "workspace:*",
         "@ovis/protocol": "workspace:*",

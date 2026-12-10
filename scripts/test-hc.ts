@@ -14,7 +14,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
-import { coreSocket, userCore } from "../server/herdr-core/core-socket.ts";
+import { coreSocket, userCore } from "../packages/hc/core-socket.ts";
 
 /** the longest unix socket path the OS takes (sun_path less its terminating NUL) */
 const SOCKET_PATH_MAX = 107;

@@ -1,5 +1,5 @@
 import { TERMINAL_HISTORY_LINES } from "../../../packages/protocol/terminal-flow.ts";
-import type { Channel, HcConnection } from "../../../server/herdr-core/connection.ts";
+import type { Channel, HcConnection } from "../../../packages/hc/connection.ts";
 
 /** Asks the viewer's terminal for its colours, cursor colour and cell size; DA1 marks the end (as `hc attach` asks). */
 const ASK_DISPLAY = "\x1b]10;?\x1b\\\x1b]11;?\x1b\\\x1b]12;?\x1b\\\x1b[16t\x1b[c";

@@ -4,8 +4,8 @@
  * at an empty, unblocked prompt before asking herdr-core to type the single line.
  */
 import { MAX_FIRST_MESSAGE_CHARS, hasNoControlCharacters } from "../../../packages/protocol/launch-rules.ts";
-import { HcError } from "../../../server/herdr-core/connection.ts";
-import type { Terminal } from "../../../server/herdr-core/hc-api.generated.ts";
+import { HcError } from "../../../packages/hc/connection.ts";
+import type { Terminal } from "../../../packages/hc/hc-api.generated.ts";
 import { coreConnection } from "../herdr-core/runtime.ts";
 import type { CommandRefusal, CommandRefusalCode } from "./model-control.ts";
 

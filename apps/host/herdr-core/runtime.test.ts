@@ -7,7 +7,7 @@ import { coreConnection, HC_MOVED, hcBin, hcRecovery, startRuntime } from "./run
 import { capabilities, HERDR, HERDR_CORE } from "../runtime/capabilities.ts";
 import { socketAddress } from "../herdr/client.ts";
 import { finishHerdrIdentity } from "../panes/finishes.ts";
-import { FakeHcCore } from "../../../server/herdr-core/core.fake.ts";
+import { FakeHcCore } from "../../../packages/hc/core.fake.ts";
 
 /** an hc stand-in found, so no test looks at the developer's own PATH, shell or hc */
 const standIn = async () => ({ bin: "/nonexistent/hc", version: "0.1.17" });

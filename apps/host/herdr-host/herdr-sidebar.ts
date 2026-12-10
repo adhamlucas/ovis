@@ -1,7 +1,7 @@
 import { statSync } from "node:fs";
 import type { Machine } from "../../../packages/protocol/machines.ts";
 import type { SessionSnapshot } from "../../../packages/protocol/protocol.ts";
-import { herdrConfigPath, MAX_CONFIG_BYTES, readHerdrConfig } from "../../../server/herdr-core/config-file.ts";
+import { herdrConfigPath, MAX_CONFIG_BYTES, readHerdrConfig } from "../../../packages/hc/config-file.ts";
 import { isBackgroundRole, PANE_TOKEN_NAME, paneTokenRuleMatches, paneTokenSpecs, type AgentRowTokens, type PaneTokenRule, type PaneTokenSpec, ROLE_TOKEN } from "../../../packages/protocol/pane-tokens.ts";
 
 const POLL_MS = 5_000;

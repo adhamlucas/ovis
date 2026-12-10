@@ -6,9 +6,9 @@
  * is the terminal's address.
  */
 
-import type { CoreChange } from "../../server/herdr-core/core-model.ts";
-import { type LayoutNode, OVIS_LAYOUT_DOC } from "../../server/herdr-core/layout-doc.ts";
-import { buildSnapshot, coreHost, type FirstTurn, type HcTerminal, isRecord, keptLayout, LAYOUT_DOC } from "../../server/herdr-core/snapshot.ts";
+import type { CoreChange } from "../../packages/hc/core-model.ts";
+import { type LayoutNode, OVIS_LAYOUT_DOC } from "../../packages/hc/layout-doc.ts";
+import { buildSnapshot, coreHost, type FirstTurn, type HcTerminal, isRecord, keptLayout, LAYOUT_DOC } from "../../packages/hc/snapshot.ts";
 import { nestHelpers, sidebarAgents } from "../../packages/protocol/agent-roster.ts";
 import { type AgentGroup, groupAgentRows, knownStatus, type KnownStatus, rollupStatus } from "../../packages/protocol/attention.ts";
 import type { AgentStatus, PaneLayoutSnapshot } from "../../packages/protocol/herdr-api.generated.ts";

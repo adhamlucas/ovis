@@ -22,9 +22,9 @@ import { codexResumeArgv } from "../../approvals/codex.ts";
 import { isCodexExecutable } from "../codex/codex-executable.ts";
 import { darwinTerminal } from "../../platform/darwin-process.ts";
 import { envEntry, readLinuxEnviron } from "../../platform/process-env.ts";
-import type { HcConnection } from "../../../../server/herdr-core/connection.ts";
-import type { Foreground, Terminal } from "../../../../server/herdr-core/hc-api.generated.ts";
-import { onOtherMachine } from "../../../../server/herdr-core/snapshot.ts";
+import type { HcConnection } from "../../../../packages/hc/connection.ts";
+import type { Foreground, Terminal } from "../../../../packages/hc/hc-api.generated.ts";
+import { onOtherMachine } from "../../../../packages/hc/snapshot.ts";
 
 /** The first hc that resumes a lost terminal from a report (its CHANGELOG, 0.1.23); an older one only reads the token. */
 export const RESUME_REPORT_MIN_VERSION = "0.1.23";

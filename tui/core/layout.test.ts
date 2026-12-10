@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import { ovisServer } from "./ovis-server.ts";
-import { HcConnection, HcError, HcReplyError } from "../../server/herdr-core/connection.ts";
-import { FakeHcCore } from "../../server/herdr-core/core.fake.ts";
-import { leaves, type LayoutNode, OVIS_LAYOUT_DOC, place as placeTree } from "../../server/herdr-core/layout-doc.ts";
-import { editLayout, zoomEdit } from "../../server/herdr-core/layout-ops.ts";
-import { buildSnapshot, LAYOUT_DOC, TAB_NAME_LABEL, WORKSPACE_NAME_LABEL } from "../../server/herdr-core/snapshot.ts";
-import type { HelloInfo } from "../../server/herdr-core/connection.ts";
+import { HcConnection, HcError, HcReplyError } from "../../packages/hc/connection.ts";
+import { FakeHcCore } from "../../packages/hc/core.fake.ts";
+import { leaves, type LayoutNode, OVIS_LAYOUT_DOC, place as placeTree } from "../../packages/hc/layout-doc.ts";
+import { editLayout, zoomEdit } from "../../packages/hc/layout-ops.ts";
+import { buildSnapshot, LAYOUT_DOC, TAB_NAME_LABEL, WORKSPACE_NAME_LABEL } from "../../packages/hc/snapshot.ts";
+import type { HelloInfo } from "../../packages/hc/connection.ts";
 import type { RunEffect } from "../model/effects.ts";
 import type { Target } from "../model/focus.ts";
 import { place } from "../testing/fixtures/fixture.ts";

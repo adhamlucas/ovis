@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import type { HerdrPane } from "../../packages/protocol/protocol.ts";
-import type { ProgramPlatform } from "../agent-identity.ts";
+import type { HerdrPane } from "../protocol/protocol.ts";
+import type { ProgramPlatform } from "./agent-identity.ts";
 import { agentOf, buildSnapshot, type HcTerminal, keyBytes, opencodeRecords, OTHER_WORKSPACE_ID, terminalPlatform } from "./snapshot.ts";
 
 function terminal(address: string, extra: Partial<HcTerminal> = {}): HcTerminal {

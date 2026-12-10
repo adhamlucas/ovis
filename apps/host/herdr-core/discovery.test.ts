@@ -3,7 +3,7 @@ import { chmodSync, existsSync, statSync, mkdirSync, mkdtempSync, readFileSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { isAbsolute, relative } from "node:path";
-import { coreSocket, plainSession } from "../../../server/herdr-core/core-socket.ts";
+import { coreSocket, plainSession } from "../../../packages/hc/core-socket.ts";
 import { aclReader, discoverHc, findHc, harmlessGroups, herdrCoreFacts, macAclGrantsWrite, ownedByUser, privateGroup, PROBE_TIMEOUT_MS, trustRefusal } from "./discovery.ts";
 
 const unix = process.platform !== "win32";

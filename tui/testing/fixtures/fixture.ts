@@ -1,5 +1,5 @@
-import type { FakeCoreOptions, FakeHcCore } from "../../../server/herdr-core/core.fake.ts";
-import { PANE_NAME_LABEL, SPACE_LABEL, TAB_LABEL, TAB_NAME_LABEL, WORKSPACE_NAME_LABEL } from "../../../server/herdr-core/snapshot.ts";
+import type { FakeCoreOptions, FakeHcCore } from "../../../packages/hc/core.fake.ts";
+import { PANE_NAME_LABEL, SPACE_LABEL, TAB_LABEL, TAB_NAME_LABEL, WORKSPACE_NAME_LABEL } from "../../../packages/hc/snapshot.ts";
 
 /**
  * A core for tui/testing/run.ts to show: `build` fills a fresh fake core (terminals, their labels and first paints,

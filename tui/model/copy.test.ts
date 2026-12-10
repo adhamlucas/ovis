@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from "bun:test";
-import { FRAME_DATA } from "../../server/herdr-core/connection.ts";
+import { FRAME_DATA } from "../../packages/hc/connection.ts";
 import { place } from "../testing/fixtures/fixture.ts";
 import { keyBytes } from "../testing/keys.ts";
 import { Stage } from "../testing/pane-harness.ts";

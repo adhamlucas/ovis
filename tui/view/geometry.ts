@@ -1,4 +1,4 @@
-import { place, type LayoutNode, type SplitDirection } from "../../server/herdr-core/layout-doc.ts";
+import { place, type LayoutNode, type SplitDirection } from "../../packages/hc/layout-doc.ts";
 import { NARROW_COLUMNS } from "../model/screen-size.ts";
 
 /** A rectangle of screen cells; x and y count from the screen's top-left cell, 0-based. */

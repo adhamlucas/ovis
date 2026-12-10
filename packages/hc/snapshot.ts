@@ -1,12 +1,12 @@
-import type { AgentInfo, AgentSessionInfo, AgentStatus, PaneInfo, PaneLayoutSnapshot, PaneProcessInfo, SessionSnapshot, TabInfo, WorkspaceInfo } from "../../packages/protocol/herdr-api.generated.ts";
-import { HC_OTHER_WORKSPACE_ID } from "../../packages/protocol/machines.ts";
-import type { CoreStatusTime, HerdrPane } from "../../packages/protocol/protocol.ts";
+import type { AgentInfo, AgentSessionInfo, AgentStatus, PaneInfo, PaneLayoutSnapshot, PaneProcessInfo, SessionSnapshot, TabInfo, WorkspaceInfo } from "../protocol/herdr-api.generated.ts";
+import { HC_OTHER_WORKSPACE_ID } from "../protocol/machines.ts";
+import type { CoreStatusTime, HerdrPane } from "../protocol/protocol.ts";
 import type { Foreground, Status, Terminal } from "./hc-api.generated.ts";
 import { clampRatio, type Grouping, type LayoutNode, LAYOUT_AREA, parseOvisLayout, place, reconcile, sideBySide } from "./layout-doc.ts";
 import { worktreeOfLabels } from "./worktrees.ts";
-import { paneAgent, type ProgramPlatform, reportedAgent, reportedStatus } from "../agent-identity.ts";
-import { AGENT_CATALOG, catalogPlatform, type CatalogPlatform } from "../../packages/protocol/agent-catalog.ts";
-import { shownStatusOfWord } from "../../packages/protocol/attention.ts";
+import { paneAgent, type ProgramPlatform, reportedAgent, reportedStatus } from "./agent-identity.ts";
+import { AGENT_CATALOG, catalogPlatform, type CatalogPlatform } from "../protocol/agent-catalog.ts";
+import { shownStatusOfWord } from "../protocol/attention.ts";
 
 /**
  * hc has no workspaces, tabs or panes. The Herdr desktop app keeps its own (spaces, tabs and split
@@ -27,7 +27,7 @@ export const TAB_LABEL = "herdr.tab";
 export const WORKSPACE_NAME_LABEL = "ovis.workspace";
 export const TAB_NAME_LABEL = "ovis.tab";
 export const PANE_NAME_LABEL = "ovis.pane";
-export { SEEN_LABEL, seenTurnOf } from "../../packages/protocol/attention.ts";
+export { SEEN_LABEL, seenTurnOf } from "../protocol/attention.ts";
 
 /**
  * One OSC 7501 report (hc's `Status`): the program's own words. `kind` (permission, question, auth)

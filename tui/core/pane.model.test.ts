@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
-import { FRAME_CLOSE, FRAME_DATA, FRAME_FOCUS, FRAME_RESIZE } from "../../server/herdr-core/connection.ts";
-import { type FakeCoreOptions, type FakeEntry, FakeHcCore, FEATURES_0_1_17, HEADLESS } from "../../server/herdr-core/core.fake.ts";
+import { FRAME_CLOSE, FRAME_DATA, FRAME_FOCUS, FRAME_RESIZE } from "../../packages/hc/connection.ts";
+import { type FakeCoreOptions, type FakeEntry, FakeHcCore, FEATURES_0_1_17, HEADLESS } from "../../packages/hc/core.fake.ts";
 import { typedKey } from "../input/decode.ts";
 import { PANE_REOPEN_LIMIT, RESIZE_SETTLE_MS } from "../model/deadlines.ts";
 import { type AttachRecord, type ChannelCall, type EmulatorRecord, type Rival, type Screen, Stage } from "../testing/pane-harness.ts";

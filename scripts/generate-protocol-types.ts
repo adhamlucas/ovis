@@ -26,7 +26,7 @@ const ROOT = join(import.meta.dir, "..");
 const SCHEMA_PATH = join(ROOT, "scripts", "herdr-schema.json");
 const OUTPUT_PATH = join(ROOT, "packages", "protocol", "herdr-api.generated.ts");
 const HC_SCHEMA_PATH = join(ROOT, "scripts", "hc-schema.json");
-const HC_OUTPUT_PATH = join(ROOT, "server", "herdr-core", "hc-api.generated.ts");
+const HC_OUTPUT_PATH = join(ROOT, "packages", "hc", "hc-api.generated.ts");
 
 const ROOTS: Record<string, string[]> = {
   success_response: ["SessionSnapshot", "PaneReadResult", "AgentManifestInfo", "PaneProcessInfo"],

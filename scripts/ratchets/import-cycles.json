@@ -66,8 +66,8 @@
     "apps/host/dialogs/shared.ts"
   ],
   [
-    "server/herdr-core/layout-doc.ts",
-    "server/herdr-core/snapshot.ts"
+    "packages/hc/layout-doc.ts",
+    "packages/hc/snapshot.ts"
   ],
   [
     "apps/host/services/usage/usage-kimi.ts",

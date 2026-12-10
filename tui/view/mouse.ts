@@ -11,7 +11,7 @@
  * The answer is a list of acts for the loop to perform; nothing here writes, sends or draws.
  */
 import { isDeepStrictEqual } from "node:util";
-import type { LayoutNode, SplitDirection } from "../../server/herdr-core/layout-doc.ts";
+import type { LayoutNode, SplitDirection } from "../../packages/hc/layout-doc.ts";
 import { type DividerName, dividerAt } from "../core/divider.ts";
 import type { EngineHistory, ScreenPoint, ScreenRange } from "../emulator/index.ts";
 import type { MouseInput } from "../model/effects.ts";

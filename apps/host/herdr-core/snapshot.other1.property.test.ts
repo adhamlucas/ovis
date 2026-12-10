@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { fc } from "../../../packages/protocol/property.test-helpers.ts";
-import { buildSnapshot, type HcTerminal } from "../../../server/herdr-core/snapshot.ts";
+import { buildSnapshot, type HcTerminal } from "../../../packages/hc/snapshot.ts";
 
 test("a pane's fixed pixel extent leaves the rest of the tab to its weighted sibling (#4011)", () => {
   const terminal = (address: string): HcTerminal => ({ address, cols: 120, rows: 40, cwd: "/work", state: "live" });

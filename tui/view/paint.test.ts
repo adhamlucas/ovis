@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { GhosttyEngine, GhosttyModule } from "../../packages/ghostty-wasm/engine.ts";
-import type { LayoutNode } from "../../server/herdr-core/layout-doc.ts";
+import type { LayoutNode } from "../../packages/hc/layout-doc.ts";
 import { createEmulator } from "../emulator/ghostty.ts";
 import { type Emulator, type EngineEvents, STYLE_INVERSE, type WrittenColor } from "../emulator/index.ts";
 import { cellsOf, holds, intersect, type PaneCells, regions, type Rect, type Regions } from "./geometry.ts";

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { fc } from "../../../packages/protocol/property.test-helpers.ts";
-import { buildSnapshot } from "../../../server/herdr-core/snapshot.ts";
+import { buildSnapshot } from "../../../packages/hc/snapshot.ts";
 
 const folder = fc.string({ unit: fc.constantFrom("a", "Z", "7", "_", "한", "é"), minLength: 1, maxLength: 10 });
 

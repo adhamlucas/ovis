@@ -1,6 +1,6 @@
 import { resolveHerdrKeys } from "../../../packages/protocol/herdr-keys.ts";
 import type { HerdrUiConfig } from "../../../packages/protocol/protocol.ts";
-import { herdrConfigPath, readHerdrConfig } from "../../../server/herdr-core/config-file.ts";
+import { herdrConfigPath, readHerdrConfig } from "../../../packages/hc/config-file.ts";
 
 /**
  * The herdr client preferences of the PC serving this web UI that its own selection follows (#1559):

@@ -4,7 +4,7 @@ import { join, relative, resolve, sep } from "node:path";
 
 import type { MarkdownDocument, PaneDocuments } from "../../../../packages/protocol/files.ts";
 import { fileTask } from "../../platform/file-pool.ts";
-import { gitEnvironment } from "../../../../server/herdr-core/worktrees.ts";
+import { gitEnvironment } from "../../../../packages/hc/worktrees.ts";
 
 const CACHE_MS = 5_000;
 const MAX_ENTRIES = 5_000;

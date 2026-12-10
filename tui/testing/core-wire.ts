@@ -1,5 +1,5 @@
 import { createConnection, createServer, type Socket } from "node:net";
-import { encodeFrame, FRAME_DATA, makeFrameReader, type Frame } from "../../server/herdr-core/connection.ts";
+import { encodeFrame, FRAME_DATA, makeFrameReader, type Frame } from "../../packages/hc/connection.ts";
 
 type Request = { readonly method: string; readonly params: Record<string, unknown> };
 

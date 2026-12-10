@@ -1,4 +1,5 @@
 {
+  "hcDependencies": ["packages/protocol"],
   "leaves": [
     "packages/crypto",
     "packages/fap-link",

@@ -90,6 +90,7 @@ describe("a pull request's reach into the browser jobs", () => {
 
   it.each([
     ["the server", ["apps/host/index.ts"]],
+    ["the hc package", ["packages/hc/connection.ts"]],
     ["a helper of tests a live script may load", ["apps/host/relay/test-helpers.ts"]],
     ["the server beside paths that cannot reach the jobs", ["push-relay/src/index.ts", "apps/host/platform/http.ts", "changelog.d/fix.md", "apps/host/platform/http.test.ts"]],
   ])("runs only the scripts that can load the server for %s", (_, paths) => {
@@ -128,7 +129,7 @@ describe("a pull request's reach into the browser jobs", () => {
       expect(demoOnly).not.toContain(live);
     }
     const loaded = new Set(demoOnly.flatMap((script) => [...importClosure(root, script).files]));
-    const hostFile = (path: string) => /^(?:server|apps\/(?:host|cli))\//.test(path);
+    const hostFile = (path: string) => /^(?:server|apps\/(?:host|cli)|packages\/hc)\//.test(path);
     expect([...loaded].filter(hostFile), "A script left out for a server-only change loads a file of the server").toEqual([]);
     const named = namedPaths([...loaded].filter((file) => file.startsWith("scripts/")));
     expect([...named.keys()].filter(hostFile), "A script left out for a server-only change names a file of the server").toEqual([]);

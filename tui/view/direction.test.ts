@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from "bun:test";
-import { FakeHcCore } from "../../server/herdr-core/core.fake.ts";
-import { OVIS_LAYOUT_DOC } from "../../server/herdr-core/layout-doc.ts";
+import { FakeHcCore } from "../../packages/hc/core.fake.ts";
+import { OVIS_LAYOUT_DOC } from "../../packages/hc/layout-doc.ts";
 import { place } from "../testing/fixtures/fixture.ts";
 import { Run } from "../testing/run.ts";
 

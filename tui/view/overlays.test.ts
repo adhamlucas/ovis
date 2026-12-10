@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { FakeHcCore } from "../../server/herdr-core/core.fake.ts";
+import { FakeHcCore } from "../../packages/hc/core.fake.ts";
 import { OVERLAYS } from "../model/overlays.ts";
 import { demo } from "../testing/fixtures/demo.ts";
 import { place } from "../testing/fixtures/fixture.ts";

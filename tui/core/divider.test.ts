@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import type { LayoutNode, OvisLayout } from "../../server/herdr-core/layout-doc.ts";
-import type { Edited } from "../../server/herdr-core/layout-ops.ts";
+import type { LayoutNode, OvisLayout } from "../../packages/hc/layout-doc.ts";
+import type { Edited } from "../../packages/hc/layout-ops.ts";
 import { type DividerRefusal, dividerAt, dividerEdit, dividerPath, DividerWrites } from "./divider.ts";
 
 const leaf = (id: string): LayoutNode => ({ leaf: id });

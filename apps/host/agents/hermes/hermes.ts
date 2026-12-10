@@ -18,7 +18,7 @@ import { processStartedAt } from "../../platform/process-start.ts";
 import { hermesSkillPrompt } from "../common/skill-activity.ts";
 import { hermesHome } from "./hermes-home.ts";
 import { userHome } from "../../../../packages/protocol/user-home.ts";
-import { isHermesInstalledLauncher } from "../../../../server/agent-identity.ts";
+import { isHermesInstalledLauncher } from "../../../../packages/hc/agent-identity.ts";
 
 export interface HermesMessageRow {
   id: number;

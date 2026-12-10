@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { FRAME_CLOSE, FRAME_DATA, FRAME_FACTS, FRAME_FOCUS, FRAME_RESIZE } from "../../server/herdr-core/connection.ts";
-import { type FakeCoreOptions, FakeHcCore, FEATURES_0_1_17, HEADLESS } from "../../server/herdr-core/core.fake.ts";
+import { FRAME_CLOSE, FRAME_DATA, FRAME_FACTS, FRAME_FOCUS, FRAME_RESIZE } from "../../packages/hc/connection.ts";
+import { type FakeCoreOptions, FakeHcCore, FEATURES_0_1_17, HEADLESS } from "../../packages/hc/core.fake.ts";
 import { REATTACH_SETTLE_MS, RESIZE_SETTLE_MS } from "../model/deadlines.ts";
 import { type Screen, Stage } from "../testing/pane-harness.ts";
 import type { PaneView } from "./pane.ts";
 import { attachSent, attachSize, clipTop, detached, newPaneSize, overtaken, type PaneSize, reattachDue, reattaching, rectangleChanged, replied, sizedBy, sizeHeard, sizeTold, took } from "./size.ts";
 
 // The size rules of the pane machine on the fake core, which carries herdr-core's own size rule
-// (server/herdr-core/core.fake.ts): only the user's input in a pane sends a RESIZE or a FOCUS.
+// (packages/hc/core.fake.ts): only the user's input in a pane sends a RESIZE or a FOCUS.
 
 const stages: Stage[] = [];
 afterEach(async () => {

@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, readlinkSync, statSync } from "node:fs";
 import { open } from "node:fs/promises";
 import { createConnection, type Socket } from "node:net";
 import { randomUUID } from "node:crypto";
-import { programName } from "../../../../server/agent-identity.ts";
+import { programName } from "../../../../packages/hc/agent-identity.ts";
 import { readProcessBirth } from "../../platform/process-owner.ts";
 
 type Diagnostic = "unsupported_platform" | "process_unproved" | "not_opted_in" | "endpoint_unproved"

@@ -39,8 +39,8 @@
  * due ones in `fire`. Input events carry the time of the read that held them, on the same clock.
  */
 
-import { type Channel, type ChannelHandlers, HcError } from "../../server/herdr-core/connection.ts";
-import type { Display, TerminalAttachParams } from "../../server/herdr-core/hc-api.generated.ts";
+import { type Channel, type ChannelHandlers, HcError } from "../../packages/hc/connection.ts";
+import type { Display, TerminalAttachParams } from "../../packages/hc/hc-api.generated.ts";
 import { TERMINAL_HISTORY_LINES } from "../../packages/protocol/terminal-flow.ts";
 import { createEmulator } from "../emulator/ghostty.ts";
 import type { Emulator, EmulatorOptions, EmulatorResult, EngineEvents } from "../emulator/index.ts";

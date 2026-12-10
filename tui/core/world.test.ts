@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import { type LayoutNode, OVIS_LAYOUT_DOC, type PaneDirection, place } from "../../server/herdr-core/layout-doc.ts";
-import { coreModel, type HcEvent } from "../../server/herdr-core/core-model.ts";
-import { LAYOUT_DOC, PANE_NAME_LABEL, SPACE_LABEL, TAB_LABEL, TAB_NAME_LABEL, WORKSPACE_NAME_LABEL } from "../../server/herdr-core/snapshot.ts";
-import { WORKTREE_LABEL } from "../../server/herdr-core/worktrees.ts";
+import { type LayoutNode, OVIS_LAYOUT_DOC, type PaneDirection, place } from "../../packages/hc/layout-doc.ts";
+import { coreModel, type HcEvent } from "../../packages/hc/core-model.ts";
+import { LAYOUT_DOC, PANE_NAME_LABEL, SPACE_LABEL, TAB_LABEL, TAB_NAME_LABEL, WORKSPACE_NAME_LABEL } from "../../packages/hc/snapshot.ts";
+import { WORKTREE_LABEL } from "../../packages/hc/worktrees.ts";
 import { focusDirection, paneToward } from "../model/focus.ts";
 import { CoreWorld, treeOf } from "./world.ts";
 

@@ -7,7 +7,7 @@ import type { PaneProcessInfoProcess } from "../../../../packages/protocol/herdr
 import type { ToldSession } from "../../approvals/hub.ts";
 import { readProcessBirth } from "../../platform/process-owner.ts";
 import { processStartedAt } from "../../platform/process-start.ts";
-import { reportedAgent } from "../../../../server/agent-identity.ts";
+import { reportedAgent } from "../../../../packages/hc/agent-identity.ts";
 import { agentGet, paneProcessInfo } from "../../herdr/client.ts";
 import { transcriptInStore as cmdTranscriptInStore, unwrittenSession } from "../common/transcript-store.ts";
 export { transcriptInStore as cmdTranscriptInStore, unwrittenSession } from "../common/transcript-store.ts";

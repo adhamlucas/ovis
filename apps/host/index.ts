@@ -89,7 +89,7 @@ import { VoiceService } from "./services/voice.ts";
 import { hostname as hostName } from "node:os";
 import { loopbackRelay, registerBridge, relayTarget } from "./services/machines/bridge.ts";
 import { PiSessionReader } from "./agents/pi/pi-session-metadata.ts";
-import { herdrConfigPath } from "../../server/herdr-core/config-file.ts";
+import { herdrConfigPath } from "../../packages/hc/config-file.ts";
 import { HerdrSidebarConfig, snapshotWithoutHiddenTokens } from "./herdr-host/herdr-sidebar.ts";
 import { closeCodexDaemonSources } from "./agents/codex/codex-daemon.ts";
 import { holdOpenCodeNative } from "./panes/opencode-native.ts";

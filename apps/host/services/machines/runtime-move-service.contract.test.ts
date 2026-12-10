@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { MovePlan } from "../../../../packages/protocol/runtime-move.ts";
 import { paneSplit, sessionSnapshot, tabCreate, workspaceClose, workspaceCreate } from "../../herdr/client.ts";
-import { HcConnection } from "../../../../server/herdr-core/connection.ts";
+import { HcConnection } from "../../../../packages/hc/connection.ts";
 import { spawnHcConnect } from "../../herdr-core/hc-connect.ts";
 import { planMove } from "./runtime-move.ts";
 import { runMove } from "./runtime-move-run.ts";

@@ -7,7 +7,7 @@ import {
   agentGet, focusFromMove, HerdrError, herdrRpc, LARGE_REPLY_BYTES, LINE_BYTES, paneFocus, paneMoveBeside, paneProcessInfo, paneRead, paneSwap, paneSwapWith, sessionSnapshot,
   subscribeEvents, type EventFrame,
 } from "./client.ts";
-import { makeLineReader } from "../../../server/herdr-core/line-reader.ts";
+import { makeLineReader } from "../../../packages/hc/line-reader.ts";
 import type { AgentInfo, PaneInfo, PaneLayoutRect, PaneLayoutSnapshot, SessionSnapshot, TabInfo, WorkspaceInfo } from "../../../packages/protocol/herdr-api.generated.ts";
 import { handlePaneRequest } from "../routes/pane-routes.ts";
 

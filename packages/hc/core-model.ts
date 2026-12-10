@@ -4,9 +4,9 @@
  * records, so both clients show a terminal's state by one rule.
  */
 
-import type { AgentStatus } from "../../packages/protocol/herdr-api.generated.ts";
-import type { CoreStatusTime } from "../../packages/protocol/protocol.ts";
-import { titleStatus } from "../agent-identity.ts";
+import type { AgentStatus } from "../protocol/herdr-api.generated.ts";
+import type { CoreStatusTime } from "../protocol/protocol.ts";
+import { titleStatus } from "./agent-identity.ts";
 import { OVIS_LAYOUT_DOC } from "./layout-doc.ts";
 import { agentOf, agentStatusOf, type CoreHost, coreStatusTime, type FirstTurn, foregroundOf, type HcForeground, type HcStatus, isRecord, LAYOUT_DOC, onOtherMachine, reportedFacts, shownStatusOf } from "./snapshot.ts";
 

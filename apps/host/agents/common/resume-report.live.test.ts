@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { meetsMinVersion } from "../../../../packages/protocol/agent-catalog.ts";
 import { IsolatedCore, stoppedCleanly } from "../../../../scripts/test-hc.ts";
-import { HcConnection } from "../../../../server/herdr-core/connection.ts";
+import { HcConnection } from "../../../../packages/hc/connection.ts";
 import { spawnHcConnect } from "../../herdr-core/hc-connect.ts";
 import { platformProcesses, RESUME_REPORT_MIN_VERSION, type ResumeProcesses, ResumeReports } from "./resume-report.ts";
 

@@ -5,8 +5,8 @@ import { directoryListing } from "./directories.ts";
 import { byteRange, crossSiteFileRead, fileHeaders, kindFrom, mimeOf } from "./file-view.ts";
 import { badRequest, isJsonObject, jsonResponse } from "../../platform/http.ts";
 import { PasteImageError, pastedImage, readImageBody } from "./paste.ts";
-import { HcError, type HcConnection } from "../../../../server/herdr-core/connection.ts";
-import { onOtherMachine } from "../../../../server/herdr-core/snapshot.ts";
+import { HcError, type HcConnection } from "../../../../packages/hc/connection.ts";
+import { onOtherMachine } from "../../../../packages/hc/snapshot.ts";
 
 /**
  * The files of one of the core's other machines, for the server that shows it as a PC of its own

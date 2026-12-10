@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { entryCommand, ROOT } from "../platform/entries.ts";
-import type { HcConnection } from "../../../server/herdr-core/connection.ts";
+import type { HcConnection } from "../../../packages/hc/connection.ts";
 import { hcBin } from "./runtime.ts";
 import { logoutWarning } from "../../../packages/protocol/logout-warning.ts";
 import type { LogoutWarning } from "../../../packages/protocol/protocol.ts";

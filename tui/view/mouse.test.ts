@@ -1,8 +1,8 @@
-import { PANE_NAME_LABEL } from "../../server/herdr-core/snapshot.ts";
+import { PANE_NAME_LABEL } from "../../packages/hc/snapshot.ts";
 import { afterEach, describe, expect, it } from "bun:test";
-import { FRAME_DATA, HcConnection } from "../../server/herdr-core/connection.ts";
-import type { FakeHcCore } from "../../server/herdr-core/core.fake.ts";
-import { OVIS_LAYOUT_DOC } from "../../server/herdr-core/layout-doc.ts";
+import { FRAME_DATA, HcConnection } from "../../packages/hc/connection.ts";
+import type { FakeHcCore } from "../../packages/hc/core.fake.ts";
+import { OVIS_LAYOUT_DOC } from "../../packages/hc/layout-doc.ts";
 import { MAX_OSC52_BYTES } from "../../packages/protocol/osc52.ts";
 import type { MouseInput } from "../model/effects.ts";
 import { createEmulator } from "../emulator/ghostty.ts";

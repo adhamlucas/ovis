@@ -13,7 +13,7 @@ import { delimiter, dirname, isAbsolute, join, relative, resolve, sep } from "no
 import type { HerdrCoreFacts } from "../../../packages/protocol/machines.ts";
 import { loginPathProbe, loginShell } from "../agents/common/shell-agent.ts";
 import { userHome } from "../../../packages/protocol/user-home.ts";
-import { coreSocket, plainSession } from "../../../server/herdr-core/core-socket.ts";
+import { coreSocket, plainSession } from "../../../packages/hc/core-socket.ts";
 
 type Env = Record<string, string | undefined>;
 

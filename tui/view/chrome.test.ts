@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import type { LayoutNode } from "../../server/herdr-core/layout-doc.ts";
-import { OVIS_LAYOUT_DOC } from "../../server/herdr-core/layout-doc.ts";
-import { LAYOUT_DOC, PANE_NAME_LABEL, SPACE_LABEL, TAB_LABEL, TAB_NAME_LABEL, WORKSPACE_NAME_LABEL } from "../../server/herdr-core/snapshot.ts";
+import type { LayoutNode } from "../../packages/hc/layout-doc.ts";
+import { OVIS_LAYOUT_DOC } from "../../packages/hc/layout-doc.ts";
+import { LAYOUT_DOC, PANE_NAME_LABEL, SPACE_LABEL, TAB_LABEL, TAB_NAME_LABEL, WORKSPACE_NAME_LABEL } from "../../packages/hc/snapshot.ts";
 import type { PaneState, PaneView } from "../core/pane.ts";
 import { CoreWorld } from "../core/world.ts";
 import { STYLE_BOLD } from "../emulator/index.ts";

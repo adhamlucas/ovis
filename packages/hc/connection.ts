@@ -12,7 +12,7 @@
  */
 
 import type { HcMethod, HcMethods } from "./hc-api.generated.ts";
-import { logoutWarning } from "../../packages/protocol/logout-warning.ts";
+import { logoutWarning } from "../protocol/logout-warning.ts";
 
 export type HcStreamMethod = "terminal.attach" | "events.subscribe";
 
@@ -262,7 +262,7 @@ interface Line {
 }
 
 /** What the core answered hello with: what it can do is read from `methods` and `features`, never from `version`. */
-export interface HelloInfo { version: string; core: { id: string; name: string }; methods: string[]; features: string[]; logoutWarning?: import("../../packages/protocol/protocol.ts").LogoutWarning }
+export interface HelloInfo { version: string; core: { id: string; name: string }; methods: string[]; features: string[]; logoutWarning?: import("../protocol/protocol.ts").LogoutWarning }
 
 /** What an HcConnection may be told beyond its transport; without them it keeps its defaults. */
 export interface HcConnectionOptions {

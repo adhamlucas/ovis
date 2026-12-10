@@ -1,6 +1,6 @@
 import { expect, it, onTestFinished } from "bun:test";
-import { HcReplyError } from "../server/herdr-core/connection.ts";
-import { FakeHcCore } from "../server/herdr-core/core.fake.ts";
+import { HcReplyError } from "../packages/hc/connection.ts";
+import { FakeHcCore } from "../packages/hc/core.fake.ts";
 import { place } from "./testing/fixtures/fixture.ts";
 import { Run } from "./testing/run.ts";
 

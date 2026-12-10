@@ -2,9 +2,9 @@ import { closeSync, mkdirSync, openSync, readFileSync, readSync, statSync, write
 import { homedir } from "node:os";
 import { basename, delimiter, isAbsolute, join } from "node:path";
 import { loginEnvProbe, loginShell } from "../agents/common/shell-agent.ts";
-import type { HcConnection } from "../../../server/herdr-core/connection.ts";
+import type { HcConnection } from "../../../packages/hc/connection.ts";
 import { SERVER_ENV } from "./hc-connect.ts";
-import { TERMINAL_COLOUR } from "../../../server/herdr-core/layout-ops.ts";
+import { TERMINAL_COLOUR } from "../../../packages/hc/layout-ops.ts";
 
 type Env = Record<string, string>;
 type SourceEnv = Record<string, string | undefined>;

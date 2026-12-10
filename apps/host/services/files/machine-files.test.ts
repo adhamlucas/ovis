@@ -5,7 +5,7 @@ import { join } from "node:path";
 import * as herdr from "../../herdr/client.ts";
 import { HerdrError } from "../../herdr/client.ts";
 import { createServer } from "../../index.ts";
-import { HcReplyError } from "../../../../server/herdr-core/connection.ts";
+import { HcReplyError } from "../../../../packages/hc/connection.ts";
 import type { MachineHc } from "./machine-files.ts";
 
 /**

@@ -8,7 +8,7 @@ import { ATTACH_BATCH_MAX_MS, ATTACH_STREAM_COALESCE_MS } from "./attach-batch.t
 import * as pty from "../pty/session.ts";
 import * as coreAttach from "../herdr-core/attach-session.ts";
 import type { CoreAttachOptions } from "../herdr-core/attach-session.ts";
-import { HcConnection } from "../../../server/herdr-core/connection.ts";
+import { HcConnection } from "../../../packages/hc/connection.ts";
 import * as coreRuntime from "../herdr-core/runtime.ts";
 import * as herdr from "../herdr/client.ts";
 import { HERDR_CORE, serveRuntime } from "../runtime/capabilities.ts";

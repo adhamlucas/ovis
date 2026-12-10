@@ -1,6 +1,6 @@
 import { decodeCsi, decodeString, type Unstamped } from "../input/decode.ts";
 import { ESC_WAIT_SLOW_MS, SEQUENCE_DROP_MS, SEQUENCE_LIMIT_BYTES } from "../model/deadlines.ts";
-import type { Display } from "../../server/herdr-core/hc-api.generated.ts";
+import type { Display } from "../../packages/hc/hc-api.generated.ts";
 import type { ProbeResult, Rgb } from "./index.ts";
 
 /**

@@ -4,10 +4,10 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:
 import { constants, tmpdir } from "node:os";
 import { join } from "node:path";
 import { coreFolder, IsolatedCore, type StopReport, stoppedCleanly } from "../scripts/test-hc.ts";
-import { HcConnection } from "../server/herdr-core/connection.ts";
-import { OVIS_LAYOUT_DOC } from "../server/herdr-core/layout-doc.ts";
-import { SPACE_LABEL, TAB_LABEL, WORKSPACE_NAME_LABEL } from "../server/herdr-core/snapshot.ts";
-import { connectCoreSocket } from "../server/herdr-core/socket-transport.ts";
+import { HcConnection } from "../packages/hc/connection.ts";
+import { OVIS_LAYOUT_DOC } from "../packages/hc/layout-doc.ts";
+import { SPACE_LABEL, TAB_LABEL, WORKSPACE_NAME_LABEL } from "../packages/hc/snapshot.ts";
+import { connectCoreSocket } from "../packages/hc/socket-transport.ts";
 import { SCREEN_FOLDER, SCREEN_SERVER } from "./start.ts";
 import { gridText, runSupervised, stopAllPtyRuns, type SupervisedRun } from "./testing/pty.ts";
 

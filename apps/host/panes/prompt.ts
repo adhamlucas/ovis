@@ -51,7 +51,7 @@ import { navigatePiAsk } from "../dialogs/pi-ask-navigate.ts";
 import { draftKept, nativeStepTarget, navigateNativeSteps } from "../dialogs/step-navigate.ts";
 import { gjcCustomEditorMatches, parseFallbackPrompt } from "../dialogs/fallback.ts";
 import { withRecord } from "../dialogs/record.ts";
-import { isHermesInstalledLauncher, titleStatus } from "../../../server/agent-identity.ts";
+import { isHermesInstalledLauncher, titleStatus } from "../../../packages/hc/agent-identity.ts";
 import { recordFor, recordRequest, recordSettled, type RecordOutcome, withAgentRecord } from "./record-cards.ts";
 import { answerServed, questionClosed, withServedAsk } from "../agents/codex/codex-question.ts";
 import { SUGGESTION_READ_MS, claudeHeldIsGrey, claudeInputBoxContent, claudeInputDraft, claudeRestoredDraft, parseClaudeSuggestion, viewportShowsLive } from "../agents/claude/claude-input.ts";

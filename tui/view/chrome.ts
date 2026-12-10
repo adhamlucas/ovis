@@ -10,7 +10,7 @@
  * only that data. A part's `version` is that data, so a part is drawn again exactly when something it shows changed.
  */
 
-import { defaultCheckoutPath } from "../../server/herdr-core/worktrees.ts";
+import { defaultCheckoutPath } from "../../packages/hc/worktrees.ts";
 import { knownStatus, type KnownStatus } from "../../packages/protocol/attention.ts";
 import type { PaneView } from "../core/pane.ts";
 import type { CoreView } from "../core/world.ts";

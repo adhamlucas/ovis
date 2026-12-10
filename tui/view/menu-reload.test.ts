@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import { FakeHcCore } from "../../server/herdr-core/core.fake.ts";
+import { FakeHcCore } from "../../packages/hc/core.fake.ts";
 import { startLoop } from "../loop.ts";
 import { STRINGS } from "../strings.ts";
 import { demo } from "../testing/fixtures/demo.ts";

@@ -11,7 +11,7 @@
  */
 import type { AgentStatus } from "../../../../packages/protocol/herdr-api.generated.ts";
 import type { HerdrPane } from "../../../../packages/protocol/protocol.ts";
-import { LETTA_ASKING_TITLE, LETTA_BUSY_TITLE, titleStatus } from "../../../../server/agent-identity.ts";
+import { LETTA_ASKING_TITLE, LETTA_BUSY_TITLE, titleStatus } from "../../../../packages/hc/agent-identity.ts";
 import { gjcTurnAfter } from "../gjc/gjc-status.ts";
 import { lettaMessagesPath, resolveLettaTranscript } from "./letta-store.ts";
 import { closeSync, constants, fstatSync, lstatSync, openSync, realpathSync } from "node:fs";

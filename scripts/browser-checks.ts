@@ -17,7 +17,7 @@ const DEFAULT_LIMIT = 12;
 const MAX_TOKEN_DOC_FREQ = 8;
 const MAX_CALLER_FAN_IN = 6;
 const CODE_FILE = /\.(?:[cm]?[jt]sx?)$/;
-const HOST_ROOTS = ["apps/host", "server"];
+const HOST_ROOTS = ["apps/host", "server", "packages/hc"];
 const INDEXED_SOURCE = /\.(?:[cm]?[jt]sx?|css)$/;
 const TEST_SOURCE = /\.(?:test|contract\.test)\.[cm]?[jt]sx?$/;
 /** CI's own script filters, which would narrow or empty the set this tool picked, and a reused check directory, whose herdr sessions the runner stops. */
@@ -128,7 +128,7 @@ export const BROWSER_SURFACES: readonly BrowserSurface[] = [
   {
     id: "machines",
     summary: "Local and SSH remote PCs, machine event transport, workspaces and worktrees",
-    sources: /^(?:src\/components\/(?:AddPc|Machine|NewWorkspace|Worktree)|src\/lib\/(?:machines|i18n\/(?:machines|workspace))|server\/(?:herdr\/|herdr-core\/|(?:(?:platform|herdr-host|terminal|agents|panes|services|routes)\/(?:[\w-]+\/)*)?(?:machines|workspace-routes|machine-entry\.ts|machine-files|resume-report)[^/]*$)|packages\/protocol\/machines)/,
+    sources: /^(?:src\/components\/(?:AddPc|Machine|NewWorkspace|Worktree)|src\/lib\/(?:machines|i18n\/(?:machines|workspace))|server\/(?:herdr\/|herdr-core\/|(?:(?:platform|herdr-host|terminal|agents|panes|services|routes)\/(?:[\w-]+\/)*)?(?:machines|workspace-routes|machine-entry\.ts|machine-files|resume-report)[^/]*$)|packages\/protocol\/machines|packages\/hc\/)/,
     scripts: /^scripts\/(?:machine-|my-pcs-|recent-folders-|phone-worktree-|newtab-typeahead-|folder-filter-|herdr-restart-|herdr-profiles-)/,
   },
   {

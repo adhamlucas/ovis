@@ -7,10 +7,10 @@
 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { liveSessionsRefused } from "../../../server/herdr-core/test-session.ts";
+import { liveSessionsRefused } from "../../../packages/hc/test-session.ts";
 import { startInteractiveWindowsHerdr, windowsSessionId } from "../herdr-host/windows-herdr-start.ts";
-import { HcError, type HcTransport } from "../../../server/herdr-core/connection.ts";
-import { userCore } from "../../../server/herdr-core/core-socket.ts";
+import { HcError, type HcTransport } from "../../../packages/hc/connection.ts";
+import { userCore } from "../../../packages/hc/core-socket.ts";
 
 /**
  * This server's own variables (its port and address, OVIS_* settings and tokens, the plugin launch's):

@@ -1,7 +1,7 @@
-import { type ChannelHandlers, HcConnection, type HcConnectionOptions, HcError, type HcStreamMethod, type HcTransport } from "../../../server/herdr-core/connection.ts";
-import type { HcMethod, HcMethods } from "../../../server/herdr-core/hc-api.generated.ts";
-import { isRecord, statusTimeSupported } from "../../../server/herdr-core/snapshot.ts";
-import { EVENT_LINE_BYTES } from "../../../server/herdr-core/event-stream.ts";
+import { type ChannelHandlers, HcConnection, type HcConnectionOptions, HcError, type HcStreamMethod, type HcTransport } from "../../../packages/hc/connection.ts";
+import type { HcMethod, HcMethods } from "../../../packages/hc/hc-api.generated.ts";
+import { isRecord, statusTimeSupported } from "../../../packages/hc/snapshot.ts";
+import { EVENT_LINE_BYTES } from "../../../packages/hc/event-stream.ts";
 
 /**
  * herdr-core seen from one of the other machines its core reaches (`hc machine add lab`), for the

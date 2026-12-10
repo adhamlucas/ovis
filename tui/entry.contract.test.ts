@@ -4,8 +4,8 @@ import { constants, tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildBinary } from "../scripts/server-artifact.ts";
 import { coreFolder, IsolatedCore, stoppedCleanly } from "../scripts/test-hc.ts";
-import { FakeHcCore } from "../server/herdr-core/core.fake.ts";
-import { PANE_NAME_LABEL, SPACE_LABEL, TAB_LABEL } from "../server/herdr-core/snapshot.ts";
+import { FakeHcCore } from "../packages/hc/core.fake.ts";
+import { PANE_NAME_LABEL, SPACE_LABEL, TAB_LABEL } from "../packages/hc/snapshot.ts";
 import { DETACH, entryEnv, entryPty, fresh, RESTORE, SOURCE_OVIS, visibleGrid } from "./testing/entry-pty.ts";
 import { stopAllPtyRuns, type SupervisedRun } from "./testing/pty.ts";
 

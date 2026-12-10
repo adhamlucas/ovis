@@ -3,7 +3,7 @@ import { readdirSync, writeFileSync } from "node:fs";
 import { constants } from "node:os";
 import { join } from "node:path";
 import { IsolatedCore, stoppedCleanly } from "../scripts/test-hc.ts";
-import { AUTOMATIC_INPUT_FEATURE, FRAME_AUTOMATIC_INPUT, FRAME_DATA, FRAME_FOCUS, FRAME_RESIZE } from "../server/herdr-core/connection.ts";
+import { AUTOMATIC_INPUT_FEATURE, FRAME_AUTOMATIC_INPUT, FRAME_DATA, FRAME_FOCUS, FRAME_RESIZE } from "../packages/hc/connection.ts";
 import { MAX_OSC52_BYTES } from "../packages/protocol/osc52.ts";
 import { fresh, HOST_ANSWERS, RESTORE, visibleGrid } from "./testing/entry-pty.ts";
 import { detach, fidelityScene, livePane } from "./testing/fidelity-scene.ts";

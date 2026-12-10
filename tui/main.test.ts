@@ -3,7 +3,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { version } from "../package.json";
-import { FakeHcCore } from "../server/herdr-core/core.fake.ts";
+import { FakeHcCore } from "../packages/hc/core.fake.ts";
 import { crashRecord, recordCrash } from "./crash.ts";
 import { CRASH_RECORDS_KEPT, QUIT_BOUND_MS } from "./model/deadlines.ts";
 import { ending } from "./start.ts";

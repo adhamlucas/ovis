@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import { OPENCODE_LAST_SEEN_SOURCE } from "../packages/protocol/opencode-session.ts";
+import { OPENCODE_LAST_SEEN_SOURCE } from "../protocol/opencode-session.ts";
 import { paneAgent, paneSession, reportedStatus, titleStatus } from "./agent-identity.ts";
-import { earlierHermesLauncher, hermesLauncherArgv } from "../apps/host/fixtures/hermes-installed-launcher.ts";
+import { earlierHermesLauncher, hermesLauncherArgv } from "../../apps/host/fixtures/hermes-installed-launcher.ts";
 
 describe("which agent a pane runs", () => {
   it("takes the app the program reported, in herdr's names", () => {

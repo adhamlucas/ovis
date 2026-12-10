@@ -25,7 +25,7 @@ import { lstat, open, readlink, type FileHandle } from "node:fs/promises";
 import { join } from "node:path";
 
 import type { RepoBranchComparison, RepoDiffFile, RepoDiffFileList, RepoDiffFilePatch, RepoDiffRefs, RepoDiffRepository, RepoDiffScope, RepoDiffStatus } from "../../../../packages/protocol/protocol.ts";
-import { gitEnvironment as buildGitEnvironment } from "../../../../server/herdr-core/worktrees.ts";
+import { gitEnvironment as buildGitEnvironment } from "../../../../packages/hc/worktrees.ts";
 import { errorResponse, jsonResponse } from "../../platform/http.ts";
 
 export const REPO_DIFF_MAX_FILES = 2_000;

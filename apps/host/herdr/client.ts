@@ -18,9 +18,9 @@ import type { AgentInfo, AgentManifestInfo, AgentStartParams, PaneInfo, PaneLayo
 import type { HerdrMethod, HerdrMethods, SingleHerdrMethod, UntypedHerdrMethod } from "./methods.ts";
 import type { HerdrIdentity } from "../../../packages/protocol/machines.ts";
 import { runtimeIdentity } from "../runtime/capabilities.ts";
-import { makeLineReader } from "../../../server/herdr-core/line-reader.ts";
-import type { WorktreeInfo } from "../../../server/herdr-core/worktree-info.ts";
-import { liveSessionsRefused, sameSocket } from "../../../server/herdr-core/test-session.ts";
+import { makeLineReader } from "../../../packages/hc/line-reader.ts";
+import type { WorktreeInfo } from "../../../packages/hc/worktree-info.ts";
+import { liveSessionsRefused, sameSocket } from "../../../packages/hc/test-session.ts";
 
 const DEFAULT_TIMEOUT_MS = process.env["OVIS_HC_MACHINE"] ? 30_000 : 10_000;
 /**

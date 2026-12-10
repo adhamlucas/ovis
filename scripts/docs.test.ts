@@ -257,7 +257,7 @@ function brokenLinks(file: string, text: string): string[] {
 }
 
 /** Source files whose comments and links cite the docs; tests and fixtures hold made-up paths as data. */
-const CODE = OWN.filter((file) => /^(?:server|src|packages\/(?:protocol|crypto|mux|ghostty-wasm)|scripts|app)\//.test(file)
+const CODE = OWN.filter((file) => /^(?:server|src|packages\/(?:protocol|crypto|mux|ghostty-wasm|hc)|scripts|app)\//.test(file)
   && /\.(?:ts|tsx|js|mjs|swift|java|kt|rs|sh|ps1|cs|css|html|xml)$/.test(file)
   && !/\.test\.|(?:^|\/)(?:fixtures|tests?|androidTest)\/|Tests\//.test(file));
 

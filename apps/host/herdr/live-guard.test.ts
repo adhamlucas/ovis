@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { herdrRpc, herdrSocketPath } from "./client.ts";
-import { coreSocket } from "../../../server/herdr-core/core-socket.ts";
+import { coreSocket } from "../../../packages/hc/core-socket.ts";
 import { spawnHcConnect } from "../herdr-core/hc-connect.ts";
 import { withTempDir } from "../../../packages/protocol/fs-test-helpers.ts";
 

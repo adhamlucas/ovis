@@ -1,7 +1,7 @@
 /**
  * The rules that say which agent needs a look: the state a pane shows, one state for several panes,
  * the Agents list's groups and the orders inside them. Pure code, so the browser (src/lib/status.ts,
- * src/lib/agentRoster.ts, src/lib/sidebarOrder.ts), the server (server/herdr-core/snapshot.ts) and a
+ * src/lib/agentRoster.ts, src/lib/sidebarOrder.ts), the server (packages/hc/snapshot.ts) and a
  * terminal screen draw the same rows in the same order.
  */
 import type { AgentStatus, HerdrPane, PaneInfo, SessionSnapshot } from "./protocol.ts";

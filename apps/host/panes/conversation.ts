@@ -47,7 +47,7 @@ import { codexFreshSession, codexHistorySegments, createCodexTranscriptParser, t
 import { awaited, CODEX_IMAGE_REF, CODEX_TOOL_IMAGE_REF, codexOutputPicture, codexTranscriptImage, DataUrlPictureScan, finish, finishAsync, forgetOmpBlobTypes, InlinePictureScan, MAX_IMAGE_BYTES, ompBlobAnchor, ompBlobDigest, ompBlobPictureSteps, type Steps } from "../agents/common/codex-images.ts";
 import { type Held, heldOpenPlatform, openHeldDirectory } from "../platform/held-open.ts";
 import { AmbiguousClaudeStore, claudeAttachSession, claudeProcessSession, claudeTranscriptFile, darwinProcess, defaultClaudeConfigDir, forgetClaudeSessionFile, forgetClaudeSessions, hintedClaudeSource, isClaudeProcess, jobClaude, processClaudeConfigDir, processClaudeProjectName, windowsShellClaude } from "../agents/claude/claude-store.ts";
-import { coreSocket } from "../../../server/herdr-core/core-socket.ts";
+import { coreSocket } from "../../../packages/hc/core-socket.ts";
 import { coreSocketPath } from "../herdr-core/runtime.ts";
 import { capabilities } from "../runtime/capabilities.ts";
 import { forgetGjcPane, forgetGjcState, gjcPidUnderShell, gjcTranscriptFileForPane, isGjcProcess, recentProcessTable, storeRelative } from "../agents/gjc/gjc-runtime.ts";
@@ -68,7 +68,7 @@ import { FileBusyError } from "../platform/file-pool.ts";
 import { museSession, museToolOutput, MuseUnavailable, parseMuseTranscript } from "../agents/muse/muse.ts";
 import { MuseLogUnreadable, resolveMuseSession } from "../agents/muse/muse-store.ts";
 import { LettaUnavailable, lettaToolOutputOffThread, parseLettaTranscript } from "../agents/letta/letta.ts";
-import { programName } from "../../../server/agent-identity.ts";
+import { programName } from "../../../packages/hc/agent-identity.ts";
 import { lettaLocalSettings, resolveLettaTranscript } from "../agents/letta/letta-store.ts";
 import { followKimiUndo, forgetKimiPane, forgetKimiWindowsTable, kimiToolOutput, kimiTranscriptForPane, parseKimiTranscript, type KimiUndo } from "../agents/kimi/kimi.ts";
 import { windowsTableWatermark } from "../platform/windows-processes.ts";

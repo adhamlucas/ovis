@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it } from "bun:test"
 import { constants } from "node:os";
 import { join } from "node:path";
 import { IsolatedCore, stoppedCleanly } from "../scripts/test-hc.ts";
-import { FRAME_DATA, FRAME_FACTS, FRAME_FOCUS, FRAME_RESIZE } from "../server/herdr-core/connection.ts";
+import { FRAME_DATA, FRAME_FACTS, FRAME_FOCUS, FRAME_RESIZE } from "../packages/hc/connection.ts";
 import { DETACH, entryEnv, fresh, HOST_ANSWERS, visibleGrid } from "./testing/entry-pty.ts";
 import { detach, fidelityScene, livePane } from "./testing/fidelity-scene.ts";
 import { answerQueries, runOnPty, stopAllPtyRuns, type PtyRun } from "./testing/pty.ts";

@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import { tuiEnv } from "../../apps/cli/plugin-tui.ts";
-import { HcConnection } from "../../server/herdr-core/connection.ts";
-import { FakeHcCore } from "../../server/herdr-core/core.fake.ts";
-import { OVIS_LAYOUT_DOC } from "../../server/herdr-core/layout-doc.ts";
-import { PANE_NAME_LABEL, SPACE_LABEL, TAB_LABEL, TAB_NAME_LABEL, WORKSPACE_NAME_LABEL } from "../../server/herdr-core/snapshot.ts";
+import { HcConnection } from "../../packages/hc/connection.ts";
+import { FakeHcCore } from "../../packages/hc/core.fake.ts";
+import { OVIS_LAYOUT_DOC } from "../../packages/hc/layout-doc.ts";
+import { PANE_NAME_LABEL, SPACE_LABEL, TAB_LABEL, TAB_NAME_LABEL, WORKSPACE_NAME_LABEL } from "../../packages/hc/snapshot.ts";
 import { gridText, Screen } from "../testing/herdr-grid.ts";
 import { Run } from "../testing/run.ts";
 import { focused } from "./focus.ts";

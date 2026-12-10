@@ -1,10 +1,10 @@
 /**
  * The screen's read state: `herdr.seen` raised on the terminal a person looks at, through the shared SeenMarker
- * (server/herdr-core/seen-label.ts) on the screen's own line, so every Herdr client (the browser, the phone, the Herdr
+ * (packages/hc/seen-label.ts) on the screen's own line, so every Herdr client (the browser, the phone, the Herdr
  * app) counts that turn as read. Who looks at what is `look` (tui/model/look.ts); this keeps what it needs between two
  * looks: the last look, the turn of each terminal the look has heard of, and whether input came after it heard.
  */
-import type { SeenMarker } from "../../server/herdr-core/seen-label.ts";
+import type { SeenMarker } from "../../packages/hc/seen-label.ts";
 import { look, type LookState } from "../model/look.ts";
 
 /** The facts of a look the caller gathers; whether input came after the pane's turn is kept here. */

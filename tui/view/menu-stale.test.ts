@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from "bun:test";
-import { FakeHcCore } from "../../server/herdr-core/core.fake.ts";
+import { FakeHcCore } from "../../packages/hc/core.fake.ts";
 import { FRAME_PASS_MS } from "../model/deadlines.ts";
 import type { World } from "../model/focus.ts";
 import { initialState, type ModelEvent, type ModelState, reduce } from "../model/reduce.ts";

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { LayoutNode } from "../../server/herdr-core/layout-doc.ts";
+import type { LayoutNode } from "../../packages/hc/layout-doc.ts";
 import { cellsOf, intersect, NO_CELLS, regions, type Rect } from "./geometry.ts";
 
 const area = (rect: Rect): number => rect.width * rect.height;

@@ -1,6 +1,6 @@
 /**
  * Who looks at what: the pane a person has in front of them, which the screen tells every Herdr client by raising
- * `herdr.seen` (server/herdr-core/seen-label.ts). Pure: the caller gathers the facts, and keeps what changes between two
+ * `herdr.seen` (packages/hc/seen-label.ts). Pure: the caller gathers the facts, and keeps what changes between two
  * calls.
  */
 

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { FRAME_DATA, FRAME_FACTS, FRAME_FOCUS, FRAME_RESIZE } from "../../server/herdr-core/connection.ts";
-import { FakeHcCore } from "../../server/herdr-core/core.fake.ts";
-import { type OvisLayout, OVIS_LAYOUT_DOC } from "../../server/herdr-core/layout-doc.ts";
+import { FRAME_DATA, FRAME_FACTS, FRAME_FOCUS, FRAME_RESIZE } from "../../packages/hc/connection.ts";
+import { FakeHcCore } from "../../packages/hc/core.fake.ts";
+import { type OvisLayout, OVIS_LAYOUT_DOC } from "../../packages/hc/layout-doc.ts";
 import { place } from "../testing/fixtures/fixture.ts";
 import { Run } from "../testing/run.ts";
 import { FRAME_PASS_MS } from "./deadlines.ts";

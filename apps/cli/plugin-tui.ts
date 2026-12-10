@@ -16,7 +16,7 @@ import { FFIType } from "bun:ffi";
 import { COMPILED, entryCommand, ROOT } from "../host/platform/entries.ts";
 import { adoptLegacyEnv } from "../host/platform/legacy-env.ts";
 import { coreLaunchEnv, withoutAskpass } from "../host/herdr-core/core-env.ts";
-import { coreSocket } from "../../server/herdr-core/core-socket.ts";
+import { coreSocket } from "../../packages/hc/core-socket.ts";
 import { type Held, undoHeld } from "../../tui/host/guard.ts";
 import { makeHold, readHold, SCREEN_HOLD } from "../../tui/host/hold.ts";
 import { EXIT_FAILED, parseArgs, SCREEN_DESKTOP_IDENTITY, SCREEN_DESKTOP_RECORD, SCREEN_FOLDER, SCREEN_SERVER, targetEnv } from "../../tui/start.ts";
@@ -40,7 +40,7 @@ const OVIS_OWN = /^(?:OVIS_|HERDR_WEB_)/;
 
 /**
  * The Ovis names the screen reads itself: where it keeps its state (tui/start.ts), and the switch of the guard that
- * keeps a test off the user's own core (server/herdr-core/test-session.ts). The folder and the hold file it is handed are
+ * keeps a test off the user's own core (packages/hc/test-session.ts). The folder and the hold file it is handed are
  * the launcher's to name, never the caller's.
  */
 const SCREEN_READS: ReadonlySet<string> = new Set(["OVIS_TUI_STATE_DIR", "OVIS_ALLOW_LIVE_HERDR"]);
@@ -445,7 +445,7 @@ function systemHoldFile(temps: readonly string[]): HoldFile | null {
 export function systemParts(caller: Env, home: string): LaunchParts {
   let settings: Env | undefined;
   const probe = async (socket: string): Promise<Probe> => {
-    const { connectCoreSocket } = await import("../../server/herdr-core/socket-transport.ts");
+    const { connectCoreSocket } = await import("../../packages/hc/socket-transport.ts");
     try {
       (await connectCoreSocket(socket)).kill();
       return { kind: "core" };

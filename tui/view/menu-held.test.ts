@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from "bun:test";
-import { editLayout, passthroughEdit } from "../../server/herdr-core/layout-ops.ts";
-import { PANE_NAME_LABEL } from "../../server/herdr-core/snapshot.ts";
+import { editLayout, passthroughEdit } from "../../packages/hc/layout-ops.ts";
+import { PANE_NAME_LABEL } from "../../packages/hc/snapshot.ts";
 import { BEHIND_WRITE_EVENTS, FRAME_PASS_MS, QUIT_BOUND_MS } from "../model/deadlines.ts";
 import { STRINGS } from "../strings.ts";
 import { demo } from "../testing/fixtures/demo.ts";

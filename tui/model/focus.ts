@@ -2,7 +2,7 @@
  * What exists (workspaces, their tabs, each tab's panes in tree order) and where this screen looks.
  * Focus is the screen's own: herdr-core has none, and it is never written anywhere shared.
  */
-import { type LayoutNode, neighbour, type PaneDirection } from "../../server/herdr-core/layout-doc.ts";
+import { type LayoutNode, neighbour, type PaneDirection } from "../../packages/hc/layout-doc.ts";
 
 /**
  * `created`: when the core made the pane's terminal (its `created_ms`), so a later terminal at the same address is told apart;

@@ -4,9 +4,9 @@ import { createConnection, createServer } from "node:net";
 import { constants } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { coreFolder, IsolatedCore, stoppedCleanly } from "../scripts/test-hc.ts";
-import { FRAME_AUTOMATIC_INPUT, FRAME_DATA, FRAME_FACTS, FRAME_RESIZE, HcConnection, makeFrameReader, type Frame } from "../server/herdr-core/connection.ts";
-import { coreSocket } from "../server/herdr-core/core-socket.ts";
-import { connectCoreSocket } from "../server/herdr-core/socket-transport.ts";
+import { FRAME_AUTOMATIC_INPUT, FRAME_DATA, FRAME_FACTS, FRAME_RESIZE, HcConnection, makeFrameReader, type Frame } from "../packages/hc/connection.ts";
+import { coreSocket } from "../packages/hc/core-socket.ts";
+import { connectCoreSocket } from "../packages/hc/socket-transport.ts";
 import { runSupervised, stopAllPtyRuns, type SupervisedRun } from "./testing/pty.ts";
 
 const bin = process.env["OVIS_TEST_HC_BIN"];
