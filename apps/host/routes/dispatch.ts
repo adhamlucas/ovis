@@ -91,6 +91,7 @@ import { readHerdrUi } from "../herdr-host/herdr-ui.ts";
 import { MachineRelay, type RelayReceiptIds } from "../services/machines/machine-relay.ts";
 import { RECEIPT_RESUME_ID } from "../../../packages/protocol/receipt-resume.ts";
 import { sameOrigin } from "../services/access/machine-security.ts";
+import { FAP_SOCKET_PATH, handleFapSocket } from "./fap-routes.ts";
 import { handlePluginRequest } from "./plugin-routes.ts";
 import type { createServer } from "../index.ts";
 import type { TailnetIdentity } from "../services/access/tailscale.ts";
@@ -291,7 +292,7 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
     return errorResponse(error);
   }
   const requestShape = { loopback, forwarded, funnel, tailscaleLogin, forwardedFor, serveOnly };
-  const apiPath = pathname === "/ws" || pathname.startsWith("/api/");
+  const apiPath = pathname === "/ws" || pathname === FAP_SOCKET_PATH || pathname.startsWith("/api/");
   const identity = relayPeer === undefined
     ? await identityOf(token === "" && pairedDevice === null && isServeOwnerRequest(requestShape) && apiPath, requestHost,
       // only the shape decideAccess could let in by login: from loopback, one tailnet address, not Funnel
@@ -678,6 +679,12 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
     const upgraded = ctx.upgrade(request, { headers, data: connectionData({ machineEvents, deviceId, commandBrowser, managedReceipts, ...(ctx.peer.kind === "relay" && ctx.peer.device.id === deviceId && ctx.peer.key ? { provedKey: ctx.peer.key } : {}), readOnly, ...(openAccess && !bridgeAuthorized ? { open: true } : {}), bridge: bridgeAuthorized, ...(surface ? { surface } : {}), ...(ingress === undefined ? {} : { ingress }), ...recheck, ...(untilRefused ? { untilLock: untilRefused } : {}) }) });
     if (upgraded) return undefined;
     return new Response("websocket upgrade required", { status: 426 });
+  }
+  if (pathname === FAP_SOCKET_PATH) {
+    setRequestRoute(pathname);
+    const deviceId = access.level === "full" ? access.device?.id : undefined;
+    return handleFapSocket(request, access, (owner) =>
+      ctx.upgrade(request, { headers, data: connectionData({ relay: owner, deviceId, readOnly: false, ...(untilRefused ? { untilLock: untilRefused } : {}) }) }));
   }
 
   if (pathname === "/api/auth") {

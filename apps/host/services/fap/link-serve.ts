@@ -2,10 +2,10 @@ import { accessSync, constants, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, isAbsolute, join } from "node:path";
 import { WINDOW_SECRET_ENV } from "../../../../packages/protocol/machines.ts";
+import type { Unavailable } from "../../../../packages/fap-link/socket.ts";
 import type { LinePipe } from "./pipe-link.ts";
 
-/** Why this PC has no agent link to offer right now: a closed list the UI words itself. */
-export type Unavailable = "bad_command" | "not_installed" | "runtime_missing" | "start_failed" | "link_serve_missing" | "hello_failed" | "link_version";
+export type { Unavailable };
 
 export type Command = { readonly argv: readonly string[] } | { readonly reason: Unavailable; readonly detail?: string };
 

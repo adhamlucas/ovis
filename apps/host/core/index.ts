@@ -1,2 +1,2 @@
-export { connectionData, type SocketData } from "./connections.ts";
+export { connectionData, type SocketData, type SocketOwner } from "./connections.ts";
 export { createCore } from "./server-core.ts";
