@@ -394,7 +394,7 @@ describe("DESIGN.md", () => {
  * reach an installed app only under a new query and a new cache.
  *
  * When icon files change: pick a new query, use it on every icon URL (index.html,
- * apps/web/public/manifest.webmanifest, apps/web/public/sw.js and the apps/web/src/ files that show an icon: apps/web/src/App.tsx,
+ * apps/web/public/manifest.webmanifest, apps/web/public/sw.js and the apps/web/src/ files that show an icon: apps/web/src/AppHeader.tsx,
  * apps/web/src/components/AccessGate.tsx, apps/web/src/lib/notifications.ts), give apps/web/public/sw.js a new CACHE_NAME,
  * and add an entry here with the new hash and that CACHE_NAME. Keep the old entries: a query or a
  * cache name is never reused. CACHE_NAME may move on its own (fonts, shell assets) without an entry.
@@ -435,7 +435,7 @@ describe("icon cache", () => {
     expect(queries.filter((entry) => entry.file === page).length).toBeGreaterThanOrEqual(3);
     expect(queries.some((entry) => entry.file.startsWith(`${web}/`))).toBe(true);
     fail(queries.filter((entry) => entry.query !== CURRENT_ICONS).map((entry) => `${entry.file}: ${entry.url}${entry.query ? `?v=${entry.query}` : " (no ?v=)"}`),
-      `Every icon URL carries ?v=${CURRENT_ICONS} (CURRENT_ICONS in ${web}/conventions.test.ts): index.html, apps/web/public/manifest.webmanifest, apps/web/public/sw.js and the ${web}/ files that show an icon (${web}/App.tsx, ${web}/components/AccessGate.tsx, ${web}/lib/notifications.ts and any new one). Bump them all together.`);
+      `Every icon URL carries ?v=${CURRENT_ICONS} (CURRENT_ICONS in ${web}/conventions.test.ts): index.html, apps/web/public/manifest.webmanifest, apps/web/public/sw.js and the ${web}/ files that show an icon (${web}/AppHeader.tsx, ${web}/components/AccessGate.tsx, ${web}/lib/notifications.ts and any new one). Bump them all together.`);
   });
 
   it("moves the query and CACHE_NAME when the icon files change", () => {
@@ -443,7 +443,7 @@ describe("icon cache", () => {
     if (!current) throw new Error(`CURRENT_ICONS (${CURRENT_ICONS}) has no entry in ICON_VERSIONS in ${web}/conventions.test.ts.`);
     const hash = iconHash();
     if (hash !== current.sha256) {
-      throw new Error(`The icon files (${iconFiles().join(", ")}) changed, but ?v=${CURRENT_ICONS} still names the old ones. Pick a new query, set it on every icon URL (index.html, apps/web/public/manifest.webmanifest, apps/web/public/sw.js, ${web}/App.tsx, ${web}/components/AccessGate.tsx, ${web}/lib/notifications.ts), give apps/web/public/sw.js a new CACHE_NAME, then add { sha256: "${hash}", cacheName: <the new CACHE_NAME> } under the new query to ICON_VERSIONS in ${web}/conventions.test.ts and point CURRENT_ICONS at it. Keep the old entries.`);
+      throw new Error(`The icon files (${iconFiles().join(", ")}) changed, but ?v=${CURRENT_ICONS} still names the old ones. Pick a new query, set it on every icon URL (index.html, apps/web/public/manifest.webmanifest, apps/web/public/sw.js, ${web}/AppHeader.tsx, ${web}/components/AccessGate.tsx, ${web}/lib/notifications.ts), give apps/web/public/sw.js a new CACHE_NAME, then add { sha256: "${hash}", cacheName: <the new CACHE_NAME> } under the new query to ICON_VERSIONS in ${web}/conventions.test.ts and point CURRENT_ICONS at it. Keep the old entries.`);
     }
     // CACHE_NAME may move without the icons (fonts, shell assets); it must only never fall back to
     // the cache of an older icon set, and each icon set names its own cache.

@@ -45,7 +45,8 @@ You are solely responsible for determining the appropriateness of using and dist
 
 ## Herdr app tab bar and status line
 
-The desktop header's one row (`src/App.tsx` `stripInHeader`, `src/styles.css` `.header-tabs`) and
+The desktop header's one row (`src/App.tsx` `stripInHeader`, drawn by `src/AppHeader.tsx`, `src/styles.css`
+`.header-tabs`) and
 the pane column's status bar (`src/components/StatusBar.tsx`) follow the Herdr app,
 <https://github.com/herdrdev/herdr-app> (`defaults/mods/tabs/main.js` and
 `defaults/mods/workspace-status/main.js`, commit `cfcf836`): the workspace's tabs in the top row

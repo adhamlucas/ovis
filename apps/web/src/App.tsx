@@ -1,24 +1,18 @@
 import { PagePcs } from "./components/PagePcs.tsx";
-import { type CSSProperties, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Bell, ChevronDown, Eye, Plus, CircleHelp, Ellipsis, FolderOpen, Link, Menu, MessageCircle, MessageSquare, PanelLeft, PanelsTopLeft, Search, SquareTerminal, Target, TextSearch, X } from "lucide-react";
+import { type CSSProperties, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Bell, CircleHelp, FolderOpen, Link, PanelsTopLeft, Search, TextSearch } from "lucide-react";
 
 import type { HerdrPane, PaneDirection } from "../../../packages/protocol/protocol.ts";
-import { OPENCODE_LAST_SEEN_SOURCE } from "../../../packages/protocol/opencode-session.ts";
-import { authenticate, declinePendingKey, movePaneBeside, paneSessionKey, shareSeen, swapPaneWith } from "./lib/api.ts";
-import { createTab, moveTabToWorkspace, moveWorkspace } from "./lib/api/workspaces.ts";
+import { authenticate, declinePendingKey, movePaneBeside, shareSeen, swapPaneWith } from "./lib/api.ts";
 import { openGroupItems, useGroupClosedWhenEmpty, useMoreMenu } from "./lib/moreMenu.ts";
-import { layoutActions } from "./lib/layoutActions.ts";
-import { displayPaneTitle, storedBackgroundFolded, storedWorktreeCollapsed, tabPaneTitle } from "./components/Sidebar.tsx";
+import { displayPaneTitle, tabPaneTitle } from "./components/Sidebar.tsx";
 import { endSignIn } from "./lib/signOut.ts";
-import { PaneCanvas, type PaneActions } from "./components/PaneCanvas.tsx";
+import { type PaneActions } from "./components/PaneCanvas.tsx";
 import { MachineSessionsProvider } from "./lib/machineSessionContext.tsx";
-import { PaneTerminal } from "./components/PaneTerminal.tsx";
 import { paneCovered, paneContentKey, paneContentPresented } from "./lib/panePresentation.ts";
 import { finishPaneTiming, firstScreenPaint, startPaneTiming } from "./lib/deviceTimings.ts";
-import { PANE_TABPANEL_ID, paneTabPanelLabel } from "./lib/paneRegion.ts";
+import { paneTabPanelLabel } from "./lib/paneRegion.ts";
 import { AccessGate } from "./components/AccessGate.tsx";
-import { AgentMark } from "./components/AgentMark.tsx";
-import { NewSessionDialog } from "./components/NewSessionDialog.tsx";
 import { SetupGuideResume } from "./components/SetupGuideResume.tsx";
 import { useOtherDevice, useSetupGuide } from "./lib/useSetupGuide.ts";
 import { armHints, browserStorage, setupRowState } from "./lib/firstHints.ts";
@@ -28,26 +22,17 @@ import { confirmation } from "./lib/pushConfirm.ts";
 import { SetupProgressRow } from "./components/SetupProgressRow.tsx";
 import { askAddConnection } from "./lib/addConnectionRequest.ts";
 import { FirstStartHints } from "./components/FirstStartHints.tsx";
-import { SessionHistory } from "./components/SessionHistory.tsx";
-import { WorktreeRequestDialog } from "./components/WorktreeDialog.tsx";
-import { worktreesStartHere } from "./lib/repositoryWorkspaces.ts";
-import { UnsentTextDialog } from "./components/UnsentText.tsx";
 import { useUnsentRecovery } from "./lib/useUnsentRecovery.ts";
-import { sessionHistoryAgent, sessionHistoryListAgent, sessionHistorySourcePane } from "./lib/sessionHistory.ts";
 import { usePreferencesSync } from "./lib/preferencesSync.ts";
 import { setTabLabelLearning, settleTabLabels, subscribeTabLabels } from "./lib/tabLabels.ts";
 import { customTabLabel, tabLabel } from "./lib/tabName.ts";
-import { agentName } from "./lib/runtimeMove.ts";
-import { TabStrip } from "./components/TabStrip.tsx";
 import { loadedOnSettingsEntry } from "./lib/settingsHistory.ts";
 import { useSettingsDialog } from "./lib/useSettingsDialog.ts";
 import { usePhoneSheetBack } from "./lib/sheetHistory.ts";
-import { peekFor, type PeekRequest } from "./lib/terminalPeek.ts";
 import { SHEET_QUERY } from "./lib/sheets.ts";
 import { linksSomewhere, readLink } from "./lib/deepLink.ts";
 import { pageSearch } from "./lib/pageQuery.ts";
 import { copyText } from "./lib/clipboard.ts";
-import { CommandPalette } from "./components/CommandPalette.tsx";
 import { AppLayoutContext, appLayoutOf, MachineContext } from "./lib/machineContext.tsx";
 import { addPcExit, addPcMoreItem, MachineActionBanner, MachineSidebar } from "./components/MachineSidebar.tsx";
 import { HeaderPcSwitch } from "./components/HeaderPcSwitch.tsx";
@@ -58,22 +43,18 @@ import { BackgroundAgentAnnouncer } from "./components/BackgroundAgentAnnouncer.
 import { type PanePresence, SidebarActivityProvider, useSidebarActivityState } from "./lib/sidebarActivity.tsx";
 import { useAgentStateStamping } from "./lib/useAgentStateSince.ts";
 import { FilePanelResizer } from "./components/FilePanelResizer.tsx";
-import { openPresentation } from "./lib/filePresentation.ts";
-import { MachineDialog } from "./components/MachineDialog.tsx";
-import { RowMenu, type RowMenuItem } from "./components/RowMenu.tsx";
+import { type RowMenuItem } from "./components/RowMenu.tsx";
 import { headerCrumb, showsChat } from "./lib/headerCrumb.ts";
-import { LOCAL_MACHINE, pairedPc, paneStorageId } from "../../../packages/protocol/machines.ts";
+import { LOCAL_MACHINE, paneStorageId } from "../../../packages/protocol/machines.ts";
 import { inNativeApp } from "./lib/nativeApp.ts";
 import { useTellAppWhichPc } from "./lib/useTellAppWhichPc.ts";
 import { serverIdOfPath, shellMode } from "./lib/shellMode.ts";
 import { usePairedNotices } from "./lib/usePairedNotices.ts";
 import { takeAuthTokenFromUrl } from "./lib/authLink.ts";
 import { rosterPanes } from "./lib/dagPane.ts";
-import { adjacentTabPane, adjacentWorkspacePane, numberedTabPane, drawnWorkspaceRows, sidebarWorkspaceSteps, type ViewedPane } from "./lib/adjacentTarget.ts";
 import { lastViewedPane, rememberViewedPane } from "./lib/lastViewedPane.ts";
-import { currentSidebarPins, movedSidebarPins, pinnedWorkspaceIds } from "./lib/sidebarPins.ts";
-import { sortWorkspacesByName } from "./lib/workspaceOrder.ts";
-import { liveGroupKeys, movedAgentGroup } from "./lib/namedAgentGroups.ts";
+import { movedSidebarPins } from "./lib/sidebarPins.ts";
+import { movedAgentGroup } from "./lib/namedAgentGroups.ts";
 import { ReorderContext } from "./lib/machineContext.tsx";
 import { pcLoadOn, shownSidebarLists, useSettings } from "./lib/settings.ts";
 import { usePaneLocked } from "./lib/paneLocks.ts";
@@ -81,10 +62,9 @@ import { useHiddenMachines, useShownMachines } from "./lib/hiddenMachines.ts";
 import { formatKeys, shortcutDisplayKeys, useShortcuts } from "./lib/shortcuts.ts";
 import { useHerdrPrefixKeys } from "./lib/herdrKeys.ts";
 import { useMediaQuery } from "./lib/useMediaQuery.ts";
-import { useAnnouncedText } from "./lib/useAnnouncedText.ts";
-import { CRAMPED_QUERY, paneContextPress, tabRowHidden, withoutTabTwins } from "./lib/paneCanvas.ts";
+import { CRAMPED_QUERY, tabRowHidden, withoutTabTwins } from "./lib/paneCanvas.ts";
 import { useTabSheet } from "./lib/useTabSheet.ts";
-import type { AppActions, PaneView, PaneControls } from "./lib/actions.ts";
+import type { PaneView, PaneControls } from "./lib/actions.ts";
 import { removePushSubscription } from "./lib/push.ts";
 import { resetPushHealth, usePushHealth } from "./lib/pushHealth.ts";
 import { useUpdates } from "./lib/updates.ts";
@@ -110,13 +90,11 @@ import { TelemetryNotice } from "./components/TelemetryControls.tsx";
 import { folderQueryFor } from "./lib/paletteFolders.ts";
 import { WebPanel } from "./components/WebPanel.tsx";
 import { WebPanelContext } from "./lib/webPanel.ts";
-import { noteBlock, noteBlockWord } from "./lib/diffLineNotes.ts";
 import { directHostOf, useDirectNotice } from "./lib/directNotice.ts";
 import { relayNoticeOf, useRelayNotice } from "./lib/relayNotice.ts";
 import { useAccountSignedIn } from "./lib/account/useAccountSignedIn.ts";
 import { usePaneObserving } from "./lib/paneObserving.ts";
 import { OpenFileContext } from "./lib/filePaths.ts";
-import { PaneOpenFile } from "./components/PaneOpenFile.tsx";
 import { useAccessState, useLockedRef, usePairFromAddress } from "./lib/useAccess.ts";
 import { useLocalHealth } from "./lib/useLocalHealth.ts";
 import { useMachinesRef, useRecentFolderMemory, useRefetchTimer, useRosterError, useRosterEvents, useRosterLoader, useRosterState } from "./lib/useMachineRoster.ts";
@@ -129,15 +107,11 @@ import { fileViewerKey, useFilePanels } from "./lib/useFilePanels.ts";
 import { usePaneCoverage } from "./lib/usePaneCoverage.ts";
 import { useT } from "./lib/i18n.ts";
 import { useConnectionChip, useServerMessageHandler } from "./lib/useConnectionChip.ts";
-import { connectionWord, useHeaderConnection, type HeaderConnection } from "./lib/headerConnection.ts";
+import { connectionWord, useHeaderConnection } from "./lib/headerConnection.ts";
 import { useRestoreHeld } from "./lib/pageRestore.ts";
 import { StatusBar } from "./components/StatusBar.tsx";
-import { LensToggle } from "./components/LensToggle.tsx";
 import { PcLoadStatus } from "./components/MachineStats.tsx";
-import logoDark from "./assets/brand/logo-dark.png";
-import logoLight from "./assets/brand/logo-light.png";
 import { nextWaitingTarget, pageTitle, sessionCountsAcross, setIconBadge, tabPosition, useDrawerDialog, useWaitingRosters } from "./lib/headerSessions.ts";
-import { selectionStill } from "./lib/selectionMark.ts";
 import { carryMovedPane, movedView } from "./lib/paneMove.ts";
 import { useScreenWakeLock } from "./lib/wakeLock.ts";
 import { useSidebarLayout } from "./lib/useSidebarLayout.ts";
@@ -146,94 +120,27 @@ import { useAlertPrefs, useAlertRefs } from "./lib/useAlerts.ts";
 import { useAlertSignals } from "./lib/useAlertSignals.ts";
 import { useNotificationState, useNotificationSwitch } from "./lib/useNotifications.ts";
 import { alertsBell } from "./lib/alertsBell.ts";
-import { Droplet } from "./components/Droplet.tsx";
-import { MarkdownLinkMenu } from "./components/MarkdownLinkMenu.tsx";
-import { paneDragData, PANE_DRAG_TYPE, slotSide, type SplitSlot, type SplitTarget } from "./lib/split.ts";
+import { type SplitTarget } from "./lib/split.ts";
 import { paneMoveNotice, useLayoutNotice, useLayoutRefused, useMoveRefused } from "./lib/useLayoutNotice.ts";
-import { PaneFollowContext, PanePressContext } from "./lib/paneSubmitContext.ts";
-import { SplitDividers } from "./components/SplitDividers.tsx";
-import { SplitDropPreview } from "./components/SplitDropPreview.tsx";
+import { PanePressContext } from "./lib/paneSubmitContext.ts";
 import { CrashProbe, RegionCrash } from "./components/AppCrash.tsx";
 import { RenderBoundary } from "./components/RenderBoundary.tsx";
-import { lensOwner, storedView, usePaneLens, usePaneLensState, usePaneViewPicks } from "./lib/usePaneLens.ts";
-import { tally, usageCounters, useShownCount } from "./lib/usageCounters.ts";
-import { appCounted, closeFromPaneMenu, moreFilesRun, type AppCountingState } from "./lib/appCounting.ts";
+import { usePaneLens, usePaneLensState, usePaneViewPicks } from "./lib/usePaneLens.ts";
+import { useShownCount } from "./lib/usageCounters.ts";
+import { moreFilesRun } from "./lib/appCounting.ts";
 import { useSplitLayout, useSplitRecheck, useSplitState } from "./lib/useSplitView.ts";
 import { linkSelects, useLinkLanding, useMachineGone, useNotificationTargets, useSelectedLayout, useSelectedMachine, useSelectedPane, useSelectionMark, useSelectionState, useSelectPane, useSelectTarget } from "./lib/useSelection.ts";
 import { useAddressBar } from "./lib/useAddressBar.ts";
-import { OvisMark } from "./components/OvisMark.tsx";
-import { catchTypeAhead } from "./lib/typeAhead.ts";
-import { goalStatusWord, sessionMenuLines, sizeWords, useSessionStats, workedWords } from "./lib/sessionStats.ts";
+import { sessionMenuLines, sizeWords, useSessionStats, workedWords } from "./lib/sessionStats.ts";
 import { LazyFilesHost, LazySurface } from "./components/LazySurface.tsx";
 import { FilesDialog, SettingsDialog, SetupGuide } from "./components/lazySurfaces.ts";
-import { FileViewer, RepoDiffViewer } from "./components/lazyViewers.ts";
+import { FileViewer } from "./components/lazyViewers.ts";
 
+import { AppHeader, AppStarting } from "./AppHeader.tsx";
+import { AppPaneSlots } from "./AppPaneSlots.tsx";
+import { AppDialogs } from "./AppDialogs.tsx";
+import { useAppActions } from "./lib/useAppActions.ts";
 const APP_TITLE = "Ovis";
-const KEY_FOCUS_MS = 1000;
-
-function SlotSessions({ slot, machineIds, children }: { slot: SplitSlot; machineIds: readonly string[]; children: ReactNode }) {
-  return slot !== "a" ? <MachineSessionsProvider machineIds={machineIds}>{children}</MachineSessionsProvider> : <>{children}</>;
-}
-
-function HeaderNote({ note }: { note: string | null }) {
-  const shown = useAnnouncedText(note);
-  return (
-    <div className={shown === null ? "visually-hidden" : "context"}>
-      <span className={shown === null ? undefined : "pill header-note"} role="status" style={{ minWidth: 0 }}>
-        <span className="header-note-text">{shown}</span>
-      </span>
-    </div>
-  );
-}
-
-function ConnectingNote() {
-  const t = useT();
-  const shown = useAnnouncedText(t("Connecting…"));
-  return <p className={shown === null ? "visually-hidden" : "tree-state"} role="status">{shown}</p>;
-}
-
-function ConnectionChip({ connected, word, title, quiet }: { connected: boolean; word: string; title: string | undefined; quiet: boolean }) {
-  const shown = useAnnouncedText(word);
-  return (
-    <span className={`conn ${connected ? "conn-live" : "conn-reconnecting"}${quiet ? " conn-quiet" : ""}`} role="status" title={title}>
-      <span className="conn-dot" aria-hidden="true" />
-      <span className="conn-text">{shown}</span>
-    </span>
-  );
-}
-
-function SidebarBrand({ dark }: { dark: boolean }) {
-  return (
-    <div className="brand sidebar-brand">
-      <img src={dark ? logoDark : logoLight} alt="Ovis" width="68" height="24" />
-    </div>
-  );
-}
-
-/** a phone's header over its open drawer: the PC and workspace the list is on, not the pane's agent and name */
-function DrawerHeadTitle({ machine, workspace, connection, watching, pcSwitch }: { machine: string; workspace: string; connection: HeaderConnection; watching: boolean; pcSwitch: (name: string, className: string) => ReactNode }) {
-  const t = useT();
-  return (
-    <div className={`context drawer-head-title${connection === null ? "" : " has-connection"}`} title={`${machine} › ${workspace}`}>
-      <div className="context-title">{pcSwitch(machine, "context-title-text")}</div>
-      <div className={`context-sub${connection === null ? "" : ` context-connection is-${connection}`}`}>
-        {watching && <><span className="context-watch">{t("View only")}</span><span className="context-sep" aria-hidden="true">·</span></>}
-        <span>{connection === null ? workspace : connectionWord(connection, t)}</span>
-      </div>
-    </div>
-  );
-}
-
-function Brand() {
-  return (
-    <h1 className="brand">
-      <img src="/icons/icon-192.png?v=mono1" alt="" width="22" height="22" className="brand-mark" />
-      <span className="brand-name">
-        Ovis
-      </span>
-    </h1>
-  );
-}
 
 export function App() {
   const t = useT();
@@ -535,224 +442,14 @@ export function App() {
 
   const tabTitle = selectedPane ? tabPaneTitle(selectedPane) : null;
 
-  const newTabTarget = (target?: { machineId: string; workspaceId: string }) => {
-    const machineId = target?.machineId ?? selectionRef.current.machineId;
-    const roster = machinesRef.current.find((m) => m.id === machineId)?.snapshot;
-    // pane ids repeat across PCs: the selected pane counts only on the PC the tab is for
-    const selectedPaneId = selectionRef.current.machineId === machineId ? selectionRef.current.paneId : null;
-    const workspaceId = target?.workspaceId ?? roster?.panes.find((pane) => pane.pane_id === selectedPaneId)?.workspace_id;
-    const workspace = roster?.workspaces.find((candidate) => candidate.workspace_id === workspaceId);
-    if (!roster || !workspace) return null;
-    const panes = roster.panes.filter((pane) => pane.workspace_id === workspace.workspace_id);
-    const inFront = panes.find((pane) => pane.pane_id === selectedPaneId)
-      ?? panes.find((pane) => pane.pane_id === roster.layouts?.find((layout) => layout.tab_id === workspace.active_tab_id)?.focused_pane_id)
-      ?? panes[0];
-    return { machineId, workspace, cwd: workspace.worktree?.checkout_path ?? inFront?.cwd ?? null, agent: inFront?.agent ?? null, panes };
-  };
-
-  const closeOffered = selectedPane !== null && auth?.role !== "watch" && !guideShown && !paneLocked(selectedPane.pane_id);
-  const tabCloseOffered = selectedPane !== null && tabStripMounted && auth?.role !== "watch" && !guideShown;
-  // a sidebar row's Rename tab and Close tab: the pick leaves the inbox (useSelectTarget's onPick), and the request waits
-  // for the tab row that pick mounts (useRenameRequest keeps a request aimed at the pane being selected). It is aimed at
-  // the pane the pick shows: a pick of a zoomed tab's other pane lands on the zoomed one (useSelectedLayout). A picked
-  // terminal takes the focus in its own effects (PaneTerminal.tsx), and a tab the pick changes drops what its canvas
-  // opened (PaneCanvas.tsx): the request comes a frame later, as a double-click's second press does on a tab its first
-  // press opened, so the field or the confirmation stays
-  const askTabOf = (ask: (machineId: string, paneId: string) => void) => ({ machineId, paneId }: { machineId: string; paneId: string }): void => {
-    const snapshot = machinesRef.current.find((machine) => machine.id === machineId)?.snapshot;
-    const tabId = snapshot?.panes.find((pane) => pane.pane_id === paneId)?.tab_id;
-    const layout = snapshot?.layouts.find((entry) => entry.tab_id === tabId);
-    const shown = layout?.zoomed && snapshot?.panes.some((pane) => pane.pane_id === layout.focused_pane_id) ? layout.focused_pane_id : paneId;
-    // the row's own pane already selected: nothing moves, so the request can go now
-    const picked = machineId === selectedMachineId && paneId === selectedPaneId;
-    selectTarget(machineId, paneId);
-    if (picked) ask(machineId, shown);
-    else window.requestAnimationFrame(() => ask(machineId, shown));
-  };
-  const actions = useMemo<AppActions>(
-    () => ({
-      selectPane,
-      selectAdjacentPane: (direction) => {
-        const panes = rosterPanes(snapshotRef.current?.panes ?? [], selectedPaneId);
-        if (panes.length === 0) return;
-        const index = panes.findIndex((pane) => pane.pane_id === selectedPaneId);
-        const next = panes[(index + direction + panes.length) % panes.length];
-        if (next) selectPane(next.pane_id);
-      },
-      selectAdjacentTab: (direction) => {
-        const roster = snapshotRef.current;
-        const viewed: ViewedPane = (scope, id) => lastViewedPane(scope, selectedMachineId, id);
-        const next = roster ? adjacentTabPane(roster, selectedPaneId, direction, viewed) : null;
-        if (next) selectPane(next);
-      },
-      selectTabNumber: (number) => {
-        const roster = snapshotRef.current;
-        const viewed: ViewedPane = (scope, id) => lastViewedPane(scope, selectedMachineId, id);
-        const next = roster ? numberedTabPane(roster, selectedPaneId, number, viewed) : null;
-        if (next) selectPane(next);
-      },
-      selectAdjacentWorkspace: (direction) => {
-        const roster = snapshotRef.current;
-        if (!roster) return;
-        const unfolded = (): string[] => {
-          const byId = new Map(roster.workspaces.map((workspace) => [workspace.workspace_id, workspace]));
-          const ordered = reorderCoordinator.order(selectedMachineId, roster.workspaces.map((workspace) => workspace.workspace_id)).flatMap((id) => byId.get(id) ?? []);
-          const selectedWorkspaceId = roster.panes.find((pane) => pane.pane_id === selectedPaneId)?.workspace_id ?? null;
-          const folded = (repoKey: string) => repoKey !== "" && storedWorktreeCollapsed(selectedMachineId, [repoKey]).has(repoKey);
-          const backgroundFolded = settings.sidebarBackgroundWorkspaces ? storedBackgroundFolded(selectedMachineId) : null;
-          const blocked = new Set(roster.panes.filter((pane) => pane.agent_status === "blocked").map((pane) => pane.workspace_id));
-          return sidebarWorkspaceSteps(ordered, pinnedWorkspaceIds(currentSidebarPins(), selectedMachineId), folded, selectedWorkspaceId, backgroundFolded, blocked);
-        };
-        const order = drawnWorkspaceRows(selectedMachineId) ?? unfolded();
-        const viewed: ViewedPane = (scope, id) => lastViewedPane(scope, selectedMachineId, id);
-        const next = adjacentWorkspacePane(roster, order, selectedPaneId, direction, viewed);
-        if (next) selectPane(next);
-      },
-      setView,
-      counted: appCounted((): AppCountingState => ({ actions, machineId: selectedMachineId, tabTarget: newTabTarget() !== null })),
-      toggleView: (source) => { if (terminalPeek !== null) endPeek(); else setView(view === "chat" ? "terminal" : "chat", source); setDrawerOpen(false); },
-      focusInput: () => { paneControls.current?.focusInput(); },
-      scrollPage: (direction) => paneControls.current?.scrollPage(direction),
-      openNewSession: () => {
-        setDrawerOpen(false);
-        setNewSessionMachineId(selectedMachineId);
-        setNewTab(null);
-        setNewSessionOpen(true);
-      },
-      openNewTab: (target) => {
-        const found = newTabTarget(target);
-        if (!found) return;
-        const { machineId, workspace, cwd } = found;
-        setDrawerOpen(false);
-        setNewSessionMachineId(machineId);
-        setNewTab({ workspaceId: workspace.workspace_id, workspaceLabel: workspace.label, cwd, number: workspace.tab_count + 1 });
-        setNewSessionOpen(true);
-      },
-      renameTab: () => {
-        if (selectedPaneId === null || !tabStripMounted || !appLayout.rename) return;
-        setDrawerOpen(false);
-        requestRename(selectedMachineId, selectedPaneId);
-      },
-      openTerminalTab: async (target) => {
-        const found = newTabTarget(target);
-        if (!found) return;
-        const asked = selectionRef.current;
-        const ahead = catchTypeAhead();
-        let created: Awaited<ReturnType<typeof createTab>>;
-        try {
-          created = await createTab({ workspace_id: found.workspace.workspace_id, cwd: found.cwd, label: null, agent: null }, found.machineId);
-        } catch (reason) {
-          ahead?.drop();
-          throw reason;
-        }
-        void load();
-        const still = selectionStill(asked, selectionRef.current);
-        ahead?.handTo(found.machineId, created.pane_id, still);
-        if (still) selectTargetRef.current(found.machineId, created.pane_id);
-      },
-      moveTabToWorkspace: async ({ machineId, tabId, workspaceId, notice }) => {
-        const roster = machinesRef.current.find((m) => m.id === machineId)?.snapshot;
-        const from = roster?.panes.find((pane) => pane.tab_id === tabId)?.pane_id ?? null;
-        const moving = from === null ? null : paneStorageId(machineId, from);
-        if (moving !== null) movingPanes.current.add(moving);
-        try {
-          const moved = await moveTabToWorkspace(tabId, workspaceId, machineId);
-          if (from === null) return;
-          // the pane changed its ID with its workspace: what was kept under the old one, and the view showing it,
-          // go with it; the server's pane-moved for the same move finds nothing left to carry
-          followPaneMove(machineId, from, moved.pane_id);
-        } catch (err) {
-          if (notice) moveRefused(err);
-          throw err;
-        } finally {
-          if (moving !== null) movingPanes.current.delete(moving);
-          void load();
-        }
-      },
-      openSessionHistory: (target) => {
-        const found = newTabTarget(target);
-        if (!found) return;
-        const agent = sessionHistoryListAgent(target, found.agent, found.panes.map((pane) => pane.agent));
-        if (agent === null) return;
-        const selected = selectionRef.current.machineId === found.machineId ? selectionRef.current.paneId : null;
-        const tabs = machinesRef.current.find((m) => m.id === found.machineId)?.snapshot?.tabs ?? [];
-        const tabNumber = (tabId: string) => tabs.find((tab) => tab.tab_id === tabId)?.number ?? Number.MAX_SAFE_INTEGER;
-        const askingPaneId = target?.paneId ?? null;
-        const paneId = sessionHistorySourcePane(agent, [...found.panes].sort((one, other) => tabNumber(one.tab_id) - tabNumber(other.tab_id)), { workspaceId: found.workspace.workspace_id, askingPaneId, selectedPaneId: selected });
-        setDrawerOpen(false);
-        setSessionHistory({ machineId: found.machineId, workspaceId: found.workspace.workspace_id, agent, paneId, askingPaneId, selectedPaneId: selected });
-      },
-      openWorktree: (mode) => {
-        const found = newTabTarget();
-        const machine = machinesRef.current.find((candidate) => candidate.id === found?.machineId);
-        if (!found || machine?.state !== "connected" || !worktreesStartHere(found.machineId, found.workspace, machine.snapshot?.herdr_lifetime)) return;
-        setDrawerOpen(false);
-        setWorktreeFor({ machineId: found.machineId, machineName: machine.name, workspace: found.workspace, mode });
-      },
-      openPalette,
-      agentStarted: (machineId, paneId) => lenses.startedAgent(lensOwner(machineId, paneId), window.matchMedia?.("(pointer: coarse)").matches === true),
-      openFind: () => {
-        if (selectedPaneId === null) return;
-        if (terminalPeek?.paneId !== selectedPaneId || terminalPeek.machineId !== selectedMachineId) setView("terminal", null);
-        setDrawerOpen(false);
-        setFindRequest((request) => ({ paneId: selectedPaneId, serial: request.serial + 1 }));
-      },
-      openSettings: () => {
-        setDrawerOpen(false);
-        setSettingsSection(null);
-        setSettingsOpen(true);
-      },
-      openAddPc: (preset) => {
-        setSettingsOpen(false);
-        setUpdateRemote(false);
-        addPcFocusReturn.current = true;
-        setAddPcPreset(preset ?? null);
-        setMachineDialog("new");
-      },
-      connectPc: (machine, update = false) => {
-        setSettingsOpen(false);
-        if (pairedPc(machine) && !update) {
-          const at = picks.current;
-          void load().finally(() => { if (picks.current === at) selectTarget(machine.id, null); });
-          return;
-        }
-        setUpdateRemote(update);
-        addPcFocusReturn.current = true;
-        setMachineDialog(machine);
-      },
-      toggleSidebar: () => {
-        if (window.matchMedia("(max-width: 768px)").matches) setDrawerOpen((open) => !open);
-        else setSidebarCollapsed((collapsed) => !collapsed);
-      },
-      openSidebarFilter,
-      sortWorkspacesByName: auth?.role === "watch" ? null : (machineId) => {
-        const roster = machinesRef.current.find((machine) => machine.id === machineId);
-        if (roster?.snapshot == null || roster.state !== "connected" || roster.view_only === true) return;
-        sortWorkspacesByName(reorderCoordinator, machineId, roster.snapshot.workspaces, pinnedWorkspaceIds(currentSidebarPins(), machineId), (move) => moveWorkspace(move.workspaceId, move.insertIndex, machineId))
-          .catch((err: unknown) => moveRefused(err));
-      },
-      toggleTheme: () => updateSettings({ theme: resolvedTheme === "dark" ? "light" : "dark" }),
-      lock: canSignOut ? lock : null,
-      enableNotifications: bell.run === enableNotifications ? () => void enableNotifications() : null,
-      refresh: () => void load(),
-      openFiles: selectedPaneId !== null ? () => { setDrawerOpen(false); revealFiles(); } : null,
-      reopenPanel: canReopenPanel ? () => { setDrawerOpen(false); reopenClosedPanel(); } : null,
-      // the page is this PC's whichever PC is selected: the browser reaches it under the app's own host,
-      // which in the hosted shell is not the PC (and its frame-src frames no other port)
-      openLocalPage: settings.webLinks === "panel" && shellMode() !== "relay" ? (url) => { setDrawerOpen(false); openWebPage(url, false, LOCAL_MACHINE); } : null,
-      searchConversation: selectedSearchable && selectedPaneId !== null ? () => requestSearch(split ? split.active : soloSlot, selectedMachineId, selectedPaneId) : null,
-      ...layoutActions({ selectedPaneId, offer: appLayout, paneSplits: !selectedPane?.own_tab, selection: selectionRef, roster: snapshotRef, load, selectPane, layoutRefused }),
-      closePane: !closeOffered ? null : () => {
-        const target = snapshotRef.current?.panes.find((pane) => pane.pane_id === selectionRef.current.paneId);
-        if (target) closeFromPaneMenu(paneActionsRef.current, target);
-      },
-      closeTab: !tabCloseOffered ? null : () => requestCloseTab(selectedMachineId, selectedPaneId!),
-      // the row's menu offers Rename only on a PC whose layout renames, and the tab row checks that and the lock again, as for the palette
-      renameTabOf: auth?.role === "watch" || guideShown ? null : askTabOf(requestRename),
-      closeTabOf: auth?.role === "watch" || guideShown ? null : askTabOf(requestCloseTab),
-    }),
-    [closeOffered, tabCloseOffered, requestCloseTab, requestRename, auth?.role, guideShown, revealFiles, canReopenPanel, reopenClosedPanel, selectPane, selectTarget, selectedPaneId, selectedPane?.own_tab, selectedMachineId, appLayout, reorderCoordinator, tabStripMounted, setView, view, terminalPeek, endPeek, updateSettings, resolvedTheme, canSignOut, lock, bell.run, enableNotifications, load, layoutRefused, moveRefused, lenses, openSidebarFilter, selectedSearchable, requestSearch, split, soloSlot, settings.webLinks, settings.sidebarBackgroundWorkspaces, openWebPage],
-  );
+  const actions = useAppActions({
+    selectPane, snapshotRef, selectedPaneId, selectedMachineId, selectedPane, reorderCoordinator, load, settings, updateSettings, resolvedTheme, setView, view,
+    terminalPeek, endPeek, setDrawerOpen, setSidebarCollapsed, openSidebarFilter, paneControls, paneActionsRef, setNewSessionMachineId, setNewTab, setNewSessionOpen,
+    setSessionHistory, setWorktreeFor, tabStripMounted, appLayout, requestRename, requestCloseTab, selectionRef, movingPanes, selectTarget, selectTargetRef, picks,
+    machinesRef, followPaneMove, moveRefused, layoutRefused, openPalette, lenses, setFindRequest, setSettingsSection, setSettingsOpen, setUpdateRemote, addPcFocusReturn,
+    setAddPcPreset, setMachineDialog, auth, canSignOut, lock, bell, enableNotifications, revealFiles, canReopenPanel, reopenClosedPanel, openWebPage, selectedSearchable,
+    requestSearch, split, soloSlot, guideShown, paneLocked
+  });
 
   useShortcuts(actions, locked === false);
   const herdrPrefixWaiting = useHerdrPrefixKeys(actions, locked === false, setLayoutNotice);
@@ -954,44 +651,10 @@ export function App() {
     // the auth state is unknown until /api/health or /api/session answers (ten seconds when
     // herdr is down): show the shell without the terminal, and so without a WebSocket,
     // instead of a blank page.
-    return (
-      <div className="app">
-        <header className="app-header">
-          <Brand />
-        </header>
-        <div className="app-body">
-          <aside className="sidebar">
-            <ConnectingNote />
-          </aside>
-          <main className="terminal-host">
-            <div className="terminal-placeholder">
-              <div className="terminal-placeholder-inner">
-                <span>{t("Connecting to Ovis…")}</span>
-              </div>
-            </div>
-          </main>
-        </div>
-      </div>
-    );
+    return <AppStarting />;
   }
   if (locked) return <AccessGate reason={lockReason} initialCode={pairCode} consumePairCode={consumePairCode} pairingUnconfirmed={pairingUnconfirmed} onPaired={onPaired} onUnlocked={unlock} />;
 
-  const moreButton = (
-    <span className="header-more">
-      <button
-        type="button"
-        className="icon-button header-more-button"
-        aria-label={moreLabel}
-        title={moreLabel}
-        aria-haspopup={isSheetWidth ? "dialog" : "menu"}
-        aria-expanded={more !== null || groupItems.length > 0}
-        onClick={(event) => toggleMore(event.currentTarget)}
-      >
-        <Ellipsis />
-      </button>
-      {waitingDot ? <span className="header-more-dot is-waiting" data-count={moreWaiting} aria-hidden="true" /> : alertsOffDot && <span className="header-more-dot" aria-hidden="true" />}
-    </span>
-  );
   const filesBeside = filesOpen && filesDocked && selectedPane !== null && !filesCovered;
   const toggleFiles = (): void => {
     if (filesBeside) setFilesOpen(false);
@@ -1018,173 +681,22 @@ export function App() {
     } as CSSProperties}>
       {selectedPane !== null && !guideShown && <h1 className="visually-hidden">{selectedTitle}</h1>}
       <BackgroundAgentAnnouncer machines={sidebarMachines} openMachineId={selectedMachineId} openPaneId={presentedPaneId} />
-      <header className={`app-header is-zoned${chatShown ? " is-chat" : ""}${stripInHeader && !phoneTabRow ? " has-tab-row" : ""}${phoneTabRow && stripInHeader ? " has-phone-tabs" : ""}`}>
-        <div className="header-side">
-          {wideScreen && !sidebarCollapsed && <SidebarBrand dark={resolvedTheme === "dark"} />}
-          <button
-            type="button"
-            id="drawer-toggle"
-            className={`icon-button drawer-toggle${drawerHead ? " is-mark" : ""}`}
-            aria-label={t(drawerOpen ? "Close workspace list" : "Open workspace list")}
-            aria-haspopup="dialog"
-            aria-expanded={drawerOpen}
-            aria-controls="workspace-drawer"
-            onClick={(event) => {
-              // the mark stands where the menu button was: the opening double tap's second half does not close it
-              if (drawerHead && secondTapOfOpening(event.timeStamp)) return;
-              toggleDrawerByButton(event.timeStamp);
-            }}
-          >
-            {drawerHead ? <OvisMark width="22" height="22" /> : drawerOpen ? <X /> : <Menu />}
-          </button>
-          {wideScreen && !sidebarCollapsed && settings.sidebarRows !== "two" && <button type="button" className="icon-button new-workspace-button" disabled={viewOnly(selectedMachineId) || selectedMachine?.state !== "connected"} aria-label={t("New workspace")} title={viewOnly(selectedMachineId) ? `${t("New workspace")} · ${t("View only")}` : t("New workspace")} onClick={() => { actions.counted?.("new_workspace", "button"); actions.openNewSession(); }}>
-            <Plus aria-hidden="true" />
-          </button>}
-          <button type="button" className="icon-button palette-button" aria-label={t("Command palette")} title={shortcutTitle(t("Command palette"), "palette")} onClick={() => openPalette()}>
-            <Search />
-          </button>
-          <button
-            type="button"
-            className="icon-button header-desktop-only sidebar-toggle"
-            aria-label={t(sidebarCollapsed ? "Show workspace list" : "Hide workspace list")}
-            aria-pressed={!sidebarCollapsed}
-            title={shortcutTitle(t("Toggle sidebar"), "toggle-sidebar")}
-            onClick={() => { actions.counted?.("sidebar", "button"); setSidebarCollapsed((collapsed) => !collapsed); }}
-            ref={peekToggleRef}
-            {...peekToggleHandlers}
-          >
-            <PanelLeft />
-          </button>
-        </div>
-        <HeaderNote note={herdrPrefixWaiting ? t("herdr prefix: press a key") : note} />
-        {stripInHeader ? (
-          <div className={`header-tabs${phoneTabRow ? " is-phone" : ""}`}>
-            <RenderBoundary resetKey={`${selectedMachineId}:${selectedPane.pane_id}`} fallback={(retry) => <RegionCrash message={t("This pane can't be shown.")} retry={retry} />}>
-            <PanePressContext.Provider value={pressPane}>
-              <TabStrip snapshot={snapshot} workspace={selectedWorkspace} selectedPane={selectedPane} onSelectPane={selectPane} picks={picks} splitDrag={!phoneTabRow} browserTabs={!phoneTabRow} phoneRow={phoneTabRow}
-                sheet={phoneTabRow ? tabSheet : null} onSheetClose={closeTabSheet} closable={auth?.role !== "watch"}
-                renameRequest={renameRequest?.machineId === selectedMachineId && renameRequest.paneId === selectedPane.pane_id ? renameRequest : null}
-                onRenameHandled={clearRenameRequest}
-                closeRequest={closeTabRequest?.machineId === selectedMachineId && closeTabRequest.paneId === selectedPane.pane_id ? closeTabRequest : null}
-                onCloseHandled={clearCloseTabRequest}
-                onNewTab={() => { actions.counted?.("new_tab", "button"); actions.openNewTab(); }}
-                onNewTerminal={() => { actions.counted?.("new_tab", "button"); return actions.openTerminalTab(); }}
-                onMoveToWorkspace={(tabId, workspaceId) => actions.moveTabToWorkspace({ machineId: selectedMachineId, tabId, workspaceId })}
-                paneActions={(paneId) => {
-                  const target = snapshot.panes.find((item) => item.pane_id === paneId);
-                  if (!target || !paneActionsRef.current) return [];
-                  return paneActionsRef.current(target).map((item) => ({ ...item, run: () => paneActionsRef.current?.(target).find((fresh) => fresh.id === item.id)?.run() }));
-                }} />
-            </PanePressContext.Provider>
-            </RenderBoundary>
-            {phoneTabRow && headerConnection !== null && <span className={`header-tabs-connection is-${headerConnection}`}>{connectionWord(headerConnection, t)}</span>}
-            {phoneTabRow && viewOnly(selectedMachineId) && <span className="header-tabs-watch" title={t("View only")}><Eye aria-hidden="true" /><span className="visually-hidden">{t("View only")}</span></span>}
-            {phoneTabRow && <button type="button" className="icon-button header-tabs-sheet" aria-label={t("Tabs of {workspace}", { workspace: selectedWorkspace.label })}
-              title={t("Tabs of {workspace}", { workspace: selectedWorkspace.label })} aria-haspopup="dialog" aria-expanded={tabSheet !== null} onClick={(event) => toggleTabSheet(event.currentTarget)}>
-              {workspaceTabCount > 1 && <span className="header-tabs-count" aria-hidden="true">{workspaceTabCount}</span>}
-              <ChevronDown aria-hidden="true" />
-            </button>}
-          </div>
-        ) : note !== null ? null : selectedPane && crumb && drawerHead ? (
-          <DrawerHeadTitle machine={crumb.machine} workspace={crumb.workspace} connection={headerConnection} watching={viewOnly(selectedMachineId)} pcSwitch={pcSwitch} />
-        ) : selectedPane && crumb ? (
-          <div className={`context${headerConnection === null ? "" : " has-connection"}${tabsInHeader && selectedWorkspace && !guideShown ? " has-tabs" : ""}`} title={crumb.tooltip}>
-            <div className="context-title">
-              {selectedAgent && <AgentMark agent={selectedAgent} size={18} />}
-              <span className="context-title-text" role="group" aria-label={[selectedAgent ? agentName(selectedAgent) : null, crumb.fullContext].filter((part) => part !== null).join(" · ")}>{selectedTitle}</span>
-              {position && <span className="context-position" title={position.words}>
-                <span aria-hidden="true">{position.index}/{position.count}</span>
-                <span className="visually-hidden">{position.words}</span>
-              </span>}
-              {tabsInHeader && selectedWorkspace && !guideShown && <button type="button" className="context-tabs" aria-label={t("Tabs of {workspace}", { workspace: selectedWorkspace.label })}
-                aria-haspopup="dialog" aria-expanded={tabSheet !== null} onClick={(event) => toggleTabSheet(event.currentTarget)}>
-                <ChevronDown aria-hidden="true" />
-              </button>}
-            </div>
-            <div className={`context-sub${headerConnection === null ? "" : ` context-connection is-${headerConnection}`}`}>
-              {viewOnly(selectedMachineId) && !statusBarShown && <><span className="context-watch">{t("View only")}</span><span className="context-sep" aria-hidden="true">·</span></>}
-              {headerConnection !== null ? <span>{connectionWord(headerConnection, t)}</span> : <>
-                {(crumb.showMachine || addPcTo !== null) && <>{pcSwitch(crumb.machine, "machine-context-name")}<span className="context-sep" aria-hidden="true">›</span></>}
-                <span>{crumb.workspace}</span>
-                {crumb.folder !== null && (
-                  <>
-                    <span className="context-sep" aria-hidden="true">›</span>
-                    <span>{crumb.folder}</span>
-                  </>
-                )}
-              </>}
-            </div>
-            {headerConnection === null && session !== null && sessionLines !== null && (sessionShort.length > 0 || session.goal !== null) && (
-              <div className="context-sub context-session" title={[sessionLines.totals, sessionLines.goal].filter((line) => line !== null).join("\n")}>
-                {sessionShort.length > 0 && <span>{sessionShort.join(" · ")}</span>}
-                {session.goal !== null && <span className="context-session-goal"><Target aria-hidden="true" />{goalStatusWord(session.goal.status)}</span>}
-              </div>
-            )}
-          </div>
-        ) : (
-          <><Brand /><span className="machine-context-name">{machineTitle(selectedMachine, selectedMachineId)}</span></>
-        )}
-        <div className="header-trailing">
-        {selectedPane && isSheetWidth && (
-          <LensToggle view={view} peek={terminalPeek !== null} terminalAttach={terminalAttach}
-            title={(label) => shortcutTitle(label, "toggle-view")} onToggle={() => actions.toggleView("header")} />
-        )}
-        {selectedPane && !isSheetWidth && (
-          <div className="view-switch" data-view={view} role="group" aria-label={`${t("Chat")} / ${t("Terminal")}`}>
-            <button type="button" className="lens-option is-chat" aria-pressed={view === "chat"} aria-label={t("Chat")} title={shortcutTitle(t("Chat transcript"), "toggle-view")}
-              onClick={() => { setView("chat", "header"); setDrawerOpen(false); }}>
-              <MessageCircle aria-hidden="true" />
-              <span className="lens-label">{t("Chat")}</span>
-            </button>
-            <button type="button" className="lens-option is-terminal" aria-pressed={view === "terminal"} aria-label={terminalAttach ? t("Terminal") : `${t("Terminal")} · ${t("soon")}`}
-              title={!terminalAttach ? t("Live terminal: coming to Windows PCs once herdr can attach there") : shortcutTitle(t("Live terminal"), "toggle-view")}
-              onClick={() => { setView("terminal", "header"); setDrawerOpen(false); }}>
-              <SquareTerminal aria-hidden="true" />
-              <span className="lens-label">{t("Terminal")}</span>
-              {!terminalAttach && <span className="pill pill-soon">{t("soon")}</span>}
-            </button>
-            <span className="lens-thumb" aria-hidden="true" />
-          </div>
-        )}
-        {selectedPane && wideScreen && (
-          <button type="button" className="header-text-button header-files-button is-icon" aria-label={t("Browse files")} title={t("Files")} aria-pressed={filesDocked ? filesBeside : undefined} onPointerEnter={preloadFiles} onFocus={preloadFiles} onClick={toggleFiles}>
-            <FolderOpen aria-hidden="true" />
-          </button>
-        )}
-        <div className="header-meta">
-          {!guideShown && <ConnectionChip
-            connected={chipConnected}
-            word={connWord}
-            quiet={((headerConnection === "reconnecting" || headerConnection === "failed") && note === null && ((crumb !== null && !stripInHeader) || (phoneTabRow && stripInHeader))) || statusBarShown}
-            title={[chipConnected ? null : connWord, shownHerdr ? (shownHerdr.runtime === "herdr-core" ? t("herdr-core {version} · protocol {protocol}", { version: shownHerdr.version, protocol: shownHerdr.protocol }) : t("herdr {version} · protocol {protocol}", { version: shownHerdr.version, protocol: shownHerdr.protocol })) : null].filter((part) => part !== null).join(" · ") || undefined}
-          />}
-          {selectedMachineId !== "local"
-            // a PC out of the roster (one the window opens again as it shows, lib/useSelection.ts) says nothing of its herdr
-            ? selectedMachine !== undefined && !targetHerdr && <span className="pill pill-offline">{t("herdr offline")}</span>
-            : localFreshness === "unknown"
-              ? <span className="pill pill-stale" title={health ? (health.herdr.runtime === "herdr-core" ? t("The last health check failed. Last seen: herdr-core {version} · protocol {protocol}", { version: health.herdr.version, protocol: health.herdr.protocol }) : t("The last health check failed. Last seen: herdr {version} · protocol {protocol}", { version: health.herdr.version, protocol: health.herdr.protocol })) : t("The health check failed")}>{t("Status unknown")}</span>
-              : localFreshness === "unavailable" && (health?.herdr.runtime === "herdr-core"
-                ? <span className="pill pill-offline" title={t("Open the Herdr app on this PC, or check HC_SESSION and HC_SOCKET.")}>{t("herdr-core unavailable")}</span>
-                : <span className="pill pill-offline" title={t("Start herdr on this PC, or check HERDR_SOCKET.")}>{t("herdr unavailable")}</span>)}
-          {moreButton}
-        </div>
-        </div>
-      </header>
-        {more && (
-          <RowMenu
-            anchor={more.anchor}
-            title={t("More")}
-            header={crumb && (moreCrumbPath !== null || moreCrumbGoal !== null) ? (
-              <div className="header-more-crumb">
-                {moreCrumbPath !== null && <span className="header-more-path">{moreCrumbPath}</span>}
-                {moreCrumbGoal !== null && <span>{moreCrumbGoal}</span>}
-              </div>
-            ) : undefined}
-            items={moreItems}
-            onClose={closeMore}
-          />
-        )}
-        {moreGroup && groupItems.length > 0 && <RowMenu anchor={moreGroup.anchor} title={t(moreGroup.kind === "find" ? "Find…" : "Pane and tab…")} items={groupItems} onClose={closeMoreGroup} />}
+      <AppHeader
+        settings={settings} resolvedTheme={resolvedTheme} auth={auth} selectedMachineId={selectedMachineId} selectedMachine={selectedMachine} snapshot={snapshot}
+        viewOnly={viewOnly} health={health} localFreshness={localFreshness} terminalPeek={terminalPeek} note={note} drawerOpen={drawerOpen} setDrawerOpen={setDrawerOpen}
+        toggleDrawerByButton={toggleDrawerByButton} secondTapOfOpening={secondTapOfOpening} wideScreen={wideScreen} sidebarCollapsed={sidebarCollapsed}
+        setSidebarCollapsed={setSidebarCollapsed} peekToggleRef={peekToggleRef} peekToggleHandlers={peekToggleHandlers} openPalette={openPalette}
+        renameRequest={renameRequest} clearRenameRequest={clearRenameRequest} closeTabRequest={closeTabRequest} clearCloseTabRequest={clearCloseTabRequest}
+        addPcTo={addPcTo} paneActionsRef={paneActionsRef} filesDocked={filesDocked} guideShown={guideShown} drawerHead={drawerHead} picks={picks} selectPane={selectPane}
+        selectedPane={selectedPane} selectedWorkspace={selectedWorkspace} targetHerdr={targetHerdr} shownHerdr={shownHerdr} selectedTitle={selectedTitle}
+        selectedAgent={selectedAgent} terminalAttach={terminalAttach} view={view} pressPane={pressPane} setView={setView} alertsOffDot={alertsOffDot}
+        headerConnection={headerConnection} chipConnected={chipConnected} connWord={connWord} session={session} sessionLines={sessionLines} sessionShort={sessionShort}
+        crumb={crumb} position={position} actions={actions} herdrPrefixWaiting={herdrPrefixWaiting} pcSwitch={pcSwitch} shortcutTitle={shortcutTitle}
+        isSheetWidth={isSheetWidth} tabsInHeader={tabsInHeader} tabSheet={tabSheet} toggleTabSheet={toggleTabSheet} closeTabSheet={closeTabSheet} more={more}
+        toggleMore={toggleMore} closeMore={closeMore} moreGroup={moreGroup} closeMoreGroup={closeMoreGroup} moreWaiting={moreWaiting} groupItems={groupItems}
+        moreItems={moreItems} chatShown={chatShown} preloadFiles={preloadFiles} phoneTabRow={phoneTabRow} workspaceTabCount={workspaceTabCount}
+        stripInHeader={stripInHeader} statusBarShown={statusBarShown} waitingDot={waitingDot} moreLabel={moreLabel} moreCrumbPath={moreCrumbPath}
+        moreCrumbGoal={moreCrumbGoal} filesBeside={filesBeside} toggleFiles={toggleFiles} />
 
       <PanePressContext.Provider value={pressPane}>
       <div className="app-body">
@@ -1239,151 +751,21 @@ export function App() {
           onOpened={(paneId, agentStarted) => { if (agentStarted) actions.agentStarted("local", paneId);
             if (agentStarted && setupGuide.guide?.reopened !== true) { try { armHints(window.localStorage); } catch {} } setupGuide.finish(() => selectTarget("local", paneId)); void load(); }} /></LazySurface></MachineContext.Provider>}
         {guideShown ? null :
-        <div ref={paneAreaRef} className={`pane-split${paneSplit ? " is-split" : ""}`} onDragEnterCapture={paneDragOver} onDragOverCapture={paneDragOver} onDragLeave={paneDragLeave} onDropCapture={paneDrop}>
-          {shownSlots.map((slot) => {
-            const active = !splitOn || split!.active === slot;
-            const other = active ? undefined : others.get(slot);
-            if (!active && !other) return null;
-            const machineId = other ? other.target.machineId : selectedMachineId;
-            const paneId = other ? other.target.paneId : selectedPaneId;
-            const machine = other ? other.machine : selectedMachine;
-            const herdr = other ? other.herdr : targetHerdr;
-            const pane = other ? other.pane : selectedPane;
-            const workspace = other ? other.workspace : selectedWorkspace;
-            const slotSnapshot = other ? other.machine?.snapshot ?? null : snapshot;
-            const attach = other ? other.attach : terminalAttach;
-            const rect = rects?.get(slot);
-            const side = paneSplit ? slotSide(split!, slot) : null;
-            const lensOf = (item: HerdrPane): PaneView => active && item.pane_id === selectedPaneId ? view
-              : storedView(lenses, viewPicks, item.pane_id, machineId, item.agent != null, attach);
-            const slotView = active ? view : pane ? lensOf(pane) : "terminal";
-            const onSelect = active ? selectPane : (id: string, focusInput = true) => selectInSlot(slot, machineId, id, focusInput);
-            const slotPanelId = !paneSplit || slot === "a" ? PANE_TABPANEL_ID : `${PANE_TABPANEL_ID}-${slot}`;
-            const slotPanelLabel = active ? tabPanelLabel : paneTabPanelLabel(slotSnapshot, pane, t);
-            const slotPeek = active && pane ? peekFor(terminalPeek, slot, machineId, pane.pane_id) : null;
-            const shownView: PaneView = slotPeek !== null ? "terminal" : slotView;
-            const toggleSlotView = (): void => {
-              if (slotPeek !== null) { endPeek(slotPeek); return; }
-              const next = slotView === "chat" ? "terminal" : "chat";
-              if (active) setView(next, "pane"); else if (pane) pickView(machineId, pane.pane_id, next, "pane");
-            };
-            const slotEnd = paneSplit ? <div className="pane-slot-grip" draggable={paneId !== null}
-              onDragStart={(event) => {
-                if (paneId === null) return;
-                event.dataTransfer.effectAllowed = "move";
-                event.dataTransfer.setData(PANE_DRAG_TYPE, paneDragData({ machineId, paneId }));
-              }}>
-              {machines.length > 1 && <span className="pane-slot-machine">{machine?.name ?? machineId}</span>}
-              {pane && <button type="button" className="icon-button pane-slot-action" aria-label={t(shownView === "chat" ? "Show the terminal" : "Show the chat")} title={t(shownView === "chat" ? "Show the terminal" : "Show the chat")} onClick={toggleSlotView}>
-                {shownView === "chat" ? <SquareTerminal /> : <MessageSquare />}
-              </button>}
-              <button type="button" className="icon-button pane-slot-action" aria-label={t(shownSlots.length > 2 ? "Remove from the split" : "Close this half")} title={t(shownSlots.length > 2 ? "Remove from the split" : "Close this half")} onClick={() => closeSlot(slot)}>
-                <X />
-              </button>
-            </div> : undefined;
-            const slotBar = paneSplit ? <div className="pane-slot-bar"><span className="pane-slot-title">{pane ? displayPaneTitle(pane) : t("Pane closed")}</span>{slotEnd}</div> : null;
-            return (
-              <MachineContext.Provider key={slot} value={machineId}><AppLayoutContext.Provider value={appLayoutOf(herdr)}><SlotSessions slot={slot} machineIds={machines.map((item) => item.id)}><PaneFollowContext.Provider value={follows(slot)}>
-              <div
-                className={`pane-slot${showsChat(pane, slotView) ? " is-chat" : ""}${paneSplit ? active ? " is-active" : " is-inactive" : ""}${rect && rect.x + rect.w < 0.999 ? " joins-right" : ""}${rect && rect.y + rect.h < 0.999 ? " joins-below" : ""}`}
-                style={rect ? { left: `${rect.x * 100}%`, top: `${rect.y * 100}%`, width: `${rect.w * 100}%`, height: `${rect.h * 100}%` } : undefined}
-                data-slot={slot}
-                data-machine={machineId}
-                data-side={side ?? undefined}
-                // React delivers events from a menu this half portaled out to these handlers too: such a press
-                // is not in the half, and activating would close the menu before its item's click lands
-                onPointerDownCapture={active ? undefined : (event) => {
-                  if (!event.currentTarget.contains(event.target as Node)) return;
-                  if (event.button === 0 && !paneContextPress(event, apple) && !(event.target as Element).closest(".pane-slot-action")) activateSlot(slot);
-                }}
-                onFocusCapture={active ? undefined : (event) => { if (event.currentTarget.contains(event.target as Node) && Date.now() - lastKeyAtRef.current < KEY_FOCUS_MS && !(event.target as Element).closest(".pane-slot-action")) activateSlot(slot, true); }}
-                onDropCapture={active ? undefined : (event) => { if (!event.dataTransfer.types.includes(PANE_DRAG_TYPE)) activateSlot(slot); }}
-              >
-                <RenderBoundary resetKey={`${machineId}:${paneId ?? ""}`} fallback={(retry) => <>{slotBar}<RegionCrash message={t("This pane can't be shown.")} retry={retry} onShown={active ? paneLost : undefined} /></>}>
-                <CrashProbe region="pane" />
-                {!(slotSnapshot && pane && workspace) && slotBar}
-                {slotSnapshot && pane && workspace && !(active && classicStripInHeader) && (
-                  <TabStrip snapshot={slotSnapshot} workspace={workspace} selectedPane={pane} panelId={slotPanelId} splitDrag={wideScreen} browserTabs={paneSplit && wideScreen && !tabsInHeader} onSelectPane={onSelect} picks={active ? picks : undefined}
-                    inHeader={tabsInHeader} sheet={active ? tabSheet : null} onSheetClose={closeTabSheet} end={slotEnd} closable={auth?.role !== "watch"}
-                    renameRequest={active && renameRequest?.machineId === machineId && renameRequest.paneId === pane.pane_id ? renameRequest : null}
-                    onRenameHandled={clearRenameRequest}
-                    closeRequest={active && closeTabRequest?.machineId === machineId && closeTabRequest.paneId === pane.pane_id ? closeTabRequest : null}
-                    onCloseHandled={clearCloseTabRequest}
-                    onNewTab={() => { tally(() => usageCounters.paneUse("new_tab_by_button", machineId)); actions.openNewTab(active ? undefined : { machineId, workspaceId: workspace.workspace_id }); }}
-                    onNewTerminal={() => { tally(() => usageCounters.paneUse("new_tab_by_button", machineId)); return actions.openTerminalTab(active ? undefined : { machineId, workspaceId: workspace.workspace_id }); }}
-                    onMoveToWorkspace={(tabId, workspaceId) => actions.moveTabToWorkspace({ machineId, tabId, workspaceId })}
-                    paneActions={active ? (paneId) => {
-                      const target = snapshot?.panes.find((item) => item.pane_id === paneId);
-                      if (!target || !paneActionsRef.current) return [];
-                      return paneActionsRef.current(target).map((item) => ({ ...item, run: () => paneActionsRef.current?.(target).find((fresh) => fresh.id === item.id)?.run() }));
-                    } : undefined} />
-                )}
-                <main className="terminal-host">
-                  <div id={slotPanelId} className="terminal-tabpanel" role={slotPanelLabel === null ? undefined : "tabpanel"} aria-label={slotPanelLabel ?? undefined}>
-                  <PaneCanvas key={machineId} snapshot={slotSnapshot} pane={pane} selectedPaneId={paneId} onSelect={onSelect} onChanged={actions.refresh} actionsRef={active ? paneActionsRef : undefined} watching={viewOnly(machineId)}
-                    mirrored={herdr?.terminal_attach === false || herdr?.terminal_mirror === true}
-                    onOpenInHalf={wideScreen ? (id, side) => dockSide({ machineId, paneId: id }, side) : undefined}
-                    onRecoverUnsent={(target) => openUnsent({ machineId, pane: target })}
-                    onSearchConversation={(target) => searchable(machineId, target, lensOf(target)) && !(slotPeek !== null && target.pane_id === pane?.pane_id) ? () => requestSearch(slot, machineId, target.pane_id) : null}
-                    onNewTab={workspace ? () => { tally(() => usageCounters.paneUse("new_tab_by_button", machineId)); actions.openNewTab(active ? undefined : { machineId, workspaceId: workspace.workspace_id }); } : undefined}
-                    onNewTerminal={workspace ? () => { tally(() => usageCounters.paneUse("new_tab_by_button", machineId)); return actions.openTerminalTab(active ? undefined : { machineId, workspaceId: workspace.workspace_id }); } : undefined}
-                    onMoveToWorkspace={(tabId, workspaceId) => actions.moveTabToWorkspace({ machineId, tabId, workspaceId })}
-                    tabsInHeader={tabsInHeader} headInMore={active && paneHeadInMore}
-                    renameRequest={active && pane && renameRequest?.machineId === machineId && renameRequest.paneId === pane.pane_id ? renameRequest : null}
-                    closeTabRequest={active && pane && closeTabRequest?.machineId === machineId && closeTabRequest.paneId === pane.pane_id ? closeTabRequest : null}
-                    renderPane={(item, itemActive, herdrSplit) => <PaneOpenFile paneId={item?.pane_id ?? null} machineId={machineId} open={openFile}>
-                      <PaneTerminal
-                        presentationKey={paneContentKey(machine, item, item ? lensOf(item) : slotView)}
-                        deviceWatching={viewOnly(machineId)}
-                        finishEpoch={machine?.snapshot?.finish_epoch}
-                        finishId={item?.finish_id}
-                        title={item ? displayPaneTitle(item) : active ? selectedTitle : null}
-                        // Wait for the roster before attaching: the loading placeholder is replaced
-                        // by the keyed tile, and must never claim the pane on a throwaway connection.
-                        paneId={item?.restore_error ? null : item?.pane_id ?? null}
-                        terminalId={item?.terminal_id ?? null}
-                        mirrored={herdr ? herdr.terminal_attach === false || herdr.terminal_mirror === true : null}
-                        restoreError={item?.restore_error ?? null}
-                        agent={item?.agent ?? null}
-                        agentStatus={item?.agent_status}
-                        agentSession={item ? paneSessionKey(item) : null}
-                        agentSessionLastSeen={item?.agent_session?.source === OPENCODE_LAST_SEEN_SOURCE}
-                        backgroundTasks={item?.background_tasks ?? 0}
-                        plan={machine?.state === "connected" ? (item as HerdrPane | undefined)?.plan ?? null : null}
-                        backgroundWait={item?.background_wait === true}
-                        cwd={item?.cwd ?? null}
-                        workspaceLabel={slotSnapshot?.workspaces.find((workspace) => workspace.workspace_id === item?.workspace_id)?.label ?? null}
-                        machineName={machine?.name ?? machineId}
-                        view={item ? lensOf(item) : slotView}
-                        onOpenTerminal={item ? () => { if (active && item.pane_id === selectedPaneId) setView("terminal", "pane"); else pickView(machineId, item.pane_id, "terminal", "pane"); } : undefined}
-                        peek={active && item?.pane_id === selectedPaneId ? peekFor(terminalPeek, slot, machineId, item.pane_id) : null}
-                        onPeek={active && item && item.pane_id === selectedPaneId && attach ? (request: PeekRequest) => setTerminalPeek({ ...request, slot, machineId, paneId: item.pane_id }) : undefined}
-                        onEndPeek={endPeek}
-                        onOpenHistory={item && sessionHistoryAgent(item.agent) !== null ? () => actions.openSessionHistory({ machineId, workspaceId: item.workspace_id, agent: item.agent, scope: "pane", paneId: item.pane_id }) : undefined}
-                        active={active && itemActive}
-                        controls={active && itemActive ? paneControls : undefined}
-                        findRequest={active && findRequest.paneId === item?.pane_id ? findRequest.serial : 0}
-                        searchRequest={searchRequest.slot === slot && searchRequest.machineId === machineId && searchRequest.paneId === item?.pane_id ? searchRequest.serial : 0}
-                        autoSelected={active ? autoSelected : true}
-                        terminalFontSize={settings.terminalFontSize}
-                        split={herdrSplit || paneSplit}
-                        terminalWheelSpeed={settings.terminalWheelSpeed}
-                        terminalFontFamily={settings.terminalFontFamily}
-                        colors={resolvedEntry.terminal}
-                        onConnectionChange={active && itemActive ? (next, before) => { setConnected(next); setConnectedBefore(before); setReportedBy(`${slot}:${machineId}`); if (next) setOutputStopped(false); } : undefined}
-                        onServerMessage={active && itemActive ? handleServerMessage : undefined}
-                      />
-                    </PaneOpenFile>} />
-                  </div>
-                </main>
-                </RenderBoundary>
-              </div>
-              </PaneFollowContext.Provider></SlotSessions></AppLayoutContext.Provider></MachineContext.Provider>
-            );
-          })}
-          {dividers.length > 0 && <SplitDividers dividers={dividers} areaRef={paneAreaRef} onResize={resizeDivider} />}
-          <SplitDropPreview visible={splitDragOn && (paneDragging || (tabDrag !== null && !tabDrag.workspaceTarget))} grid={gridPreview} />
-        </div>}
+        <AppPaneSlots
+          apple={apple} settings={settings} resolvedEntry={resolvedEntry} auth={auth} machines={machines} selectedMachineId={selectedMachineId}
+          selectedMachine={selectedMachine} snapshot={snapshot} viewOnly={viewOnly} selectedPaneId={selectedPaneId} terminalPeek={terminalPeek}
+          setTerminalPeek={setTerminalPeek} endPeek={endPeek} autoSelected={autoSelected} wideScreen={wideScreen} viewPicks={viewPicks} split={split}
+          lastKeyAtRef={lastKeyAtRef} paneDragging={paneDragging} paneAreaRef={paneAreaRef} tabDrag={tabDrag} paneControls={paneControls} findRequest={findRequest}
+          searchRequest={searchRequest} requestSearch={requestSearch} searchable={searchable} renameRequest={renameRequest} clearRenameRequest={clearRenameRequest}
+          closeTabRequest={closeTabRequest} clearCloseTabRequest={clearCloseTabRequest} paneActionsRef={paneActionsRef} openFile={openFile} setConnected={setConnected}
+          setConnectedBefore={setConnectedBefore} paneLost={paneLost} setOutputStopped={setOutputStopped} setReportedBy={setReportedBy}
+          handleServerMessage={handleServerMessage} picks={picks} selectPane={selectPane} selectedPane={selectedPane} selectedWorkspace={selectedWorkspace}
+          targetHerdr={targetHerdr} selectedTitle={selectedTitle} tabPanelLabel={tabPanelLabel} terminalAttach={terminalAttach} lenses={lenses} view={view}
+          pickView={pickView} setView={setView} openUnsent={openUnsent} splitOn={splitOn} others={others} shownSlots={shownSlots} rects={rects} follows={follows}
+          activateSlot={activateSlot} closeSlot={closeSlot} selectInSlot={selectInSlot} dockSide={dockSide} splitDragOn={splitDragOn} paneDragOver={paneDragOver}
+          paneDragLeave={paneDragLeave} paneDrop={paneDrop} dividers={dividers} resizeDivider={resizeDivider} gridPreview={gridPreview} actions={actions}
+          tabsInHeader={tabsInHeader} tabSheet={tabSheet} closeTabSheet={closeTabSheet} classicStripInHeader={classicStripInHeader} paneHeadInMore={paneHeadInMore}
+          paneSplit={paneSplit} />}
         {statusBarShown && selectedPane && crumb && <StatusBar machineId={selectedMachineId} workspaceId={selectedPane.workspace_id}
            machine={crumb.machine} logoutWarning={singlePcLogoutWarning} place={crumb.folder === null ? crumb.workspace : `${crumb.workspace} › ${crumb.folder}`} path={crumb.path}
           session={sessionShort.length > 0 ? sessionShort.join(" · ") : null}
@@ -1404,91 +786,24 @@ export function App() {
       </div>
       </PanePressContext.Provider>
 
-      <MachineContext.Provider value={newSessionMachineId}><NewSessionDialog
-        key={newSessionMachineId}
-        machineName={machines.find((m) => m.id === newSessionMachineId)?.name ?? newSessionMachineId}
-        worktrees={machines.find((m) => m.id === newSessionMachineId)?.snapshot?.workspaces.flatMap((workspace) => workspace.worktree?.is_linked_worktree ? [workspace.worktree.checkout_path] : []) ?? []}
-        open={newSessionOpen}
-        tab={newTab}
-        defaultCwd={newSessionMachineId === selectedMachineId ? selectedPane?.cwd ?? null : null}
-        prefill={newPrefill}
-        onDraft={setNewFields}
-        onClose={closeNewSession}
-        onPending={(pending) => { newSessionPending.current = pending; }}
-        onOpenPane={(paneId) => { closeNewSession(); selectTarget(newSessionMachineId, paneId, "terminal"); void load(); }}
-        watching={viewOnly(newSessionMachineId)}
-        groupKept={(groupOf) => liveGroupKeys(groupOf, machines, hiddenMachines)}
-        onCreated={(paneId, agentStarted, messageWaits = false) => {
-          closeNewSession();
-          if (agentStarted) actions.agentStarted(newSessionMachineId, paneId);
-          if (messageWaits) pickView(newSessionMachineId, paneId, "chat", null);
-          selectTarget(newSessionMachineId, paneId);
-          void load();
-        }}
-      /></MachineContext.Provider>
-      {sessionHistory && sessionHistoryWorkspace && <MachineContext.Provider value={sessionHistory.machineId}><SessionHistory
-        workspace={sessionHistoryWorkspace.workspace}
-        machineName={machines.find((m) => m.id === sessionHistory.machineId)?.name}
-        panes={sessionHistoryWorkspace.panes}
-        agent={sessionHistory.agent}
-        sourcePaneId={sessionHistory.paneId}
-        askingPaneId={sessionHistory.askingPaneId}
-        selectedPaneId={sessionHistory.selectedPaneId}
-        recent={recentResumes}
-        onClose={closeSessionHistory}
-        onSelectPane={(paneId) => { closeSessionHistory(); selectTarget(sessionHistory.machineId, paneId); }}
-        onResumed={(opened, session) => {
-          closeSessionHistory();
-          if (opened.agent_started) {
-            rememberResume({ machineId: sessionHistory.machineId, workspaceId: sessionHistory.workspaceId, agent: session.agent, id: session.id, store: session.store, paneId: opened.pane_id });
-            actions.agentStarted(sessionHistory.machineId, opened.pane_id);
-          }
-          selectTarget(sessionHistory.machineId, opened.pane_id);
-          void load();
-        }}
-      /></MachineContext.Provider>}
-      {machineDialog && <MachineDialog updateRemote={updateRemote} machine={machineDialog === "new" ? undefined : machineDialog} preset={machineDialog === "new" ? addPcPreset ?? undefined : undefined} onClose={closeMachineDialog} onConnected={(id) => { closeMachineDialog(); selectTarget(id, null); void load(); }} />}
-      <Droplet onOpen={(machineId, paneId) => {
-        if (!machinesRef.current.find((m) => m.id === machineId)?.snapshot?.panes.some((p) => p.pane_id === paneId)) return;
-        // Files lists the pane it was opened on, and would open its paths on the new one
-        setFilesOpen(false);
-        selectTargetRef.current(machineId, paneId);
-      }} />
-      {settingsOpen && <LazySurface mode="modal" onClose={closeSettings} resetKey={settingsOpen}><SettingsDialog opensAll={() => ownWindowHere(health?.auth) && machineSessions.peek("local")?.socket?.accountOpensAll() === true} withdrawn={() => machineSessions.peek("local")?.socket?.accountReleaseWithdrawn() === true} machines={machines} auth={auth} picturesByDefault={picturesByDefault} herdrVersion={shownHealth?.herdr?.version ?? null} herdrRuntime={shownHealth?.herdr ? shownHealth.herdr.runtime ?? "herdr" : null} herdrCore={shownHealth?.herdr_core ?? null} herdrRuntimeFacts={shownHealth?.herdr_runtime ?? null} herdrRestoreScreen={shownHealth?.herdr?.restore_screen === true} bootId={shownHealth?.web_ui?.boot_id ?? null} onServerRestarted={() => { void readLocalHealth(); void readBridgeHealth(); void load(); }} security={security} open={settingsOpen} section={settingsSection} linkPage={settingsLinkPage} linkSection={settingsLinkSection} onPage={onSettingsPage} onClose={closeSettings} onUsageLogin={(paneId) => { closeSettings(); selectTarget("local", paneId, "terminal"); void load(); }} onOpenPane={(machineId, paneId) => { closeSettings(); selectTarget(machineId, paneId, "terminal"); void load(); }} actions={actions} updates={updates} onEnableNotifications={enableNotifications} saveError={settingsSaveError} savePaused={settingsSavePaused} saveRetrying={settingsSaveRetrying} onRetrySave={retrySettingsSave} overPreview={(viewing !== null && !fileDocked) || diffViewing !== null || (webPage !== null && !filePanelAvailable)} /></LazySurface>}
-      {filesOpen && !filesDocked && filesDialog(false)}
-      {diffViewing !== null && <MachineContext.Provider value={diffViewing.machineId}><LazySurface mode="modal" onClose={closeDiff} resetKey={`${diffViewing.scope}:${diffViewing.path}`}>
-        <RepoDiffViewer key={`${diffViewing.scope}:${diffViewing.path}`} target={diffViewing} onClose={closeDiff} onOpenFile={(path) => void (async () => {
-          try {
-            if (await openDiffFile({ path, paneId: diffViewing.paneId, machineId: diffViewing.machineId })) { if (!filesDocked) setFilesOpen(false); return; }
-          } catch {
-            // A rejected traversal does not tell us which entry is current: keep Files and the diff.
-            return;
-          }
-          const docked = filePanelAvailable && openPresentation(path, settings.fileOpen) === "panel";
-          if (docked) {
-            if (!filesDocked) setFilesOpen(false);
-            releaseDiff();
-          }
-          openFile({ path, paneId: diffViewing.paneId, machineId: diffViewing.machineId }, docked);
-        })()} keyboardActive={!settingsOpen && (viewing === null || fileDocked)} note={(() => {
-          // only the diff's own pane on its own PC takes its notes, never the one selected now
-          const machine = machines.find((item) => item.id === diffViewing.machineId);
-          const block = noteBlock({ paneId: diffViewing.paneId, pane: machine?.snapshot?.panes.find((pane) => pane.pane_id === diffViewing.paneId), watching: auth?.role === "watch", observing: diffPaneObserving === "watching", mounted: diffPaneObserving !== "unknown", reachable: machine?.state === "connected" });
-          return { machine: machine?.name ?? diffViewing.machineId, blocked: block === null ? null : noteBlockWord(t, block) };
-        })()} />
-      </LazySurface></MachineContext.Provider>}
-      {viewing !== null && !fileDocked && <MachineContext.Provider value={viewing.machineId}><LazySurface mode="modal" onClose={closeFile} resetKey={fileViewerKey(viewing)}>
-        <FileViewer key={fileViewerKey(viewing)} path={viewing.path} paneId={viewing.paneId} onClose={closeFile} onOpen={(path) => openFile({ ...viewing, path, presentation })} onKind={reportFileKind} onTogglePresentation={toggleFilePresentation} keyboardActive={!settingsOpen} editable={fileEditable} />
-      </LazySurface></MachineContext.Provider>}
-      {worktreeFor && <WorktreeRequestDialog request={worktreeFor} onClose={() => setWorktreeFor(null)} onOpenPane={(paneId) => { setWorktreeFor(null); selectTarget(worktreeFor.machineId, paneId); }} onOpened={(opened) => {
-        setWorktreeFor(null);
-        if (opened.agent_started === true) actions.agentStarted(worktreeFor.machineId, opened.pane_id);
-        selectTarget(worktreeFor.machineId, opened.pane_id);
-      }} />}
-      {unsentFor && <UnsentTextDialog machines={machines} target={unsentFor} canRecover={unsentFor.pane.agent != null} onClose={closeUnsent} onRecover={recover} />}
-      <CommandPalette key={selectedMachineId} machines={sidebarMachines} onSelect={selectTarget} open={paletteOpen} initialQuery={paletteQuery} onClose={() => setPaletteOpen(false)} snapshot={snapshot} online={selectedMachine?.state === "connected"} selectedPaneId={selectedPaneId}
-        view={terminalPeek !== null ? "terminal" : view} actions={actions} watching={viewOnly(selectedMachineId)} />
-      <MarkdownLinkMenu />
+      <AppDialogs
+        settings={settings} hiddenMachines={hiddenMachines} auth={auth} security={security} readBridgeHealth={readBridgeHealth} machineSessions={machineSessions}
+        machines={machines} selectedMachineId={selectedMachineId} selectedMachine={selectedMachine} snapshot={snapshot} machinesRef={machinesRef}
+        updateRemote={updateRemote} machineDialog={machineDialog} addPcPreset={addPcPreset} closeMachineDialog={closeMachineDialog}
+        newSessionMachineId={newSessionMachineId} viewOnly={viewOnly} health={health} shownHealth={shownHealth} readLocalHealth={readLocalHealth} updates={updates}
+        selectedPaneId={selectedPaneId} terminalPeek={terminalPeek} filePanelAvailable={filePanelAvailable} paletteOpen={paletteOpen} paletteQuery={paletteQuery}
+        setPaletteOpen={setPaletteOpen} filesOpen={filesOpen} setFilesOpen={setFilesOpen} filesDocked={filesDocked} viewing={viewing} openFile={openFile}
+        closeFile={closeFile} diffViewing={diffViewing} closeDiff={closeDiff} releaseDiff={releaseDiff} presentation={presentation} fileDocked={fileDocked}
+        webPage={webPage} openDiffFile={openDiffFile} reportFileKind={reportFileKind} toggleFilePresentation={toggleFilePresentation}
+        diffPaneObserving={diffPaneObserving} settingsOpen={settingsOpen} settingsLinkPage={settingsLinkPage} settingsLinkSection={settingsLinkSection}
+        settingsSection={settingsSection} closeSettings={closeSettings} onSettingsPage={onSettingsPage} newSessionOpen={newSessionOpen} newPrefill={newPrefill}
+        setNewFields={setNewFields} newSessionPending={newSessionPending} newTab={newTab} sessionHistory={sessionHistory} worktreeFor={worktreeFor}
+        setWorktreeFor={setWorktreeFor} settingsSaveError={settingsSaveError} settingsSavePaused={settingsSavePaused} settingsSaveRetrying={settingsSaveRetrying}
+        retrySettingsSave={retrySettingsSave} fileEditable={fileEditable} load={load} enableNotifications={enableNotifications} selectTarget={selectTarget}
+        selectTargetRef={selectTargetRef} selectedPane={selectedPane} picturesByDefault={picturesByDefault} view={view} pickView={pickView} unsentFor={unsentFor}
+        closeUnsent={closeUnsent} recover={recover} actions={actions} sidebarMachines={sidebarMachines} closeNewSession={closeNewSession}
+        closeSessionHistory={closeSessionHistory} recentResumes={recentResumes} rememberResume={rememberResume} sessionHistoryWorkspace={sessionHistoryWorkspace}
+        filesDialog={filesDialog} />
     </div></AppLayoutContext.Provider></MachineContext.Provider></MachineSessionsProvider>
     </SidebarActivityProvider>
     </PagePcs>
