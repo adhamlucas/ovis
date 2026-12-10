@@ -9,29 +9,14 @@
 import { useMemo } from "react";
 import { DICTIONARIES } from "./i18n/dictionaries.ts";
 import type { Language, LanguageSetting } from "./i18n/language.ts";
+import { currentLanguage, LOCALE_TAGS } from "./i18n/current.ts";
 import { useSettings } from "./settings.ts";
 
 export { languageLoaded, loadLanguage } from "./i18n/dictionaries.ts";
 export { LANGUAGE_SETTINGS, resolveLanguage, type Language, type LanguageSetting } from "./i18n/language.ts";
+export { currentLanguage, currentLocale, LOCALE_TAGS, setCurrentLanguage } from "./i18n/current.ts";
 
 export const LANGUAGE_NAMES: Record<LanguageSetting, string> = { system: "System", en: "English", ko: "한국어", ja: "日本語", zh: "简体中文" };
-
-export const LOCALE_TAGS: Record<Language, string> = { en: "en-US", ko: "ko-KR", ja: "ja-JP", zh: "zh-CN" };
-
-
-let current: Language = "en";
-
-export function setCurrentLanguage(language: Language): void {
-  current = language;
-}
-
-export function currentLanguage(): Language {
-  return current;
-}
-
-export function currentLocale(): string {
-  return LOCALE_TAGS[current];
-}
 
 export type Vars = Record<string, string | number>;
 
@@ -41,7 +26,7 @@ export function translate(language: Language, key: string, vars?: Vars): string 
 }
 
 export function t(key: string, vars?: Vars): string {
-  return translate(current, key, vars);
+  return translate(currentLanguage(), key, vars);
 }
 
 export type Translate = (key: string, vars?: Vars) => string;

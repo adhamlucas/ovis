@@ -68,9 +68,5 @@
   [
     "apps/web/src/components/RelayOrbitDialog.tsx",
     "apps/web/src/components/RelayOrbitMap.tsx"
-  ],
-  [
-    "apps/web/src/lib/i18n.ts",
-    "apps/web/src/lib/settings.ts"
   ]
 ]
