@@ -1,104 +1,75 @@
-import { machineFailure, machineHealth, machineLayoutReason, machineReadError, machineRoster, machineRosterPath, machineRouteRestricted, machineTcpAnswer, machineUnauthorized } from "../services/machines/machine-profile.ts";
-import { handleWorkspaceRequest } from "./workspace-routes.ts";
-import { pcLinks } from "../../../packages/protocol/pc-links.ts";
-import { listedDevices } from "../services/access/listed-devices.ts";
-import { handleAlertWebhookRequest } from "../services/notify/alert-webhook.ts";
+import { machineFailure, machineLayoutReason, machineReadError, machineRoster, machineRosterPath, machineRouteRestricted, machineTcpAnswer, machineUnauthorized } from "../services/machines/machine-profile.ts";
 import { connectionData, type createCore, type SocketData } from "../core/index.ts";
 import type { ClientConnectionLog } from "./client-connection-log.ts";
 import type { RequestLog } from "./request-log.ts";
-import { handlePaneRequest } from "./pane-routes.ts";
-import { handleIntegrationsRequest } from "./integrations-routes.ts";
 import type { OrderSequence } from "../platform/order-sequence.ts";
-import type { HealthAuth, ObservedIngress, SecuritySummary, SessionSnapshot } from "../../../packages/protocol/protocol.ts";
-import { DEFAULT_PORT } from "../../../packages/protocol/protocol.ts";
-import { authClient, deviceAuthorizationValue, deviceCookieValue, bearerMatches, handleAuthRequest, isAuthenticated, isSecureRequest, parseCookies, presentedToken, presentedTokenHeld, recordPresentedTokenFailure, requiresAuth, unauthorizedJson, windowSecretMatches } from "../services/access/auth.ts";
-import { bindScope, cameThroughProxy, decideAccess, decideMachineAccess, forwardingHeaders, inTailnet, isLoopbackAddress, isServeOwnerRequest, lanExposed, machineForwardingHeaders, observedIngress, ownerAccess } from "../services/access/access.ts";
-import { type DeviceStore, handleDeviceRequest, newStreamKey, streamCookie, streamKeys, type DeviceMatch } from "../services/access/devices.ts";
-import { handlePreferencesRequest, type PreferenceStore } from "../services/preferences.ts";
-import { handleSeenRequest, type SeenStore } from "../services/notify/seen.ts";
-import { openTailscaleApp, remoteAccess, serveTailscale, tailscaleBinary, type TailnetNode } from "../services/access/tailscale.ts";
-import { handleTailnetNodeRequest, tailnetNodeGate, type TailnetNodes } from "../services/access/tailnet-nodes.ts";
+import { DEFAULT_PORT, type ObservedIngress, type SessionSnapshot } from "../../../packages/protocol/protocol.ts";
+import { authClient, bearerMatches, deviceAuthorizationValue, deviceCookieValue, isAuthenticated, isSecureRequest, parseCookies, presentedToken, presentedTokenHeld, recordPresentedTokenFailure, requiresAuth, unauthorizedJson, windowSecretMatches } from "../services/access/auth.ts";
+import { cameThroughProxy, decideAccess, decideMachineAccess, forwardingHeaders, inTailnet, isLoopbackAddress, isServeOwnerRequest, machineForwardingHeaders, observedIngress, ownerAccess } from "../services/access/access.ts";
+import { type DeviceMatch, type DeviceStore, newStreamKey, streamCookie, streamKeys } from "../services/access/devices.ts";
+import type { PreferenceStore } from "../services/preferences.ts";
+import type { SeenStore } from "../services/notify/seen.ts";
+import type { TailnetIdentity, TailnetNode } from "../services/access/tailscale.ts";
+import { tailnetNodeGate, type TailnetNodes } from "../services/access/tailnet-nodes.ts";
 import { TAILSCALE_CONTROLS } from "./dispatch-routes.ts";
-import { badRequest, errorResponse, jsonResponse, setRequestRoute, wordedHeaders, wordHerdrFailures } from "../platform/http.ts";
+import { badRequest, errorResponse, jsonResponse, setRequestRoute, wordHerdrFailures } from "../platform/http.ts";
 import { requestOrigin, serveStatic } from "./static.ts";
 import { compressResponse } from "./compress.ts";
-import { handleTasksRequest } from "./tasks-routes.ts";
-import { handlePlanRequest } from "./plan-routes.ts";
-import { handleArtifactsRequest } from "../agents/claude/claude-artifacts.ts";
-import { handleBtwRequest } from "../agents/omp/omp-btw.ts";
-import { catalogLocate, handleSideQuestionRequest } from "../panes/side-question.ts";
 import { AGENT_MODELS_PATH } from "../../../packages/protocol/agent-models.ts";
-import { AGENT_MODEL_PROBE_MS } from "../panes/agent-model-probe.ts";
-import { createAgentModelsHandler } from "../panes/agent-models.ts";
-import { AGENT_CATALOG, catalogPlatform } from "../../../packages/protocol/agent-catalog.ts";
-import { handlePaneModelRequest, paneModelControl } from "../panes/pane-model.ts";
-import { terminalModelReason } from "../pane-models/terminal-model.ts";
-import { paneTranscript } from "../panes/conversation.ts";
-import { ConversationNotStarted, ConversationUnavailable } from "../agents/common/conversation-shared.ts";
 import type { ShellAgentLocator } from "../agents/common/shell-agent.ts";
-import { handleAgentsRequest } from "./agents-routes.ts";
 import type { AgentDetector } from "../panes/agent-catalog-detect.ts";
-import { handleAgentCatalogRequest } from "./agent-catalog-routes.ts";
 import { type AgentInstaller, INSTALL_PATH, SIGN_IN_PATH } from "../panes/agent-catalog-install.ts";
-import { forgetPageMedia } from "../services/files/file-view.ts";
 import { textEditAllowed } from "../services/files/file-edit.ts";
-import { handleFileRequest } from "./file-routes.ts";
-import { handleMachineFileRequest } from "../services/files/machine-files.ts";
-import { paneContext } from "../agents/common/pane-context.ts";
-import { BACKGROUND_AGENT_PATH, handleBackgroundAgentRequest } from "../panes/background-agent.ts";
-import { agentPrompt, paneGet, ping } from "../herdr/client.ts";
-import { appBuild } from "../services/updates/app-revision.ts";
-import { RUNTIME_MOVE_PATH, RUNTIME_MOVE_ROUTE } from "../services/machines/runtime-move.ts";
-import type { StopRefusal } from "../services/machines/runtime-move-service.ts";
+import { RUNTIME_MOVE_ROUTE } from "../services/machines/runtime-move.ts";
 import type { MoveService } from "../services/machines/runtime-move-service.ts";
-import { handlePushRequest } from "../services/notify/push.ts";
-import { confirmClaudeModelSwitch, handlePromptRequest, type OpenCodePromptState, type PromptRequestOptions } from "../panes/prompt.ts";
+import type { OpenCodePromptState } from "../panes/prompt.ts";
 import type { ApprovalHub } from "../approvals/hub.ts";
-import { attachableIdentity } from "../pty/sidecar.ts";
-import { runtime } from "../herdr-core/runtime.ts";
-import { handleUpdateRequest, updateRequestAllowed } from "../services/updates/update-api.ts";
-import { handleHerdrUpdateRequest } from "../services/updates/herdr-update.ts";
-import { handlePortalRequest } from "../services/access/portal.ts";
-import { handleRelayRequest } from "../relay/routes.ts";
 import type { LocalConfirms } from "../account/local-confirm.ts";
 import type { PendingRedemption, PendingRedemptions } from "../account/pending.ts";
 import type { KeyProofPairings } from "../account/key-proof.ts";
-import { handlePendingRequest } from "../account/pending-routes.ts";
-import { handleAccountRequest } from "../account/routes.ts";
 import type { AccountMailbox } from "../account/mailbox.ts";
 import type { AccountMove } from "../account/account-move.ts";
 import type { accountRowsFor } from "../account/account-row-source.ts";
 import type { RelayService } from "../relay/service.ts";
-import { handleTelemetryRequest, visitSurface } from "../services/telemetry.ts";
-import type { TelemetryIngress } from "../../../packages/protocol/telemetry.ts";
-import { handleStatuslineRequest, handleUsageRequest, legacyGrokPlaceKey } from "../services/usage/usage.ts";
-import { handleSystemRequest, type SystemSampler } from "../services/system-stats.ts";
-import { handleUserFontsRequest } from "../services/user-fonts.ts";
-import { USER_FONTS_PATH } from "../../../packages/protocol/user-fonts.ts";
+import type { SystemSampler } from "../services/system-stats.ts";
 import type { UsageAccountList } from "../services/usage/usage-account-list.ts";
 import type { PeerUsageSync } from "../services/usage/usage-peer.ts";
-import { handleVoiceRequest } from "../services/voice.ts";
-import { BRIDGE_PROTOCOL, type MachineRoster } from "../../../packages/protocol/machines.ts";
-import { bridgeIdentity } from "../services/machines/bridge.ts";
-import { discoverHerdrSessions } from "../herdr-host/herdr-discovery.ts";
-import { ACCOUNT_PC_OWNER_ONLY, handleMachineRequest, nonCanonicalPath, slowMachinePath, WINDOW_PC_PATH, windowPcOnly, type EventStreamBudget } from "./machine-api.ts";
-import { machinePairingEvents } from "./machine-pairing-events.ts";
-import { handleJoinSeen, JOIN_SEEN_PATH, type JoinNotices, type JoinViewer } from "../services/access/join-notices.ts";
-import { handleSessionHistoryRequest, handleSessionResumeRequest, SESSION_HISTORY_PATH, SESSION_RESUME_PATH } from "./session-history-routes.ts";
+import { ACCOUNT_PC_OWNER_ONLY, type EventStreamBudget, handleMachineRequest, nonCanonicalPath, slowMachinePath, WINDOW_PC_PATH, windowPcOnly } from "./machine-api.ts";
+import type { JoinNotices, JoinViewer } from "../services/access/join-notices.ts";
+import { SESSION_HISTORY_PATH, SESSION_RESUME_PATH } from "./session-history-routes.ts";
 import type { PiSessionReader } from "../agents/pi/pi-session-metadata.ts";
 import type { HerdrSidebarConfig } from "../herdr-host/herdr-sidebar.ts";
-import { readHerdrUi } from "../herdr-host/herdr-ui.ts";
 import { MachineRelay, type RelayReceiptIds } from "../services/machines/machine-relay.ts";
-import { RECEIPT_RESUME_ID } from "../../../packages/protocol/receipt-resume.ts";
 import { sameOrigin } from "../services/access/machine-security.ts";
 import { FAP_SOCKET_PATH, handleFapSocket } from "./fap-routes.ts";
-import { handlePluginRequest } from "./plugin-routes.ts";
 import type { createServer } from "../index.ts";
-import type { TailnetIdentity } from "../services/access/tailscale.ts";
 import type { CLIProxyRoutes } from "./cliproxy-routes.ts";
 import type { UsageLoginService } from "../services/usage/usage-login.ts";
 import type { UsageService } from "../services/usage/usage.ts";
-import type { VoiceService } from "../services/voice.ts";
+import { handleVoiceRequest, type VoiceService } from "../services/voice.ts";
+import { NO_ROUTE, type RouteAnswer, type RouteRequest } from "./route-request.ts";
+import { deviceRoutes } from "./device-routes.ts";
+import { runtimeRoutes, updateRoutes } from "./runtime-routes.ts";
+import { serviceRoutes, usageRoutes } from "./service-routes.ts";
+import { healthRoutes } from "./health-routes.ts";
+import { localRoutes } from "./local-routes.ts";
+import { askedRoutes } from "./asked-routes.ts";
+import { paneContext } from "../agents/common/pane-context.ts";
+import { handleMachineFileRequest } from "../services/files/machine-files.ts";
+import { bridgeIdentity } from "../services/machines/bridge.ts";
+import { discoverHerdrSessions } from "../herdr-host/herdr-discovery.ts";
+import type { MachineRoster } from "../../../packages/protocol/machines.ts";
+import { pcLinks } from "../../../packages/protocol/pc-links.ts";
+import { listedDevices } from "../services/access/listed-devices.ts";
+import { machinePairingEvents } from "./machine-pairing-events.ts";
+import { RECEIPT_RESUME_ID } from "../../../packages/protocol/receipt-resume.ts";
+import { visitSurface } from "../services/telemetry.ts";
+import type { TelemetryIngress } from "../../../packages/protocol/telemetry.ts";
+import { handlePortalRequest } from "../services/access/portal.ts";
+import { handleAccountRequest } from "../account/routes.ts";
+import { handleRelayRequest } from "../relay/routes.ts";
+import { handleAlertWebhookRequest } from "../services/notify/alert-webhook.ts";
+import { handlePushRequest } from "../services/notify/push.ts";
 
 type PortalStartup = { ok: true } | { ok: false; error: unknown };
 
@@ -196,23 +167,15 @@ export interface ServerContext {
   readonly lanHttps?: boolean;
 }
 
-/** the tailscale CLI this server reads and, for its own window, runs: the one it was handed (tests), else this PC's */
-const tailscaleCli = (ctx: ServerContext): string | null => ctx.services.tailscaleBinary !== undefined ? ctx.services.tailscaleBinary : tailscaleBinary();
-
-const OTHER_MACHINE_FILES = /^\/api\/(?:fs\/|pane\/(?:files|docs|image)$|workspace\/(?:diff\/|git\/|directories$|pr(?:$|\/)))/;
-
-/** one handler for the server's life, so the lists it keeps outlive a request; binaries found as the agent catalog finds them */
-let agentModels: ReturnType<typeof createAgentModelsHandler> | null = null;
-function agentModelsHandler(detector: AgentDetector): ReturnType<typeof createAgentModelsHandler> {
-  const platform = catalogPlatform(process.platform);
-  agentModels ??= createAgentModelsHandler((agent, binary) => detector.executable(binary,
-    platform === null ? [] : AGENT_CATALOG.find((entry) => entry.id === agent)?.detect.install_dirs?.[platform] ?? [], platform));
-  return agentModels;
-}
+/** the route groups in the order handleRequest asks them */
+const ROUTE_GROUPS: readonly ((route: RouteRequest) => RouteAnswer | Promise<RouteAnswer>)[] = [
+  pcRoutes, deviceRoutes, updateRoutes, accountRoutes, serviceRoutes, usageRoutes, notifyRoutes, healthRoutes, runtimeRoutes,
+  localRoutes, askedRoutes,
+];
 
 export async function handleRequest(request: Request, ctx: ServerContext): Promise<Response | undefined> {
-  const { options, hostname, token, bridgeToken, bootId, devices, preferences, herdrSidebar, identityOf, serveOnly, portalGuards, shellAgents, agentDetector, agentOffered, agentInstaller, openCodeState, approvals, cliProxyRoutes, usageLogin, usage, voice, browserSnapshot, core, seen, piReader, orderSequence, clientConnectionLog, requestLog, portalStartupResult, portalStartup } = ctx.services;
-  const { sidecar, serialize, settleAfterTyping, personTyped, push, alertWebhook, logPushError, omo, gjc, claudeAgents, opencodeAgents, taskAgents, plans, clientSnapshot, machines, broadcastAll, collector, queueFirstMessage, askFirstMessage } = core;
+  const { options, token, bridgeToken, devices, identityOf, serveOnly, requestLog, portalStartupResult, portalStartup } = ctx.services;
+  const { machines } = ctx.services.core;
   return requestLog.handle(request, async (headers) => {
   if (options.profile === "machine") wordHerdrFailures(machineFailure, machineLayoutReason);
   const startup = portalStartupResult ?? await portalStartup;
@@ -222,7 +185,7 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
   }
   return compressResponse(request, await (async (): Promise<Response | undefined> => {
   const url = new URL(request.url);
-  let { pathname } = url;
+  const { pathname } = url;
   const relayPeer = ctx.peer.kind === "relay" ? ctx.peer.device : undefined;
   const windowPcAction = WINDOW_PC_PATH.exec(pathname)?.[1];
   const machineAsked = /^\/api\/machines\/([^/]+)(?:\/|$)/.exec(pathname)?.[1];
@@ -559,9 +522,40 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
   // so an unauthenticated client cannot hold idle sockets for a minute.
   if (pathname.startsWith("/api/") && authenticated) ctx.timeout(request, 60);
 
+  const route: RouteRequest = {
+    request, url, pathname, headers, ctx, relayPeer, windowPcAction, access, bridgeAuthorized, bridgeUpdatePath, loopback, forwarded, funnel, requestHost, client, pairedDevice, requestIngress, ownWindow, windowCredential, joinViewer, tailscaleControl, authenticated, untilRefused, profileRoster, engineRefusal, readOnly, loginOwner, vouchedPeerDevice, portalRecheckMs,
+  };
+  // the route groups in the order their routes are tried: the first that answers is the answer. A group whose routes
+  // do not match says so at once, so the request reaches its route without waiting a turn; only a group that answers
+  // or asks a handler hands back a promise
+  for (const routes of ROUTE_GROUPS) {
+    const asked = routes(route);
+    const answer = asked instanceof Promise ? await asked : asked;
+    if (answer !== NO_ROUTE) return answer;
+  }
+
+  if (route.pathname.startsWith("/api/")) {
+    return jsonResponse({ error: { code: "not_found", message: `unknown endpoint ${route.pathname}` } }, 404);
+  }
+
+  // static client - public even when the API is gated, so the login UI can load
+  setRequestRoute("static");
+  return serveStatic(route.pathname, request.headers.get("accept-encoding"), requestOrigin(request));
+  })());
+  });
+}
+
+const OTHER_MACHINE_FILES = /^\/api\/(?:fs\/|pane\/(?:files|docs|image)$|workspace\/(?:diff\/|git\/|directories$|pr(?:$|\/)))/;
+
+/** Another PC's files, this PC as another server's bridge, its PCs and their links, and the sockets: the terminal's and the agent link's. */
+function pcRoutes(route: RouteRequest): RouteAnswer | Promise<RouteAnswer> {
+  const { request, url, headers, ctx, windowPcAction, access, bridgeAuthorized, loopback, requestIngress, ownWindow, windowCredential, joinViewer, untilRefused, profileRoster, engineRefusal, readOnly, portalRecheckMs } = route;
+  let { pathname } = route;
+  const { options, token, bootId, devices, preferences, herdrSidebar, browserSnapshot, seen } = ctx.services;
+  const { sidecar, clientSnapshot, machines } = ctx.services.core;
   // the panes' files are on another machine: this disk's would be shown, listed, diffed or written as theirs,
   // so what is read there is read there (herdr-core/machine-files.ts), and the rest is refused
-  if (options.localFiles === false && OTHER_MACHINE_FILES.test(pathname)) {
+  if (options.localFiles === false && OTHER_MACHINE_FILES.test(pathname)) return (async () => {
     setRequestRoute(pathname);
     const paneCwd = (paneId: string) => paneContext(paneId).then((context) => context.cwd, () => null);
     try {
@@ -569,9 +563,9 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
       if (served !== null) return served;
     } catch (error) { return errorResponse(error); }
     return jsonResponse({ error: { code: "unsupported", message: "Diffs, git, edits and searches of another machine of herdr-core are not reachable from Ovis yet" } }, 501);
-  }
+  })();
 
-  if (pathname === "/api/bridge") {
+  if (pathname === "/api/bridge") return (async () => {
     setRequestRoute(pathname);
     const discover = url.searchParams.get("discover") === "herdr";
     // discovery is the owner's (a paired driving device, their Tailscale login, this PC) or the bridge token's, on a
@@ -582,8 +576,8 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
       const identity = await bridgeIdentity(sidecar);
       return jsonResponse(discover ? { ...identity, found_herdr_sessions: await discoverHerdrSessions() } : identity);
     } catch (error) { return errorResponse(error); }
-  }
-  if (profileRoster || pathname === "/api/pc-links") {
+  })();
+  if (profileRoster || pathname === "/api/pc-links") return (async () => {
     setRequestRoute(pathname);
     if (!sameOrigin(request)) return jsonResponse({ error: { code: "invalid_origin", message: "Use PC controls from this app" } }, 403);
     if (request.method !== "GET") return badRequest("method_not_allowed", "use GET");
@@ -598,7 +592,7 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
     }
     if (devices.error !== null) return jsonResponse({ error: { code: "device_store_unavailable", message: "Device list unavailable" } }, 503);
     return jsonResponse(pcLinks(roster?.machines ?? machines?.list() ?? [], listedDevices(devices, access, () => ctx.services.relay.connections())), 200, { "cache-control": "no-store" });
-  }
+  })();
   if (pathname === "/api/machines" || pathname.startsWith("/api/machines/")) {
     if (!machines) return jsonResponse({ error: { code: "bridge_only", message: "Manage PCs on the connection server" } }, 404);
     if (pathname.startsWith("/api/machines/local/")) {
@@ -606,7 +600,8 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
       pathname = pathname.replace("/api/machines/local/", "/api/");
       if (!/^\/api\/(session|agents|agent-catalog$|agent-catalog\/(?:install|sign-in)$|integrations|pane\/|workspace\/|worktree\/|tab\/|layout\/ratio$|agent\/(?:rename|commands)$|plugins\/actions$|plugin\/action$|sessions\/(?:history|resume)$)/.test(pathname)) return badRequest("invalid_route", "Unknown PC endpoint");
       url.pathname = pathname;
-    } else {
+      route.pathname = pathname;
+    } else return (async () => {
       // a worktree made with an agent waits on git and then agent.start, up to 150 s on the PC, and a
       // resume on agent.start and then its store check (machine-api.ts slowMachinePath)
       // a move's install there is waited for 200 s (machine-api.ts), and so is that PC's comparison with another PC of
@@ -628,9 +623,9 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
       response.headers.set("cache-control", "no-store");
       if (issuedKey !== null && response.ok) response.headers.append("set-cookie", streamCookie(issuedKey, isSecureRequest(request)));
       return response;
-    }
+    })();
   }
-  if (pathname === "/ws") {
+  if (pathname === "/ws") return (async () => {
     setRequestRoute(pathname);
     if (!sameOrigin(request)) return new Response("invalid origin", { status: 403 });
     const deviceId = access.level === "full" ? access.device?.id : undefined;
@@ -679,69 +674,20 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
     const upgraded = ctx.upgrade(request, { headers, data: connectionData({ machineEvents, deviceId, commandBrowser, managedReceipts, ...(ctx.peer.kind === "relay" && ctx.peer.device.id === deviceId && ctx.peer.key ? { provedKey: ctx.peer.key } : {}), readOnly, ...(openAccess && !bridgeAuthorized ? { open: true } : {}), bridge: bridgeAuthorized, ...(surface ? { surface } : {}), ...(ingress === undefined ? {} : { ingress }), ...recheck, ...(untilRefused ? { untilLock: untilRefused } : {}) }) });
     if (upgraded) return undefined;
     return new Response("websocket upgrade required", { status: 426 });
-  }
+  })();
   if (pathname === FAP_SOCKET_PATH) {
     setRequestRoute(pathname);
     const deviceId = access.level === "full" ? access.device?.id : undefined;
     return handleFapSocket(request, access, (owner) =>
       ctx.upgrade(request, { headers, data: connectionData({ relay: owner, deviceId, readOnly: false, ...(untilRefused ? { untilLock: untilRefused } : {}) }) }));
   }
+  return NO_ROUTE;
+}
 
-  if (pathname === "/api/auth") {
-    setRequestRoute(pathname);
-    if (relayPeer !== undefined) return jsonResponse({ error: { code: "device_key_required", message: "Relay access uses a paired device key" } }, 403);
-    // signing out also ends the page media this browser was given (by its device, else by its address)
-    // a browser can hold the token and a device cookie at once, and its renders are then the
-    // client's: signing out ends both kinds
-    if (request.method === "DELETE" && authenticated) {
-      if (pairedDevice !== null) forgetPageMedia({ device: pairedDevice.id });
-      forgetPageMedia({ client });
-    }
-    return handleAuthRequest(request, token, client);
-  }
-  if (pathname === "/api/devices/pending" || pathname.startsWith("/api/devices/pending/")) {
-    const pendingRedemptions = ctx.services.pendingRedemptions;
-    if (pendingRedemptions !== undefined) return handlePendingRequest(request, pathname, pendingRedemptions, access);
-  }
-  if (pathname === JOIN_SEEN_PATH) return handleJoinSeen(request, ctx.services.joins, access, joinViewer);
-  if (pathname === "/api/devices/tailnet-nodes" || pathname.startsWith("/api/devices/tailnet-nodes/")) {
-    try {
-      return await handleTailnetNodeRequest(request, pathname, {
-        nodes: ctx.services.tailnetNodes, rows: devices, ownWindow: ownWindow && !funnel, locked: devices.failsClosed,
-      });
-    } catch (error) { return errorResponse(error); }
-  }
-  if (pathname === "/api/devices" || pathname.startsWith("/api/devices/")) {
-    try {
-      // one device, or all of them: the registry names what was revoked, and the cleanup follows its ids
-      const revokeAccess = access;
-      return await handleDeviceRequest(request, pathname, devices, revokeAccess, ctx.peer.kind === "relay" ? ctx.peer.key : null, (revoked) => {
-        for (const id of revoked) {
-          // The device registry is the delivery authority even if cleaning the push file fails.
-          try { push.revokeDevice(id); } catch (error) { logPushError(error); }
-          // and every page media address its renders were given
-          forgetPageMedia({ device: id });
-        }
-      }, ctx.lanHttps === true, { list: () => ctx.services.relay.connections(), check: (ms) => ctx.services.relay.checkConnections(ms) }, ownWindow && !funnel);
-    } catch (error) { return errorResponse(error); }
-  }
-
-  // installing an update on this PC (Ovis or herdr; a check installs too where OVIS_AUTO_UPDATE=1) is the owner's, as changing its PCs is (machine-api.ts): from any device
-  // he signed in or paired himself. The connection server's bridge token asks its own install by revision (bridgeUpdatePath)
-  if (request.method === "POST" && (pathname === "/api/updates/install" || pathname === "/api/updates/cancel" || pathname === "/api/updates/check" || pathname === "/api/herdr/update") && !ownerAccess(access) && !(bridgeAuthorized && bridgeUpdatePath)) {
-    setRequestRoute(pathname);
-    return jsonResponse({ error: { code: "forbidden", message: "Only the owner's own signed-in or paired devices can update this PC, from this app's own page." } }, 403);
-  }
-  if (pathname === "/api/updates" || pathname.startsWith("/api/updates/")) {
-    // the bridge token cannot read /api/access: where this server answers comes with its update status (#2191)
-    const where = bridgeAuthorized ? async () => {
-      const port = ctx.port ?? DEFAULT_PORT;
-      const serving = await remoteAccess(port, undefined, tailscaleCli(ctx)).then((access) => access.tailscale.serving_url, () => null);
-      return { port, serving_url: serving };
-    } : undefined;
-    return handleUpdateRequest(request, pathname, options.updates, where);
-  }
-  if (pathname === "/api/herdr/update") { setRequestRoute(pathname); return handleHerdrUpdateRequest(request, options.herdrUpdate); }
+/** Portal, the account and the relay. */
+function accountRoutes(route: RouteRequest): RouteAnswer | Promise<RouteAnswer> {
+  const { request, pathname, ctx, access, ownWindow } = route;
+  const { options, portalGuards } = ctx.services;
   if (pathname === "/api/portal" || pathname.startsWith("/api/portal/")) {
     return handlePortalRequest(request, pathname, options.portal, { port: ctx.port ?? DEFAULT_PORT, ...portalGuards() });
   }
@@ -750,122 +696,25 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
     // the paired device that asks, when one does: a pairing code it starts or is handed goes with it (DeviceStore.revoke)
     return handleRelayRequest(request, pathname, ctx, access.level === "full" ? access.device?.id ?? null : null, access.level === "full" && access.via === "local", ownWindow);
   }
-  if (pathname === "/api/connection-diagnostics") { setRequestRoute(pathname); return clientConnectionLog.handle(request, client ?? "unknown"); }
-  if (pathname === "/api/telemetry") { setRequestRoute(pathname); return handleTelemetryRequest(request, options.telemetry); }
-  // what every browser of this server shares; a watching device reads it and cannot change it (above)
-  if (pathname === "/api/preferences") { setRequestRoute(pathname); return handlePreferencesRequest(request, preferences); }
-  // the finishes read in some browser of this server; a watching device reads them and cannot add to them (above)
-  if (pathname === "/api/seen") { setRequestRoute(pathname); return handleSeenRequest(request, seen); }
+  return NO_ROUTE;
+}
 
-  if (pathname === "/api/system") { setRequestRoute(pathname); return handleSystemRequest(request, ctx.services.systemSampler); }
-  if (pathname === USER_FONTS_PATH || pathname.startsWith(`${USER_FONTS_PATH}/`)) return handleUserFontsRequest(request, pathname, ctx.services.fontsDir, url.search);
-  if (pathname === "/api/usage") {
-    setRequestRoute(pathname);
-    return handleUsageRequest(request, url, ctx.services.usageAccounts, {
-      peerSync: ctx.services.peerUsageSync,
-      includeWindowPcs: windowCredential,
-      isEnabled: () => preferences.get().settings.showUsage === true,
-      excludedKeys: () => ctx.services.usageAccounts.peerExcludedKeys(preferences.get().settings.usageHidden),
-      onReport: (report) => {
-        const currentHidden = preferences.get().settings.usageHidden;
-        if (!Array.isArray(currentHidden) || currentHidden.length === 0) return;
-        const grokPlaces = new Set(report.providers.filter((provider) => provider.id === "grok" && provider.key.startsWith("grok@")).map((provider) => provider.key));
-        const aliases = ctx.services.usageAccounts.legacyAliases();
-        const legacyToPlaces = new Map<string, string[]>();
-        for (const provider of report.providers) {
-          const alias = aliases.get(provider.key);
-          if (alias === undefined || legacyGrokPlaceKey(alias) === provider.key) continue;
-          const list = legacyToPlaces.get(alias);
-          if (list) list.push(provider.key);
-          else legacyToPlaces.set(alias, [provider.key]);
-        }
-        if (grokPlaces.size === 0 && legacyToPlaces.size === 0) return;
-        const shownExceptions = new Set(ctx.services.usageAccounts.legacyShown());
-        let migrated = false;
-        const nextHidden: string[] = [];
-        const seenHidden = new Set<string>();
-        const pushHidden = (key: string) => {
-          if (!seenHidden.has(key)) { seenHidden.add(key); nextHidden.push(key); }
-        };
-        for (const key of currentHidden) {
-          if (typeof key !== "string") continue;
-          const grokPlace = legacyGrokPlaceKey(key);
-          if (grokPlace !== null && grokPlaces.has(grokPlace)) {
-            migrated = true;
-            pushHidden(grokPlace);
-            continue;
-          }
-          // Preserve one-to-many legacy workspace/org keys so sibling and future homes stay covered,
-          // and expand every currently discovered place unless explicitly un-hidden.
-          pushHidden(key);
-          for (const placeKey of legacyToPlaces.get(key) ?? []) {
-            if (!shownExceptions.has(placeKey) && !seenHidden.has(placeKey)) {
-              migrated = true;
-              pushHidden(placeKey);
-            }
-          }
-        }
-        if (migrated) {
-          try { preferences.set({ settings: { usageHidden: nextHidden } }); } catch {}
-        }
-      },
-    });
-  }
-  if (pathname === "/api/usage/peer") {
-    setRequestRoute(pathname);
-    if (request.method !== "POST") return jsonResponse({ error: { code: "method_not_allowed", message: "Use POST /api/usage/peer" } }, 405, { allow: "POST" });
-    // Managed SSH / hc bridges authenticate with the single-purpose bearer written into their descriptor (`bridgeOnly`).
-    const managedBridgeAuthorized = options.bridgeOnly === true && relayPeer === undefined && ctx.lanHttps !== true && bearerMatches(request, token);
-    const verifiedPeerPc = bridgeAuthorized || managedBridgeAuthorized
-      ? { senderId: "bridge", canPublish: true }
-      : vouchedPeerDevice !== null
-        ? { senderId: `device:${vouchedPeerDevice.id}`, canPublish: true }
-        : access.level === "full" && !readOnly && access.device !== undefined
-          ? { senderId: `device:${access.device.id}`, canPublish: false }
-          : null;
-    if (verifiedPeerPc === null) {
-      return jsonResponse({ error: { code: "forbidden", message: "Only an authenticated peer connection can exchange usage readings" } }, 403);
-    }
-    if (request.headers.get("x-herdr-machine") !== "1") {
-      return jsonResponse({ error: { code: "invalid_machine_request", message: "Use peer usage sync from a connected PC" } }, 403);
-    }
-    // Bilateral explicit opt-in everywhere: Plan limits (`showUsage === true`) must be explicitly enabled
-    // on this server (including managed SSH/hc bridges, whose state dir is independent of any standalone app).
-    const peerSyncEnabled = () => preferences.get().settings.showUsage === true;
-    return ctx.services.peerUsageSync
-      ? ctx.services.peerUsageSync.handleSync(request, {
-        senderId: verifiedPeerPc.senderId,
-        canPublish: verifiedPeerPc.canPublish,
-        isEnabled: peerSyncEnabled,
-        excludedKeys: () => ctx.services.usageAccounts.peerExcludedKeys(preferences.get().settings.usageHidden),
-        report: async (refresh) => {
-          const { report, removedReadable } = await ctx.services.usageAccounts.reportWithStatus(refresh);
-          return { report, peerEligible: removedReadable };
-        },
-        cachedReport: () => {
-          const { report, removedReadable } = ctx.services.usageAccounts.cachedReportWithStatus();
-          return { report, peerEligible: removedReadable };
-        },
-      })
-      : jsonResponse({ boot_id: ctx.services.bootId, enabled: false, ...(verifiedPeerPc.canPublish ? {} : { can_publish: false }), matched: [], accepted: [], readings: [] }, 200, { "cache-control": "no-store" });
-  }
-  if (pathname === "/api/usage/accounts") { setRequestRoute(pathname); return ctx.services.usageAccounts.handle(request); }
-  // on or off only: the server decides what is installed and where (apps/host/agents/claude/statusline-install.ts)
-  if (pathname === "/api/usage/statusline") { setRequestRoute(pathname); return handleStatuslineRequest(request, usage); }
-  if (pathname === "/api/usage/login") { setRequestRoute(pathname); ctx.timeout(request, 30); return usageLogin.handle(request, collector.trackPane, loginOwner); }
-  // the browser's sign-in dialog: a followed login's prompt, the code its page showed, and stopping it (a watching device: none)
-  if (pathname === "/api/usage/login/prompt" || pathname === "/api/usage/login/code" || pathname === "/api/usage/login/cancel") { setRequestRoute(pathname); return usageLogin.handlePrompt(request, readOnly, loginOwner); }
+/** CLIProxy, voice, and where alerts go: a webhook and push. */
+function notifyRoutes(route: RouteRequest): RouteAnswer | Promise<RouteAnswer> {
+  const { request, pathname, ctx, access } = route;
+  const { cliProxyRoutes, voice } = ctx.services;
+  const { push, alertWebhook } = ctx.services.core;
   if (pathname === "/api/cliproxy" || pathname.startsWith("/api/cliproxy/")) { ctx.timeout(request, 60); return cliProxyRoutes.handle(request); }
   // a long clip can keep a non-streaming provider silent past Bun's 10 s idle limit before the first line
   if (pathname === "/api/voice" || pathname.startsWith("/api/voice/")) { ctx.timeout(request, 180); return handleVoiceRequest(request, pathname, voice); }
 
   // Settings → Alerts → Also send to: one destination this PC also posts its alerts to (a watching device: none, above)
-  if (pathname === "/api/alerts/webhook" || pathname === "/api/alerts/webhook/test") {
+  if (pathname === "/api/alerts/webhook" || pathname === "/api/alerts/webhook/test") return (async () => {
     // its owner as a push subscription's: a paired device, null for a local/token/Tailscale sign-in, undefined for the open LAN
     const owner = access.level !== "full" ? null : access.device?.id ?? (access.via === "open" ? undefined : null);
     try { return (await handleAlertWebhookRequest(request, pathname, alertWebhook, owner))!; } catch (error) { return errorResponse(error); }
-  }
-  if (pathname === "/api/push" || pathname.startsWith("/api/push/")) {
+  })();
+  if (pathname === "/api/push" || pathname.startsWith("/api/push/")) return (async () => {
     try {
       // a paired device owns its alerts; the open LAN (before any pairing) owns them only while
       // it stays open, like a subscription from before owners (undefined); a local/token/
@@ -881,355 +730,7 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
     } catch (error) {
       return errorResponse(error);
     }
-  }
-
-  if (pathname === "/api/health") {
-    setRequestRoute(pathname);
-    const own = ownWindow && devices.accountPolicyActive() ? { own_window: true as const } : {};
-    const auth: HealthAuth = access.level === "full"
-      ? { required: false, authenticated: true, via: access.via, role: access.role, ...(access.via === "token" && bearerMatches(request, token) ? { bearer: true as const } : {}), ...(access.portal ? { portal: access.portal } : {}), ...own }
-      // a window refused at the door of a locked PC is told the PC is locked, never offered a pairing it cannot use (T47, N4)
-      : { required: true, authenticated, ...(authenticated ? {} : { reason: access.reason }), ...own };
-    // this server is open to the network with no token and nothing paired, told to a client
-    // that got in and to nobody else: naming it to an anonymous caller would be
-    // reconnaissance, not help. Nothing here changes who is let in (apps/host/services/access/access.ts).
-    const directCarriers = ctx.services.relay.status().direct?.carriers ?? [];
-    const lan_exposure = access.level !== "full" ? undefined
-      : lanExposed({ hostname, tokenConfigured: token !== "", gated: devices.gated }) ? { host: hostname } : undefined;
-    // the relay's direct carrier: on the network, but for devices paired through the relay only, and said in those
-    // words. A field of its own: a 0.4.x client takes any lan_exposure for an open server.
-    const direct_exposure = access.level !== "full" || lan_exposure || directCarriers.length === 0 ? undefined
-      : { host: new URL(directCarriers[0]!.replace(/^ws:/, "http:")).hostname };
-    const exposure = { ...(lan_exposure ? { lan_exposure } : {}), ...(direct_exposure ? { direct_exposure } : {}) };
-    // what protects this server, for a client that got in (a watching one too) and nobody else;
-    // per request, so never stored. The ingress is this request's, proven or `unknown`
-    const ingress = requestIngress(true);
-    const security: SecuritySummary | undefined = access.level === "full" ? {
-      token_configured: token !== "",
-      pairing_gate: devices.error !== null || devices.failsClosed ? "unavailable" : devices.gated ? "closed" : "open",
-      bind_scope: bindScope(hostname),
-      observed_ingress: ingress,
-      public_exposure: ingress === "funnel" ? "observed" : "unknown",
-    } : undefined;
-    const securityHeaders: Record<string, string> = security ? { "cache-control": "no-store" } : {};
-    const relay = access.level === "full" ? { relay: ctx.services.relay.status() } : {};
-    const serverId = access.level === "full" && access.via !== "open" ? ctx.services.relay.serverId() : undefined;
-    // what this PC has of the Herdr app's runtime, for Settings: never waited for, no path in it.
-    // Only a driving owner is told: a session name can name a project, which a watching device, a
-    // stranger on an open install or a Portal visitor (who may not switch it) has no need to read
-    const owner = access.level === "full" && access.role === "drive" && access.via !== "open" && access.via !== "portal";
-    // the connection server that reaches this PC with its bridge token shows its move badge from them
-    const herdr_runtime = owner || bridgeAuthorized ? options.runtimeService?.facts() : undefined;
-    // the devices the owner is shown apart (`ovis status`): outside the account, and members on their own word
-    const account_devices = owner ? devices.accountGroups() : undefined;
-    if (options.profile === "machine") {
-      const health = await machineHealth(options.machineEngine ?? "herdr", await options.machineRefusal?.());
-      return jsonResponse({ ok: true, auth, version: appBuild.version(), runtime: "herdr", ...relay, ...health,
-        ...(health.herdr ? { herdr: attachableIdentity(health.herdr, sidecar) } : {}), ...(account_devices ? { account_devices } : {}),
-        ...(security ? { security } : {}), web_ui: { boot_id: bootId, ...(serverId ? { server_id: serverId } : {}) },
-      }, 200, { "cache-control": "no-store" });
-    }
-    // this PC's own window, and the port it reaches this server on: where the page may sign in to the account through
-    // the loopback redirect, an app's own sign-in (apps/web/src/lib/account/ownWindow.ts); any other window signs in with a code
-    const own_window = ownWindow && ctx.port !== undefined ? { port: ctx.port } : undefined;
-    if (url.searchParams.get("scope") === "bridge") return jsonResponse({ ok: true, auth, bridge_protocol: BRIDGE_PROTOCOL, ...relay, ...(own_window ? { own_window } : {}), ...(security ? { security } : {}), web_ui: { boot_id: bootId }, runtime: runtime(), ...(options.launchAccepted ? { accepted: options.launchAccepted() } : {}), ...(herdr_runtime ? { herdr_runtime } : {}) }, 200, securityHeaders);
-    const herdr_core = owner ? options.herdrCoreFacts?.() : undefined;
-    try {
-      const info = await ping();
-      // a forced answer (tests) and a runtime without the PTY sidecar are told the way a Windows herdr's own would be
-      const herdr = attachableIdentity(info, sidecar);
-      // this server's own version (its build's, as Settings shows it), told with the other facts to a client that got in
-      return jsonResponse({ ok: true, herdr, auth, ...(access.level === "full" ? { version: appBuild.version() } : {}), ...relay, ...exposure, ...(security ? { security } : {}), ...(herdr_core ? { herdr_core } : {}), ...(herdr_runtime ? { herdr_runtime } : {}), ...(account_devices ? { account_devices } : {}),
-        web_ui: { boot_id: bootId, revision: process.env["OVIS_REVISION"] ?? null, ...(serverId ? { server_id: serverId } : {}) } }, 200, securityHeaders);
-    } catch (error) {
-      const failed = errorResponse(error);
-      if (!lan_exposure && !direct_exposure) return failed;
-      const body: unknown = await failed.json();
-      return jsonResponse({ ...(body !== null && typeof body === "object" ? body : {}), ...exposure }, failed.status, { "cache-control": "no-store" });
-    }
-  }
-
-  if (pathname === "/api/runtime") {
-    setRequestRoute(pathname);
-    if (request.method !== "POST") return badRequest("method_not_allowed", "use POST");
-    if (!updateRequestAllowed(request)) return jsonResponse({ error: { code: "forbidden", message: "a runtime switch must come from this app's own page" } }, 403);
-    // only a driving owner, never a watching device, a stranger on an open install or a Portal visitor
-    // (the move's own boundary, moveDriver below)
-    if (!(access.level === "full" && access.role === "drive" && access.via !== "open" && access.via !== "portal")) return jsonResponse({ error: { code: "forbidden", message: "only a device that drives this PC can switch its runtime" } }, 403);
-    if (!options.runtimeService) return jsonResponse({ error: { code: "runtime_locked", message: "this server cannot switch its runtime" } }, 409);
-    let body: unknown;
-    try { body = await request.json(); } catch { return badRequest("invalid_json", "send { \"runtime\": \"herdr\" | \"herdr-core\" }"); }
-    if (ctx.services.runtimeMove?.busy()) return jsonResponse({ error: { code: "runtime_switching", message: "a move to herdr-core is waiting or running" } }, 409);
-    const answer = options.runtimeService.request(body !== null && typeof body === "object" ? (body as Record<string, unknown>)["runtime"] : undefined);
-    return answer.ok ? jsonResponse({ accepted: true }, 202) : jsonResponse({ error: { code: answer.code, message: answer.message } }, answer.status);
-  }
-
-  // who may move this PC's runtime: a driving owner, or the connection server holding the bridge token,
-  // which already drives every pane here. A Portal visitor never, whatever its role. A relay device that
-  // drives may: a connection server reaches a PC added through the relay as one
-  const moveDriver = bridgeAuthorized || access.level === "full" && access.role === "drive" && access.via !== "open" && access.via !== "portal";
-
-  const requireMovePost = (driverMsg: string, pageMsg: string): NonNullable<typeof ctx.services.runtimeMove> | Response => {
-    if (!moveDriver) return jsonResponse({ error: { code: "forbidden", message: driverMsg } }, 403);
-    if (request.method !== "POST") return badRequest("method_not_allowed", "use POST");
-    if (!updateRequestAllowed(request)) return jsonResponse({ error: { code: "forbidden", message: pageMsg } }, 403);
-    return ctx.services.runtimeMove ?? jsonResponse({ error: { code: "runtime_locked", message: "this server cannot switch its runtime" } }, 409);
-  };
-
-  if (pathname === `${RUNTIME_MOVE_PATH}/install`) {
-    setRequestRoute(pathname);
-    // downloads and runs a program on this PC: the runtime switch's own boundary, and only from this app's page
-    // its download alone may take 120 s (herdr-core/install.ts): the answer outlasts the usual minute, as
-    // another PC's proxy waits for it (machine-api.ts slowMachinePath)
-    if (moveDriver && request.method === "POST") ctx.timeout(request, 180);
-    const move = requireMovePost("only a device that drives this PC can install herdr-core", "an install must come from this app's own page");
-    if (move instanceof Response) return move;
-    try {
-      const refused = await move.install();
-      if (refused === null) return jsonResponse({ installed: true });
-      return jsonResponse({ error: { code: refused, message: refused === "installing" ? "herdr-core is already being installed" : "Ovis offers no herdr-core install here" } }, 409);
-    } catch (error) {
-      return jsonResponse({ error: { code: "install_failed", message: error instanceof Error ? error.message : String(error) } }, 502);
-    }
-  }
-
-  if (pathname === `${RUNTIME_MOVE_PATH}/stop`) {
-    setRequestRoute(pathname);
-    // ends a command in a pane of this PC: the move's own boundary, and only from this app's page
-    const move = requireMovePost("only a device that drives this PC can end a pane's command", "a stop must come from this app's own page");
-    if (move instanceof Response) return move;
-    let body: unknown;
-    try { body = await request.json(); } catch { return badRequest("invalid_json", "send { \"pane_id\": \"...\", \"force\"?: true }"); }
-    const fields = body !== null && typeof body === "object" ? body as Record<string, unknown> : {};
-    const paneId = fields["pane_id"];
-    if (typeof paneId !== "string" || paneId === "") return badRequest("invalid_pane", "pane_id must name a pane of the plan");
-    if (fields["force"] !== undefined && typeof fields["force"] !== "boolean") return badRequest("invalid_force", "force must be true or false");
-    const command = fields["command"];
-    if (command !== undefined && typeof command !== "string") return badRequest("invalid_command", "command must name the command shown");
-    try {
-      const refused = await move.stopPane(paneId, fields["force"] === true, command);
-      if (refused === null) return jsonResponse({ ok: true });
-      return jsonResponse({ error: { code: refused, message: stopRefusalText(refused) } }, 409);
-    } catch (error) {
-      return errorResponse(error);
-    }
-  }
-
-  if (pathname === `${RUNTIME_MOVE_PATH}/stop-all`) {
-    setRequestRoute(pathname);
-    // ends commands in panes of this PC: the move's own boundary, and only from this app's page
-    const move = requireMovePost("only a device that drives this PC can end a pane's command", "a stop must come from this app's own page");
-    if (move instanceof Response) return move;
-    let body: unknown;
-    try { body = await request.json(); } catch { return badRequest("invalid_json", "send {} to ask, or { \"token\": \"...\" } to confirm"); }
-    const token = body !== null && typeof body === "object" ? (body as Record<string, unknown>)["token"] : undefined;
-    if (token !== undefined && (typeof token !== "string" || token === "")) return badRequest("invalid_token", "token must be the one the ask returned");
-    try {
-      if (token === undefined) {
-        const offer = await move.prepareStopAll();
-        return offer === "not_waiting" ? jsonResponse({ error: { code: offer, message: stopRefusalText(offer) } }, 409) : jsonResponse(offer);
-      }
-      const refused = await move.stopAll(token);
-      if (refused === null) return jsonResponse({ ok: true });
-      return jsonResponse({ error: { code: refused, message: refused === "no_offer" ? "that confirm is used or unknown: ask again" : stopRefusalText(refused) } }, 409);
-    } catch (error) {
-      return errorResponse(error);
-    }
-  }
-
-  if (pathname === RUNTIME_MOVE_PATH) {
-    setRequestRoute(pathname);
-    // folders and conversation ids of every pane, and agents ended and started: the runtime switch's own boundary
-    if (!moveDriver) return jsonResponse({ error: { code: "forbidden", message: "only a device that drives this PC can move its runtime" } }, 403);
-    const move = ctx.services.runtimeMove;
-    if (!move) return jsonResponse({ error: { code: "runtime_locked", message: "this server cannot switch its runtime" } }, 409);
-    if (request.method === "GET") {
-      try { return jsonResponse(await move.read(), 200, { "cache-control": "no-store" }); } catch (error) { return errorResponse(error); }
-    }
-    if (request.method !== "POST" && request.method !== "DELETE") return badRequest("method_not_allowed", "use GET, POST or DELETE");
-    if (!updateRequestAllowed(request)) return jsonResponse({ error: { code: "forbidden", message: "a runtime move must come from this app's own page" } }, 403);
-    if (request.method === "DELETE") { move.cancel(); return jsonResponse({ ok: true }); }
-    let body: unknown;
-    try { body = await request.json(); } catch { return badRequest("invalid_json", "send { \"revision\": \"...\" }"); }
-    const revision = body !== null && typeof body === "object" ? (body as Record<string, unknown>)["revision"] : undefined;
-    if (typeof revision !== "string" || revision === "") return badRequest("invalid_revision", "revision must name the plan shown");
-    try {
-      const refused = await move.start(revision);
-      if (refused === null) return jsonResponse({ accepted: true }, 202);
-      if (refused === "locked") return jsonResponse({ error: { code: "already_moving", message: "Another Ovis on this PC is moving this herdr session already: its own page, or a connection server reaching it. Wait for that move to end; a holder that stopped lets go on its own." } }, 409);
-      // why the lock cannot be taken here, in MoveLockUnsafe's own words (none names a path)
-      if (typeof refused === "object") return jsonResponse({ error: { code: "move_lock_unsafe", message: refused.lock_unsafe } }, 409);
-      return jsonResponse({ error: { code: refused, message: refused === "plan_changed" ? "the panes changed since the plan was shown: look again" : refused === "already_moving" ? "a move is already waiting or running" : refused === "runtime_switching" ? "the server is switching its runtime: try again once it is back" : "no move to herdr-core is offered here" } }, 409);
-    } catch (error) {
-      return errorResponse(error);
-    }
-  }
-
-  if (pathname === "/api/herdr-ui") {
-    if (request.method !== "GET") return badRequest("method_not_allowed", "use GET");
-    return jsonResponse(readHerdrUi(options.herdrConfigPath), 200, { "cache-control": "no-store" });
-  }
-
-  if (tailscaleControl) {
-    setRequestRoute(pathname);
-    const refuse = (code: string, message: string, status: number, extra: Record<string, unknown> = {}) =>
-      jsonResponse({ error: { code, message, ...extra } }, status, { "cache-control": "no-store" });
-    if (request.method !== "POST") return refuse("method_not_allowed", "use POST", 405);
-    if (request.headers.get("x-herdr-machine") !== "1") return refuse("invalid_origin", "Use controls from this app", 403);
-    if (pathname === TAILSCALE_CONTROLS.open) {
-      const opened = openTailscaleApp();
-      if (opened.ok) return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
-      if (opened.detail !== undefined) console.warn(`Tailscale app did not open: ${opened.detail}`);
-      return refuse(opened.code, "This PC has no Tailscale app to open.", 409);
-    }
-    // a tailnet request gets in as this PC's owner only by that login (apps/host/services/access/access.ts decideAccess): with no owner
-    // known, a serve could open Ovis to another login's tailnet request, so nothing is run
-    if ((await identityOf(false, requestHost, true)).owner === null) return refuse("tailscale_owner_unknown", "This PC's Tailscale login is not known: Ovis is not served.", 409);
-    const served = await serveTailscale(ctx.port ?? DEFAULT_PORT, undefined, tailscaleCli(ctx));
-    if (served.ok) return jsonResponse({ ...served.access, relay: ctx.services.relay.status() }, 200, { "cache-control": "no-store" });
-    // the CLI's own words go to this PC's log only, never to the page
-    if (served.detail !== undefined) console.warn(`tailscale serve refused: ${served.detail}`);
-    return refuse(served.code, "Tailscale did not serve Ovis here.", 409, served.operator === true ? { operator: true } : {});
-  }
-
-  if (pathname === "/api/access") {
-    setRequestRoute(pathname);
-    if (request.method !== "GET") return badRequest("method_not_allowed", "use GET");
-    return jsonResponse({ ...await remoteAccess(ctx.port ?? DEFAULT_PORT, undefined, tailscaleCli(ctx)), relay: ctx.services.relay.status() }, 200, { "cache-control": "no-store" });
-  }
-
-  if (pathname === "/api/session") {
-    setRequestRoute(pathname);
-    try {
-      // another Ovis server reading this PC (its bridge token) applies its own rows; a browser gets this server's
-      const snapshot = await clientSnapshot();
-      return jsonResponse({ snapshot: bridgeAuthorized ? snapshot : browserSnapshot(snapshot) }, 200, wordedHeaders());
-    } catch (error) {
-      return options.profile === "machine" ? machineReadError(error, options.machineEngine ?? "herdr", engineRefusal) : errorResponse(error);
-    }
-  }
-
-  // A PC proxy sends its full token for watchers too, with an opt-out from profile refresh.
-  const checkAgentProfile = !readOnly && url.searchParams.get("profile-recheck") !== "0";
-  const agentsResponse = await handleAgentsRequest(request, pathname, shellAgents, (kind) => agentOffered(kind, checkAgentProfile));
-  if (agentsResponse) return agentsResponse;
-
-  const installResponse = await agentInstaller.handle(request, pathname);
-  if (installResponse) return installResponse;
-  const catalogResponse = await handleAgentCatalogRequest(request, pathname, agentDetector, undefined, readOnly, checkAgentProfile);
-  if (catalogResponse) return catalogResponse;
-
-  const integrationsResponse = await handleIntegrationsRequest(request, pathname);
-  if (integrationsResponse) return integrationsResponse;
-
-  const filesResponse = await handleFileRequest(request, url, pathname, { bridgeAuthorized, requestHost, forwarded, client, access });
-  if (filesResponse) return filesResponse;
-
-  const workspaceResponse = await handleWorkspaceRequest(request, url, pathname, ctx, broadcastAll, { ask: askFirstMessage, queue: queueFirstMessage }, () => {
-    const receipt = orderSequence.moved();
-    void machines?.refreshLocal();
-    return receipt;
-  }, shellAgents, options.localFiles !== false);
-  if (workspaceResponse) return workspaceResponse;
-
-  const pluginResponse = await handlePluginRequest(request, url, pathname, options);
-  if (pluginResponse) return pluginResponse;
-
-  const paneResponse = await handlePaneRequest(request, url, pathname, { ...options, approvals, serialize, settleAfterTyping, personTyped });
-  if (paneResponse) return paneResponse;
-
-  const tasksResponse = await handleTasksRequest(request, url, pathname, { omo, claudeAgents, opencodeAgents, taskAgents, gjc });
-  if (tasksResponse) return tasksResponse;
-
-  // a GET a watching device may make on purpose: a subagent's prose and tool-call arguments (which can carry file
-  // contents) are what the live conversation already shows it of the agents of this pane
-  if (pathname === BACKGROUND_AGENT_PATH) {
-    return handleBackgroundAgentRequest(request, url, { paneGet, omoPane: (paneId) => omo.sessionOf(paneId) !== null, claudeAgents, opencodeAgents, read: options.backgroundAgentRead });
-  }
-
-  const planResponse = await handlePlanRequest(request, url, pathname, { omo, claudeAgents, plans });
-  if (planResponse) return planResponse;
-
-  const artifactsResponse = await handleArtifactsRequest(request, url, pathname, { claudeAgents });
-  if (artifactsResponse) return artifactsResponse;
-
-  const btwResponse = await handleBtwRequest(request, url, pathname, {
-    transcript: (paneId) => paneTranscript(paneId, options.codexHome, undefined, options.devinDbPath, options.opencodeDb, options.hermesHome, options.grokHome, options.museData).then(
-      (found) => found.source === "omp-transcript" ? found.path : null,
-      (error: unknown) => { if (error instanceof ConversationUnavailable) return null; throw error; },
-    ),
-  });
-  if (btwResponse) return btwResponse;
-
-  const sideQuestionResponse = await handleSideQuestionRequest(request, pathname, {
-    pane: (paneId) => paneContext(paneId),
-    transcript: (paneId) => paneTranscript(paneId, options.codexHome, undefined, options.devinDbPath, options.opencodeDb, options.hermesHome, options.grokHome, options.museData).catch(
-      (error: unknown) => { if (error instanceof ConversationUnavailable || error instanceof ConversationNotStarted) return null; throw error; },
-    ),
-    codexHome: options.codexHome,
-    terminal: {
-      prompt: async (paneId, text, session) => {
-        // a /btw waiting its turn is typed only into the agy conversation it was asked about
-        const now = await paneTranscript(paneId, options.codexHome).catch(() => null);
-        if (now?.source !== "agy-transcript" || !("agy" in now) || now.agy?.session !== session) throw new Error("the pane no longer runs that agy conversation");
-        await agentPrompt(paneId, text);
-      },
-    },
-    holdOpen: (seconds) => ctx.timeout(request, seconds),
-    locate: catalogLocate(agentDetector),
-  });
-  if (sideQuestionResponse) return sideQuestionResponse;
-
-  if (pathname === SESSION_HISTORY_PATH) {
-    setRequestRoute(SESSION_HISTORY_PATH);
-    return handleSessionHistoryRequest(request, url, { readOnly, stores: { codexHome: options.codexHome, opencodeDb: options.opencodeDb, hermesHome: options.hermesHome, piReader } });
-  }
-
-  if (pathname === SESSION_RESUME_PATH) {
-    setRequestRoute(SESSION_RESUME_PATH);
-    // agent.start can legitimately take a minute; Bun's default idle timeout is shorter
-    return handleSessionResumeRequest(request, { readOnly, stores: { codexHome: options.codexHome, opencodeDb: options.opencodeDb, hermesHome: options.hermesHome }, holdOpen: (seconds) => ctx.timeout(request, seconds) });
-  }
-
-  const promptOptions = (): PromptRequestOptions => ({ serialize, codexHome: options.codexHome, claudeTranscript: (paneId) => claudeAgents.sessionOf(paneId)?.path ?? null, readOnly, openCodeStateDir: options.openCodeStateDir, openCodeState, approvals, ...(options.telemetry ? { onAnswering: (paneId: string) => options.telemetry!.answering(paneId) } : {}) });
-  const modelResponse = await handlePaneModelRequest(request, url, pathname, { control: (paneId) => paneModelControl(paneId,
-    (id, label, card) => confirmClaudeModelSwitch({ paneId: id, label, card, signal: request.signal }, promptOptions())), readOnly,
-    inTerminal: (paneId) => terminalModelReason(paneId) });
-  if (modelResponse) return modelResponse;
-
-  if (pathname === AGENT_MODELS_PATH) {
-    ctx.timeout(request, AGENT_MODEL_PROBE_MS / 1_000 + 5);
-    return agentModelsHandler(agentDetector)(request, url);
-  }
-
-  if (pathname.startsWith("/api/pane/prompt")) {
-    try {
-      const response = await handlePromptRequest(request, url, promptOptions());
-      if (response) return response;
-    } catch (error) {
-      return errorResponse(error);
-    }
-  }
-
-  if (pathname.startsWith("/api/")) {
-    return jsonResponse({ error: { code: "not_found", message: `unknown endpoint ${pathname}` } }, 404);
-  }
-
-  // static client - public even when the API is gated, so the login UI can load
-  setRequestRoute("static");
-  return serveStatic(pathname, request.headers.get("accept-encoding"), requestOrigin(request));
-  })());
-  });
-}
-
-function stopRefusalText(refused: StopRefusal): string {
-  switch (refused) {
-    case "not_waiting": return "no move is waiting";
-    case "not_running": return "that pane is not a shell running a command";
-    case "changed": return "the panes changed since you looked: look again";
-    case "own_server": return "that pane runs this Ovis server";
-    case "own_group_unknown": return "Ovis cannot tell its own process group here, so it ends nothing";
-    case "not_tried": return "send Ctrl+C first, and force only once it has had a few seconds";
-    case "not_local": return "this PC does not show that command in front of its shell, so Ovis does not signal it";
-  }
+    return NO_ROUTE;
+  })();
+  return NO_ROUTE;
 }
