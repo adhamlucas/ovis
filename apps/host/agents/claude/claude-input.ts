@@ -10,7 +10,7 @@ const CLAUDE_TIP_RE = /^Try "/;
 
 /**
  * Claude Code's IDE pill, drawn right after the `❯` while an editor is connected: `[⧉ 3 lines
- * selected] ` or `[⧉ In src/foo.ts] ` (Claude Code 2.1.302 matches it as `\[⧉ [^\]\n]+\]`). It is
+ * selected] ` or `[⧉ In apps/web/src/foo.ts] ` (Claude Code 2.1.302 matches it as `\[⧉ [^\]\n]+\]`). It is
  * painted in the theme's IDE color, not dim, yet it is no input: typing and Ctrl+K/Ctrl+U leave it.
  */
 const CLAUDE_IDE_PILL_RE = /^[ \u00a0]?\[⧉ [^\]\n]+\] ?/;

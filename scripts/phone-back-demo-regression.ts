@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import type { Browser, Page } from "playwright-core";
-import panes from "../site/demo/fixtures/panes.json";
+import panes from "../apps/web/site/demo/fixtures/panes.json";
 import { appContext } from "./app-context.ts";
 import { withDemoBrowser } from "./demo-browser.ts";
 import { openSettingsPage } from "./settings-page.ts";
@@ -287,7 +287,7 @@ await withDemoBrowser({ tempPrefix: "ovis-phone-back-demo-", prefix: "/" }, asyn
 
     // a busy tab's close asks first, even among other tabs: Back closes the question, and the tab is still there. On
     // the web pane, whose agent waits on its question for good, beside a new terminal, so the question comes from the
-    // busy agent, not from a last tab: the api pane's turn ends 4.5 s after load (site/demo/transport.ts), and an idle
+    // busy agent, not from a last tab: the api pane's turn ends 4.5 s after load (apps/web/site/demo/transport.ts), and an idle
     // tab among others closes without asking
     await open(browser, origin, TABLET, async (page) => {
       const busyTab = await page.locator(".tab-strip-close").first().getAttribute("aria-label");

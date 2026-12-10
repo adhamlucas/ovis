@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { devices, type Browser, type BrowserContext, type Page } from "playwright-core";
-import panes from "../site/demo/fixtures/panes.json";
+import panes from "../apps/web/site/demo/fixtures/panes.json";
 import { appContext } from "./app-context.ts";
 import { withDemoBrowser } from "./demo-browser.ts";
 
@@ -234,7 +234,7 @@ async function newContext(browser: Browser, url: string, options: { phone?: bool
   await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(url).origin });
   await context.addInitScript((value) => { if (localStorage.getItem("ovis:settings") === null) localStorage.setItem("ovis:settings", value); }, settings({ theme: options.theme ?? "dark", language: options.language ?? "en", ...options.extra }));
   // these cases read GhosttyTerminal.oscStringState, so every OSC reaches libghostty's parser hooks
-  // (src/lib/ghostty/hooks.ts) here: the clipboard guard is applied at that boundary
+  // (apps/web/src/lib/ghostty/hooks.ts) here: the clipboard guard is applied at that boundary
   return context;
 }
 

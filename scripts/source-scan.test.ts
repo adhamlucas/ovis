@@ -30,9 +30,9 @@ describe("stripComments", () => {
 
 describe("isTestCode", () => {
   it("tells tests, fakes, fixtures and test helpers from the code they test", () => {
-    const test = ["apps/host/a.test.ts", "src/b.live.test.tsx", "apps/host/core/status.fake.ts", "packages/mux/account-service-fake.ts", "src/lib/settings.legacy-fixture.ts", "apps/host/relay/test-helpers.ts", "src/lib/x/fixture.test-support.ts", "apps/host/fixtures/launcher.ts", "apps/tui/testing/pty.ts"];
+    const test = ["apps/host/a.test.ts", "apps/web/src/b.live.test.tsx", "apps/host/core/status.fake.ts", "packages/mux/account-service-fake.ts", "apps/web/src/lib/settings.legacy-fixture.ts", "apps/host/relay/test-helpers.ts", "apps/web/src/lib/x/fixture.test-support.ts", "apps/host/fixtures/launcher.ts", "apps/tui/testing/pty.ts"];
     expect(test.filter((file) => !isTestCode(file))).toEqual([]);
-    expect(["apps/host/a.ts", "src/testing.tsx", "apps/host/test-session.ts", "src/lib/fixtureRows.ts"].filter(isTestCode)).toEqual([]);
+    expect(["apps/host/a.ts", "apps/web/src/testing.tsx", "apps/host/test-session.ts", "apps/web/src/lib/fixtureRows.ts"].filter(isTestCode)).toEqual([]);
   });
 });
 
@@ -53,7 +53,7 @@ describe("files", () => {
   it("refuses a pattern that matches nothing, so a check never passes over no files", () => {
     expect(() => files("no-such-folder/**/*.ts")).toThrow("No file matches no-such-folder/**/*.ts");
     // a brace holding a "/" matches nothing in Bun.Glob, though both folders exist
-    expect(() => files("{src/components,src/lib/relay}/**/*.ts")).toThrow("No file matches");
+    expect(() => files("{apps/web/src/components,apps/web/src/lib/relay}/**/*.ts")).toThrow("No file matches");
   });
 });
 

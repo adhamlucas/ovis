@@ -6,7 +6,7 @@ export interface PushKey {
 }
 
 /**
- * The JSON inside every web push, decrypted by the device's service worker (public/sw.js)
+ * The JSON inside every web push, decrypted by the device's service worker (apps/web/public/sw.js)
  * and shown as a notification. `pane_id` is null for the enable-confirmation push; `tag`
  * is shared with the in-tab notification of the same pane, so one replaces the other.
  */

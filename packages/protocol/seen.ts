@@ -1,8 +1,8 @@
 /**
- * A finish some browser of this server presented (src/lib/sidebarActivity.tsx decides when), so
+ * A finish some browser of this server presented (apps/web/src/lib/sidebarActivity.tsx decides when), so
  * every browser of the server draws it as read. POST /api/seen records one; GET /api/seen lists
  * them; each browser gets the list, then every change, as `seen` events on /api/machines/events.
- * Keyed by `(pc, epoch, pane)` as the browser's own record (src/lib/seenFinishes.ts): the greatest
+ * Keyed by `(pc, epoch, pane)` as the browser's own record (apps/web/src/lib/seenFinishes.ts): the greatest
  * finish ID wins, and an equal ID only gains the answer fingerprint it lacked.
  */
 export interface SeenFinish { pc: string; epoch: string; pane: string; id: number; answer?: string }

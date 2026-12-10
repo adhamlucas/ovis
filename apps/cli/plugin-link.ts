@@ -3,8 +3,8 @@
  * with no screen"). Both ways are the ones its own Settings page offers, through the same routes:
  *
  * - `link` (also `add` and `login`, apps/cli/plugin-runtime.ts COMMAND_ALIASES): sign in to the account with a device code (as a PC's own page does,
- *   src/lib/account/deviceSignIn.ts): the Ovis link page's where the service has it, else, or with
- *   `--github` / `--google`, the provider's own device flow. Then list this PC in the account (src/lib/account/addThisPc.ts),
+ *   apps/web/src/lib/account/deviceSignIn.ts): the Ovis link page's where the service has it, else, or with
+ *   `--github` / `--google`, the provider's own device flow. Then list this PC in the account (apps/web/src/lib/account/addThisPc.ts),
  *   once the person here confirmed the account that signed in (typed yes at its name, or named it with `--account`, the
  *   only way without a terminal: whoever signs in with the code picks the account), and wait until a device signed in to
  *   it presses Add on this PC's card: that is the account's one-press admission, which this PC takes with its own key's
@@ -37,11 +37,11 @@ import { accountOsOfPlatform, type AccountOs } from "../../packages/protocol/acc
 import { decodeOffer } from "../../packages/mux/relay-offer.ts";
 import { DEFAULT_ACCOUNT_SERVICE } from "../../packages/protocol/web-policy.ts";
 import { importPublicKey } from "../../packages/mux/relay-e2ee.ts";
-import { startDeviceSignIn, startLinkPageSignIn } from "../../src/lib/account/deviceSignIn.ts";
-import { NEW_PC_MS } from "../../src/lib/account/myPcs.ts";
-import { ownPcProof } from "../../src/lib/account/pcProof.ts";
-import { AccountService, AccountServiceError, DEVICE_PROVIDERS, offeredProviders, type DeviceProvider, type DirectoryPc } from "../../src/lib/account/service.ts";
-import { memoryAccountStore, memoryLock, type AccountProvider } from "../../src/lib/account/store.ts";
+import { startDeviceSignIn, startLinkPageSignIn } from "../web/src/lib/account/deviceSignIn.ts";
+import { NEW_PC_MS } from "../web/src/lib/account/myPcs.ts";
+import { ownPcProof } from "../web/src/lib/account/pcProof.ts";
+import { AccountService, AccountServiceError, DEVICE_PROVIDERS, offeredProviders, type DeviceProvider, type DirectoryPc } from "../web/src/lib/account/service.ts";
+import { memoryAccountStore, memoryLock, type AccountProvider } from "../web/src/lib/account/store.ts";
 import { shortAccount } from "./plugin-cli.ts";
 
 type Fetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
@@ -111,7 +111,7 @@ const DWELL_MS = 1_500;
 const MAX_CODES = 3;
 /**
  * How long a device that paired gets to put this PC in its account before it is asked about: one that is signed in
- * links itself and lists the PC within seconds (src/lib/relay/accountController.ts).
+ * links itself and lists the PC within seconds (apps/web/src/lib/relay/accountController.ts).
  */
 const ALONE_MS = 15_000;
 /**
@@ -132,7 +132,7 @@ const CLEAR_READS = 3;
 const CLEAR_RETRY_MS = 500;
 /**
  * How long `add` waits for Add: a device of the account offers it for ten minutes from when the PC was listed
- * (src/components/UnconfirmedPcNotices.tsx ADD_WINDOW_MS), and the account's admission lasts as long.
+ * (apps/web/src/components/UnconfirmedPcNotices.tsx ADD_WINDOW_MS), and the account's admission lasts as long.
  */
 const PRESS_MS = 10 * 60_000;
 /**
@@ -724,7 +724,7 @@ function firstJoinLead(join: OwnJoin, account: string | null | undefined): strin
 
 /**
  * `ovis approve` for the account joins this PC's own window lists: the PC's terminal is the PC itself, so it asks as
- * that window does (src/components/OwnJoins.tsx OwnJoinCard). A join a member could also approve (#28) and a first
+ * that window does (apps/web/src/components/OwnJoins.tsx OwnJoinCard). A join a member could also approve (#28) and a first
  * join, which nobody but this PC may let in (docs/account.md, "Who may admit a device"), are both let in only by all six
  * digits the new device shows, typed here: none are shown, three are not enough. The PC compares them
  * (pairing-approvals.ts decideTyped), and one wrong entry ends that join; the device may ask again. Enter by itself
@@ -1017,7 +1017,7 @@ interface Joining {
 /**
  * The end of `add`: one QR code (and its code to type) that a device signed in to the account scans. That device is
  * paired by the code alone, links itself as this PC's first member, lists the PC and enrolls it
- * (src/lib/relay/accountController.ts): nothing is approved here. So the code is a key to this PC, and is kept like
+ * (apps/web/src/lib/relay/accountController.ts): nothing is approved here. So the code is a key to this PC, and is kept like
  * one: on a screen of its own that goes when a device got in, when the run stops and on Ctrl+C; taken back however
  * the run ends; three codes at most; and never shown again once a device paired. It ends well only once this PC is
  * in the account that signed in, with that account's other devices in, and names the device that added it.
@@ -1818,7 +1818,7 @@ async function watchFirstJoins(options: LinkOptions, api: Api, watched: { readon
 /**
  * The end of `add`, once the person at this PC confirmed the account that signed in (or named it with --account): a
  * device signed in to that account presses Add on this PC's card ("Add this PC to your account?",
- * src/components/UnconfirmedPcNotices.tsx), which is the account's one-press admission of it. This PC takes that
+ * apps/web/src/components/UnconfirmedPcNotices.tsx), which is the account's one-press admission of it. This PC takes that
  * admission with its own key's proof (POST /api/account/one-press, apps/host/account/one-press.ts), asked every few seconds
  * until it has it, for as long as the card offers Add. Then its relay comes online. A run that ends otherwise (Ctrl+C,
  * the ten minutes, an error) first reads which account this PC is in: one in the account that signed in is said to be,

@@ -1,6 +1,6 @@
 /**
  * What every browser of this server shares: the settings that do not depend on the device
- * (src/lib/settings.ts SETTING_SCOPE says which), the pinned agents, the muted panes and the tab
+ * (apps/web/src/lib/settings.ts SETTING_SCOPE says which), the pinned agents, the muted panes and the tab
  * labels learned from first messages. GET/PUT
  * /api/preferences; a change reaches the other browsers as a `preferences` event on
  * /api/machines/events. The values are checked where they are used (sanitizeSettings): the
@@ -39,7 +39,7 @@ export interface SharedPreferences {
   muted_panes?: string[];
   /**
    * A few words of the first message each agent pane was given, which a tab herdr still names by
-   * its number shows (src/lib/tabLabels.ts). Keyed `<paneStorageId>|<terminal_id>`: herdr reuses
+   * its number shows (apps/web/src/lib/tabLabels.ts). Keyed `<paneStorageId>|<terminal_id>`: herdr reuses
    * pane ids after a restart, never a terminal id. A change adds labels and drops keys one by one
    * (`tab_labels`, `tab_labels_removed`), so two browsers saving at once lose neither's; a browser
    * drops a label once it saw its pane and then saw it gone. While the shared `autoTabNames` setting

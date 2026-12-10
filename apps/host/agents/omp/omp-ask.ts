@@ -243,7 +243,7 @@ function cardBlock(block: MarkdownBlock): string {
     case "paragraph": return block.lines.map((line) => cardInline(line, true)).join("\n");
     case "heading": return `${block.level > 2 ? `${"#".repeat(block.level)} ` : ""}${cardInline(block.content, true)}`;
     // the chat draws a ```mermaid fence as a diagram, a ```svg one as a figure and a ```math one as a formula
-    // (src/components/Markdown.tsx), not the code omp shows (#2233). It reads the language as the first word of the
+    // (apps/web/src/components/Markdown.tsx), not the code omp shows (#2233). It reads the language as the first word of the
     // fence's info string, which may go on to a title
     case "code": {
       const language = block.language.split(/\s/, 1)[0]!;

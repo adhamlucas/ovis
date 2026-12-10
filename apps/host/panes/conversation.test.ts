@@ -13,8 +13,8 @@ import type { HerdrPane, SessionSnapshot } from "../../../packages/protocol/prot
 import { MAX_TURNS, parseOmpTranscript, withHcNotes } from "../agents/common/transcript-records.ts";
 import { turnStarts } from "./transcript-turns.ts";
 import { claudeImageType } from "../agents/claude/claude-transcript.ts";
-import { toolVerb } from "../../../src/lib/toolVerbs.ts";
-import { continuesHistory } from "../../../src/lib/chatRows.ts";
+import { toolVerb } from "../../web/src/lib/toolVerbs.ts";
+import { continuesHistory } from "../../web/src/lib/chatRows.ts";
 import type { ConversationTurn } from "../../../packages/protocol/protocol.ts";
 import { agyCatalogRows, agyToolOutput, parseAgyTranscript } from "../agents/agy/agy.ts";
 import * as filePool from "../platform/file-pool.ts";
@@ -650,7 +650,7 @@ const lines = [
     { type: "tool_use", id: "toolu_1", name: "Bash", input: { command: "git status --short", description: "check tree" } },
   ] } }),
   JSON.stringify({ type: "user", timestamp: "2026-09-19T08:00:03.000Z", message: { role: "user", content: [
-    { type: "tool_result", tool_use_id: "toolu_1", content: "M src/app.ts" },
+    { type: "tool_result", tool_use_id: "toolu_1", content: "M apps/web/src/app.ts" },
   ] } }),
   JSON.stringify({ type: "assistant", timestamp: "2026-09-19T08:00:05.000Z", message: { role: "assistant", content: [
     { type: "thinking", thinking: "internal reasoning stays private" },
@@ -676,7 +676,7 @@ describe("parseClaudeTranscript", () => {
       { role: "user", ts: "2026-09-19T08:00:00.000Z", parts: [{ kind: "text", text: "리팩터링 시작해줘" }] },
       { role: "assistant", ts: "2026-09-19T08:00:02.000Z", end_ts: "2026-09-19T08:00:05.000Z", parts: [
         { kind: "text", text: "먼저 상태를 확인하겠습니다." },
-        { kind: "tool", name: "Bash", summary: "check tree", input: expect.stringContaining("git status"), output: "M src/app.ts", call_id: "toolu_1", state: "ok" },
+        { kind: "tool", name: "Bash", summary: "check tree", input: expect.stringContaining("git status"), output: "M apps/web/src/app.ts", call_id: "toolu_1", state: "ok" },
         { kind: "thinking", text: "internal reasoning stays private" },
         { kind: "text", text: "변경된 파일이 하나입니다." },
       ] },
@@ -1788,14 +1788,14 @@ describe("gjc sessions", () => {
     ] });
     const opening = [
       line("2026-10-25T00:00:00.000Z", { role: "user", content: [{ type: "text", text: "Read the files." }] }),
-      read("c1", "2026-10-25T00:00:01.000Z", "src/alpha.ts", ["Reading."]),
+      read("c1", "2026-10-25T00:00:01.000Z", "apps/web/src/alpha.ts", ["Reading."]),
     ];
     const page = (records: string[]) => { writeFileSync(path, `${records.join("\n")}\n`); forgetTranscriptState(); return transcriptPage("gjc-transcript", path); };
     try {
-      const shown = page([...opening, read("c2", "2026-10-25T00:00:02.000Z", "src/beta.ts")]);
+      const shown = page([...opening, read("c2", "2026-10-25T00:00:02.000Z", "apps/web/src/beta.ts")]);
       expect(shown.turns.at(-1)!.parts.flatMap((part) => part.kind === "tool" ? [part.call_id] : [])).toEqual(["c1", "c2"]);
-      expect(continuesHistory(shown, page([...opening, read("c2", "2026-10-25T00:00:02.000Z", "src/beta.ts")]))).toBe(true);
-      expect(continuesHistory(shown, page([...opening, read("c3", "2026-10-25T00:00:05.000Z", "src/beta.ts")]))).toBe(false);
+      expect(continuesHistory(shown, page([...opening, read("c2", "2026-10-25T00:00:02.000Z", "apps/web/src/beta.ts")]))).toBe(true);
+      expect(continuesHistory(shown, page([...opening, read("c3", "2026-10-25T00:00:05.000Z", "apps/web/src/beta.ts")]))).toBe(false);
     } finally { forgetTranscriptState(); }
   });
 

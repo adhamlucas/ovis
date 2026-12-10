@@ -1,6 +1,6 @@
 /**
  * The browsers this computer has, for Settings → Browser for links: a web link the server's page
- * opens (`kind` link, src/lib/externalLink.ts) goes to the one chosen, every other address to the
+ * opens (`kind` link, apps/web/src/lib/externalLink.ts) goes to the one chosen, every other address to the
  * system default (openOutside.ts). A page names a browser by its id alone; what runs is only what
  * this file found, started without a shell with the address as one argument.
  *

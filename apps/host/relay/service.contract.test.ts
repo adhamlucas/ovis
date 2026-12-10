@@ -11,11 +11,11 @@ import { decodeOffer, validateOffer } from "../../../packages/mux/relay-offer.ts
 import { GLOBAL_APP, GLOBAL_RELAY } from "../../../packages/protocol/relay-regions.ts";
 import { normalizePairCode, PairCodeExpiredError, PairCodeGuest, splitPairCode } from "../../../packages/crypto/relay-pair-code.ts";
 import { PAIR_CLOSE } from "../../relay/pair-room.ts";
-import { offerFromCode } from "../../../src/lib/relay/pairCode.ts";
-import { fetchMachines } from "../../../src/lib/api.ts";
-import { openRelayChannel } from "../../../src/lib/relay/channel.ts";
-import { openRelayTransport } from "../../../src/lib/relay/transport.ts";
-import { nativeTransport, setTransport } from "../../../src/lib/transport.ts";
+import { offerFromCode } from "../../web/src/lib/relay/pairCode.ts";
+import { fetchMachines } from "../../web/src/lib/api.ts";
+import { openRelayChannel } from "../../web/src/lib/relay/channel.ts";
+import { openRelayTransport } from "../../web/src/lib/relay/transport.ts";
+import { nativeTransport, setTransport } from "../../web/src/lib/transport.ts";
 import type { RelayDevice, RelayDeviceStore } from "../../../packages/mux/relay-device.ts";
 import type { RelayOffer } from "../../../packages/mux/relay-offer.ts";
 import { MuxEngine } from "../../../packages/mux/relay-mux-engine.ts";

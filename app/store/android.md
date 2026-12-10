@@ -67,7 +67,7 @@ keytool -printcert -jarfile app/build/outputs/bundle/release/app-release.aab   #
 ```
 
 `bundleRelease` refuses a shell that is not a release's (`app/bundled-shell/shell-provenance.json`), one whose
-`index.html` misses a file it starts with, and a build that loads the shell from the network
+`shell/index.html` misses a file it starts with, and a build that loads the shell from the network
 (`OVIS_APP_SHELL=hosted`, the default with `OVIS_APP_URL`). The release that ships also adds its line to
 `apps/host/relay/store-app-versions.json`, which the PCs' app floor reads.
 
@@ -184,7 +184,7 @@ accesses" that data, and Ovis shows it, so it does not apply. Three routes leave
 - **On to the developer, from the PC**: the Ovis server on the PC sends anonymous usage counts to
   the developer's telemetry Worker (`apps/host/services/telemetry.ts`, `apps/telemetry/worker.ts`). The client the
   phone opens tells the PC its settings (`TelemetryNotice` in
-  `src/components/TelemetryControls.tsx`), and the PC puts the settings of the last browser or
+  `apps/web/src/components/TelemetryControls.tsx`), and the PC puts the settings of the last browser or
   phone that told it into those counts. Details below the table.
 - **To the developer's account service, from the phone**: only once the user signs in (signing
   in is optional), the app signs in with `account.ovis.sh` (`docs/account.md`), which keeps a random
@@ -230,8 +230,8 @@ Answers:
 | Location > Approximate location | the country (two letters) the developer's receiver reads from the address the usage counts come from; once signed in, the country and city the developer's account service keeps with a join or link-page request for about a day, so an approval shows roughly where it came from; the address is never stored | optional (counts can be turned off; signing in is optional) | Analytics (counts); App functionality, Account management (account service) |
 | App info and performance > Diagnostics | connection traces the page reports to the PC for troubleshooting | required | Analytics |
 
-The composer's attachment picker takes any file (`src/components/Composer.tsx`,
-`uploadPaneImage` in `src/lib/api.ts`), so every file-like type above is listed as optional and
+The composer's attachment picker takes any file (`apps/web/src/components/Composer.tsx`,
+`uploadPaneImage` in `apps/web/src/lib/api.ts`), so every file-like type above is listed as optional and
 user-initiated: nothing is sent unless the user picks it. None of it is "shared": the PC is the
 user's own, the transcription provider is one the user chose and is sent to on the user's own
 action, and the developer's receiver, push relay, Ovis relay, account service (`account.ovis.sh`) and

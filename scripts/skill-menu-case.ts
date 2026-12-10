@@ -18,8 +18,8 @@ export type ColorScheme = "light" | "dark";
 
 export interface SkillMenuCase {
   agent: string;
-  /** the demo pane it runs in (site/demo/fixtures/panes.json), one of its own agent's; else the hermes pane, shown as its agent */
-  pane?: keyof typeof import("../site/demo/fixtures/panes.json");
+  /** the demo pane it runs in (apps/web/site/demo/fixtures/panes.json), one of its own agent's; else the hermes pane, shown as its agent */
+  pane?: keyof typeof import("../apps/web/site/demo/fixtures/panes.json");
   commands: SlashCommand[];
   turnText: string;
   chips: string[];

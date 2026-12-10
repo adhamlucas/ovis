@@ -476,7 +476,7 @@ const kiloInputRow: InputRowRecognizer = (screen, typed) => {
 };
 
 /**
- * omp 18.14 (recorded 2026-11-14, src/lib/fixtures-input-rows/README.md): its status line `π > … ▶` with no frame,
+ * omp 18.14 (recorded 2026-11-14, apps/web/src/lib/fixtures-input-rows/README.md): its status line `π > … ▶` with no frame,
  * then the editor right under it, its first row `╰─ ` and the rows a draft runs onto, each indented three columns
  * (an empty row of the draft is blank). The empty editor holds only its `⇧⇥ to change thinking effort` hint, drawn in
  * colours no typed text takes, so its cells are reported and typedDraft's colour test tells it from typed words; the
@@ -569,7 +569,7 @@ function characters(text: string): string[] {
 
 /**
  * A screen as herdr's `pane.read` gives it with `format: "ansi"` (one row per line, SGR only), as the
- * recognizers read it: the same cells src/lib/inputRow.ts readScreen builds from the xterm buffer, one per
+ * recognizers read it: the same cells apps/web/src/lib/inputRow.ts readScreen builds from the xterm buffer, one per
  * drawn character, with the attributes they look at. Other escapes are dropped.
  */
 export function screenFromAnsi(text: string): ScreenSnapshot {

@@ -1,7 +1,7 @@
 # Terminal input
 
-libghostty runs the terminal (Ovis draws its rows, `src/lib/ghostty/`) and herdr owns the PTY. Keys,
-composition and the mouse go through `src/lib/terminalInput/`, adapted from xterm.js's input code.
+libghostty runs the terminal (Ovis draws its rows, `apps/web/src/lib/ghostty/`) and herdr owns the PTY. Keys,
+composition and the mouse go through `apps/web/src/lib/terminalInput/`, adapted from xterm.js's input code.
 The screen is rendered from the attach stream.
 
 ## Input modes and drafts
@@ -43,7 +43,7 @@ its network gone (on any path but a direct local connection to a server on this 
 this device reached through the relay is held too), until the connection answers again with the
 network back. A connection that stalls while the browser still reports a network and the socket
 stays open is known to be down only when its liveness probe goes unanswered; keys typed while the
-probe waits for its answer are held. `HerdrSocket.takesKey` in `src/lib/ws.ts` holds the rule and
+probe waits for its answer are held. `HerdrSocket.takesKey` in `apps/web/src/lib/ws.ts` holds the rule and
 the probe timing. A key typed while the link is known down, or queued before then and not yet sent,
 stays in the draft; keys queued behind a held one stay with it, Enter included. A file's path counts
 as typed at the pick, drop or paste that started its upload. Text an input method, dictation or a

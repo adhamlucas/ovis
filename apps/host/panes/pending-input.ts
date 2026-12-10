@@ -272,7 +272,7 @@ export class PendingInputs<Owner, Lease> {
       || [...this.records.values()].some((other) => other.paneId === item.paneId && other.inFlight)
       || (automatic ? this.next(item.paneId) !== item : !["queued", "held"].includes(item.message.state))) return false;
     item.message.state = "sending"; delete item.message.error; item.inFlight = true;
-    // before anything is typed: the row's turn is written after this on this PC's clock (src/lib/sentWaiting.ts)
+    // before anything is typed: the row's turn is written after this on this PC's clock (apps/web/src/lib/sentWaiting.ts)
     item.message.sending_at = new Date(this.now()).toISOString();
     if (!this.gates.get(item.paneId)?.committed) this.gates.set(item.paneId, { by: item.message.id, committed: false, sawWorking: false, completed: false, deadline: null });
     this.publish(item.owner, item.paneId);

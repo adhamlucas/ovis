@@ -96,7 +96,7 @@ the context does not make it clear. The dialog that makes a workspace is
 - **Stored formats:** a change to the structure of a stored browser record or state-directory
   file follows the [stored-format rules](docs/development.md#stored-format-changes).
 - **A built-in theme herdr ships:** start from `bun scripts/herdr-theme-proposal.ts`, write its block in
-  `src/styles.css` by hand, record each role that differs from herdr's mapping in
+  `apps/web/src/styles.css` by hand, record each role that differs from herdr's mapping in
   `scripts/herdr-theme-overrides.ts`, then run `bun run generate:themes`. A theme can also be a
   [theme file](docs/themes.md) its users import.
 - **Changelog:** a change users notice gets a small file in [changelog.d/](changelog.d/README.md)

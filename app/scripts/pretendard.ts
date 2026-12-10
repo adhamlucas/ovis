@@ -5,7 +5,7 @@ const CHUNK = /url\(\.\/woff2-dynamic-subset\/(PretendardVariable\.subset\.\d+)\
 
 /**
  * The hosted page's typeface for the app's own pages (index.html links pretendard.css): upstream's dynamic-subset
- * stylesheet (`source`, src/fonts/pretendard), each chunk pointed at the file the bundled demo already carries under
+ * stylesheet (`source`, apps/web/src/fonts/pretendard), each chunk pointed at the file the bundled demo already carries under
  * `demo/assets` (Vite names it `<chunk>-<hash>.woff2`), so the app holds the font once. A chunk the demo does not carry
  * fails the build rather than drawing a page in another face.
  */

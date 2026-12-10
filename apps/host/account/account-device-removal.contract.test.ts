@@ -4,18 +4,18 @@ import { FakeAccountService } from "../../../packages/mux/account-service-fake.t
 import type { PairedDevice } from "../../../packages/protocol/protocol.ts";
 import { windowPcId } from "../../../packages/protocol/machines.ts";
 import { ACCOUNT_OPENS_ALL_FEATURE } from "../../../packages/mux/relay-mux.ts";
-import { accountRowOf, blockAccountDevice, DISCONNECT_STATUS, readAccountDevices, refreshConnectedPcs, removableInAccount } from "../../../src/lib/account/removeDevice.ts";
+import { accountRowOf, blockAccountDevice, DISCONNECT_STATUS, readAccountDevices, refreshConnectedPcs, removableInAccount } from "../../web/src/lib/account/removeDevice.ts";
 import { handleMachineRequest } from "../routes/machine-api.ts";
 import type { MachineManager } from "../services/machines/machines.ts";
-import { AccountService } from "../../../src/lib/account/service.ts";
-import { memoryAccountStore, memoryLock } from "../../../src/lib/account/store.ts";
+import { AccountService } from "../../web/src/lib/account/service.ts";
+import { memoryAccountStore, memoryLock } from "../../web/src/lib/account/store.ts";
 import { bounded, relayAccountFixture, relayConnection, relayDevice, TestClock } from "../relay/test-helpers.ts";
 import { ACCOUNT, registerSnapshotPc } from "./listed-pc.test-helpers.ts";
 import { AccountMailbox } from "./mailbox.ts";
-import { keepShellAccount } from "../../../src/lib/account/hostedSignIn.ts";
-import { myPcs } from "../../../src/lib/account/myPcs.ts";
-import { refreshAccountPeers } from "../../../src/lib/relay/removalRefresh.ts";
-import { pcAccountStatus } from "../../../src/lib/account/join.ts";
+import { keepShellAccount } from "../../web/src/lib/account/hostedSignIn.ts";
+import { myPcs } from "../../web/src/lib/account/myPcs.ts";
+import { refreshAccountPeers } from "../../web/src/lib/relay/removalRefresh.ts";
+import { pcAccountStatus } from "../../web/src/lib/account/join.ts";
 
 const SERVICE = "https://account.test";
 const closes: (() => void | Promise<void>)[] = [];

@@ -10,7 +10,7 @@ export function moveMentions({ at, moves, trackedSet, dirs, split, byHand, refus
   const sourceRoots = new Set([...moves.keys()].filter((file) => file.includes("/")).map((path) => path.slice(0, path.indexOf("/"))));
   const rootWords = [...sourceRoots].map(escape).join("|");
   const singleFiles = [...moves.keys()].filter((file) => !file.includes("/")).map(escape).join("|");
-  const pathText = new RegExp(`(?<![\\w@./-])((?:\\.\\.?/)*)((${rootWords || "(?!)"})(?:/[\\w.-]+)*/?|(?:${singleFiles || "(?!)"}))(?![\\w-])`, "g");
+  const pathText = new RegExp(`(?<![\\w@$./-])(?<!\\$\\{)((?:\\.\\.?/)*)((${rootWords || "(?!)"})(?:/[\\w.-]+)*/?|(?:${singleFiles || "(?!)"}))(?![\\w-])`, "g");
   const globText = /(?:(?<![\w$])files\s*\(\s*(["'`])([\w{][\w./*,?{}-]*\*[\w./*,?{}-]*)\1\s*\))|(?<=(?:["'`]))([\w{][\w./*,?{}-]*\*[\w./*,?{}-]*)(?=["'`])/g;
   return function mentionsOf(file: string, text: string) {
     let mentions = 0;

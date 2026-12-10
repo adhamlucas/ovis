@@ -22,7 +22,7 @@ export const DIRECT_TAILNET = "direct-tailnet";
 export const MAX_DIRECT_CARRIERS = 4;
 /**
  * Raise it only in a PR that makes the shell need a newer server API, with a changelog line. A
- * server below it gets the update screen (src/lib/relay/skew.ts).
+ * server below it gets the update screen (apps/web/src/lib/relay/skew.ts).
  */
 export const MIN_SERVER_VERSION = "0.4.21";
 export const MAX_FRAME_BYTES = 16384;

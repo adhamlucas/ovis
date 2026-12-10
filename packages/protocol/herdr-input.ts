@@ -1,6 +1,6 @@
 /**
  * What the browser and the server both write into a herdr pane for the person typing, kept in one place so the two cannot
- * disagree: the server must not import src/ (apps/host/conventions.test.ts), and the browser needs the same values.
+ * disagree: the server must not import apps/web/src/ (apps/host/conventions.test.ts), and the browser needs the same values.
  */
 
 /**

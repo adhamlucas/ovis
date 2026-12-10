@@ -17,7 +17,7 @@ import type { ShownLink } from "./link-view.ts";
 import { Painter, type Part, type Scene } from "./paint.ts";
 import { layOut, paneScene, type ScreenShape } from "./screen.ts";
 
-// The dark theme's colours as apps/tui/theme.generated.ts holds them (src/styles.css), written out here.
+// The dark theme's colours as apps/tui/theme.generated.ts holds them (apps/web/src/styles.css), written out here.
 const rgb = (r: number, g: number, b: number): [number, number, number] => [r, g, b];
 const ACCENT = rgb(58, 131, 247);
 const TEXT_DIM = rgb(163, 163, 163);

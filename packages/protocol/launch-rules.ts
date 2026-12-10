@@ -2,7 +2,7 @@
  * Claude Code's effort levels, as its `claude --help` lists them: "--effort <level>  Effort level for
  * the current session (low, medium, high, xhigh, max)" (2.1.311). Ultracode is no level: since 2.1.284
  * it is a setting of its own that keeps whichever level the session runs at (code.claude.com/docs/en/
- * model-config, read 2026-10-28), so the dialog offers it as a switch (src/lib/agentLaunchMode.ts).
+ * model-config, read 2026-10-28), so the dialog offers it as a switch (apps/web/src/lib/agentLaunchMode.ts).
  */
 export const CLAUDE_EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
 /**

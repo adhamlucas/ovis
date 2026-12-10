@@ -46,14 +46,14 @@
     "apps/telemetry/package.json"
   ],
   "include": [
-    "src",
+    "apps/web/src",
     "apps/host",
     "apps/cli/main.ts",
     "packages",
     "apps/telemetry",
     "apps/push-relay",
     "apps/relay",
-    "vite.config.ts",
+    "apps/web/vite.config.ts",
     "apps/tui/emulator/wasm.d.ts"
   ]
 }

@@ -21,7 +21,7 @@ const { web, host, shared, site, tui, native, scripts, integrations, telemetry, 
 /** A list's entries in order, so that two lists compare whatever order each is written in. */
 const sorted = (list: unknown): unknown => Array.isArray(list) ? [...list as unknown[]].sort() : list;
 
-const SOURCES = [...under([web, host, shared, scripts, site, telemetry, integrations, tui, hc], "**/*.{ts,tsx,mjs,js}"), "vite.config.ts"];
+const SOURCES = [...under([web, host, shared, scripts, site, telemetry, integrations, tui, hc], "**/*.{ts,tsx,mjs,js}"), `${posix.dirname(web)}/vite.config.ts`];
 
 // A declaration never runs on into the next `import`: one that no semicolon ends would otherwise take the import
 // after it for its own `from`, and that import's specifier would go unread.
@@ -124,7 +124,7 @@ describe("imports", () => {
 });
 
 describe("the frontend build", () => {
-  const BUILD_SCRIPTS = ["vite.config.ts", `${scripts}/compressed-assets.ts`, `${scripts}/service-worker-build.ts`, `${scripts}/theme-bootstrap-build.ts`, `${scripts}/shell-build.ts`, `${scripts}/build-cache.ts`];
+  const BUILD_SCRIPTS = [`${posix.dirname(web)}/vite.config.ts`, `${scripts}/compressed-assets.ts`, `${scripts}/service-worker-build.ts`, `${scripts}/theme-bootstrap-build.ts`, `${scripts}/shell-build.ts`, `${scripts}/build-cache.ts`];
 
   /** The folder of `among` an import in `file` reaches, the deepest: a relative one by the path it resolves to, so `../server` and `../packages/host/index.ts` count. */
   const reaches = (file: string, specifier: string, among: readonly string[]): string | undefined =>
@@ -878,14 +878,16 @@ describe("the tools typecheck", () => {
 });
 
 describe("the browser typecheck", () => {
-  const config = JSON.parse(read("tsconfig.web.json")) as { include?: unknown; exclude?: unknown; files?: unknown; compilerOptions?: { types?: string[] } };
+  const project = `${posix.dirname(web)}/tsconfig.web.json`;
+  const sources = folders(web).map(folder => posix.relative(posix.dirname(project), folder));
+  const config = JSON.parse(read(project)) as { include?: unknown; exclude?: unknown; files?: unknown; compilerOptions?: { types?: string[] } };
 
   it(`checks all of ${named(web)} without Bun's or Node's types, leaving out only test code`, () => {
-    expect([sorted(config.include), config.files], `tsconfig.web.json checks ${named(web)} whole and names no files.`).toEqual([sorted(folders(web)), undefined]);
+    expect([sorted(config.include), config.files], `tsconfig.web.json checks ${named(web)} whole and names no files.`).toEqual([sorted(sources), undefined]);
     expect(sorted(config.exclude), "tsconfig.web.json leaves out only test code (tests, fixtures, fakes, test helpers): fix a browser file's type errors instead of excluding it.")
-      .toEqual(sorted(folders(web).flatMap((folder) => [`${folder}/**/*.test.ts`, `${folder}/**/*.test.tsx`, `${folder}/**/*.fixture.ts`, `${folder}/**/*.fake.ts`, `${folder}/**/*test-helpers.ts`])));
+      .toEqual(sorted(sources.flatMap((folder) => [`${folder}/**/*.test.ts`, `${folder}/**/*.test.tsx`, `${folder}/**/*.fixture.ts`, `${folder}/**/*.fake.ts`, `${folder}/**/*test-helpers.ts`])));
     expect(config.compilerOptions?.types?.filter((name) => /^(?:bun|bun-types|node)$/.test(name)), "Browser code runs without Bun and Node: keep their types out of tsconfig.web.json.").toEqual([]);
-    expect(read(`${scripts}/typecheck.ts`), "bun run typecheck runs the browser program.").toContain('["-p", "tsconfig.web.json"]');
+    expect(read(`${scripts}/typecheck.ts`), "bun run typecheck runs the browser program.").toContain(`["-p", "${project}"]`);
   });
 });
 

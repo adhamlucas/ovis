@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, devices, type Browser, type BrowserContext, type Page } from "playwright-core";
-import panes from "../site/demo/fixtures/panes.json";
+import panes from "../apps/web/site/demo/fixtures/panes.json";
 import type { Machine } from "../packages/protocol/machines.ts";
 import { paneStorageId } from "../packages/protocol/machines.ts";
 import { preferencesConflict, type SharedPreferences } from "../packages/protocol/preferences.ts";
@@ -15,7 +15,7 @@ import { buildDemoApp } from "./demo-build.ts";
 import { chromePath } from "./chrome-path.ts";
 import { contextMenuKey } from "./context-menu-key.ts";
 import { sheetRisen } from "./settings-page.ts";
-import { KO } from "../src/lib/i18n.ko.ts";
+import { KO } from "../apps/web/src/lib/i18n.ko.ts";
 
 interface RosterPatch { secondPc?: "connected" | "disconnected" | null; longLabel?: { paneId: string; label: string } | null; empty?: boolean; loading?: boolean }
 declare global {
@@ -222,7 +222,7 @@ async function openTab(context: BrowserContext, query = ""): Promise<Page> {
   await page.locator(".conn-live").waitFor({ state: "attached" });
   await row(page, "local", P).waitFor({ state: "attached" });
   await page.waitForFunction(() => window.muteFixture.documents.length > 0);
-  // the demo's own turn on the open pane ends 4.5 s after load (site/demo/transport.ts): every count and
+  // the demo's own turn on the open pane ends 4.5 s after load (apps/web/site/demo/transport.ts): every count and
   // every capture comes after it, so none races that finish
   await page.locator(`.pane-item:has(.pane-select[title^="${OPENED} —"]) [data-status="idle"]`).first().waitFor({ state: "attached", timeout: 10_000 });
   return page;

@@ -2,9 +2,9 @@ import { describe, expect, it } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join, posix } from "node:path";
-import { JA } from "../src/lib/i18n.ja.ts";
-import { KO } from "../src/lib/i18n.ko.ts";
-import { ZH } from "../src/lib/i18n.zh.ts";
+import { JA } from "../apps/web/src/lib/i18n.ja.ts";
+import { KO } from "../apps/web/src/lib/i18n.ko.ts";
+import { ZH } from "../apps/web/src/lib/i18n.zh.ts";
 import { fail, lineOf, read, repo } from "./source-scan.ts";
 
 /**
@@ -49,11 +49,11 @@ const decode = (text: string): string => text.replace(/&(amp|lt|gt|quot|rarr|nbs
 // a. A "Settings → X" path names a page the Settings dialog has --------------------------------------------------------
 
 /**
- * The page names the Settings dialog shows, from its `label` (src/components/SettingsDialog.tsx): a doc that sends
+ * The page names the Settings dialog shows, from its `label` (apps/web/src/components/SettingsDialog.tsx): a doc that sends
  * someone to a page by an old name (#5043 renamed several) leaves them looking for a page that is not there.
  */
 function settingsLabels(): string[] {
-  const body = /const label = \(id: SettingsPage\): string => t\(([^;]+)\);/.exec(read("src/components/SettingsDialog.tsx"))?.[1] ?? "";
+  const body = /const label = \(id: SettingsPage\): string => t\(([^;]+)\);/.exec(read("apps/web/src/components/SettingsDialog.tsx"))?.[1] ?? "";
   return [...body.matchAll(/(?:\?|:) "([^"]+)"/g)].map((match) => match[1]!);
 }
 const LABELS = settingsLabels();
@@ -124,14 +124,14 @@ describe("Settings paths in the docs", () => {
   const scanned = [...DOCS, ...SITE_PAGES].filter((file) => !(file in SETTINGS_LEFT_OUT));
 
   it("read the page names from the Settings dialog", () => {
-    fail(LABELS.length >= 10 && LABELS.includes("About") ? [] : ["src/components/SettingsDialog.tsx"],
-      "This test reads the Settings pages' names from `const label = (id: SettingsPage): string => t(id === \"…\" ? \"…\" : …)` in src/components/SettingsDialog.tsx; keep that shape, or point settingsLabels() in scripts/docs.test.ts at where the names went:");
+    fail(LABELS.length >= 10 && LABELS.includes("About") ? [] : ["apps/web/src/components/SettingsDialog.tsx"],
+      "This test reads the Settings pages' names from `const label = (id: SettingsPage): string => t(id === \"…\" ? \"…\" : …)` in apps/web/src/components/SettingsDialog.tsx; keep that shape, or point settingsLabels() in scripts/docs.test.ts at where the names went:");
   });
 
   // Someone following a doc looks for the page it names; a renamed page leaves them lost.
   it("name a page the Settings dialog has, in the language of the doc", () => {
     fail(scanned.flatMap((file) => settingsPaths(file, read(file))).filter((offender) => !oldName(offender)),
-      `Name the Settings page as the app shows it (\`label\` in src/components/SettingsDialog.tsx): ${PAGE_NAMES["Settings"]!.join(", ")}. In Korean, Japanese and Chinese use the app's own words (src/lib/i18n.ko.ts, i18n.ja.ts, i18n.zh.ts): ${["설정", "設定", "设置"].map((word) => `${word} → ${PAGE_NAMES[word]!.join(" / ")}`).join("; ")}. A group or a button goes after the page (Settings → PCs & devices → Manage account). Another program's settings page goes in OTHER_PROGRAMS in scripts/docs.test.ts with its program:`);
+      `Name the Settings page as the app shows it (\`label\` in apps/web/src/components/SettingsDialog.tsx): ${PAGE_NAMES["Settings"]!.join(", ")}. In Korean, Japanese and Chinese use the app's own words (apps/web/src/lib/i18n.ko.ts, i18n.ja.ts, i18n.zh.ts): ${["설정", "設定", "设置"].map((word) => `${word} → ${PAGE_NAMES[word]!.join(" / ")}`).join("; ")}. A group or a button goes after the page (Settings → PCs & devices → Manage account). Another program's settings page goes in OTHER_PROGRAMS in scripts/docs.test.ts with its program:`);
   });
 
   it("leave out only files that exist, and old names still written", () => {
@@ -257,7 +257,7 @@ function brokenLinks(file: string, text: string): string[] {
 }
 
 /** Source files whose comments and links cite the docs; tests and fixtures hold made-up paths as data. */
-const CODE = OWN.filter((file) => /^(?:server|src|packages\/(?:protocol|crypto|mux|ghostty-wasm|hc)|scripts|app)\//.test(file)
+const CODE = OWN.filter((file) => /^(?:server|apps\/web\/src|packages\/(?:protocol|crypto|mux|ghostty-wasm|hc)|scripts|app)\//.test(file)
   && /\.(?:ts|tsx|js|mjs|swift|java|kt|rs|sh|ps1|cs|css|html|xml)$/.test(file)
   && !/\.test\.|(?:^|\/)(?:fixtures|tests?|androidTest)\/|Tests\//.test(file));
 
@@ -349,10 +349,10 @@ describe("links in the docs", () => {
   });
 
   it("knows a cited section the doc has from one it lacks", () => {
-    expect(brokenCitations("src/x.ts", "// see docs/guide.md#quick-start").length).toBe(0);
-    expect(brokenCitations("src/x.ts", "const help = \"https://github.com/ovis-sh/ovis/blob/main/docs/guide.md#no-such-section\";").length).toBe(1);
-    expect(brokenCitations("src/x.ts", "// docs/no-such-doc.md#x").length).toBe(1);
-    expect(brokenCitations("src/x.ts", "// https://github.com/someone/else/blob/main/README.md#their-own").length).toBe(0);
+    expect(brokenCitations("apps/web/src/x.ts", "// see docs/guide.md#quick-start").length).toBe(0);
+    expect(brokenCitations("apps/web/src/x.ts", "const help = \"https://github.com/ovis-sh/ovis/blob/main/docs/guide.md#no-such-section\";").length).toBe(1);
+    expect(brokenCitations("apps/web/src/x.ts", "// docs/no-such-doc.md#x").length).toBe(1);
+    expect(brokenCitations("apps/web/src/x.ts", "// https://github.com/someone/else/blob/main/README.md#their-own").length).toBe(0);
     expect(brokenCitations("apps/telemetry/x.ts", "// INSTALL.md#binary-or-source, and the README beside it: README.md#deploy").length).toBe(0);
     expect(brokenCitations("apps/telemetry/x.ts", "// README.md#no-such-part").length).toBe(1);
   });

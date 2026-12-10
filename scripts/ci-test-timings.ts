@@ -15,7 +15,7 @@ const TABLE = "scripts/ci-test-timings.json";
 export const CHECK_ARTIFACT = /^((?:check-fast|integration-logs)-\d+)-(\d+)$/;
 
 export function testFiles(cwd = repo): string[] {
-  const roots = ["src", "server", "scripts", "apps/telemetry", "apps/push-relay", "apps/relay", "apps/host", "apps/cli", "apps/tui", "packages"];
+  const roots = ["apps/web/src", "server", "scripts", "apps/telemetry", "apps/push-relay", "apps/relay", "apps/host", "apps/cli", "apps/tui", "packages"];
   return roots.flatMap((root) => [...new Bun.Glob(`${root}/**/*.test.{ts,tsx}`).scanSync({ cwd })]).sort();
 }
 

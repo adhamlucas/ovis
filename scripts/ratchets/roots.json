@@ -1,8 +1,8 @@
 {
-  "web": "src",
+  "web": "apps/web/src",
   "host": "apps/host",
   "shared": ["packages/protocol", "packages/crypto", "packages/mux", "packages/ghostty-wasm"],
-  "site": "site",
+  "site": "apps/web/site",
   "tui": "apps/tui",
   "native": "app",
   "scripts": ["scripts", "apps/cli"],

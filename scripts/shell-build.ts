@@ -1,7 +1,7 @@
 /**
  * The hosted shell: the same client, built for a static host (Cloudflare Pages, app.ovis.sh)
  * instead of a PC's own server, `vite build --mode shell` -> dist-shell/. A phone that scanned a
- * pairing code opens it and reaches its PC through the Ovis relay (src/lib/relay/boot.ts).
+ * pairing code opens it and reaches its PC through the Ovis relay (apps/web/src/lib/relay/boot.ts).
  *
  * Each PC is its own app on that one origin, under `/s/<server_id>/`: an installed app's scope,
  * its service worker and so its push subscription are per PC (one PushSubscription per service
@@ -171,7 +171,7 @@ export function shellHeaders(): string {
     "  Content-Type: application/json",
     "",
     ...["/", "/index.html", "/sw.js", "/manifest.webmanifest", "/s/*"].flatMap((path) => [path, `  Cache-Control: ${REVALIDATE}`, ""]),
-    // the mark that this browser held Ovis, from the host: a browser clearing the page's storage keeps it (src/lib/relay/keptStorage.ts)
+    // the mark that this browser held Ovis, from the host: a browser clearing the page's storage keeps it (apps/web/src/lib/relay/keptStorage.ts)
     KEPT_PATH,
     `  Set-Cookie: ${KEPT_SET_COOKIE}`,
     "  Cache-Control: no-store",
@@ -265,14 +265,14 @@ export function shellBuild(): Plugin {
     config: () => ({ build: { rollupOptions: { output: SHELL_FILE_NAMES } }, worker: { rollupOptions: { output: SHELL_FILE_NAMES } } }),
     configResolved(config) {
       const path = join(config.root, "public", "manifest.webmanifest");
-      if (!existsSync(path)) throw new Error("public/manifest.webmanifest is missing: the shell derives its manifest from it");
+      if (!existsSync(path)) throw new Error("apps/web/public/manifest.webmanifest is missing: the shell derives its manifest from it");
       manifest = readFileSync(path, "utf8");
     },
     transformIndexHtml: {
       order: "post",
       handler: (html) => shellIndexHtml(html, process.env),
     },
-    // after Vite copied public/ (the app's manifest among it), which these replace or join
+    // after Vite copied apps/web/public/ (the app's manifest among it), which these replace or join
     writeBundle(options) {
       if (!options.dir) throw new Error("the shell build has no output directory");
       mkdirSync(options.dir, { recursive: true });

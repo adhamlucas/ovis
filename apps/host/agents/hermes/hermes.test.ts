@@ -25,7 +25,7 @@ import { ConversationNotStarted, ConversationUnavailable, HistoryChanged, TRANSC
 import type { ConversationPart, ConversationTurn } from "../../../../packages/protocol/protocol.ts";
 import { toolSummary } from "../common/transcript-records.ts";
 import { hermesLauncherArgv } from "../../fixtures/hermes-installed-launcher.ts";
-import { conversationFinishPresented } from "../../../../src/lib/panePresentation.ts";
+import { conversationFinishPresented } from "../../../web/src/lib/panePresentation.ts";
 
 describe("hermes paths", () => {
   it("computes default hermes home and db path", () => {

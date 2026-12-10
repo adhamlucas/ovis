@@ -2,11 +2,11 @@ import { expect, it } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { AgentStatus, SessionSnapshot } from "../../../packages/protocol/protocol.ts";
-import machines from "../../../site/demo/fixtures/machines.json";
+import machines from "../../web/site/demo/fixtures/machines.json";
 import { CompletionTracker } from "./completion.ts";
 import { Finishes, finishHerdrIdentity, herdrLifetime } from "./finishes.ts";
 import { LaunchedAgents } from "./launched-agents.ts";
-import { shownStatus } from "../../../src/lib/sidebarOrder.ts";
+import { shownStatus } from "../../web/src/lib/sidebarOrder.ts";
 import { withTempDir } from "../../../packages/protocol/fs-test-helpers.ts";
 
 function snapshot(status: AgentStatus): SessionSnapshot {

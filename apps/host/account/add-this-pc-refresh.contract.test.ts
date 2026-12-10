@@ -1,10 +1,10 @@
 import { afterEach, expect, test } from "bun:test";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { importPublicKey } from "../../../packages/mux/relay-e2ee.ts";
-import { listThisPc } from "../../../src/lib/account/addThisPc.ts";
-import { AccountService } from "../../../src/lib/account/service.ts";
-import { memoryAccountStore } from "../../../src/lib/account/store.ts";
-import { nativeTransport, setTransport } from "../../../src/lib/transport.ts";
+import { listThisPc } from "../../web/src/lib/account/addThisPc.ts";
+import { AccountService } from "../../web/src/lib/account/service.ts";
+import { memoryAccountStore } from "../../web/src/lib/account/store.ts";
+import { nativeTransport, setTransport } from "../../web/src/lib/transport.ts";
 import { pairingPc, setUpFor } from "./pairing.test-helpers.ts";
 
 const ACCOUNT = "acct_refresh";

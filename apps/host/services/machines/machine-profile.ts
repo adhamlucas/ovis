@@ -317,7 +317,7 @@ export const machineRosterPath = (path: string): boolean => path === "/api/machi
  * gives (`refusal` as health is handed it) and no terminals. A read that fails while the engine answers is that read's
  * failure, thrown and answered as /api/session answers it (machineReadError), so the app keeps the list it has.
  * `?verify_source_boot=local` proves this server's own boot, as the manager proves its local PC's
- * (src/lib/workspaceOrder.ts asks it after a move).
+ * (apps/web/src/lib/workspaceOrder.ts asks it after a move).
  */
 export async function machineRoster(url: URL, read: () => Promise<SessionSnapshot>, ids: { bootId: string; serverId: string | undefined },
   engine: string, refusal: string | null | undefined): Promise<MachineRoster> {

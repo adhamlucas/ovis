@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 
 import { patchFiles, patchText } from "./patch.ts";
 
-const PATCH = "*** Begin Patch\n*** Update File: src/a.ts\n@@\n-old\n+new\n*** Add File: docs/b.md\n+hi\n*** End Patch\n";
+const PATCH = "*** Begin Patch\n*** Update File: apps/web/src/a.ts\n@@\n-old\n+new\n*** Add File: docs/b.md\n+hi\n*** End Patch\n";
 
 describe("Codex patches", () => {
   it("finds a patch given whole, or as the string an exec script hands to tools.apply_patch", () => {
@@ -26,6 +26,6 @@ describe("Codex patches", () => {
   });
 
   it("names each file a patch touches once, in order", () => {
-    expect(patchFiles(PATCH + "*** Update File: src/a.ts\n*** Delete File: old.txt\n")).toEqual(["src/a.ts", "docs/b.md", "old.txt"]);
+    expect(patchFiles(PATCH + "*** Update File: apps/web/src/a.ts\n*** Delete File: old.txt\n")).toEqual(["apps/web/src/a.ts", "docs/b.md", "old.txt"]);
   });
 });

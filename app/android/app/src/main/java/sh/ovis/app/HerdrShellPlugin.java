@@ -66,7 +66,7 @@ public class HerdrShellPlugin extends Plugin {
 
     /**
      * The application id this build was made as. The client turns the waits of a move onto the account's signed list
-     * down only in the QA twin (sh.ovis.app.previewqa; src/lib/account/listMigrate.ts migrationScale), never elsewhere.
+     * down only in the QA twin (sh.ovis.app.previewqa; apps/web/src/lib/account/listMigrate.ts migrationScale), never elsewhere.
      */
     @PluginMethod
     public void appId(PluginCall call) {
@@ -288,7 +288,7 @@ public class HerdrShellPlugin extends Plugin {
 
     /**
      * The preview build's and the Nightly's own update (PreviewUpdater) for Settings → About
-     * (src/lib/previewAppUpdate.ts): "state" answers at once, "check" once the check and any download are over,
+     * (apps/web/src/lib/previewAppUpdate.ts): "state" answers at once, "check" once the check and any download are over,
      * "install" hands the downloaded APK to the system installer, "channel" turns the Nightly's Get beta updates on
      * ("beta") or off ("stable"). Its phase is "off" in every other build.
      */

@@ -382,7 +382,7 @@ export async function openRelayPcTunnel(offer: RelayOffer, key: RelayPcKey | Win
       }
       return undefined;
     }
-    // Sign-in: race at most DIRECT_CONCURRENCY carriers in two lanes (Tailscale and LAN), matching src/lib/relay/transport.ts,
+    // Sign-in: race at most DIRECT_CONCURRENCY carriers in two lanes (Tailscale and LAN), matching apps/web/src/lib/relay/transport.ts,
     // so a blackholed LAN subnet never stalls a reachable Tailscale address (or vice versa).
     const lanes = [carriers.filter((carrier) => isTailnetCarrier(carrier)), carriers.filter((carrier) => !isTailnetCarrier(carrier))]
       .map((queue) => ({ queue, running: 0 }));

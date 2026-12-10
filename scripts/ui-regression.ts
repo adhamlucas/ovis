@@ -10,7 +10,7 @@ import { herdrRpc, sessionSnapshot, workspaceCreate, workspaceClose } from "../a
 import type { SessionSnapshot, WorkspaceCreated, WorktreeOpened } from "../packages/protocol/protocol.ts";
 import type { Machine } from "../packages/protocol/machines.ts";
 import type { PluginActionsResponse } from "../packages/protocol/plugins.ts";
-import { offeredPluginActions } from "../src/lib/paletteSearch.ts";
+import { offeredPluginActions } from "../apps/web/src/lib/paletteSearch.ts";
 import { MAX_ATTACHMENT_BYTES } from "../packages/protocol/attachments.ts";
 import { alertsOffMarked, alertsState, runMoreItem } from "./header-more.ts";
 import { rosterRead, rosterStream, routeDrained } from "./drained-route.ts";
@@ -1414,7 +1414,7 @@ try {
     await composer.fill("");
     console.log("PASS paths wait for a /command, typed or dictated, or an IME composition to finish, and selections keep their direction");
 
-    const MAX_COMPOSER_CHARS = 20_000; // src/lib/compose.ts; importing it would load the app's modules here
+    const MAX_COMPOSER_CHARS = 20_000; // apps/web/src/lib/compose.ts; importing it would load the app's modules here
     const statusHint = page.locator(".composer-status-hint");
     const sendButton = page.getByRole("button", { name: "Send message", exact: true });
     held.clear();

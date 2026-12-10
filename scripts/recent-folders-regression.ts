@@ -7,7 +7,7 @@ import { devices } from "playwright-core";
 import type { Machine } from "../packages/protocol/machines.ts";
 import type { WorkspaceCreated } from "../packages/protocol/protocol.ts";
 import { sessionSnapshot, workspaceClose, workspaceCreate } from "../apps/host/herdr/client.ts";
-import { passingFolder } from "../src/lib/recent-directories.ts";
+import { passingFolder } from "../apps/web/src/lib/recent-directories.ts";
 import { withLiveBrowser } from "./live-browser-harness.ts";
 
 process.env["OVIS_MACHINE_EVENTS_WS"] = "0";

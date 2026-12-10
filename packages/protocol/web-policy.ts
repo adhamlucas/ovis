@@ -8,7 +8,7 @@ export const IMMUTABLE_CACHE = "public, max-age=31536000, immutable";
 export const REVALIDATE = "no-cache";
 
 /**
- * The hosted shell's mark that this browser held a pairing or a sign-in (src/lib/relay/keptStorage.ts), set by the host
+ * The hosted shell's mark that this browser held a pairing or a sign-in (apps/web/src/lib/relay/keptStorage.ts), set by the host
  * on `KEPT_PATH`: a browser clearing the page's storage keeps the cookies a server set. 400 days, Chrome's longest.
  */
 export const KEPT_PATH = "/kept";
@@ -24,7 +24,7 @@ export const KEPT_SET_COOKIE = `${KEPT_COOKIE}=1; Path=/; Max-Age=34560000; Secu
  *
  * - `default-src 'self'`: the fallback for anything not named below. Nothing is fetched
  *   from another host: the API, the terminal socket, the machines event stream, the
- *   fonts (bundled woff2, `src/fonts/`), the PC bundle and the push endpoints are all
+ *   fonts (bundled woff2, `apps/web/src/fonts/`), the PC bundle and the push endpoints are all
  *   same-origin, and the remote PCs are reached through this server's own /api/machines
  *   proxy rather than from the browser.
  * - `script-src 'self'`: both entry points are Vite modules (index.html), nothing in the
@@ -56,7 +56,7 @@ export const KEPT_SET_COOKIE = `${KEPT_COOKIE}=1; Path=/; Max-Age=34560000; Secu
  * - `media-src 'self'`: the file viewer's <video>/<audio>, same-origin.
  * - `frame-src 'self'`: the PDF viewer frames /api/fs/file, same-origin. With the request's
  *   origin known, also any port of the host the browser used for the app: the web panel
- *   (src/lib/webPanel.ts) frames a page served by this PC, a dev server's localhost:5173 named
+ *   (apps/web/src/lib/webPanel.ts) frames a page served by this PC, a dev server's localhost:5173 named
  *   under that host. No other host is framed.
  * - `worker-src 'self'`: the service worker is /sw.js, same-origin.
  * - `object-src 'none'`: no <object>/<embed> in the app, and none may appear.

@@ -5,7 +5,7 @@ import type { AgentCommandSource } from "./index.ts";
 import { createWalkBudget, environValue, isDirectory, walkSkills } from "./walk.ts";
 
 /**
- * Letta Code 0.34.44: Chat-usable commands of its registry (src/cli/commands/registry.ts).
+ * Letta Code 0.34.44: Chat-usable commands of its registry (apps/web/src/cli/commands/registry.ts).
  * Terminal-only panels/pickers are omitted from Chat; `builtinNames` retains the full registry
  * set so skills named like any Letta builtin stay excluded.
  */
@@ -67,7 +67,7 @@ const builtinNames: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * The skills Letta's `/` menu lists, by the rules of its discovery (src/agent/skills.ts): a
+ * The skills Letta's `/` menu lists, by the rules of its discovery (apps/web/src/agent/skills.ts): a
  * SKILL.md anywhere under a root, also below another skill's folder, named by its frontmatter `id`,
  * else `name`, else its folder's path under the root (`root` for one right in the root); a later root wins over an earlier one for the same name; a skill with
  * `user-invocable: false` is left out, and so is one named like a builtin. The roots, lowest

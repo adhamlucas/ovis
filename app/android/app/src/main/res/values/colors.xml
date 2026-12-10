@@ -3,7 +3,7 @@
     <!-- the launch screen's background behind the app's icon (Android 12 and later), the page's colour below: the
          start does not flash dark before a light first page -->
     <color name="ovis_background">#FFFFFF</color>
-    <!-- The hosted Connect a PC screen's colours (the Codex theme of src/styles.css, as app/web/shell.css copies them),
+    <!-- The hosted Connect a PC screen's colours (the Codex theme of apps/web/src/styles.css, as app/web/shell.css copies them),
          light here and dark in values-night: behind the web view before a page paints, and on the native covers
          (MainActivity showOpening) -->
     <color name="ovis_page">#FFFFFF</color>

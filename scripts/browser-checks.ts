@@ -56,103 +56,103 @@ export const BROWSER_SURFACES: readonly BrowserSurface[] = [
   {
     id: "terminal",
     summary: "Attached and mirrored panes, libghostty rendering, selection, scrollback, fonts, pinch and mobile key bar",
-    sources: /^(?:src\/components\/(?:Terminal|Mirror|KeyBar)|src\/lib\/(?:terminal|ghostty|keyBar|mirror|xterm)|server\/(?:pty\/|core\/terminal|(?:(?:platform|herdr-host|terminal|agents|panes|services|routes)\/(?:[\w-]+\/)*)?mirror\.ts))/,
+    sources: /^(?:apps\/web\/src\/components\/(?:Terminal|Mirror|KeyBar)|apps\/web\/src\/lib\/(?:terminal|ghostty|keyBar|mirror|xterm)|server\/(?:pty\/|core\/terminal|(?:(?:platform|herdr-host|terminal|agents|panes|services|routes)\/(?:[\w-]+\/)*)?mirror\.ts))/,
     scripts: /^scripts\/(?:ui-terminal|ui-ime|terminal-|mirror-|core-history-|core-kept-grid-|key-bar-|sticky-modifiers-|codex-drag-|pane-input-focus-|pane-paging-|application-paging-|replay-clipboard-)/,
   },
   {
     id: "chat",
     summary: "Agent conversation lens, streaming turns, working state, quotes, reply comments, math, search and session history",
-    sources: /^(?:src\/components\/(?:Chat|Conversation|Turn|Reply|Markdown|Math|SessionHistory|SkillActivity|Background)|src\/lib\/(?:chat|conversation|markdown|mermaid|documentTheme|sessionHistory|i18n\/chat)|server\/(?:(?:platform|herdr-host|terminal|agents|panes|services|routes)\/(?:[\w-]+\/)*)?(?:conversation|transcript|agy|claude|codex|copilot|grok|omp|omo|session-history)[^/]*$|packages\/protocol\/session-history)/,
+    sources: /^(?:apps\/web\/src\/components\/(?:Chat|Conversation|Turn|Reply|Markdown|Math|SessionHistory|SkillActivity|Background)|apps\/web\/src\/lib\/(?:chat|conversation|markdown|mermaid|documentTheme|sessionHistory|i18n\/chat)|server\/(?:(?:platform|herdr-host|terminal|agents|panes|services|routes)\/(?:[\w-]+\/)*)?(?:conversation|transcript|agy|claude|codex|copilot|grok|omp|omo|session-history)[^/]*$|packages\/protocol\/session-history)/,
     scripts: /^scripts\/(?:chat-|[a-z]+-chat-browser|[a-z-]+-image-browser-qa|gjc-status-|agy-chat-|copilot-chat-|conversation-search-|reply-comments-|math-browser-|session-history-|omo-plan-|plan-chip-|background-agent-|command-outcome-|todo-snapshots-)/,
   },
   {
     id: "composer",
     summary: "Message composer, drafts, attachments, dictation, slash skills and Send / Stop controls",
-    sources: /^(?:src\/components\/(?:Composer|Voice|Attachment|Skill)|src\/lib\/(?:composer|draft|voice|i18n\/(?:composer|settings-composer))|server\/core\/composer|packages\/protocol\/voice)/,
+    sources: /^(?:apps\/web\/src\/components\/(?:Composer|Voice|Attachment|Skill)|apps\/web\/src\/lib\/(?:composer|draft|voice|i18n\/(?:composer|settings-composer))|server\/core\/composer|packages\/protocol\/voice)/,
     scripts: /^scripts\/(?:composer-|restored-draft-|agent-skill-menu-|new-session-skills-)/,
   },
   {
     id: "pending",
     summary: "Queued and held messages, Send now steering, pending leases and unconfirmed input across disconnects",
-    sources: /^(?:src\/components\/Held|server\/(?:core\/(?:pending|input|status)\.ts|(?:(?:platform|herdr-host|terminal|agents|panes|services|routes)\/(?:[\w-]+\/)*)?(?:pending-input|input-guard|codex-steering)\.ts))/,
+    sources: /^(?:apps\/web\/src\/components\/Held|server\/(?:core\/(?:pending|input|status)\.ts|(?:(?:platform|herdr-host|terminal|agents|panes|services|routes)\/(?:[\w-]+\/)*)?(?:pending-input|input-guard|codex-steering)\.ts))/,
     scripts: /^scripts\/(?:pending-|held-rows-|unconfirmed-input-)/,
   },
   {
     id: "prompts",
     summary: "Interactive approval cards, question sheets, secret input and prompt answers",
-    sources: /^(?:src\/components\/(?:Prompt|Approval|Question)|src\/lib\/prompt|server\/(?:(?:platform|herdr-host|terminal|agents|panes|services|routes)\/(?:[\w-]+\/)*)?prompt[^/]*$)/,
+    sources: /^(?:apps\/web\/src\/components\/(?:Prompt|Approval|Question)|apps\/web\/src\/lib\/prompt|server\/(?:(?:platform|herdr-host|terminal|agents|panes|services|routes)\/(?:[\w-]+\/)*)?prompt[^/]*$)/,
     scripts: /^scripts\/(?:prompt-|opencode-prompt-|pi-questionnaire-|omo-question-|files-prompt-)/,
   },
   {
     id: "files",
     summary: "Files dialog and docked panel, Markdown/source/media viewer, in-app text editor and local web panel",
-    sources: /^(?:src\/components\/(?:Files|FileViewer|DirectoryBrowser|TextFile|HighlightedCode|MarkdownOutline)|src\/lib\/(?:file|saveImage|sourcePreview|textPreview|highlight|i18n\/files)|server\/(?:(?:platform|herdr-host|terminal|agents|panes|services|routes)\/(?:[\w-]+\/)*)?(?:fs|files)[^/]*$|packages\/protocol\/files)/,
+    sources: /^(?:apps\/web\/src\/components\/(?:Files|FileViewer|DirectoryBrowser|TextFile|HighlightedCode|MarkdownOutline)|apps\/web\/src\/lib\/(?:file|saveImage|sourcePreview|textPreview|highlight|i18n\/files)|server\/(?:(?:platform|herdr-host|terminal|agents|panes|services|routes)\/(?:[\w-]+\/)*)?(?:fs|files)[^/]*$|packages\/protocol\/files)/,
     scripts: /^scripts\/(?:files-|file-viewer-|file-preview-|markdown-outline-|file-text-size-|text-file-edit-|docked-file-link-|web-panel-|palette-local-page-|artifacts-browser-|virtual-source-)/,
   },
   {
     id: "diff",
     summary: "Repository status, diff viewer, inline diff line notes and find-in-diff",
-    sources: /^(?:src\/components\/(?:RepoChanges|Diff)|src\/lib\/(?:diff|useRepoDiff)|server\/git)/,
+    sources: /^(?:apps\/web\/src\/components\/(?:RepoChanges|Diff)|apps\/web\/src\/lib\/(?:diff|useRepoDiff)|server\/git)/,
     scripts: /^scripts\/(?:repo-diff-|diff-)/,
   },
   {
     id: "sidebar",
     summary: "PCs and Agents sidebar, split resize, hover peek, pins, locks, named/state groups, filter and workspace rows",
-    sources: /^(?:src\/components\/(?:WorkspaceSidebar|AgentSidebar|Sidebar|AgentGroup|AgentMark|WorkspaceRow)|src\/lib\/(?:sidebar|agentGroups|i18n\/sidebar))/,
+    sources: /^(?:apps\/web\/src\/components\/(?:WorkspaceSidebar|AgentSidebar|Sidebar|AgentGroup|AgentMark|WorkspaceRow)|apps\/web\/src\/lib\/(?:sidebar|agentGroups|i18n\/sidebar))/,
     scripts: /^scripts\/(?:sidebar-|workspace-rows-|workspace-touch-reorder-|agent-lock-|agent-groups-|agent-state-groups-|agent-helpers-fold-|hide-pc-|pc-load-)/,
   },
   {
     id: "settings",
     summary: "Settings dialog pages, segmented controls, search, interface/chat fonts and synced preferences",
-    sources: /^(?:src\/components\/(?:Settings|AgentsSettings|Font)|src\/lib\/(?:settings|preferencesSync|i18n\/settings))/,
+    sources: /^(?:apps\/web\/src\/components\/(?:Settings|AgentsSettings|Font)|apps\/web\/src\/lib\/(?:settings|preferencesSync|i18n\/settings))/,
     scripts: /^scripts\/(?:settings-|setup-row-|cliproxy-settings-|interface-font-|preferences-sync-|agent-entry-points-|agents-sign-in-|setup-dialog-)/,
   },
   {
     id: "palette",
     summary: "Command palette, keyboard shortcut recording and exact-modifier chords",
-    sources: /^(?:src\/components\/(?:CommandPalette|Shortcut)|src\/lib\/(?:palette|shortcuts|i18n\/palette))/,
+    sources: /^(?:apps\/web\/src\/components\/(?:CommandPalette|Shortcut)|apps\/web\/src\/lib\/(?:palette|shortcuts|i18n\/palette))/,
     scripts: /^scripts\/(?:shortcut-|settings-palette-search-|palette-)/,
   },
   {
     id: "relay",
     summary: "E2EE relay pairing, hosted shell, offline reasons, client version floor and relayed media",
-    sources: /^(?:apps\/relay\/|src\/components\/Relay|src\/lib\/(?:relay|i18n\/relay)|server\/relay\/|packages\/(?:protocol|mux|crypto)\/relay)/,
+    sources: /^(?:apps\/relay\/|apps\/web\/src\/components\/Relay|apps\/web\/src\/lib\/(?:relay|i18n\/relay)|server\/relay\/|packages\/(?:protocol|mux|crypto)\/relay)/,
     scripts: /^scripts\/(?:relay-|offline-typing-relay-|ui-access-|add-pc-more-relay-)/,
   },
   {
     id: "account",
     summary: "Account sign-in, signed PC/device list, join approvals and device security",
-    sources: /^(?:src\/components\/(?:Account|AccessGate|Device)|src\/lib\/(?:account|i18n\/devices)|server\/(?:account\/|(?:(?:platform|herdr-host|terminal|agents|panes|services|routes)\/(?:[\w-]+\/)*)?(?:auth|devices|access)\.ts)|packages\/(?:protocol|mux|crypto)\/account)/,
+    sources: /^(?:apps\/web\/src\/components\/(?:Account|AccessGate|Device)|apps\/web\/src\/lib\/(?:account|i18n\/devices)|server\/(?:account\/|(?:(?:platform|herdr-host|terminal|agents|panes|services|routes)\/(?:[\w-]+\/)*)?(?:auth|devices|access)\.ts)|packages\/(?:protocol|mux|crypto)\/account)/,
     scripts: /^scripts\/(?:account-|relay-account-|my-pcs-|device-security-|security-summary-|lan-exposure-notice-|ui-access-)/,
   },
   {
     id: "machines",
     summary: "Local and SSH remote PCs, machine event transport, workspaces and worktrees",
-    sources: /^(?:src\/components\/(?:AddPc|Machine|NewWorkspace|Worktree)|src\/lib\/(?:machines|i18n\/(?:machines|workspace))|server\/(?:herdr\/|herdr-core\/|(?:(?:platform|herdr-host|terminal|agents|panes|services|routes)\/(?:[\w-]+\/)*)?(?:machines|workspace-routes|machine-entry\.ts|machine-files|resume-report)[^/]*$)|packages\/protocol\/machines|packages\/hc\/)/,
+    sources: /^(?:apps\/web\/src\/components\/(?:AddPc|Machine|NewWorkspace|Worktree)|apps\/web\/src\/lib\/(?:machines|i18n\/(?:machines|workspace))|server\/(?:herdr\/|herdr-core\/|(?:(?:platform|herdr-host|terminal|agents|panes|services|routes)\/(?:[\w-]+\/)*)?(?:machines|workspace-routes|machine-entry\.ts|machine-files|resume-report)[^/]*$)|packages\/protocol\/machines|packages\/hc\/)/,
     scripts: /^scripts\/(?:machine-|my-pcs-|recent-folders-|phone-worktree-|newtab-typeahead-|folder-filter-|herdr-restart-|herdr-profiles-)/,
   },
   {
     id: "alerts",
     summary: "Web Push notifications, Discord/Telegram alert webhooks, sound alerts and droplet notices",
-    sources: /^(?:apps\/push-relay\/|src\/components\/(?:Alert|Push|Droplet)|src\/lib\/(?:push|alerts)|server\/(?:(?:platform|herdr-host|terminal|agents|panes|services|routes)\/(?:[\w-]+\/)*)?(?:push|alerts)[^/]*$)/,
+    sources: /^(?:apps\/push-relay\/|apps\/web\/src\/components\/(?:Alert|Push|Droplet)|apps\/web\/src\/lib\/(?:push|alerts)|server\/(?:(?:platform|herdr-host|terminal|agents|panes|services|routes)\/(?:[\w-]+\/)*)?(?:push|alerts)[^/]*$)/,
     scripts: /^scripts\/(?:push-health-|alert-|droplet-|notification-startup-)/,
   },
   {
     id: "themes",
     summary: "Built-in themes, custom Base16/Ovis theme files, first-paint bootstrap and contrast gates",
-    sources: /^(?:src\/styles\.css$|src\/theme-bootstrap\.ts$|src\/lib\/(?:themes|themeBoot)|scripts\/(?:generate-themes|herdr-theme))/,
+    sources: /^(?:apps\/web\/src\/styles\.css$|apps\/web\/src\/theme-bootstrap\.ts$|apps\/web\/src\/lib\/(?:themes|themeBoot)|scripts\/(?:generate-themes|herdr-theme))/,
     scripts: /^scripts\/(?:theme-|design-gate-)/,
   },
   {
     id: "updates",
     summary: "Release update notices, PWA install hints, service worker and usage quotas",
-    sources: /^(?:src\/components\/(?:Update|Install|Usage)|src\/(?:pwa\.ts|sw\.ts)|src\/lib\/(?:i18n\/(?:updates|usage))|server\/(?:(?:platform|herdr-host|terminal|agents|panes|services|routes)\/(?:[\w-]+\/)*)?(?:supervisor|updater|usage)[^/]*$|packages\/protocol\/(?:update|usage))/,
+    sources: /^(?:apps\/web\/src\/components\/(?:Update|Install|Usage)|apps\/web\/src\/(?:pwa\.ts|sw\.ts)|apps\/web\/src\/lib\/(?:i18n\/(?:updates|usage))|server\/(?:(?:platform|herdr-host|terminal|agents|panes|services|routes)\/(?:[\w-]+\/)*)?(?:supervisor|updater|usage)[^/]*$|packages\/protocol\/(?:update|usage))/,
     scripts: /^scripts\/(?:update-notice-|pwa-update-|install-state-|revision-bound-update-|install-hint-|usage-)/,
   },
   {
     id: "shell",
     summary: "App shell layout, split panes, tabs, mobile viewport/keyboard, sheets, Back navigation and Safari polyfills",
-    sources: /^(?:index\.html$|src\/(?:App\.tsx|main\.tsx)|src\/components\/(?:AppCrash|Header|Pane|Split|Tab|Sheet)|src\/lib\/(?:sheet|viewport|externalLink))/,
+    sources: /^(?:apps\/web\/index\.html$|apps\/web\/src\/(?:App\.tsx|main\.tsx)|apps\/web\/src\/components\/(?:AppCrash|Header|Pane|Split|Tab|Sheet)|apps\/web\/src\/lib\/(?:sheet|viewport|externalLink))/,
     scripts: /^scripts\/(?:ui-regression|ui-contexts-|reconnect-header-|header-context-|drawer-modal-|phone-split-grid-|touch-long-press-|context-menu-|deep-link-|health-flap-|boot-loading-|render-crash-|old-safari-|keyboard-viewport-|mobile-viewport-|phone-safe-area-|phone-back-|phone-glass-header-|sheet-outside-tap-|narrow-pane-|tab-|pane-lifetime-|pane-mute-|header-lens-|link-menu-|external-link-|wake-lock-|tap-targets-)/,
   },
 ];
@@ -293,7 +293,7 @@ function buildIndex(root: string): RepoIndex {
     return list;
   };
 
-  const sources = ["src", ...HOST_ROOTS, "packages/protocol", "packages/crypto", "packages/mux", "packages/ghostty-wasm", "site/demo"]
+  const sources = ["apps/web/src", ...HOST_ROOTS, "packages/protocol", "packages/crypto", "packages/mux", "packages/ghostty-wasm", "apps/web/site/demo"]
     .flatMap((dir) => walkFiles(root, dir))
     .filter((file) => INDEXED_SOURCE.test(file) && !TEST_SOURCE.test(file));
 
@@ -455,7 +455,7 @@ export function findBrowserChecks(targets: readonly string[], options: { root?: 
     && effectivePaths.size > 0
     && [...effectivePaths].every((path) => HOST_ROOTS.some((dir) => path.startsWith(`${dir}/`)));
 
-  // Collect rare tokens for the changed files, plus 1-hop importer/CSS companions in src/.
+  // Collect rare tokens for the changed files, plus 1-hop importer/CSS companions in apps/web/src/.
   const targetTokenWeights = new Map<string, number>();
   const addTokensFrom = (file: string, multiplier: number): void => {
     const tokens = index.sourceTokens.get(file);
@@ -603,9 +603,9 @@ const USAGE = `Usage:
 
 Examples:
   bun scripts/browser-checks.ts                                  # match changed files vs origin/main
-  bun scripts/browser-checks.ts src/components/FileViewer.tsx    # match explicit file(s)
+  bun scripts/browser-checks.ts apps/web/src/components/FileViewer.tsx    # match explicit file(s)
   bun scripts/browser-checks.ts --surface files --limit 5        # list top scripts in a surface
-  bun scripts/browser-checks.ts --run src/lib/sidebarPeek.ts     # run matched scripts in isolation`;
+  bun scripts/browser-checks.ts --run apps/web/src/lib/sidebarPeek.ts     # run matched scripts in isolation`;
 
 export function runCli(argv: readonly string[], root = REPO): number {
   let base: string | undefined;

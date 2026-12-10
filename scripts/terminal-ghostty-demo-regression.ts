@@ -1,10 +1,10 @@
 /** Demo-only regression for libghostty output, input and inline pictures. */
 import assert from "node:assert/strict";
 import type { Browser, Page } from "playwright-core";
-import panes from "../site/demo/fixtures/panes.json";
+import panes from "../apps/web/site/demo/fixtures/panes.json";
 import { appContext } from "./app-context.ts";
 import { withDemoBrowser } from "./demo-browser.ts";
-import { readableColor } from "../src/lib/terminalFold.ts";
+import { readableColor } from "../apps/web/src/lib/terminalFold.ts";
 import { openSettingsPage } from "./settings-page.ts";
 import { checkGhosttySixel, ghosttyPicture as picture, squarePng } from "./terminal-demo-pictures.ts";
 

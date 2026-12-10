@@ -27,7 +27,7 @@ import { createServer } from "../apps/host/index.ts";
 import { MIN_SUPPORTED_CLIENT_VERSION } from "../apps/host/relay/client-floor.ts";
 import { RelayService } from "../apps/host/relay/service.ts";
 import { decodeOffer, encodeOffer } from "../packages/mux/relay-offer.ts";
-import { compareVersions, parseVersion } from "../src/lib/relay/skew.ts";
+import { compareVersions, parseVersion } from "../apps/web/src/lib/relay/skew.ts";
 import { waitUntil, withBrowserPage } from "./browser-page.ts";
 import { withLiveBrowser } from "./live-browser-harness.ts";
 import { servePagesSite } from "./pages-static.ts";

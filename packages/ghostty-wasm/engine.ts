@@ -1,7 +1,7 @@
 /**
  * The host-free core of the wrapper over libghostty-vt compiled to WebAssembly (ghostty-vt.wasm beside
  * this file, MIT; built by scripts/ghostty-vt/build.sh with the Kitty graphics protocol turned on). A
- * loader instantiates the module and hands it over as a GhosttyModule: the browser's is src/lib/ghostty/vt.ts.
+ * loader instantiates the module and hands it over as a GhosttyModule: the browser's is apps/web/src/lib/ghostty/vt.ts.
  *
  * A GhosttyEngine owns one terminal and one render state. Each frame hands every changed row to the caller as
  * runs of text that share one style, and lists the Kitty images on screen with their pixels.

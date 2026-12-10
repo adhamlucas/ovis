@@ -9,7 +9,7 @@ import { badRequest, isJsonObject, jsonResponse, setRequestRoute } from "../../p
 import { sameOrigin } from "./machine-security.ts";
 import { writePrivateState } from "../../platform/private-state.ts";
 
-/** As many as a window shows at once (src/lib/pairedNotices.ts PAIRED_NOTICE_LIMIT). */
+/** As many as a window shows at once (apps/web/src/lib/pairedNotices.ts PAIRED_NOTICE_LIMIT). */
 export const WAITING_JOIN_LIMIT = 3;
 export const WAITING_JOIN_MS = 7 * 24 * 60 * 60 * 1000;
 export const JOIN_SEEN_PATH = "/api/devices/joins/seen";

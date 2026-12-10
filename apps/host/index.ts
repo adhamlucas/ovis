@@ -120,7 +120,7 @@ export const KEY_SETTLE_MS = 40;
  * Nothing of a composer message is typed once this long has passed since it reached the
  * server (it can wait behind a stalled one in the pane's queue): it answers submit_timeout
  * instead. A send that starts in time ends within two more 10s RPCs, before the client
- * stops waiting (SUBMIT_TIMEOUT_MS in src/lib/ws.ts), so a message it gave up on never
+ * stops waiting (SUBMIT_TIMEOUT_MS in apps/web/src/lib/ws.ts), so a message it gave up on never
  * reaches the pane later.
  */
 export const SUBMIT_DEADLINE_MS = 45_000;
@@ -132,7 +132,7 @@ const SHUTDOWN_DRAIN_MS = 4_000;
 /**
  * What Bun.serve admits before a route runs (64 MiB). The ~55.9 MB body of a 40 MiB file is under it,
  * so the attachment route answers it with its JSON reason. The browser refuses a file over
- * MAX_ATTACHMENT_BYTES before it uploads (src/lib/api.ts), so only a non-browser client that sends
+ * MAX_ATTACHMENT_BYTES before it uploads (apps/web/src/lib/api.ts), so only a non-browser client that sends
  * more than this can still see Bun's own empty 413.
  */
 const BUN_BODY_CEILING = 64 * 1024 * 1024;

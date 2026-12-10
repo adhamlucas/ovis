@@ -1,5 +1,5 @@
 /**
- * A relay device's key for one PC, as the hosted app keeps it (src/lib/relay/device.ts, IndexedDB) and as a PC's
+ * A relay device's key for one PC, as the hosted app keeps it (apps/web/src/lib/relay/device.ts, IndexedDB) and as a PC's
  * server keeps one for a PC it added through the relay (server/relay-pc.ts, a private file): signing in and pinning.
  */
 import type { RelayOffer } from "./relay-offer.ts";
@@ -22,7 +22,7 @@ export interface RelayDevice {
   readonly server_public_key: string;
   readonly relay: string;
   readonly name?: string;
-  /** the account key a link was sent for, before the PC's answer came: tried once if the PC refuses this key (src/lib/account/join.ts) */
+  /** the account key a link was sent for, before the PC's answer came: tried once if the PC refuses this key (apps/web/src/lib/account/join.ts) */
   readonly pending_key?: { readonly private_key: CryptoKey; readonly public_spki: string };
   /** the account this PC confirmed this pairing is a member of (a link it applied, or its account status): what leaving and disconnecting count as reached */
   readonly account?: string;

@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Browser, BrowserContext, Locator, Page } from "playwright-core";
-import panes from "../site/demo/fixtures/panes.json";
+import panes from "../apps/web/site/demo/fixtures/panes.json";
 import { appContext } from "./app-context.ts";
 import { withDemoBrowser } from "./demo-browser.ts";
 import { sheetRisen } from "./settings-page.ts";
@@ -223,7 +223,7 @@ async function waitWorkspaceIds(page: Page, predicate: string): Promise<void> {
 
 interface Scene { phone: boolean; theme: Theme; language: Language }
 /**
- * The demo ends the api pane's turn 4.5 s after each load (site/demo/transport.ts), on both PCs' rows (the fixture
+ * The demo ends the api pane's turn 4.5 s after each load (apps/web/site/demo/transport.ts), on both PCs' rows (the fixture
  * passes its status to the build PC's copy too) or already in the first roster when that comes later, and both rows
  * leave for the resting part. Every roster a step compares with another is taken after that, never across it.
  */

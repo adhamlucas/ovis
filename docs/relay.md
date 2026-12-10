@@ -89,7 +89,7 @@ What keeps that in check:
   any of the traffic, which goes to the relay. What a page shows is in the fragment too: the file a
   tab of its own or a raw file opens, the workspace, pane and file the app's address names, the pane
   a tapped alert opens (`/s/<server_id>/#read=…`, `#ws=…&pane=…&file=…`; a PC's own server keeps
-  them in the query, [`src/lib/pageQuery.ts`](../src/lib/pageQuery.ts)). An address from an older
+  them in the query, [`apps/web/src/lib/pageQuery.ts`](../apps/web/src/lib/pageQuery.ts)). An address from an older
   build with them in the query still reaches the host with that page's load (in its request, and as
   the referrer of the files the page loads before the app starts); the app then moves them into
   the fragment, for that entry and any older one Back lands on. A PC's file the app shows is
@@ -99,11 +99,11 @@ What keeps that in check:
 
 Once a phone has opened a PC, the app's service worker starts that PC's page from the copy of the
 app it kept and fetches `app.ovis.sh`'s in the background for the next open
-([`public/sw.js`](../public/sw.js)), so a reopen doesn't wait on the host. A new release, a fix
+([`apps/web/public/sw.js`](../apps/web/public/sw.js)), so a reopen doesn't wait on the host. A new release, a fix
 included, therefore reaches a phone on the open after the one that fetched it. A copy kept more
 than a day ago is not opened first: the host is asked, the copy is used only when it doesn't
 answer. A PC newer than the app reloads the page once onto the host's copy at once (`reloadPage` in
-[`src/lib/relay/updateFlow.ts`](../src/lib/relay/updateFlow.ts)).
+[`apps/web/src/lib/relay/updateFlow.ts`](../apps/web/src/lib/relay/updateFlow.ts)).
 
 To take `app.ovis.sh` out of the picture, [host the app yourself](guide.md#running-your-own-relay).
 
@@ -117,10 +117,10 @@ characters), which the phone lists the PC under, and optionally ranked `direct` 
 (Tailscale first, then private RFC 1918 LAN addresses; never `169.254.*` link-local addresses)
 ([`packages/mux/relay-offer.ts`](../packages/mux/relay-offer.ts)). It sits in the link's fragment, which
 browsers never send to a server, and the app takes it off the address bar before anything else runs
-([`src/lib/relay/boot.ts`](../src/lib/relay/boot.ts)). Since a PC's `server_id` is worked out from
+([`apps/web/src/lib/relay/boot.ts`](../apps/web/src/lib/relay/boot.ts)). Since a PC's `server_id` is worked out from
 its public key, a link whose key doesn't give its `server_id` can't be that PC's: the app refuses it
 every time it's opened or pasted, before any connection, and saves or removes no key
-(`forgedOffer` in [`src/lib/relay/shellState.ts`](../src/lib/relay/shellState.ts)). The code is the same kind the Devices group
+(`forgedOffer` in [`apps/web/src/lib/relay/shellState.ts`](../apps/web/src/lib/relay/shellState.ts)). The code is the same kind the Devices group
 shows: six digits, good for ten minutes, spent after five wrong tries. The PC makes at most 10
 pairing codes in 10 minutes, and after 20 failed relay pairings in 10 minutes it takes none for the
 next 10: a pairing tried then ends with `auth_failed`, and the phone shows **That pairing code no
@@ -220,7 +220,7 @@ app, below) takes them (in a browser, in the **Ovis relay** tab of the signed-ou
 device pairs with the six-digit code in it as a scanned QR code does: nothing else admits it
 ([`packages/crypto/relay-pair-code.ts`](../packages/crypto/relay-pair-code.ts),
 [`apps/host/relay/pair-code.ts`](../apps/host/relay/pair-code.ts),
-[`src/lib/relay/pairCode.ts`](../src/lib/relay/pairCode.ts)).
+[`apps/web/src/lib/relay/pairCode.ts`](../apps/web/src/lib/relay/pairCode.ts)).
 
 1. Its first three characters are a public **nameplate**: the PC holds a rendezvous for it on
    `relay.ovis.sh` (`/v1/pair`, [apps/relay/README.md](../apps/relay/README.md#what-it-answers)), and the
@@ -793,7 +793,7 @@ it, and the identity reset is refused.
    half-open channels and cancels backoff on OS resume so reconnects start immediately without
    waiting for a keepalive timeout. After an
    attempt the relay held for a PC that is away, a page on screen asks again after 1 second; a hidden
-   one keeps its growing wait ([`src/lib/relay/transport.ts`](../src/lib/relay/transport.ts)).
+   one keeps its growing wait ([`apps/web/src/lib/relay/transport.ts`](../apps/web/src/lib/relay/transport.ts)).
 3. **Handshake.** The phone and the PC run the Noise NK handshake over those sockets, with the PC's
    public key from the QR code.
 4. **Admission.** Inside the encrypted channel they speak Ovis Mux v1. The phone sends `HELLO`; the
@@ -915,7 +915,7 @@ For reviewers and other clients: `FrameType` and the payload types in
 The browser fetches a picture, PDF or video on the page by itself, so the app can't send that
 request through the relay as it does its own. Instead, each one gets an address inside the PC's own
 scope, `/s/<server_id>/~/api/…`, which that PC's service worker answers
-([`public/sw.js`](../public/sw.js); only the hosted app's build switches its relay part on):
+([`apps/web/public/sw.js`](../apps/web/public/sw.js); only the hosted app's build switches its relay part on):
 
 - **With the service worker.** The worker hands the request, with its `Range` header, to a window
   of the same PC whose relay connection is open. That window fetches the file through the mux and
@@ -934,7 +934,7 @@ scope, `/s/<server_id>/~/api/…`, which that PC's service worker answers
   and `X-Frame-Options: SAMEORIGIN`.
 - **Without it.** Where no service worker that speaks this protocol controls the page, the app
   fetches the whole file through the relay and shows a `blob:` copy of at most 64 MiB
-  (`RELAY_BLOB_LIMIT` in `src/lib/relay/resources.ts`). Text, source and Markdown files don't take this
+  (`RELAY_BLOB_LIMIT` in `apps/web/src/lib/relay/resources.ts`). Text, source and Markdown files don't take this
   path: the viewer reads them through the mux and shows them as usual. Of the rest, only pictures,
   videos, sounds and PDFs open in place this way. Any other raw file, SVG pictures included, comes down as a download, since a
   `blob:` copy would run with the app's own address. For a larger file the viewer says "Too large
@@ -983,7 +983,7 @@ A phone has one connection to the PC, so the mux shares it out:
   order, at most 64 of them, each for up to 30 seconds. A request past either limit fails with an
   error rather than hanging, and so does one cancelled while it waits. When the connection drops,
   every waiting request fails; none is sent again over the next connection, so a `POST` never runs
-  twice ([`src/lib/relay/transport.ts`](../src/lib/relay/transport.ts)).
+  twice ([`apps/web/src/lib/relay/transport.ts`](../apps/web/src/lib/relay/transport.ts)).
 
 One limit can't be designed away: all of a phone's streams share its one connection. When that
 connection stalls (a slow mobile network, an app sent to the background), all of that phone's
@@ -1072,8 +1072,8 @@ check; on the PC's side a record that fails closes the connection with `1011` (i
 relay service's own close codes are in [apps/relay/README.md](../apps/relay/README.md#limits-and-close-codes).
 
 What the app on the phone shows when a connection doesn't come up, for the commonest cases
-([`src/lib/relay/shellState.ts`](../src/lib/relay/shellState.ts); every screen's title and words are in
-`src/components/relayFailureText.ts` and `src/components/RelayShellScreens.tsx`):
+([`apps/web/src/lib/relay/shellState.ts`](../apps/web/src/lib/relay/shellState.ts); every screen's title and words are in
+`apps/web/src/components/relayFailureText.ts` and `apps/web/src/components/RelayShellScreens.tsx`):
 
 | Screen | When |
 | --- | --- |
@@ -1433,6 +1433,6 @@ plugin; a browser stays on the relay.
 | [`packages/mux/relay-mux.ts`](../packages/mux/relay-mux.ts), [`packages/mux/relay-mux-engine.ts`](../packages/mux/relay-mux-engine.ts) | Ovis Mux v1 |
 | [`packages/mux/relay-offer.ts`](../packages/mux/relay-offer.ts) | the pairing link |
 | [`packages/crypto/relay-pair-sas.ts`](../packages/crypto/relay-pair-sas.ts), [`apps/host/relay/pairing-approvals.ts`](../apps/host/relay/pairing-approvals.ts) | pairing by comparing digits: the commitment and digits, and the prompts waiting on the PC |
-| [`src/lib/relay/`](../src/lib/relay) | the hosted app: channel, device key, transport, file loading and screens |
-| [`public/sw.js`](../public/sw.js) | the service worker; in the hosted app it also answers file addresses through the relay |
+| [`apps/web/src/lib/relay/`](../apps/web/src/lib/relay) | the hosted app: channel, device key, transport, file loading and screens |
+| [`apps/web/public/sw.js`](../apps/web/public/sw.js) | the service worker; in the hosted app it also answers file addresses through the relay |
 | [`scripts/shell-build.ts`](../scripts/shell-build.ts) | the hosted app's build (`bun run build:shell`, into `dist-shell/`) |

@@ -6,8 +6,8 @@ import { chromium, type Page } from "playwright-core";
 import { appContext } from "./app-context.ts";
 import { buildDemoApp } from "./demo-build.ts";
 import { chromePath } from "./chrome-path.ts";
-import { SHEET_HISTORY_KEY } from "../src/lib/historyKeys.ts";
-import { SECOND_TAP_MS } from "../src/lib/useSidebarLayout.ts";
+import { SHEET_HISTORY_KEY } from "../apps/web/src/lib/historyKeys.ts";
+import { SECOND_TAP_MS } from "../apps/web/src/lib/useSidebarLayout.ts";
 
 declare global {
   interface Window {

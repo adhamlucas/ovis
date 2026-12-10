@@ -1,7 +1,7 @@
 import type { HerdrPane, PluginActionResult, SessionSnapshot } from "../../../packages/protocol/protocol.ts";
 import { HerdrError, type PluginCommandLog, type PluginInvocationContext } from "../herdr/client.ts";
 
-/** Every entry herdr keeps in a plugin's command log (0.9.3: src/app/api/plugins/runtime.rs). */
+/** Every entry herdr keeps in a plugin's command log (0.9.3: apps/web/src/app/api/plugins/runtime.rs). */
 export const PLUGIN_LOG_LIMIT = 200;
 
 /**

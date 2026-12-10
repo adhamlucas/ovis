@@ -642,7 +642,7 @@ export class AccountMailbox {
       // A PC stands in its account on the account's listing of it: once the account stops listing it, it leaves. One a
       // device's link just bound is listed by that device after its link: until then, for a bounded time, it is not yet listed
       // An account that no longer exists removed nobody: the PC stays bound to it, rows and all, until its own window,
-      // signed in to an account, moves it there (src/lib/useOwnWindowPrompts.ts); only a removal makes it leave
+      // signed in to an account, moves it there (apps/web/src/lib/useOwnWindowPrompts.ts); only a removal makes it leave
       if (gone) this.goneAccount = account;
       else if (outcome.committed) this.goneAccount = null;
       if (unlisted && !gone && ((binding !== null && devices.serviceBinding() === binding) || (linked !== null && devices.linkBinding() === linked && !devices.awaitsFirstListing()))) devices.clearAccountBinding("unlisted", "account");

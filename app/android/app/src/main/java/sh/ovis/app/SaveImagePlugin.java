@@ -24,7 +24,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.UnaryOperator;
 
 /**
- * Download in the chat's image viewer and the file viewer (src/lib/saveImage.ts). The WebView has no download handler
+ * Download in the chat's image viewer and the file viewer (apps/web/src/lib/saveImage.ts). The WebView has no download handler
  * and no Web Share, so a download link did nothing (#3153). The page hands the file's bytes over
  * instead, already read through its own transport (a relay PC's blob: pictures, a PC's signed-in
  * file route), and the file lands in Downloads, as a download in Chrome does. Android 8 and 9
@@ -53,7 +53,7 @@ public class SaveImagePlugin extends Plugin {
     }
 
     /**
-     * Download in the file viewer (src/components/FileViewer.tsx): any file the page read, of any
+     * Download in the file viewer (apps/web/src/components/FileViewer.tsx): any file the page read, of any
      * type, as Chrome would download it. Its type is the one its name's extension stands for (or
      * application/octet-stream), not the PC's: Downloads appends the extension of a type that does
      * not match the name, so `notes.md` sent as text/plain would land as `notes.md.txt`.

@@ -68,7 +68,7 @@ All five `finding-*` configurations use unmutated code behavior:
   moves. `AllowExpiry = FALSE` excludes intentional retry. None of these constants changes an
   invariant; each finding restores the corresponding behavior. `broken-*` instead changes
   one modeled implementation choice to show that a rule can fail.
-- **Actual lock boundary:** the `underSendLock` comment in `src/lib/composerDraft.ts` describes
+- **Actual lock boundary:** the `underSendLock` comment in `apps/web/src/lib/composerDraft.ts` describes
   the acknowledgement as part of the critical section. In `Composer.tsx`, a synchronous send
   result does settle there, but a promise result runs `settle` in `.then(...)` and `ended` in
   `.finally(...)`, **outside** `underSendLock`. The model considers the asynchronous path.

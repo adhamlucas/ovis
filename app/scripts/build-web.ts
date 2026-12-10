@@ -87,7 +87,7 @@ for (const file of readdirSync(demo, { recursive: true, encoding: "utf8" })) {
   if (file.endsWith(".gz") || file.endsWith(".br")) rmSync(join(demo, file));
 }
 // the hosted page's typeface for the app's own pages, from the font files the demo carries
-writeFileSync(join(www, "pretendard.css"), pretendardCss(join(app, "../src/fonts/pretendard/pretendardvariable-dynamic-subset.css"), demo));
+writeFileSync(join(www, "pretendard.css"), pretendardCss(join(app, "../apps/web/src/fonts/pretendard/pretendardvariable-dynamic-subset.css"), demo));
 const index = join(demo, "index.html");
 const html = readFileSync(index, "utf8");
 if (!html.includes('<script type="module"')) throw new Error("the demo's index.html has no module script to load the transport before");

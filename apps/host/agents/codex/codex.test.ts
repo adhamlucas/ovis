@@ -6,7 +6,7 @@ import { join, posix, win32 } from "node:path";
 import { Database } from "bun:sqlite";
 import { codexCallFailed, codexLastTurnEnd, codexTurnEnd, codexHistoryTail, CodexStoreChanged, openCodexStore, codexHomeInPsLine, codexRolloutPath, interactiveCodexRollout, processCodexHome, forgetHistoryChains, matchCodexFirstExchange, matchCodexTranscript, matchShortCodexAnswers, parseCodexTranscript, codexPeersIn, resumedThread, rolloutInsideStore, sameDirectory, storedCwdCondition, storedCwds, unansweredCodexQuestions, footedShortTranscript, footedTailTranscript, withoutVerbatimPrefix } from "./codex.ts";
 import type { HerdrPane } from "../../../../packages/protocol/protocol.ts";
-import { splitTurn } from "../../../../src/lib/workBlocks.ts";
+import { splitTurn } from "../../../web/src/lib/workBlocks.ts";
 import rolloutHeaders from "../../fixtures/codex-rollout-headers.json";
 
 const ts = "2026-09-22T01:00:00.000Z";
@@ -1186,15 +1186,15 @@ describe("Codex tool calls that failed, and patches", () => {
   });
 
   it("marks the failed call and sums a patch up by its files", () => {
-    const patch = "*** Begin Patch\n*** Update File: src/a.ts\n@@\n-x\n+y\n*** End Patch\n";
+    const patch = "*** Begin Patch\n*** Update File: apps/web/src/a.ts\n@@\n-x\n+y\n*** End Patch\n";
     const turns = parseCodexTranscript(jsonl(
       { type: "response_item", payload: { type: "custom_tool_call", call_id: "p", name: "apply_patch", input: patch } },
-      { type: "response_item", payload: { type: "custom_tool_call_output", call_id: "p", output: "Success. Updated the following files:\nM src/a.ts" } },
+      { type: "response_item", payload: { type: "custom_tool_call_output", call_id: "p", output: "Success. Updated the following files:\nM apps/web/src/a.ts" } },
       { type: "response_item", payload: { type: "function_call", call_id: "c", name: "exec_command", arguments: JSON.stringify({ cmd: "false" }) } },
       { type: "response_item", payload: { type: "function_call_output", call_id: "c", output: "Process exited with code 1\nOutput:\n" } },
     ));
     const tools = turns.flatMap((turn) => turn.parts).filter((part) => part.kind === "tool");
-    expect(tools.map((tool) => [tool.summary, tool.error === true])).toEqual([["src/a.ts", false], ["false", true]]);
+    expect(tools.map((tool) => [tool.summary, tool.error === true])).toEqual([["apps/web/src/a.ts", false], ["false", true]]);
   });
 });
 

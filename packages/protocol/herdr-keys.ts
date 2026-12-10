@@ -1,5 +1,5 @@
 /**
- * herdr's `[keys]` as herdr resolves them (src/config/keybinds.rs, `validated_keybinds`). The browser
+ * herdr's `[keys]` as herdr resolves them (apps/web/src/config/keybinds.rs, `validated_keybinds`). The browser
  * gets the prefix-mode actions it can run itself (resolveHerdrKeys; Settings → Shortcuts → Use herdr's
  * prefix keys); the terminal screen gets every action, the direct (prefix-free) bindings and the
  * navigate-mode keys (resolveAllHerdrKeys). `[[keys.command]]` stays herdr's: read only to know which

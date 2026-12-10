@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/icons/icon-192.png" alt="Ovis" width="100">
+  <img src="apps/web/public/icons/icon-192.png" alt="Ovis" width="100">
 </p>
 
 <h1 align="center">Ovis</h1>

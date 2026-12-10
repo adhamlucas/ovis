@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import type { CDPSession, Locator, Page } from "playwright-core";
-import type { KeyBarItem } from "../src/lib/keyBar.ts";
-import { KEY_REPEAT_DELAY_MS, KEY_REPEAT_INTERVAL_MS } from "../src/lib/keyRepeat.ts";
-import panes from "../site/demo/fixtures/panes.json";
+import type { KeyBarItem } from "../apps/web/src/lib/keyBar.ts";
+import { KEY_REPEAT_DELAY_MS, KEY_REPEAT_INTERVAL_MS } from "../apps/web/src/lib/keyRepeat.ts";
+import panes from "../apps/web/site/demo/fixtures/panes.json";
 import { withDemoBrowser } from "./demo-browser.ts";
 
 // The disposable app only listens on loopback; no herdr session, user terminal or real input

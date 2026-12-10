@@ -187,7 +187,7 @@ export type PaneDirection = "left" | "right" | "up" | "down";
 const OPPOSITE: Record<PaneDirection, PaneDirection> = { left: "right", right: "left", up: "down", down: "up" };
 
 /**
- * herdr's `pane.resize`, measured on herdr 0.9.3 (src/lib/layoutTree.ts does the same for the
+ * herdr's `pane.resize`, measured on herdr 0.9.3 (apps/web/src/lib/layoutTree.ts does the same for the
  * demo): the split whose cut the pane stands against on that side, else on the other, moves by
  * `amount` of its own extent (capped at 0.5, the ratio held to 0.1..0.9); right and down add to
  * the ratio, left and up take off. null when no border of the pane moves.

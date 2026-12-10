@@ -314,7 +314,7 @@ try {
   // receipt that it holds the message untyped, for this browser, brings the copy back, held for an
   // explicit Send now; nothing is ever sent without one.
   // the loss is the page's socket closing: the header still says live through its reconnect grace
-  // (src/lib/reconnectGrace.ts, about 5 s in all), which left a loaded runner too little of a 10 s wait.
+  // (apps/web/src/lib/reconnectGrace.ts, about 5 s in all), which left a loaded runner too little of a 10 s wait.
   // The newest socket is the page's own: a reloaded document's sockets never report their close.
   const dropConnection = async (): Promise<void> => {
     const live = sockets.at(-1)!;

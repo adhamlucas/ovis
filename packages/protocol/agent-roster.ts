@@ -1,7 +1,7 @@
 /**
  * The agent rows of one PC as the browser's roster lists them, before any grouping: which panes are agents, in the
- * server's workspace, tab and pane order (src/lib/sidebarAgents.ts), and each helper right under the agent that
- * started it (src/lib/agentRoster.ts). A terminal screen builds its list from the same rows.
+ * server's workspace, tab and pane order (apps/web/src/lib/sidebarAgents.ts), and each helper right under the agent that
+ * started it (apps/web/src/lib/agentRoster.ts). A terminal screen builds its list from the same rows.
  */
 import type { AgentInfo, HerdrPane, SessionSnapshot, TabInfo, WorkspaceInfo } from "./protocol.ts";
 import { nestRows } from "./attention.ts";

@@ -20,7 +20,7 @@ import { shownStatusOfWord } from "../protocol/attention.ts";
 export const HERDR_PROTOCOL = 22;
 export const OTHER_WORKSPACE_ID = HC_OTHER_WORKSPACE_ID;
 export const LAYOUT_DOC = "herdr-app";
-/** The labels the Herdr app groups its terminals by (herdr-app src/window.rs): a terminal it has not placed is adopted there. */
+/** The labels the Herdr app groups its terminals by (herdr-app apps/web/src/window.rs): a terminal it has not placed is adopted there. */
 export const SPACE_LABEL = "herdr.space";
 export const TAB_LABEL = "herdr.tab";
 /** The names a person gave a workspace or tab Ovis made: names live in the app's document, which Ovis never writes. */
@@ -150,7 +150,7 @@ function rollUp(statuses: readonly AgentStatus[]): AgentStatus {
   return best;
 }
 
-/** A size the Herdr app gives a node (herdr-app src/layout.rs `Size`): pixels, or a weight that shares its row; none weighs 1. */
+/** A size the Herdr app gives a node (herdr-app apps/web/src/layout.rs `Size`): pixels, or a weight that shares its row; none weighs 1. */
 type Size = { px: number } | { weight: number };
 
 function sizeOf(node: Record<string, unknown>): Size {
@@ -183,7 +183,7 @@ function chain(parts: readonly { node: AppNode; size: Size }[], direction: "righ
 }
 
 /**
- * A tab's tree in the app's document (never trusted to have a shape: herdr-app src/layout.rs
+ * A tab's tree in the app's document (never trusted to have a shape: herdr-app apps/web/src/layout.rs
  * `Node`) as a tree over the live terminals, which `resolve` lays out top down like Ovis's own: a
  * `column` stacks its children, anything else sets them side by side: a \`stack\` and a hidden node
  * too, which Ovis cannot switch or show, so each terminal stays in reach and closes with its tab.
@@ -248,7 +248,7 @@ function besides(root: LayoutNode | null, count: number, address: string): Layou
 
 /**
  * A terminal's `where` label from the Herdr app. An unnamed tab's part is its number in the app's own list
- * (herdr-app src/model.rs `tab_name`), which counts tabs whose terminals are gone: no name.
+ * (herdr-app apps/web/src/model.rs `tab_name`), which counts tabs whose terminals are gone: no name.
  */
 function whereOf(terminal: HcTerminal): string[] | undefined {
   return terminal.labels?.["where"]?.split(" / ").map((part) => part.trim()).map((part, index) => index === 1 && /^\d+$/.test(part) ? "" : part);

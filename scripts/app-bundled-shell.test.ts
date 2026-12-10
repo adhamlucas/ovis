@@ -5,7 +5,7 @@ import { dirname, join, sep } from "node:path";
 import { createHash } from "node:crypto";
 import { appShell, carried, indexAssets, packShell, provenanceOf, releaseTag, SHELL_ASSETS, shellSource, unpackRelease } from "../app/scripts/bundled-shell.ts";
 import { writeNativeOrigin } from "../app/scripts/hosted-origin.ts";
-import { FILES_CACHE as CLIENT_FILES_CACHE } from "../src/lib/shellMode.ts";
+import { FILES_CACHE as CLIENT_FILES_CACHE } from "../apps/web/src/lib/shellMode.ts";
 import { RENDER_PATH } from "../packages/protocol/render-host.ts";
 import { shellPoliciesOf } from "../packages/protocol/web-policy.ts";
 import { SHELL_META, shellHeaders, shellPolicies } from "./shell-build.ts";
@@ -307,7 +307,7 @@ describe("the bundled shell's boot page", () => {
   it("keeps the client's own cache, the one no worker serves from, by the client's one name for it", () => {
     // BundledShell.FILES_CACHE (which the boot page and the retiring worker keep) is the client's FILES_CACHE
     expect(FILES_CACHE).toBe(CLIENT_FILES_CACHE);
-    expect(readFileSync(join(import.meta.dir, "../public/sw.js"), "utf8")).toContain(`const FILES = "${CLIENT_FILES_CACHE}";`);
+    expect(readFileSync(join(import.meta.dir, "../apps/web/public/sw.js"), "utf8")).toContain(`const FILES = "${CLIENT_FILES_CACHE}";`);
   });
 });
 

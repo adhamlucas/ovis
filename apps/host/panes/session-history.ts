@@ -413,7 +413,7 @@ export function piSessionFolder(cwd: string, platform: NodeJS.Platform = process
 }
 
 /**
- * omp's folders for a cwd (@oh-my-pi/pi-coding-agent 17.4.1 src/session/session-paths.ts:62-90): a
+ * omp's folders for a cwd (@oh-my-pi/pi-coding-agent 17.4.1 apps/web/src/session/session-paths.ts:62-90): a
  * folder below home is `-<relative>`, below the temp dir `-tmp-<relative>`, anywhere else pi's legacy
  * name, which older sessions keep. gjc lays its store out alike. omp compares canonical paths, so each
  * of the cwd, home and temp dir comes in every spelling the listing knows (given and canonical: a
@@ -437,7 +437,7 @@ export function ompSessionFolders(cwds: readonly string[], homes: readonly strin
 
 /**
  * The header versions pi's format has had: none (1), 2 and 3 (pi-coding-agent 0.86.0
- * dist/core/session-manager.js:77-83 migrates them; pi, omp 17.4.1 src/session/session-entries.ts:6
+ * dist/core/session-manager.js:77-83 migrates them; pi, omp 17.4.1 apps/web/src/session/session-entries.ts:6
  * and senpi dist/core/session-manager.js:108 write CURRENT_SESSION_VERSION = 3). Any other layout
  * is not one this reader knows, so it lists nothing from it.
  */

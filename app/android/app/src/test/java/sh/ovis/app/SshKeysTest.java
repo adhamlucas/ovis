@@ -15,7 +15,7 @@ import org.junit.Test;
 public class SshKeysTest {
     static final String PASSPHRASE = "test-only-passphrase";
 
-    /** A file of src/test/resources/ssh-test-keys, made by ssh-keygen (its README). */
+    /** A file of apps/web/src/test/resources/ssh-test-keys, made by ssh-keygen (its README). */
     static String key(String name) {
         try (InputStream in = SshKeysTest.class.getResourceAsStream("/ssh-test-keys/" + name)) {
             if (in == null) throw new IllegalStateException("no test key " + name);

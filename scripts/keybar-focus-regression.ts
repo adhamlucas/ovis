@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Browser } from "playwright-core";
 import { paneSendText, workspaceClose, workspaceCreate } from "../apps/host/herdr/client.ts";
-import { KEY_BAR_FULL_ITEMS } from "../src/lib/keyBar.ts";
+import { KEY_BAR_FULL_ITEMS } from "../apps/web/src/lib/keyBar.ts";
 import { chromePath } from "./chrome-path.ts";
 import { shownRows } from "./shown-rows.ts";
 

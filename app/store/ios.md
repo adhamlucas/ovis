@@ -133,7 +133,7 @@ workflow from each tag and published with its SHA-256, and sends the content onl
 file path or pane the page shows stays in the address's fragment, which is never sent); no code
 of the developer's runs on them and the developer keeps no log of them.
 One route does reach the developer: the app tells the PC the settings chosen in it
-(`TelemetryNotice` in `src/components/TelemetryControls.tsx`), and the Ovis server on the PC puts
+(`TelemetryNotice` in `apps/web/src/components/TelemetryControls.tsx`), and the Ovis server on the PC puts
 the settings of the last browser or phone that opened it into its anonymous usage counts, which it
 sends to the developer's telemetry Worker (`apps/host/services/telemetry.ts`, stored by `apps/telemetry/worker.ts`).
 They are on by default (opt-out), start only after the client has shown its notice, and stop when

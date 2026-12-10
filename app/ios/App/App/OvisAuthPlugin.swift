@@ -2,7 +2,7 @@ import AuthenticationServices
 import Capacitor
 import UIKit
 
-/// Signing in to the account from the app (docs/account.md, "Signing in"; src/lib/account/native.ts).
+/// Signing in to the account from the app (docs/account.md, "Signing in"; apps/web/src/lib/account/native.ts).
 /// GitHub (or Apple on the web flow) opens in an ASWebAuthenticationSession, which hands back the
 /// `ovis://account/callback` address the account service redirects to; Sign in with Apple runs
 /// natively, asks for no name and no email, and hands back its identity token for the

@@ -6,10 +6,10 @@ import { accountServiceUrl } from "../account/mailbox.ts";
 import { pagePolicy } from "../../../packages/protocol/web-policy.ts";
 import { accountServiceOrigin, accountShell, appName, CONTENT_SECURITY_POLICY, contentSecurityPolicy, manifestBody, parseFrameAncestors, renameManifest, renameShell, requestOrigin, serveStatic, shellContentSecurityPolicy } from "./static.ts";
 
-// The sources Vite builds from: public/ is copied into dist/ as it is, and the meta survives the build.
+// The sources Vite builds from: apps/web/public/ is copied into dist/ as it is, and the meta survives the build.
 const root = join(import.meta.dir, "../../..");
-const manifest = readFileSync(join(root, "public", "manifest.webmanifest"), "utf8");
-const shell = readFileSync(join(root, "index.html"), "utf8");
+const manifest = readFileSync(join(root, "apps", "web", "public", "manifest.webmanifest"), "utf8");
+const shell = readFileSync(join(root, "apps", "web", "index.html"), "utf8");
 
 describe("OVIS_APP_NAME", () => {
   const previous = process.env["OVIS_APP_NAME"];

@@ -1659,7 +1659,7 @@ describe("ovis link, on the PC itself", () => {
    * `ovis add` at a PC that takes the account's one-press admission (POST /api/account/one-press). It binds as
    * apps/host/account/one-press.ts does once the account service holds an admission of its listing by the account named.
    * A device of the account presses Add on this PC's card (`pressAfter`: right after that ask was answered), which is its
-   * own fresh sign-in admitting the PC (src/components/UnconfirmedPcNotices.tsx). `stopAt`: Ctrl+C as that ask comes.
+   * own fresh sign-in admitting the PC (apps/web/src/components/UnconfirmedPcNotices.tsx). `stopAt`: Ctrl+C as that ask comes.
    */
   async function pressing(options: {
     pressAfter?: number; stopAt?: number;

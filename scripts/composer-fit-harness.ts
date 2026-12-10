@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Browser, Page } from "playwright-core";
 import { appFaces } from "./app-faces.ts";
-import panes from "../site/demo/fixtures/panes.json";
+import panes from "../apps/web/site/demo/fixtures/panes.json";
 import type { PaneModelChoice } from "../packages/protocol/pane-model.ts";
 import { buildDemoApp } from "./demo-build.ts";
 import { withDemoBrowser } from "./demo-browser.ts";

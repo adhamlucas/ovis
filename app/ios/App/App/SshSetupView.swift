@@ -321,7 +321,7 @@ struct SshSetupView: View {
     let cancel: () -> Void
     let share: (String) -> Void
 
-    /// The hosted Connect a PC screen's colours, which hands over to this screen (the Codex theme of src/styles.css, as
+    /// The hosted Connect a PC screen's colours, which hands over to this screen (the Codex theme of apps/web/src/styles.css, as
     /// app/web/shell.css copies them), light or dark as the phone is.
     static func look(_ light: UInt32, _ dark: UInt32) -> Color {
         let rgb = { (value: UInt32) in UIColor(red: CGFloat(value >> 16 & 0xff) / 255, green: CGFloat(value >> 8 & 0xff) / 255, blue: CGFloat(value & 0xff) / 255, alpha: 1) }

@@ -19,7 +19,7 @@ function fixture() {
   const home = join(root, "home");
   const profile = join(home, "profile");
   const repo = join(home, "repo");
-  const cwd = join(repo, "src", "nested");
+  const cwd = join(repo, "apps", "web", "src", "nested");
   mkdirSync(cwd, { recursive: true });
   put(join(repo, ".git"), "gitdir: /unused/worktree\n");
   const config = (skills: Record<string, unknown> = {}, quick_commands: Record<string, unknown> = {}) =>

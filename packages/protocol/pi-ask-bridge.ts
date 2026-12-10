@@ -11,7 +11,7 @@ export const PI_ASK_SUBMIT_TIMEOUT_MS = 3_000;
 /** A unix socket path longer than this does not fit sockaddr_un on macOS (104 bytes, with its NUL). */
 export const PI_ASK_SOCKET_PATH_MAX = 100;
 
-/** pi-ask 1.2.0's channels (src/remote-ask.ts). */
+/** pi-ask 1.2.0's channels (apps/web/src/remote-ask.ts). */
 export const PI_ASK_EVENTS = {
   started: "@eko24ive/pi-ask:started",
   completed: "@eko24ive/pi-ask:completed",
@@ -58,7 +58,7 @@ export interface PiAskBridgeState {
 }
 
 /**
- * pi-ask's own rule for an open ask_user call (src/pending-ask.ts in 1.2.0), one session entry at a
+ * pi-ask's own rule for an open ask_user call (apps/web/src/pending-ask.ts in 1.2.0), one session entry at a
  * time: opened by an assistant message that stopped for tool use, closed by its tool result or an
  * `ask:pending-dismissed` record.
  */

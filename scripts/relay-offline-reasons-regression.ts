@@ -34,15 +34,15 @@ import { bounded } from "../apps/host/relay/test-helpers.ts";
 import { FakeAccountService } from "../packages/mux/account-service-fake.ts";
 import { importPublicKey } from "../packages/mux/relay-e2ee.ts";
 import { decodeOffer, type RelayOffer } from "../packages/mux/relay-offer.ts";
-import { loadLanguage, translate, type Language } from "../src/lib/i18n.ts";
-import { CHECK_GAP_MS } from "../src/lib/relay/pcSweep.ts";
+import { loadLanguage, translate, type Language } from "../apps/web/src/lib/i18n.ts";
+import { CHECK_GAP_MS } from "../apps/web/src/lib/relay/pcSweep.ts";
 import { saveEvidence } from "./browser-page.ts";
 import { withLiveBrowser } from "./live-browser-harness.ts";
 import { loadPagesSite, pagesResponse, type PagesSite } from "./pages-static.ts";
 import { relayBrowserSocket } from "./relay-browser-bridge.ts";
 import { closeMarked, whileOpen } from "./relay-qa-teardown.ts";
 
-// the page shows Korean in some runs: its dictionary loads on demand (src/lib/i18n.ts)
+// the page shows Korean in some runs: its dictionary loads on demand (apps/web/src/lib/i18n.ts)
 await loadLanguage("ko");
 
 const APP = "https://app.ovis.sh";

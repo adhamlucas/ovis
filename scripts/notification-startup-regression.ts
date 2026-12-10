@@ -33,7 +33,7 @@ export async function checkNotificationStartup(browser: Browser, upstream: strin
       driver.postMessage({ type: "probe-open-request", url });
       return opened;
     };
-  ` + readFileSync(join(import.meta.dir, "..", "public", "sw.js"), "utf8") + `
+  ` + readFileSync(join(import.meta.dir, "../apps/web/public/sw.js"), "utf8") + `
     nativeAdd("message", (event) => {
       if (event.data?.type === "probe-open-created") {
         // the browser's own openWindow answers once the new window is a listed client; a page that

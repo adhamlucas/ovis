@@ -422,7 +422,7 @@ export class LayoutStore {
 
   /**
    * A new workspace: a shell hc starts, labeled with its space and tab as the Herdr app labels its own.
-   * The app adopts it there (herdr-app src/window.rs `reconcile`), and until then, or without the app,
+   * The app adopts it there (herdr-app apps/web/src/window.rs `reconcile`), and until then, or without the app,
    * the snapshot groups it by those labels (snapshot.ts `groups`). Names live in the app's document,
    * which Ovis never writes: a name given here is a label.
    */

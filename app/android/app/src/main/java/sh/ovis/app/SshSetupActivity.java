@@ -58,7 +58,7 @@ public class SshSetupActivity extends Activity {
     static volatile Steps steps;
 
     /**
-     * The hosted Connect a PC screen's colours, which hands over to this screen (the Codex theme of src/styles.css, as
+     * The hosted Connect a PC screen's colours, which hands over to this screen (the Codex theme of apps/web/src/styles.css, as
      * app/web/shell.css copies it), light or dark as the phone was when the screen opened: a change of mode does not
      * recreate it (its work runs on a thread that waits on its dialogs, AndroidManifest.xml), so it keeps these until
      * it is opened again.

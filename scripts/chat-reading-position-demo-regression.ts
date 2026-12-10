@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import type { Locator, Page } from "playwright-core";
 
-import panes from "../site/demo/fixtures/panes.json";
+import panes from "../apps/web/site/demo/fixtures/panes.json";
 import { appFaces } from "./app-faces.ts";
 import { withDemoBrowser } from "./demo-browser.ts";
 import { openLens } from "./header-lens.ts";

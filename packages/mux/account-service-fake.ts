@@ -217,7 +217,7 @@ export class FakeAccountService {
   /** Newer services distinguish a listed PC's snapshot opt-out from a hidden 404. */
   reportsStep2Off = false;
   /**
-   * A service with device management (account src/devices.ts GET /v1/devices, src/safety.ts POST /v1/devices/remove):
+   * A service with device management (account apps/web/src/devices.ts GET /v1/devices, apps/web/src/safety.ts POST /v1/devices/remove):
    * GET /v1/devices says `device_removal` and which key is the caller's own (`current`), and a block of another device is
    * sent to /v1/devices/remove. Off, the list reads as one from before device management.
    */
@@ -1322,7 +1322,7 @@ export class FakeAccountService {
   }
 
   /**
-   * As the service's (account src/snapshot-state.ts): a digest of what this PC's snapshot read and listing check would
+   * As the service's (account apps/web/src/snapshot-state.ts): a digest of what this PC's snapshot read and listing check would
    * see, so it moves whenever they would answer differently: the account's devices and records, the PC's listing but its
    * pull stamp, its one-press admission, whether the account still exists, and Step 2.
    */
@@ -1382,7 +1382,7 @@ export class FakeAccountService {
   }
 
   /**
-   * As the service's commitRemoval (account src/safety.ts, POST /v1/devices/remove): a block of another device marks it
+   * As the service's commitRemoval (account apps/web/src/safety.ts, POST /v1/devices/remove): a block of another device marks it
    * removed and ends its sign-in, and nothing more; no block record or freeze line reaches a PC. Only a device older
    * than the target removes it unless older removal is on. (The fresh two-step sign-in an older target asks for is not
    * modelled.)

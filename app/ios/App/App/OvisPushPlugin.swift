@@ -154,7 +154,7 @@ public class OvisPushPlugin: CAPPlugin, CAPBridgedPlugin, NotificationHandlerPro
         }
     }
 
-    /// The account's doorbell (src/lib/account/doorbell.ts): this phone at the relay for the account service's key, kept
+    /// The account's doorbell (apps/web/src/lib/account/doorbell.ts): this phone at the relay for the account service's key, kept
     /// apart from every PC's endpoint. It never asks for notifications: it answers `permission` unless they are allowed.
     /// Any page with the bridge may call it, as `subscribe`: what it hands back is an endpoint pinned to the key the page
     /// named and the phone's one key pair, which every PC this phone subscribed for holds already.
@@ -187,7 +187,7 @@ public class OvisPushPlugin: CAPPlugin, CAPBridgedPlugin, NotificationHandlerPro
     }
 
     /// A ring tapped and not answered yet (HerdrBridgeViewController.openRing), in memory only: the shell's page looks at
-    /// it (`keep`), and takes it once its answer is decided (src/lib/account/doorbell.ts).
+    /// it (`keep`), and takes it once its answer is decided (apps/web/src/lib/account/doorbell.ts).
     static var ringTapped = false
 
     @objc func takeRing(_ call: CAPPluginCall) {

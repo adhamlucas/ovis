@@ -6,7 +6,7 @@ import { stripVTControlCharacters } from "node:util";
 import { HerdrError } from "../herdr/client.ts";
 import { createSubmitText } from "./composer.ts";
 
-const FIXTURES = join(import.meta.dir, "../../../src/lib/fixtures-input-rows");
+const FIXTURES = join(import.meta.dir, "../../web/src/lib/fixtures-input-rows");
 const recorded = (path: string): string => readFileSync(join(FIXTURES, path), "utf8");
 
 let root: string;

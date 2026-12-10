@@ -138,7 +138,7 @@ export type SessionSnapshot = Omit<HerdrSnapshot, "panes" | "workspaces"> & {
    * An opaque digest of the herdr this snapshot was read from (apps/host/panes/finishes.ts): the same across
    * server restarts, new once herdr itself is replaced and gives its pane IDs out again. Absent when
    * the read could not prove one herdr, and from older servers. A browser keeps each pane's drafts
-   * and lens for the lifetime they were made in (src/lib/paneLifetime.ts).
+   * and lens for the lifetime they were made in (apps/web/src/lib/paneLifetime.ts).
    */
   herdr_lifetime?: string;
   /**
@@ -173,7 +173,7 @@ export type { DevicePairedEvent, DevicePairedSeenEvent, DeviceRemovedEvent, Pair
  *   with Retry-After: 1 when that PC's last health call started under a second ago. The manager runs
  *   at most one such call per PC at a time and starts them at least 1000 ms apart: that, not the
  *   client's coalescing or the 15 s deadline, is what bounds the load on a remote PC. The browser asks
- *   only after a workspace move's receipt when a roster names another epoch (src/lib/workspaceOrder.ts).
+ *   only after a workspace move's receipt when a roster names another epoch (apps/web/src/lib/workspaceOrder.ts).
  *   An older server ignores the query and sends no verified_source_boot, which proves nothing.
  * Machine action_required=connect: a saved herdr PC awaits explicit POST /api/machines/setup before SSH.
  * Connection permission survives successful setup; installation/startup approval remains separate.
@@ -1563,7 +1563,7 @@ export type ServerMessage =
    * (`herdr_lifetime` as a snapshot names it; absent when unproven). A page acts on it before the snapshot only
    * when that herdr is the one it already knows. Older bridges never send it: their features come with the snapshot.
    * `paste_dir`: the absolute folder `OVIS_PASTE_DIR` sends this PC's uploads to, so the page reads an upload's
-   * path whole through it (src/lib/pasteFolders.ts, #2771); absent when uploads go to each pane's `<cwd>/.ovis` */
+   * path whole through it (apps/web/src/lib/pasteFolders.ts, #2771); absent when uploads go to each pane's `<cwd>/.ovis` */
   | { type: "features"; features: ServerFeature[]; connection: string; herdr_lifetime?: string; paste_dir?: string; /** this PC's clock (ms) as it sent the frame: a page reckons the PC's times on its own clock from it */ server_time?: number }
   /** `connection`: this socket's id on the PC, for a create request's `first_message_connection`; older bridges send none */
   | { type: "snapshot"; snapshot: SessionSnapshot; features?: ServerFeature[]; connection?: string }

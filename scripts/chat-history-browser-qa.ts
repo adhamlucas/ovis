@@ -46,7 +46,7 @@ try {
     // ENOENT in this handler, and Bun ends the run with exit 1 after every check passed
     if (path === "/api/health") return new Response(null, { status: 404 });
     // a count asks the server whether counting is on; this fictional server has no telemetry, and a page not answered
-    // counts nothing (src/lib/usageCounters.ts). Served from the folder, it would throw ENOENT as above
+    // counts nothing (apps/web/src/lib/usageCounters.ts). Served from the folder, it would throw ENOENT as above
     if (path === "/api/telemetry") return new Response(null, { status: 404 });
     // the terminal's libghostty module, which the app fetches beside its own files
     if (path === "/packages/ghostty-wasm/ghostty-vt.wasm") return new Response(Bun.file(join(import.meta.dir, "../packages/ghostty-wasm/ghostty-vt.wasm")));

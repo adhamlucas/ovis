@@ -135,7 +135,7 @@ const conversation = [
     content: [
       { type: "thinking", thinking: "the null check is missing" },
       { type: "text", text: "I'll add the guard." },
-      { type: "toolCall", id: "c1", name: "read", arguments: { path: "src/app.ts" } },
+      { type: "toolCall", id: "c1", name: "read", arguments: { path: "apps/web/src/app.ts" } },
     ],
   } },
   { type: "message", id: "r1", parentId: "a1", timestamp: "2026-09-30T00:00:04.000Z", message: {
@@ -162,7 +162,7 @@ describe("pi transcripts render as chat", () => {
     expect(answer.parts.map((part) => part.kind)).toEqual(["thinking", "text", "tool", "text"]);
     const tool = answer.parts.find((part) => part.kind === "tool");
     if (tool?.kind !== "tool") throw new Error("expected a tool part");
-    expect([tool.name, tool.summary, tool.output]).toEqual(["read", "src/app.ts", "export const app = null;"]);
+    expect([tool.name, tool.summary, tool.output]).toEqual(["read", "apps/web/src/app.ts", "export const app = null;"]);
     // the system prompt is hidden context, never an assistant message
     expect(JSON.stringify(page.turns)).not.toContain("instructions the chat must not show");
   });

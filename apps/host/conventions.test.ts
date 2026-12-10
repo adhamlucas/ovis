@@ -30,7 +30,7 @@ describe("PTY sidecar boundary", () => {
   const LOAD = /\bfrom\s*["'](?:@lydell\/)?node-pty[^"']*["']|\bimport\s*\(?\s*["'](?:@lydell\/)?node-pty[^"']*["']|\b(?:require|createRequire\s*\([^()]*(?:\([^()]*\))?[^()]*\))\s*\(\s*["'](?:@lydell\/)?node-pty[^"']*["']/;
 
   // every folder that runs under Bun, by role, so a move of the host, the hc package or the plugin keeps them scanned
-  const scanned = (): string[] => [...under([host, hc, web, shared, scripts, site, telemetry, tui], "**/*.{ts,tsx,mjs,cjs,js}"), "vite.config.ts"]
+  const scanned = (): string[] => [...under([host, hc, web, shared, scripts, site, telemetry, tui], "**/*.{ts,tsx,mjs,cjs,js}"), `${posix.dirname(web)}/vite.config.ts`]
     .filter((file) => file !== `${host}/conventions.test.ts`);
 
   it("reads the PTY host's code and the plugin wherever they sit", () => {
@@ -328,7 +328,7 @@ describe("conversations told by their text", () => {
 });
 
 describe("remote PC bundle boundary", () => {
-  // scripts/build-remote-bundle.ts ships server/, shared/ and apps/host/integrations/ but not src/ or relay/: code
+  // scripts/build-remote-bundle.ts ships server/, shared/ and apps/host/integrations/ but not apps/web/src/ or relay/: code
   // there that imports either loads from a checkout, where every check runs, and not on a remote PC (#2220)
   // every import that climbs out of its folder; leavesBundle then decides by role whether it leaves the bundle
   const SRC_IMPORT = /(?:\bfrom\s*|\bimport\s*\(?\s*)["']((?:\.\.\/)+[^"']+)["']/;

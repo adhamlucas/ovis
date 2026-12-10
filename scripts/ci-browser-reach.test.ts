@@ -44,11 +44,11 @@ function namedPaths(sources: string[]): Map<string, Set<string>> {
 
 describe("a pull request's reach into the browser jobs", () => {
   const KEPT: [string, string[][]][] = [
-    ["the client", [["src/App.tsx"]]],
-    ["the server beside the client", [["apps/host/index.ts", "src/App.tsx"]]],
+    ["the client", [["apps/web/src/App.tsx"]]],
+    ["the server beside the client", [["apps/host/index.ts", "apps/web/src/App.tsx"]]],
     ["the wire contract", [["packages/protocol/protocol.ts"]]],
     ["a browser script", [["scripts/sidebar-filter-demo-regression.ts"]]],
-    ["the demo", [["site/demo/transport.ts"]]],
+    ["the demo", [["apps/web/site/demo/transport.ts"]]],
     ["the relay", [["apps/relay/worker.ts"]]],
     ["the desktop app", [["app/electron/src/main.ts"]]],
     ["the PTY host", [["crates/pty-sidecar/src/main.rs"]]],
@@ -64,11 +64,11 @@ describe("a pull request's reach into the browser jobs", () => {
     ["the worker folder a browser script copies", [["apps/telemetry/worker.ts"]]],
     ["the attributes that decide how every script is checked out", [[".gitattributes"]]],
     ["a folder the list does not name", [["plugins/new/index.ts"]]],
-    ["a test file in a folder a browser script takes in whole", [["scripts/skill-menu-cases/codex-helper.test.ts"], ["public/render.html/example.test.ts"], ["public/demo-transport.js/smoke.test.ts"]]],
-    ["a test file outside the folders unit tests live in", [[".env-cache.test.ts"], ["packages/protocol/copy.test.tsx"], ["app/electron/src/tabs.test.ts"], ["site/demo/transport.test.ts"]]],
+    ["a test file in a folder a browser script takes in whole", [["scripts/skill-menu-cases/codex-helper.test.ts"], ["apps/web/public/render.html/example.test.ts"], ["apps/web/public/demo-transport.js/smoke.test.ts"]]],
+    ["a test file outside the folders unit tests live in", [[".env-cache.test.ts"], ["packages/protocol/copy.test.tsx"], ["app/electron/src/tabs.test.ts"], ["apps/web/site/demo/transport.test.ts"]]],
     ["a folder's own name, which is no path inside it", [["apps/push-relay"]]],
     ["a name git quotes", [["\"docs/\\303\\251.md\""]]],
-    ["one reaching path among others that do not", [["apps/push-relay/worker.ts", "changelog.d/fix.md", "src/lib/api.ts"]]],
+    ["one reaching path among others that do not", [["apps/push-relay/worker.ts", "changelog.d/fix.md", "apps/web/src/lib/api.ts"]]],
     ["no path at all", [[]]],
   ];
   it.each(KEPT)("keeps them for %s", (_, lists) => {
@@ -76,7 +76,7 @@ describe("a pull request's reach into the browser jobs", () => {
   });
 
   it.each([
-    ["unit tests", ["apps/host/relay/service.test.ts", "src/components/Sidebar.test.tsx", "scripts/ci-runner-route.test.ts", "apps/host/integrations/gjc.test.ts"]],
+    ["unit tests", ["apps/host/relay/service.test.ts", "apps/web/src/components/Sidebar.test.tsx", "scripts/ci-runner-route.test.ts", "apps/host/integrations/gjc.test.ts"]],
     ["the terminal client", ["apps/tui/main.ts", "apps/tui/view/paint.ts"]],
     ["the push worker and the site", ["apps/push-relay/worker.ts", "ovis-site/index.html"]],
     ["the phone apps' own folders", ["app/android/app/build.gradle", "app/ios/App/Info.plist", "app/store/listing.json"]],
@@ -98,7 +98,7 @@ describe("a pull request's reach into the browser jobs", () => {
   });
 
   it("reads a last line that has no newline", () => {
-    const result = spawnSync("bash", [join(root, "scripts/ci-browser-reach.sh")], { input: "apps/push-relay/worker.ts\nsrc/App.tsx", encoding: "utf8" });
+    const result = spawnSync("bash", [join(root, "scripts/ci-browser-reach.sh")], { input: "apps/push-relay/worker.ts\napps/web/src/App.tsx", encoding: "utf8" });
     expect(result.stdout).toBe("browser=true\n");
   });
 
@@ -108,7 +108,7 @@ describe("a pull request's reach into the browser jobs", () => {
 
   it("leaves out no path that a browser job's script names", () => {
     const lane = serialBrowserScripts();
-    const sources = [...new Set([...lane, "vite.config.ts", "scripts/build-cache.ts", "scripts/ci-browser-parallel.ts", "scripts/ci-browser.sh", "scripts/demo-server.ts", "scripts/test-herdr.ts", "scripts/test-shell.ts", "scripts/ci-chromium.sh", "scripts/ci-ffmpeg.sh", "scripts/check.ts"])].filter((file) => existsSync(join(root, file)));
+    const sources = [...new Set([...lane, "apps/web/vite.config.ts", "scripts/build-cache.ts", "scripts/ci-browser-parallel.ts", "scripts/ci-browser.sh", "scripts/demo-server.ts", "scripts/test-herdr.ts", "scripts/test-shell.ts", "scripts/ci-chromium.sh", "scripts/ci-ffmpeg.sh", "scripts/check.ts"])].filter((file) => existsSync(join(root, file)));
     expect(lane.length).toBeGreaterThan(100);
     const named = namedPaths(sources);
     for (const script of lane) (named.get(script) ?? named.set(script, new Set()).get(script)!).add("scripts/ci-browser.sh");

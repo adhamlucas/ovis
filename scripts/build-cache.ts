@@ -35,8 +35,8 @@ export function cacheKey(root: string, env: Record<string, string | undefined>, 
   const status = git(root, ["status", "--porcelain=v1", "--untracked-files=all", "--ignore-submodules=none"]);
   if (status === null) return { bypass: "git status failed" };
   if (status !== "") return { bypass: "the checkout has uncommitted changes" };
-  // files git ignores where Vite reads (public/ is copied whole): not the commit's either
-  const read = ["index.html", "vite.config.ts", "public", "scripts", "src", "packages/protocol", "packages/crypto", "packages/mux", "packages/ghostty-wasm"];
+  // files git ignores where Vite reads (apps/web/public/ is copied whole): not the commit's either
+  const read = ["apps/web/index.html", "apps/web/vite.config.ts", "apps/web/public", "scripts", "apps/web/src", "packages/protocol", "packages/crypto", "packages/mux", "packages/ghostty-wasm"];
   // a link git tracks is unchanged to git when what it points at changes, and Vite follows it
   const staged = git(root, ["ls-files", "-s", "--", ...read]);
   if (staged === null) return { bypass: "git ls-files failed" };
@@ -270,13 +270,13 @@ export function mayWrite(env: Record<string, string | undefined>, writer: string
 }
 
 function viteBuild(args: readonly string[]): number {
-  const result = spawnSync(process.execPath, ["--bun", "vite", "build", ...args], { stdio: "inherit" });
+  const result = spawnSync(process.execPath, ["--bun", "vite", "build", "apps/web", ...args], { stdio: "inherit" });
   return result.status ?? 1;
 }
 
 /** `vite build` without blocking this process, so the lock's heartbeat keeps running meanwhile. */
 async function viteBuildAsync(args: readonly string[]): Promise<number> {
-  return Bun.spawn([process.execPath, "--bun", "vite", "build", ...args], { stdio: ["inherit", "inherit", "inherit"] }).exited;
+  return Bun.spawn([process.execPath, "--bun", "vite", "build", "apps/web", ...args], { stdio: ["inherit", "inherit", "inherit"] }).exited;
 }
 
 if (import.meta.main) {

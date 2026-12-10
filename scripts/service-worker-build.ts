@@ -20,7 +20,7 @@ const UNLISTED = "const BUILD_FILES = null;";
 
 function stampLine(source: string, line: string, stamped: string): string {
   const at = source.indexOf(line);
-  if (at === -1 || source.indexOf(line, at + 1) !== -1) throw new Error(`public/sw.js must hold exactly one \`${line}\` line`);
+  if (at === -1 || source.indexOf(line, at + 1) !== -1) throw new Error(`apps/web/public/sw.js must hold exactly one \`${line}\` line`);
   return source.replace(line, () => stamped);
 }
 
@@ -42,7 +42,7 @@ export function stampServiceWorker(source: string, build: string, files?: readon
   return files ? stampLine(named, UNLISTED, `const BUILD_FILES = ${JSON.stringify(files)};`) : named;
 }
 
-// Vite copies public/ into the out dir before it writes the bundle, so sw.js is stamped in writeBundle.
+// Vite copies apps/web/public/ into the out dir before it writes the bundle, so sw.js is stamped in writeBundle.
 export function serviceWorkerBuild(shell = false): Plugin {
   let build = "";
   let files: string[] = [];

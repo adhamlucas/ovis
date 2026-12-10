@@ -94,7 +94,7 @@ describe("the loopback Pages server", () => {
   function shellSite(files: Record<string, string> = {}) {
     const dir = mkdtempSync(join(tmpdir(), "pages-static-"));
     dirs.push(dir);
-    const manifest = readFileSync(join(import.meta.dir, "..", "public", "manifest.webmanifest"), "utf8");
+    const manifest = readFileSync(join(import.meta.dir, "../apps/web/public/manifest.webmanifest"), "utf8");
     for (const [name, content] of Object.entries({ ...shellFiles(manifest), "index.html": "<!doctype html><title>shell</title>", ...files })) {
       mkdirSync(join(dir, name, ".."), { recursive: true });
       writeFileSync(join(dir, name), content);
@@ -153,7 +153,7 @@ describe("the loopback Pages server", () => {
   it("answers a hashed file the shell's deployment lacks with a 404 no browser keeps, never the page under the assets' caching", async () => {
     const dir = mkdtempSync(join(tmpdir(), "pages-static-"));
     dirs.push(dir);
-    const manifest = readFileSync(join(import.meta.dir, "..", "public", "manifest.webmanifest"), "utf8");
+    const manifest = readFileSync(join(import.meta.dir, "../apps/web/public/manifest.webmanifest"), "utf8");
     for (const [name, content] of Object.entries({ ...shellFiles(manifest), "index.html": "<!doctype html><title>shell</title>", "assets/shell-a.css": ".a{}" })) {
       mkdirSync(join(dir, name, ".."), { recursive: true });
       writeFileSync(join(dir, name), content);

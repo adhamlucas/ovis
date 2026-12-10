@@ -30,7 +30,7 @@ it("sends one long input line to the pane's agent as its prompt, not typed raw",
 
 it.each([
   ["devin", "../fixtures/devin-3000.12.43-composer.txt", "../fixtures/devin-3000.12.43-trust.txt"],
-  ["codex", "../../../src/lib/fixtures-input-rows/codex-0.167.0/composer-empty-100.txt", "../../../src/lib/fixtures-input-rows/codex-0.167.0/model-effort-40.txt"],
+  ["codex", "../../../apps/web/src/lib/fixtures-input-rows/codex-0.167.0/composer-empty-100.txt", "../../../apps/web/src/lib/fixtures-input-rows/codex-0.167.0/model-effort-40.txt"],
 ])("withholds the fallback Enter when a %s menu appears after the paste", async (agent, composerFile, menuFile) => {
   const { prompt, typed, keys } = herdr();
   spyOn(client, "paneGet").mockResolvedValue({ pane_id: "w:p1", agent, agent_status: "idle", cwd: "/tmp", terminal_id: `${agent}-test` } as Awaited<ReturnType<typeof client.paneGet>>);

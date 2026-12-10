@@ -14,7 +14,7 @@ import { appContext, installClock } from "./app-context.ts";
 import { buildDemoApp } from "./demo-build.ts";
 import { startRendererTiming } from "./repo-diff-task-timing.ts";
 import { sheetEntryLeft } from "./sheets-settled.ts";
-import { KO as KO_TEXT } from "../src/lib/i18n.ko.ts";
+import { KO as KO_TEXT } from "../apps/web/src/lib/i18n.ko.ts";
 
 process.env["GIT_CONFIG_GLOBAL"] = "/dev/null";
 process.env["GIT_CONFIG_NOSYSTEM"] = "1";
@@ -699,7 +699,7 @@ try {
   symlinkSync(join(repo, "node_modules"), join(root, "node_modules"), "dir");
   symlinkSync(join(repo, "scripts/repo-diff-fixture.tsx"), join(root, "fixture.tsx"));
   writeFileSync(join(root, "index.html"), '<html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div id="root"></div><script type="module" src="/fixture.tsx"></script></body></html>');
-  await viteBuild({ configFile: join(repo, "vite.config.ts"), root, publicDir: false, logLevel: "warn", build: { outDir: output, emptyOutDir: true } });
+  await viteBuild({ configFile: join(repo, "apps", "web", "vite.config.ts"), root, publicDir: false, logLevel: "warn", build: { outDir: output, emptyOutDir: true } });
   const policy = (await serveStatic("/")).headers.get("content-security-policy");
   assert.ok(policy, "build the app before its enforcing CSP regression");
   server = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request) {

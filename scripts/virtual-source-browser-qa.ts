@@ -5,9 +5,9 @@
 import assert from "node:assert/strict";
 import { chromium, type Page } from "playwright-core";
 import { serveStatic } from "../apps/host/routes/static.ts";
-import { formatBytes } from "../src/lib/bridgeProgress.ts";
-import { SOURCE_PREVIEW_LINES, TEXT_PREVIEW_BYTES } from "../src/lib/filePreviewText.ts";
-import { VIRTUAL_HIGHLIGHT_LINES, VIRTUAL_SOURCE_LINES } from "../src/lib/sourcePreview.ts";
+import { formatBytes } from "../apps/web/src/lib/bridgeProgress.ts";
+import { SOURCE_PREVIEW_LINES, TEXT_PREVIEW_BYTES } from "../apps/web/src/lib/filePreviewText.ts";
+import { VIRTUAL_HIGHLIGHT_LINES, VIRTUAL_SOURCE_LINES } from "../apps/web/src/lib/sourcePreview.ts";
 import { withBrowserPage } from "./browser-page.ts";
 import { withViteFixtureBrowser } from "./fixture-browser-harness.ts";
 

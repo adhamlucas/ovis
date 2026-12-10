@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { ServerMessage } from "../../packages/protocol/protocol.ts";
 import { MACHINE_ACTIONS, MACHINE_ACTIONS_QUERY, type Machine } from "../../packages/protocol/machines.ts";
 import { expandMachine, type WireMachine, type WireMachineEvent } from "../../packages/protocol/compact-agents.ts";
-import { readRoster } from "../../src/lib/rosterFeed.ts";
+import { readRoster } from "../web/src/lib/rosterFeed.ts";
 import { createServer } from "./index.ts";
 import { authenticatedWebSocket } from "./platform/remote-websocket.ts";
 

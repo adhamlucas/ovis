@@ -12,7 +12,7 @@
  * paste markers themselves are escapes, refused with every other control byte.
  */
 
-/** UTF-16 code units of the text, the terminal draft's own cap (src/lib/terminalDraft.ts). */
+/** UTF-16 code units of the text, the terminal draft's own cap (apps/web/src/lib/terminalDraft.ts). */
 export const INSERT_MAX_UNITS = 32_768;
 /** UTF-8 bytes of the text: one `pane.send_text` RPC, well under herdr's frame limit. */
 export const INSERT_MAX_BYTES = 131_072;

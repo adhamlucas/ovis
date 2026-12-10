@@ -34,6 +34,6 @@
   "apps/host/panes/session-history.test.ts": 1,
   "apps/host/agents/common/shell-agent.ts": 1,
   "apps/host/services/system-stats.ts": 1,
-  "src/components/AccountSection.signInAddsPc.test.tsx": 6,
-  "src/lib/account/join.ts": 1
+  "apps/web/src/components/AccountSection.signInAddsPc.test.tsx": 6,
+  "apps/web/src/lib/account/join.ts": 1
 }

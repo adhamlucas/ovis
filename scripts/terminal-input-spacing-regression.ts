@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { Browser } from "playwright-core";
 import { workspaceClose, workspaceCreate } from "../apps/host/herdr/client.ts";
 import { chromePath } from "./chrome-path.ts";
-import { KEY_BAR_FULL_ITEMS } from "../src/lib/keyBar.ts";
+import { KEY_BAR_FULL_ITEMS } from "../apps/web/src/lib/keyBar.ts";
 
 type KeyboardQA = Window & { keyboardQA: (height: number | null) => void };
 

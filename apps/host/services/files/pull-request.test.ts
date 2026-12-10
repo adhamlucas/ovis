@@ -51,8 +51,8 @@ const prJson = (overrides: Record<string, unknown> = {}) => JSON.stringify({
   ...overrides,
 });
 const graphqlJson = (method = "SQUASH", mergeQueue: { id: string } | null = null) => JSON.stringify({ data: { repository: { viewerDefaultMergeMethod: method, mergeQueue, pullRequest: { reviewThreads: { pageInfo: { hasNextPage: false, endCursor: "c1" }, nodes: [
-  { isResolved: false, isOutdated: false, path: "src/a.ts", line: 7, comments: { totalCount: 2, nodes: [{ author: { login: "rev" }, body: "Rename this.", url: "https://github.com/acme/widgets/pull/12#discussion_r1" }] } },
-  { isResolved: true, isOutdated: false, path: "src/b.ts", line: 3, comments: { totalCount: 1, nodes: [{ author: { login: "rev" }, body: "Done already.", url: null }] } },
+  { isResolved: false, isOutdated: false, path: "apps/web/src/a.ts", line: 7, comments: { totalCount: 2, nodes: [{ author: { login: "rev" }, body: "Rename this.", url: "https://github.com/acme/widgets/pull/12#discussion_r1" }] } },
+  { isResolved: true, isOutdated: false, path: "apps/web/src/b.ts", line: 3, comments: { totalCount: 1, nodes: [{ author: { login: "rev" }, body: "Done already.", url: null }] } },
 ] } } } } });
 
 describe("reading a branch's pull request through gh", () => {
@@ -61,7 +61,7 @@ describe("reading a branch's pull request through gh", () => {
     const view = await pullRequestView(scratch, { gh: fake.gh });
     expect(view).toMatchObject({ number: 12, state: "open", draft: false, head_ref: "fix/thing", base_ref: "main", head_oid: HEAD, merge_state: "blocked", mergeable: false, merge_method: "squash", threads_truncated: false });
     expect(view.checks.map((check) => [check.name, check.state, check.job_id])).toEqual([["test", "fail", "103"], ["ci/external", "fail", null], ["build", "pending", "102"], ["lint", "pass", "101"]]);
-    expect(view.threads).toEqual([{ path: "src/a.ts", line: 7, outdated: false, author: "rev", body: "Rename this.", comments: 2, url: "https://github.com/acme/widgets/pull/12#discussion_r1" }]);
+    expect(view.threads).toEqual([{ path: "apps/web/src/a.ts", line: 7, outdated: false, author: "rev", body: "Rename this.", comments: 2, url: "https://github.com/acme/widgets/pull/12#discussion_r1" }]);
     const graphql = fake.calls().find((args) => args[1] === "graphql")!;
     expect(graphql).toEqual(expect.arrayContaining(["number=12", "base=main"]));
   });
@@ -90,11 +90,11 @@ describe("reading a branch's pull request through gh", () => {
   });
 
   it("reads past pages of resolved threads to the open ones", async () => {
-    const resolved = Array.from({ length: 100 }, (_, index) => ({ isResolved: true, isOutdated: false, path: `src/${index}.ts`, line: 1, comments: { totalCount: 1, nodes: [] } }));
+    const resolved = Array.from({ length: 100 }, (_, index) => ({ isResolved: true, isOutdated: false, path: `apps/web/src/${index}.ts`, line: 1, comments: { totalCount: 1, nodes: [] } }));
     const page = (nodes: unknown[], next: boolean) => JSON.stringify({ data: { repository: { viewerDefaultMergeMethod: "MERGE", pullRequest: { reviewThreads: { pageInfo: { hasNextPage: next, endCursor: next ? "page-1" : null }, nodes } } } } });
-    const fake = fakeGh({ "pr view": { stdout: prJson() }, graphql: { stdout: page(resolved, true) }, "graphql after": { stdout: page([{ isResolved: false, isOutdated: true, path: "src/late.ts", line: null, comments: { totalCount: 1, nodes: [{ author: null, body: "Still open.", url: null }] } }], false) } });
+    const fake = fakeGh({ "pr view": { stdout: prJson() }, graphql: { stdout: page(resolved, true) }, "graphql after": { stdout: page([{ isResolved: false, isOutdated: true, path: "apps/web/src/late.ts", line: null, comments: { totalCount: 1, nodes: [{ author: null, body: "Still open.", url: null }] } }], false) } });
     const view = await pullRequestView(scratch, { gh: fake.gh });
-    expect(view.threads.map((thread) => [thread.path, thread.body, thread.outdated])).toEqual([["src/late.ts", "Still open.", true]]);
+    expect(view.threads.map((thread) => [thread.path, thread.body, thread.outdated])).toEqual([["apps/web/src/late.ts", "Still open.", true]]);
     expect(view.threads_truncated).toBe(false);
     expect(fake.calls().find((args) => args.includes("after=page-1"))).toBeDefined();
   });

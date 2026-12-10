@@ -23,7 +23,7 @@ import org.json.JSONObject;
 /**
  * The relay sends FCM a data message whose "ovis" field is the PC's ciphertext
  * (standard base64); it is decrypted here with this phone's keys and shown as the browser's
- * service worker shows it (public/sw.js): the PC's title and body, one notification per tag.
+ * service worker shows it (apps/web/public/sw.js): the PC's title and body, one notification per tag.
  */
 public class OvisMessagingService extends FirebaseMessagingService {
     public static final String ACTION_OPEN_ALERT = "sh.ovis.push.OPEN_ALERT";

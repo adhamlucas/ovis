@@ -112,13 +112,13 @@ type Mode = "gjc" | "claude" | "pi" | "codex" | "codex-queued" | "devin-queued" 
 interface Pane { birth: number | null; screen: string; foreground: Array<{ pid: number; name: string; argv: string[] }>; onProcessRead?: () => void; onScreenRead?: () => void }
 
 it("holds a queued message rather than pasting it over text typed in GJC's box (composer.ts freeAgentInput)", async () => {
-  const typedBox = readFileSync(join(import.meta.dir, "../../../src/lib/fixtures-input-rows/gjc/draft-typed-119.ansi"), "utf8");
+  const typedBox = readFileSync(join(import.meta.dir, "../../web/src/lib/fixtures-input-rows/gjc/draft-typed-119.ansi"), "utf8");
   expect(await drain({ screen: typedBox })).toEqual([]);
   expect(listed()[0]?.slice(0, 2)).toEqual(["held", "input_draft"]);
 });
 
 it("holds a queued message with an OpenCode skill rather than typing it over text typed in GJC's box", async () => {
-  const typedBox = readFileSync(join(import.meta.dir, "../../../src/lib/fixtures-input-rows/gjc/draft-typed-119.ansi"), "utf8");
+  const typedBox = readFileSync(join(import.meta.dir, "../../web/src/lib/fixtures-input-rows/gjc/draft-typed-119.ansi"), "utf8");
   expect(await drain({ mode: "skill", boxCheck: true, screen: typedBox })).toEqual([]);
   expect(listed()[0]?.slice(0, 2)).toEqual(["held", "input_draft"]);
 });
@@ -225,7 +225,7 @@ it("queues a message again when such a prompt comes up during the last checks be
 
 it("holds a message when the turn ends on the folder question while herdr reports Codex at rest, as it does on a narrow pane", async () => {
   // the folder question as Codex 0.167 draws it at 40 columns, where herdr 0.9.5 says idle: answering it brings no status event
-  const asked = readFileSync(join(import.meta.dir, "../../../src/lib/fixtures-input-rows/codex-0.167.0/trust-40.txt"), "utf8");
+  const asked = readFileSync(join(import.meta.dir, "../../web/src/lib/fixtures-input-rows/codex-0.167.0/trust-40.txt"), "utf8");
   expect(await drain({ mode: "codex-queued", screen: CODEX_COMPOSER, beforeDrain: (pane) => { pane.screen = asked; },
     afterDrain: async (pane, turn) => { pane.screen = CODEX_COMPOSER; await turn(); } })).toEqual([]);
   expect(listed()).toEqual(HELD_FOR_SCREEN);
@@ -272,7 +272,7 @@ it("answers a held message's Send now over one of Codex's own screens with the r
 });
 
 it("holds a message queued over /model's levels, a card of a list the user opened, as over any screen of Codex's own", async () => {
-  const levels = readFileSync(join(import.meta.dir, "../../../src/lib/fixtures-input-rows/codex-0.167.0/model-effort-100.txt"), "utf8");
+  const levels = readFileSync(join(import.meta.dir, "../../web/src/lib/fixtures-input-rows/codex-0.167.0/model-effort-100.txt"), "utf8");
   expect(await drain({ mode: "codex-queued", screen: CODEX_COMPOSER, beforeDrain: (pane) => { pane.screen = levels; } })).toEqual([]);
   expect(listed()).toEqual(HELD_FOR_SCREEN);
 });

@@ -73,7 +73,7 @@ const SETTINGS_NOTICE_VERSION = 3;
 const VISITS_NOTICE_VERSION = 4;
 /**
  * how long after its UTC midnight a day's counts wait before they go: longer than a page holds a batch (FLUSH_MS in
- * src/lib/usageCounters.ts), so what was pressed in the day's last minute has arrived when the day is sent
+ * apps/web/src/lib/usageCounters.ts), so what was pressed in the day's last minute has arrived when the day is sent
  */
 export const COUNTS_SETTLE_MS = 5 * 60_000;
 const TELEMETRY_CHANGE_KEYS = new Set(["enabled", "notice_seen", "notice_version", "settings", "alert_opened", "counts", "generation"]);

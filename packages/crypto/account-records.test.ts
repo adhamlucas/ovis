@@ -220,7 +220,7 @@ describe("safety records (device table P24, P16)", () => {
 });
 
 test("registration signing bytes match the account service's byte for byte", () => {
-  // produced by registerSigningBytes in the account service (src/devices.ts) for these inputs
+  // produced by registerSigningBytes in the account service (apps/web/src/devices.ts) for these inputs
   const key = `MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE${"A".repeat(86)}`;
   const bytes = registerSigningBytes("acct_reg_device", key, "0123456789abcdef0123456789abcdef", "Zm9vYmFyLWNoYWxsZW5nZS10b2tlbi0xMjM0NTY3ODkw");
   expect({ length: bytes.length, sha256: new Bun.CryptoHasher("sha256").update(bytes).digest("hex") })

@@ -12,7 +12,7 @@
     "scripts",
     "apps/cli",
     "apps/host/integrations",
-    "site",
+    "apps/web/site",
     "app/scripts"
   ],
   "exclude": [

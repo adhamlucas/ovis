@@ -263,18 +263,18 @@ describe("backgroundAgentDetail", () => {
     const s = session();
     const file = s.agent("a1", { description: "Review the parser", type: "reviewer", steps: [] });
     writeFileSync(file, [
-      own({ type: "user", timestamp: at(1), message: { role: "user", content: "Review src/parser.ts for off-by-one errors" } }),
-      assistant(2, [{ type: "thinking", thinking: "private", signature: "x" }, { type: "text", text: "Reading the parser first." }, { type: "tool_use", id: "t1", name: "Read", input: { file_path: "src/parser.ts" } }]),
+      own({ type: "user", timestamp: at(1), message: { role: "user", content: "Review apps/web/src/parser.ts for off-by-one errors" } }),
+      assistant(2, [{ type: "thinking", thinking: "private", signature: "x" }, { type: "text", text: "Reading the parser first." }, { type: "tool_use", id: "t1", name: "Read", input: { file_path: "apps/web/src/parser.ts" } }]),
       own({ type: "user", timestamp: at(2), message: { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: "export function parse() {}" }] } }),
       own({ type: "user", timestamp: at(3), message: { role: "user", content: "Also check the lexer" } }),
       assistant(3, [{ type: "text", text: "The lexer is fine." }, { type: "tool_use", id: "t2", name: "Grep", input: {} }]),
     ].join(""));
     expect(detailOf(s.path, "a1")).toEqual({
       agent_id: "a1", session_id: SESSION, title: "Review the parser", agent: "reviewer",
-      prompt: "Review src/parser.ts for off-by-one errors",
+      prompt: "Review apps/web/src/parser.ts for off-by-one errors",
       events: [
         { kind: "text", text: "Reading the parser first.", at: at(2) },
-        { kind: "tool", text: 'Read {"file_path":"src/parser.ts"}', at: at(2) },
+        { kind: "tool", text: 'Read {"file_path":"apps/web/src/parser.ts"}', at: at(2) },
         { kind: "text", text: "The lexer is fine.", at: at(3) },
         { kind: "tool", text: "Grep {}", at: at(3) },
       ],

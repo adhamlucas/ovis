@@ -26,14 +26,14 @@ export async function windowsControlBinary(daemon: { version: string; protocol: 
   } catch { return null; }
 }
 
-/** One or more plain SGR wheel reports (64 up, 65 down) and nothing else: what the browser sends for a wheel (src/lib/wheelSteps.ts). */
+/** One or more plain SGR wheel reports (64 up, 65 down) and nothing else: what the browser sends for a wheel (apps/web/src/lib/wheelSteps.ts). */
 const WHEEL_REPORTS = /^(?:\x1b\[<6[45];\d{1,5};\d{1,5}M)+$/;
 /** herdr's `terminal.scroll` takes a cell as u16s: a report is 1-based, and a number past that is no cell the browser's grid has. */
 const CELL_MAX = 0xffff;
 
 /**
  * The control session's commands for what the browser typed. A write made only of wheel reports goes as herdr's own wheel
- * event, the `terminal.scroll` its attach client makes of such a report (herdr's src/client/attach.rs, attach_scroll_action): herdr
+ * event, the `terminal.scroll` its attach client makes of such a report (herdr's apps/web/src/client/attach.rs, attach_scroll_action): herdr
  * routes it as it routes a wheel over the pane in its own window, as one report in the program's own mouse mode, as arrow
  * keys under alternate scroll, or through its own history. `terminal.input` would type the report's bytes into the program
  * whatever it asked for: a program that asked for no mouse reports would read them as text. Anything else is typed.

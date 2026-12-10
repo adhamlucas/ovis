@@ -1,6 +1,6 @@
 /**
  * Every user-facing English string of the terminal screen, kept in one module so translations can
- * follow later and the wording conventions scan (src/conventions.test.ts) checks them in one place.
+ * follow later and the wording conventions scan (apps/web/src/conventions.test.ts) checks them in one place.
  */
 
 /** A fallback key the config's own bindings hold, and what holds it. */
@@ -31,7 +31,7 @@ export const STRINGS = {
   tabsAfter: " > ",
   tabsCut: "…",
 
-  // State words (matching src/lib/status.ts)
+  // State words (matching apps/web/src/lib/status.ts)
   stateBlocked: "Needs you",
   stateWorking: "Working",
   stateDone: "Done",

@@ -83,7 +83,7 @@ The PC types nothing, queues nothing and answers it as `terminal-required`, so t
 session picker never opens under Chat.
 
 Clicking **Open Terminal** on a `terminal-required` outcome opens a terminal
-peek ([`src/lib/terminalPeek.ts`](../src/lib/terminalPeek.ts)) over the chat, in this browser
+peek ([`apps/web/src/lib/terminalPeek.ts`](../apps/web/src/lib/terminalPeek.ts)) over the chat, in this browser
 only: the lens and the address stay Chat, nothing attaches anew and herdr's focus never moves.
 
 Rows marked `agent-hidden` (hidden in the agent's own menu) and `chatPaletteHidden` are left out of
@@ -94,7 +94,7 @@ suggestions only: typed, they still run.
 [`apps/host/panes/outcome.ts`](../apps/host/panes/outcome.ts) tracks each command sent from Chat per pane, found in
 the text by the per-agent syntax the composer uses
 ([`packages/protocol/skill-syntax.ts`](../packages/protocol/skill-syntax.ts)). Recording an outcome never delays the
-send. Commands show a chip under their bubble ([`src/lib/outcomeChip.ts`](../src/lib/outcomeChip.ts)).
+send. Commands show a chip under their bubble ([`apps/web/src/lib/outcomeChip.ts`](../apps/web/src/lib/outcomeChip.ts)).
 
 `result-observed` takes one of these evidence kinds, each tied to this send and seen after it:
 
@@ -165,7 +165,7 @@ To add a reader:
 2. Add the reader to `apps/host/dialogs/<agent>.ts`, with an interaction plan if it moves a cursor,
    or `kind: "result"` if it recognizes a finished result. Words the card gets from the bridge
    rather than from the screen go in as `own("…")`, with their English key in
-   `packages/protocol/card-text.ts` and translations in `src/lib/i18n/composer.*.ts`.
+   `packages/protocol/card-text.ts` and translations in `apps/web/src/lib/i18n/composer.*.ts`.
 3. Switch the form to `dialog` with that reader's id.
 4. Test the reader against its fixtures in the agent's test file.
 

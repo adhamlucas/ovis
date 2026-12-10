@@ -2875,13 +2875,13 @@ describe("Claude's suggested next prompt", () => {
     };
     const empty = { draft: false, empty: true, clearable: null };
     expect(read(`❯ ${pill("1 line selected")}${grey('Try "refactor this function"')}`)).toEqual(empty);
-    expect(read(`❯ ${pill("In src/foo.ts")}${grey('Try "refactor this function"')}`)).toEqual(empty);
+    expect(read(`❯ ${pill("In apps/web/src/foo.ts")}${grey('Try "refactor this function"')}`)).toEqual(empty);
     expect(read(`❯ ${pill("1 line selected")}\u001b[7m \u001b[27m`)).toEqual(empty);
     expect(read(`❯ ${pill("12 lines selected")}`)).toEqual(empty);
     expect(read(`❯ ${grey('Try "refactor this function"')}`)).toEqual(empty);
     expect(claudeInputDraft(strip(screen(`❯ ${pill("12 lines selected")}`)), null)).toBe(false);
     expect(read(`❯ ${pill("1 line selected")}hello there\u001b[7m \u001b[27m`)).toEqual({ draft: true, empty: false, clearable: "hello there " });
-    expect(read(`❯ ${pill("In src/foo.ts")}\u001b[7mr\u001b[27mun`)).toEqual({ draft: true, empty: false, clearable: "run" });
+    expect(read(`❯ ${pill("In apps/web/src/foo.ts")}\u001b[7mr\u001b[27mun`)).toEqual({ draft: true, empty: false, clearable: "run" });
     expect(parseClaudeSuggestion(screen(`❯ ${pill("3 lines selected")}${grey("run the tests again")}`))).toBe("run the tests again");
     expect(parseClaudeSuggestion(screen(`❯ ${pill("3 lines selected")}${grey('Try "refactor this function"')}`))).toBeNull();
     expect(parseClaudeSuggestion(screen(`❯ ${pill("3 lines selected")}typed`))).toBeNull();
@@ -3051,7 +3051,7 @@ describe("the fallback card for a blocked pane no reader knows", () => {
   test("offers a numbered menu at the screen's end as options answered by their number", () => {
     const prompt = parseFallbackPrompt("gjc", `
  Apply these 3 file changes?
- src/a.ts, src/b.ts, src/c.ts
+ apps/web/src/a.ts, apps/web/src/b.ts, apps/web/src/c.ts
 
  › 1. Apply all
    2. Review each
@@ -3062,7 +3062,7 @@ describe("the fallback card for a blocked pane no reader knows", () => {
     expect(prompt.kind).toBe("menu");
     expect(prompt.fallback).toBe(true);
     expect(prompt.question).toBe("Apply these 3 file changes?");
-    expect(prompt.body).toBe("src/a.ts, src/b.ts, src/c.ts");
+    expect(prompt.body).toBe("apps/web/src/a.ts, apps/web/src/b.ts, apps/web/src/c.ts");
     expect(labels(prompt)).toEqual(["Apply all", "Review each", "Discard", "Enter", "Esc"]);
     expect(answerKeys(prompt, { option_index: 2 })).toEqual([{ text: "3" }]);
     expect(answerKeys(prompt, { option_index: 0 })).toEqual([{ text: "1" }]);

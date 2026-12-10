@@ -25,7 +25,7 @@ export const SKILL_SYNTAX: Readonly<Record<string, SkillSyntax>> = {
   grok: { skillTriggers: ["/"], inline: [], namespaced: false, chipForms: [] },
   agy: { skillTriggers: ["/"], inline: [], namespaced: false, chipForms: [] },
   // its menu opens only on a leading `/`, and lists skills as bare `/<skill-id>` rows
-  // (letta-code 0.34.23, src/cli/components/SlashCommandAutocomplete.tsx)
+  // (letta-code 0.34.23, apps/web/src/cli/components/SlashCommandAutocomplete.tsx)
   letta: { skillTriggers: ["/"], inline: [], namespaced: false, chipForms: [] },
   // a direct-call skill joins its command menu as a leading `/name` (dsh-tui 0.17.0 user guide, Skills)
   "dsh-tui": { skillTriggers: ["/"], inline: [], namespaced: false, chipForms: [] },

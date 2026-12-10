@@ -20,20 +20,20 @@ it("keeps the composer lease AST pins in sync with the checked model", () => {
 });
 
 it.each([
-  ["src/lib/composerDraft.ts", "120_000", "12_000"],
-  ["src/lib/composerDraft.ts", "this.read(key).text === sent", "true"],
-  ["src/lib/composerDraft.ts", "current.slice(sent.length)", "current"],
-  ["src/lib/composerDraft.ts", 'this.set(from, "", "replace")', 'this.set(to, "", "replace")'],
-  ["src/lib/composerDraft.ts", 'this.storage().setItem(agentOnlyKey(key), "1")', 'this.storage().removeItem(agentOnlyKey(key))'],
-  ["src/lib/composerDraft.ts", "this.refresh(key); }, lease.at", "this.read(key); }, lease.at"],
-  ["src/lib/composerDraft.ts", "onDraftStorage(event.key)", "onDraftStorage(null)"],
-  ["src/lib/composerDraft.ts", "if (!locks) return section() !== false", "if (!locks) return false"],
-  ["src/lib/paneMove.ts", "underSendLock(`ovis:composer-draft:${before}`", "underSendLock(`ovis:composer-draft:${after}`"],
-  ["src/components/Composer.tsx", "return underSendLock(draftKey, () =>", "return withoutLock(draftKey, () =>"],
-  ["src/components/Composer.tsx", "result.then(settle)", "result.then(ended)"],
-  ["src/components/Composer.tsx", "composerDrafts.isAgentOnly(draftKey)", "false"],
+  ["apps/web/src/lib/composerDraft.ts", "120_000", "12_000"],
+  ["apps/web/src/lib/composerDraft.ts", "this.read(key).text === sent", "true"],
+  ["apps/web/src/lib/composerDraft.ts", "current.slice(sent.length)", "current"],
+  ["apps/web/src/lib/composerDraft.ts", 'this.set(from, "", "replace")', 'this.set(to, "", "replace")'],
+  ["apps/web/src/lib/composerDraft.ts", 'this.storage().setItem(agentOnlyKey(key), "1")', 'this.storage().removeItem(agentOnlyKey(key))'],
+  ["apps/web/src/lib/composerDraft.ts", "this.refresh(key); }, lease.at", "this.read(key); }, lease.at"],
+  ["apps/web/src/lib/composerDraft.ts", "onDraftStorage(event.key)", "onDraftStorage(null)"],
+  ["apps/web/src/lib/composerDraft.ts", "if (!locks) return section() !== false", "if (!locks) return false"],
+  ["apps/web/src/lib/paneMove.ts", "underSendLock(`ovis:composer-draft:${before}`", "underSendLock(`ovis:composer-draft:${after}`"],
+  ["apps/web/src/components/Composer.tsx", "return underSendLock(draftKey, () =>", "return withoutLock(draftKey, () =>"],
+  ["apps/web/src/components/Composer.tsx", "result.then(settle)", "result.then(ended)"],
+  ["apps/web/src/components/Composer.tsx", "composerDrafts.isAgentOnly(draftKey)", "false"],
   // an early return in a send's settle skips the acknowledgement
-  ["src/components/Composer.tsx", "const settle = (result: boolean | string | DraftRefusal): void => {\n      if (result === true) {", "const settle = (result: boolean | string | DraftRefusal): void => {\n      return;\n      if (result === true) {"],
+  ["apps/web/src/components/Composer.tsx", "const settle = (result: boolean | string | DraftRefusal): void => {\n      if (result === true) {", "const settle = (result: boolean | string | DraftRefusal): void => {\n      return;\n      if (result === true) {"],
 ])("detects a modeled change in %s: %s", (file, before, after) => {
   const source = read(file);
   const changed = source.replace(before, after);
@@ -45,7 +45,7 @@ it.each([
   ["120_000", "/* TTL */ 120_000"],
   ["const id = newReceiptId();", 'const id = "other";'],
 ])("ignores unmodeled edits to %s", (before, after) => {
-  const file = "src/lib/composerDraft.ts", source = read(file);
+  const file = "apps/web/src/lib/composerDraft.ts", source = read(file);
   expect(source).toContain(before);
   const changed = source.replace(before, after);
   expect(changed).not.toBe(source);
@@ -53,7 +53,7 @@ it.each([
 });
 
 it("ignores what a send's settle does after the acknowledgement", () => {
-  const file = "src/components/Composer.tsx", source = read(file), before = 'if (typeof result !== "boolean") setNote(result);';
+  const file = "apps/web/src/components/Composer.tsx", source = read(file), before = 'if (typeof result !== "boolean") setNote(result);';
   expect(source).toContain(before);
   const changed = source.replace(before, 'if (typeof result !== "boolean") setNote(null);');
   expect(composerLeaseSlice(file, changed)).toBe(composerLeaseSlice(file, source));

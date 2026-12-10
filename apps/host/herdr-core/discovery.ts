@@ -1,5 +1,5 @@
 /**
- * Finding herdr-core (`hc`) on this PC, the way the Herdr app does (herdr-app src/core_bin.rs),
+ * Finding herdr-core (`hc`) on this PC, the way the Herdr app does (herdr-app apps/web/src/core_bin.rs),
  * and whether its core runs, without ever starting one.
  *
  * Every hc command but `--version` starts a core when none runs (`hc connect` and

@@ -14,14 +14,14 @@
     "apps/host/services/usage/usage.ts": 1949,
     "packages/ghostty-wasm/engine.ts": 2001,
     "packages/protocol/protocol.ts": 1678,
-    "src/components/AccountSection.tsx": 1623,
-    "src/components/ChatView.tsx": 2156,
-    "src/components/Composer.tsx": 2134,
-    "src/components/ConnectPhoneDialog.tsx": 1817,
-    "src/components/PaneTerminal.tsx": 1680,
-    "src/lib/api.ts": 1738,
-    "src/lib/relay/shell.tsx": 1839,
-    "src/lib/useTerminalMount.ts": 3156,
-    "src/lib/ws.ts": 1626
+    "apps/web/src/components/AccountSection.tsx": 1623,
+    "apps/web/src/components/ChatView.tsx": 2156,
+    "apps/web/src/components/Composer.tsx": 2134,
+    "apps/web/src/components/ConnectPhoneDialog.tsx": 1817,
+    "apps/web/src/components/PaneTerminal.tsx": 1680,
+    "apps/web/src/lib/api.ts": 1738,
+    "apps/web/src/lib/relay/shell.tsx": 1839,
+    "apps/web/src/lib/useTerminalMount.ts": 3156,
+    "apps/web/src/lib/ws.ts": 1626
   }
 }

@@ -10,9 +10,9 @@ import { herdrRpc, sessionSnapshot, workspaceClose } from "../apps/host/herdr/cl
 import { opencodeImage } from "../apps/host/agents/opencode/opencode.ts";
 import { decodeOffer, encodeOffer } from "../packages/mux/relay-offer.ts";
 import { relayResourcePath } from "../packages/mux/relay-mux.ts";
-import { fileUrl } from "../src/lib/api.ts";
-import { userMessageImages } from "../src/lib/chatImages.ts";
-import { readerHref } from "../src/lib/fileReader.ts";
+import { fileUrl } from "../apps/web/src/lib/api.ts";
+import { userMessageImages } from "../apps/web/src/lib/chatImages.ts";
+import { readerHref } from "../apps/web/src/lib/fileReader.ts";
 import { withLiveBrowser } from "./live-browser-harness.ts";
 import { loadPagesSite, pagesResponse } from "./pages-static.ts";
 import { relayBrowserSocket, relayServerTree } from "./relay-browser-bridge.ts";
@@ -81,7 +81,7 @@ export async function relayMediaQa(tree: RelayServerTree): Promise<void> {
     const pcs: Awaited<ReturnType<typeof pc>>[] = [];
     const workspaces: string[] = [];
     const contexts: BrowserContext[] = [];
-    const png = readFileSync(join(repo, "public/icons/icon-192.png"));
+    const png = readFileSync(join(repo, "apps", "web", "public", "icons", "icon-192.png"));
     const video = join(root, "seek.mp4");
     const remoteId = "remote pc:한%";
     const remoteDir = join(root, "remote");
@@ -101,7 +101,7 @@ export async function relayMediaQa(tree: RelayServerTree): Promise<void> {
     async function pc(name: string) {
       const dir = mkdtempSync(join(root, `${name}-`));
       const stateDir = mkdtempSync(join(root, `${name}-state-`));
-      copyFileSync(join(repo, "public/icons/icon-192.png"), join(dir, "picture.png"));
+      copyFileSync(join(repo, "apps", "web", "public", "icons", "icon-192.png"), join(dir, "picture.png"));
       copyFileSync(video, join(dir, "seek.mp4"));
       writeFileSync(join(dir, "large.pdf"), Buffer.alloc(70 * 1024 * 1024));
       const pdfPage = await browser.newPage();

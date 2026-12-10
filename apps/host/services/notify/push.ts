@@ -17,7 +17,7 @@
  * - push-keys.json (PUSH_EXTRA_KEYS): key pairs other than vapid.json's, each with the endpoints
  *   made for it. Only state-merge.ts writes it, for subscriptions taken over from the other state
  *   dir of an install that had two: each is signed with the key it was made for until its device
- *   subscribes again with this server's key (src/lib/push.ts does when it next opens).
+ *   subscribes again with this server's key (apps/web/src/lib/push.ts does when it next opens).
  * - push-delivery.json: how the last push to each subscription went (`last_success_at`,
  *   `last_failure_at`, `last_failure`), by endpoint hash, with the owner and a hash of the keys it
  *   was recorded for. A device reads its own record through POST /api/push/status once it proves
@@ -421,7 +421,7 @@ export function createPushService(options: PushServiceOptions): PushService {
   /** The own name of the window each seeded pane is in, by pane key: what an alert adds to the pane's name (withWindowName). */
   const windows = new Map<string, string>();
   // the workspace a pane was last seen in: an alert names it, so the tap of an ended pane can open
-  // its workspace (src/lib/deepLink.ts resolveLink) once herdr has dropped the pane
+  // its workspace (apps/web/src/lib/deepLink.ts resolveLink) once herdr has dropped the pane
   const workspaces = new Map<string, string>();
   // what a blocked pane last said it waits for (herdr-core's agent_kind), for a PC whose pane is not looked up
   const kinds = new Map<string, string>();

@@ -930,7 +930,7 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
       }, 200, { "cache-control": "no-store" });
     }
     // this PC's own window, and the port it reaches this server on: where the page may sign in to the account through
-    // the loopback redirect, an app's own sign-in (src/lib/account/ownWindow.ts); any other window signs in with a code
+    // the loopback redirect, an app's own sign-in (apps/web/src/lib/account/ownWindow.ts); any other window signs in with a code
     const own_window = ownWindow && ctx.port !== undefined ? { port: ctx.port } : undefined;
     if (url.searchParams.get("scope") === "bridge") return jsonResponse({ ok: true, auth, bridge_protocol: BRIDGE_PROTOCOL, ...relay, ...(own_window ? { own_window } : {}), ...(security ? { security } : {}), web_ui: { boot_id: bootId }, runtime: runtime(), ...(options.launchAccepted ? { accepted: options.launchAccepted() } : {}), ...(herdr_runtime ? { herdr_runtime } : {}) }, 200, securityHeaders);
     const herdr_core = owner ? options.herdrCoreFacts?.() : undefined;

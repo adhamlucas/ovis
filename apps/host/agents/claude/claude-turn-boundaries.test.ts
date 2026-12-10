@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { parseClaudeTranscript } from "../../panes/conversation.ts";
-import { splitTurn } from "../../../../src/lib/workBlocks.ts";
+import { splitTurn } from "../../../web/src/lib/workBlocks.ts";
 
 const jsonl = (...records: unknown[]) => records.map((record) => JSON.stringify(record)).join("\n");
 const reply = (text: string, timestamp: string) => ({ type: "assistant", timestamp, message: { content: [{ type: "text", text }], stop_reason: "end_turn" } });

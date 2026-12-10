@@ -1,11 +1,11 @@
 #!/usr/bin/env bun
-import { ROLES, SHADOW_GEOMETRY } from "../src/lib/themes.ts";
-import type { Mode } from "../src/lib/themes.ts";
+import { ROLES, SHADOW_GEOMETRY } from "../apps/web/src/lib/themes.ts";
+import type { Mode } from "../apps/web/src/lib/themes.ts";
 import { isHerdrThemeId, KIND, RAW } from "./herdr-themes.ts";
 import type { HerdrThemeId, RawPalette } from "./herdr-themes.ts";
-import { deltaE, fromLab, hex, lab, luminance, mix, over, rgb, rgba } from "../src/lib/colorMath.ts";
+import { deltaE, fromLab, hex, lab, luminance, mix, over, rgb, rgba } from "../apps/web/src/lib/colorMath.ts";
 
-export { contrast, deltaE } from "../src/lib/colorMath.ts";
+export { contrast, deltaE } from "../apps/web/src/lib/colorMath.ts";
 
 export type Role = keyof typeof ROLES;
 export type ThemeRoles = Record<Role, string>;

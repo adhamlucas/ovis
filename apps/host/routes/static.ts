@@ -125,7 +125,7 @@ export function renameManifest(manifest: string, name: string): string {
  * The manifest with the app's own absolute id as a related application. Chromium's
  * getInstalledRelatedApps() matches `platform: "webapp"` entries by absolute id only, so a tab
  * in the browser can find the installed copy of the same origin. The origin differs per PC and
- * per proxy, so it is added per request, never written into public/manifest.webmanifest.
+ * per proxy, so it is added per request, never written into apps/web/public/manifest.webmanifest.
  */
 export function manifestBody(text: string, origin: string): string {
   const name = appName();
@@ -158,7 +158,7 @@ export function renameShell(html: string, name: string): string {
 
 /**
  * The shell with the account service its own pages sign in to (`ovis-pc-account-service`, read by
- * src/lib/account/service.ts): the very origin `connect-src` admits, so the two never disagree, and
+ * apps/web/src/lib/account/service.ts): the very origin `connect-src` admits, so the two never disagree, and
  * none when the account is off. The hosted shell's `ovis-account-service` is another meta.
  */
 export function accountShell(html: string): string {
@@ -241,7 +241,7 @@ export async function serveStatic(pathname: string, acceptEncoding?: string | nu
     return new Response(null, { status: 404, headers: { "cache-control": REVALIDATE, ...cspHeader() } });
   }
   return new Response(await body(Bun.file(indexPath), "shell"), {
-    // a sign-in's return carries its code in the address (src/lib/account/ownWindow.ts): no cache keeps that page, and nothing may frame it
+    // a sign-in's return carries its code in the address (apps/web/src/lib/account/ownWindow.ts): no cache keeps that page, and nothing may frame it
     headers: { "content-type": "text/html; charset=utf-8", "cache-control": pathname === "/callback" ? "no-store" : REVALIDATE, ...cspHeader(origin, { allowFrameAncestors: pathname !== "/callback" }) },
   });
 }

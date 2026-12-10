@@ -4,7 +4,7 @@ import { appContext } from "./app-context.ts";
 import { chromePath } from "./chrome-path.ts";
 
 const routeModule = async (): Promise<string> => {
-  const output = await Bun.build({ entrypoints: ["./src/lib/relay/shellRoute.ts"], target: "browser" });
+  const output = await Bun.build({ entrypoints: ["./apps/web/src/lib/relay/shellRoute.ts"], target: "browser" });
   return output.outputs[0]!.text();
 };
 

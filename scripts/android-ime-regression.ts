@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { _android } from "playwright-core";
 import { createServer } from "../apps/host/index.ts";
 import { workspaceCreate, workspaceClose, paneSendText } from "../apps/host/herdr/client.ts";
-import { KEY_BAR_LEAN_ITEMS } from "../src/lib/keyBar.ts";
+import { KEY_BAR_LEAN_ITEMS } from "../apps/web/src/lib/keyBar.ts";
 
 const serial = process.env.ANDROID_IME_SERIAL;
 assert(serial && /^emulator-\d+$/.test(serial), "Set ANDROID_IME_SERIAL to an owned emulator (physical devices are deliberately refused)");

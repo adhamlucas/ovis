@@ -10,8 +10,8 @@ import { injectBootstrap } from "./theme-bootstrap-build.ts";
 import { ANDROID_APP_FINGERPRINTS, APP_ID, IOS_APP_ID, MISSING_ASSET_PAGE, RENDER_DOCUMENT, SHELL_FILE_NAMES, SHELL_META, shellBuild, shellCaddyfile, shellFiles, shellHeaders, shellIndexHtml, shellManifest, shellRedirects } from "./shell-build.ts";
 
 const root = join(import.meta.dir, "..");
-const indexHtml = readFileSync(join(root, "index.html"), "utf8");
-const manifest = readFileSync(join(root, "public", "manifest.webmanifest"), "utf8");
+const indexHtml = readFileSync(join(root, "apps", "web", "index.html"), "utf8");
+const manifest = readFileSync(join(root, "apps", "web", "public", "manifest.webmanifest"), "utf8");
 
 function headerBlocks(text: string): Map<string, string[]> {
   const blocks = new Map<string, string[]>();

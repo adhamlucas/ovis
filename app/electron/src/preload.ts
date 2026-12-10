@@ -46,7 +46,7 @@ if (isConnectionScreen) {
   contextBridge.exposeInMainWorld("ovisLink", {
     onOpen: (listener: (query: string) => void): void => links.onOpen(listener),
   });
-  // Settings → Browser for links (src/lib/externalLink.ts): a page names a browser main found by its id, never a program
+  // Settings → Browser for links (apps/web/src/lib/externalLink.ts): a page names a browser main found by its id, never a program
   contextBridge.exposeInMainWorld("ovisBrowsers", {
     list: (): Promise<unknown> => ipcRenderer.invoke("ovis:browsers"),
     choose: (id: string | null): Promise<void> => ipcRenderer.invoke("ovis:browser-choose", id),
@@ -57,7 +57,7 @@ if (isConnectionScreen) {
     state: (): Promise<unknown> => ipcRenderer.invoke("ovis:command"),
     install: (): Promise<unknown> => ipcRenderer.invoke("ovis:command-install"),
   });
-  // the server's pages sign in to the account through the system browser (src/accountSignIn.ts);
+  // the server's pages sign in to the account through the system browser (apps/web/src/accountSignIn.ts);
   // main answers only its own server's pages, and only while an account service is named
   const named = ipcRenderer.sendSync("ovis:account-service") as { service?: unknown; providers?: unknown } | null;
   if (typeof named?.service === "string") {

@@ -63,7 +63,7 @@ test("an /api answer is gzipped as tightly as a static file, small or past the o
   let seed = 7;
   const word = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) % 1e9).toString(36);
   for (const files of [300, 3000]) {
-    const body = JSON.stringify({ files: Array.from({ length: files }, () => ({ path: `src/${word()}/${word()}.ts`, size: seed % 1e6, note: `${word()} ${word()}` })) });
+    const body = JSON.stringify({ files: Array.from({ length: files }, () => ({ path: `apps/web/src/${word()}/${word()}.ts`, size: seed % 1e6, note: `${word()} ${word()}` })) });
     const gzipped = async (path: string) => new Uint8Array(await (await compressResponse(asks(path), new Response(body, { headers: { "content-type": "application/json" } })))!.arrayBuffer());
     const api = await gzipped("/api/files");
     const plain = await gzipped(`/static/files-${files}.json`);

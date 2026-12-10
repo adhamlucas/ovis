@@ -63,7 +63,7 @@ export function roleOf(path: string, roles: Roles = ROLES): string | undefined {
   return [...roles].find(([, list]) => folder !== undefined && list.includes(folder))?.[0];
 }
 
-/** The folders of `role` as a message names them: `src/`, or `{apps/host,server}/` for several. */
+/** The folders of `role` as a message names them: `apps/web/src/`, or `{apps/host,server}/` for several. */
 export const named = (role: string): string => {
   const list = folders(role);
   return list.length === 1 ? `${list[0]}/` : `{${list.join(",")}}/`;

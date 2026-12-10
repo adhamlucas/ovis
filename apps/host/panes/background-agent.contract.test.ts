@@ -53,7 +53,7 @@ function session(store: string, id: string, agentId: string, title: string, voic
   const own = { isSidechain: true, sessionId: id, agentId };
   writeFileSync(join(store, id, "subagents", `agent-${agentId}.jsonl`), [
     json({ ...own, type: "user", timestamp: new Date().toISOString(), message: { role: "user", content: `${voice} dispatch for ${agentId}` } }),
-    json({ ...own, type: "assistant", timestamp: new Date().toISOString(), message: { id: "m1", model: "claude-opus-5", content: [{ type: "text", text: `${voice} work on ${agentId}` }, { type: "tool_use", id: "t1", name: "Read", input: { file_path: "src/parser.ts" } }] } }),
+    json({ ...own, type: "assistant", timestamp: new Date().toISOString(), message: { id: "m1", model: "claude-opus-5", content: [{ type: "text", text: `${voice} work on ${agentId}` }, { type: "tool_use", id: "t1", name: "Read", input: { file_path: "apps/web/src/parser.ts" } }] } }),
   ].join(""));
 }
 
@@ -198,7 +198,7 @@ it("reads the selected pane's running subagent, bounded, and names no path", asy
   const body: PaneBackgroundAgentDetail = await response.json();
   expect(body).toMatchObject({
     agent_id: "a1", session_id: FIRST, title: "Review the parser", agent: "reviewer", prompt: "Local dispatch for a1",
-    events: [{ kind: "text", text: "Local work on a1" }, { kind: "tool", text: 'Read {"file_path":"src/parser.ts"}' }],
+    events: [{ kind: "text", text: "Local work on a1" }, { kind: "tool", text: 'Read {"file_path":"apps/web/src/parser.ts"}' }],
     truncated: false, incomplete: false, limits: { max_read_bytes: 256 * 1024, max_output_bytes: 128 * 1024, max_events: 128 },
   });
   expect(Number.isFinite(Date.parse(body.server_time))).toBe(true);

@@ -7,7 +7,7 @@
  * A card is shown only when every fact agrees: the pane's one foreground process with a bridge
  * socket answers for its own pid, writes the session file herdr reports for the pane, has exactly
  * one form open, and that form's ask_user call is still open in that session file (pi-ask's own
- * rule, src/pending-ask.ts). Anything else, and pi without the extension, keeps the terminal.
+ * rule, apps/web/src/pending-ask.ts). Anything else, and pi without the extension, keeps the terminal.
  * Windows has no socket: the terminal there too.
  *
  * pi-ask takes every answer at once, so the card asks one question per step and keeps the earlier
@@ -202,7 +202,7 @@ export function piAskUserPrompt(paneId: string, transcript: string, bound: Bound
     label: option.recommended === true ? `${option.label} (Recommended)` : option.label,
     description: [option.description, option.preview].filter((text) => !!text).join("\n") || null,
   }));
-  // pi-ask adds "Type your own" to every question (src/state/create.ts)
+  // pi-ask adds "Type your own" to every question (apps/web/src/state/create.ts)
   options.push({ label: own("Type your own answer"), description: null });
   const custom = options.length - 1;
   const saved = Object.hasOwn(draft.answers, question.id) ? draft.answers[question.id] : undefined;

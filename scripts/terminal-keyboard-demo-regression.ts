@@ -11,8 +11,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Browser, BrowserContext, Locator, Page } from "playwright-core";
-import { KEY_BAR_FULL_ITEMS, type KeyBarItem } from "../src/lib/keyBar.ts";
-import panes from "../site/demo/fixtures/panes.json";
+import { KEY_BAR_FULL_ITEMS, type KeyBarItem } from "../apps/web/src/lib/keyBar.ts";
+import panes from "../apps/web/site/demo/fixtures/panes.json";
 import { appContext, installClock } from "./app-context.ts";
 import { withDemoBrowser } from "./demo-browser.ts";
 import { buildDemoApp } from "./demo-build.ts";

@@ -458,7 +458,7 @@ export async function handleWorkspaceRequest(request: Request, url: URL, pathnam
       const panes = snapshot.panes.filter((pane) => pane.tab_id === tab.tab_id);
       if (panes.length !== 1 || !panes[0]) return conflictResponse("multi_pane_tab", "only a tab with one pane can move to another workspace");
       // herdr names an unnamed tab by its place in the row, which it moves up when a tab before it
-      // closes while the tab keeps its number (src/lib/tabName.ts): that name is not carried over
+      // closes while the tab keeps its number (apps/web/src/lib/tabName.ts): that name is not carried over
       const place = snapshot.tabs.filter((candidate) => candidate.workspace_id === tab.workspace_id).indexOf(tab) + 1;
       const named = tab.label.trim();
       const label = named === "" || named === String(place) ? null : named;

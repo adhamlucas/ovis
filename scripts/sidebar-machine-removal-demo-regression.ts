@@ -7,7 +7,7 @@ import { chromium, type Locator, type Page } from "playwright-core";
 import { chromePath } from "./chrome-path.ts";
 import { openPcMenu } from "./pc-menu.ts";
 import { prepareMachineControlsDemo } from "./sidebar-machine-controls-fixture.ts";
-import { SUPPORTED_ENTRIES } from "../src/lib/themes.ts";
+import { SUPPORTED_ENTRIES } from "../apps/web/src/lib/themes.ts";
 import { serveDemo } from "./demo-server.ts";
 
 const app = mkdtempSync(join(tmpdir(), "herdr-sidebar-machine-removal-"));

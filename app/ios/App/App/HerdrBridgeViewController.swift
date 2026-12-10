@@ -1152,7 +1152,7 @@ class HerdrBridgeViewController: CAPBridgeViewController {
 
     private static var korean: Bool { Locale.preferredLanguages.first?.lowercased().hasPrefix("ko") ?? false }
 
-    /// The hosted Connect a PC screen's colours (the Codex theme of src/styles.css, as app/web/shell.css copies them),
+    /// The hosted Connect a PC screen's colours (the Codex theme of apps/web/src/styles.css, as app/web/shell.css copies them),
     /// light or dark as the phone is: behind the web view before a page paints, and on the covers.
     private static func look(_ light: UInt32, _ dark: UInt32) -> UIColor {
         let rgb = { (value: UInt32) in UIColor(red: CGFloat(value >> 16 & 0xff) / 255, green: CGFloat(value >> 8 & 0xff) / 255, blue: CGFloat(value & 0xff) / 255, alpha: 1) }
@@ -1321,7 +1321,7 @@ class HerdrBridgeViewController: CAPBridgeViewController {
     }
 
     /// Run in a PC's page the app is about to replace: the client keeps the pane state it holds in memory alone in
-    /// storage for the next page of its address (src/lib/paneLifetime.ts carry), never sending it.
+    /// storage for the next page of its address (apps/web/src/lib/paneLifetime.ts carry), never sending it.
     private static let leavingScript = "window.dispatchEvent(new Event('ovis-page-leaving'))"
     private static let leavingWait: TimeInterval = 1
 
@@ -1373,7 +1373,7 @@ class HerdrBridgeViewController: CAPBridgeViewController {
         shown.carryThenOpen(link, from: webView)
     }
 
-    /// A tapped ring of the account's doorbell (OvisPushPlugin.tapped): the shell answers it (src/lib/account/doorbell.ts)
+    /// A tapped ring of the account's doorbell (OvisPushPlugin.tapped): the shell answers it (apps/web/src/lib/account/doorbell.ts)
     /// by opening the PC where a join waits, read from the account service, never from the ring. A page of the shell on
     /// screen is told at once; any other screen (a PC at its own address, the app's own page) gives way to the shell's
     /// first screen, the current PC kept to go back to. The shell's page also takes the ring as it starts (OvisPush
@@ -1408,7 +1408,7 @@ class HerdrBridgeViewController: CAPBridgeViewController {
         }
     }
 
-    /// ACCOUNT_RING_EVENT in src/lib/account/doorbell.ts.
+    /// ACCOUNT_RING_EVENT in apps/web/src/lib/account/doorbell.ts.
     private static let ringScript = "window.dispatchEvent(new Event('ovis-account-ring')); true"
 
     /// Opens `link`'s PC once the page in `webView` kept what it holds in memory alone, or a second on, whichever comes

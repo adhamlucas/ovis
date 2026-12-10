@@ -196,7 +196,7 @@ service no longer rings when a device signs in.
 The app keeps, per account, a record of the PCs it has opened: by PC relay key, with `since`, `last`
 and `how` (`paired`, `added`, `ssh`, `window` or `none`). It lives in the browser's storage under
 `ovis:seen-pcs:<account>` (the newest 256 PCs) and survives sign-out. The code is
-[`src/lib/account/seenPcs.ts`](../src/lib/account/seenPcs.ts). This history is for display: deleting it
+[`apps/web/src/lib/account/seenPcs.ts`](../apps/web/src/lib/account/seenPcs.ts). This history is for display: deleting it
 does not make an account key new to a PC.
 
 ### What decides how a PC opens

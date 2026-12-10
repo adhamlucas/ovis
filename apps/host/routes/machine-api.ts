@@ -189,7 +189,7 @@ function transportFailure(id: string, path: string, error: unknown): Response {
 
 /**
  * An answer this app will not pass on: too large to hold, or unreadable where it must be redacted.
- * Its fixed message names none of it; the browser shows it in the UI language by the code (src/lib/api.ts).
+ * Its fixed message names none of it; the browser shows it in the UI language by the code (apps/web/src/lib/api.ts).
  */
 function unusableAnswer(id: string, path: string, error: RemoteResponseTooLarge | RemoteResponseInvalid): Response {
   const tooLarge = error instanceof RemoteResponseTooLarge;

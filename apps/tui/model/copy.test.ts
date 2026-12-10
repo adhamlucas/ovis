@@ -250,7 +250,7 @@ it("output clears an active selection before yank", async () => {
 
 const WRAPPED_URL = `https://example.org/${"seg/".repeat(12)}tail/file.ts:12`;
 const LONG_URL = `https://example.org/${"seg/".repeat(27)}end.html`;
-const WRAPPED_PATH = `./${"directory-name/".repeat(4)}src/components/Widget.tsx:120:8`;
+const WRAPPED_PATH = `./${"directory-name/".repeat(4)}apps/web/src/components/Widget.tsx:120:8`;
 const WRAPPED_HASH = " ".repeat(45) + "0123456789abcdef".repeat(4);
 const WRAP_CUTS = [
   ["URL", [WRAPPED_URL.slice(0, 58)], "g/seg/seg/tail/file.ts:12"],

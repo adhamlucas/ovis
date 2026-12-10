@@ -25,5 +25,5 @@
   "apps/host/submit.contract.test.ts": 5,
   "apps/host/services/access/tailscale.test.ts": 1,
   "apps/host/services/updates/updater.test.ts": 1,
-  "src/lib/pluginRun.ts": 1
+  "apps/web/src/lib/pluginRun.ts": 1
 }

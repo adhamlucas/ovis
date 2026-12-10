@@ -166,7 +166,7 @@ try {
   console.log("PASS model and reasoning metadata update without a new message");
 
   const imagePath = join(root, "native-image.png");
-  copyFileSync("public/icons/icon-192.png", imagePath);
+  copyFileSync("apps/web/public/icons/icon-192.png", imagePath);
   records.push({ type: "event_msg", timestamp: "2026-09-22T00:00:22Z", payload: { type: "user_message", message: "", local_images: [imagePath] } });
   persist();
   const nativeImage = log.locator(".chat-user-images img");

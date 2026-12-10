@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { MAX_PENDING_PER_OWNER, MAX_PENDING_PER_PANE, PendingInputs, PendingInputError, samePendingIdentity, type PendingIdentity } from "./pending-input.ts";
-import { PendingMessageStore } from "../../../src/lib/pendingMessages.ts";
+import { PendingMessageStore } from "../../web/src/lib/pendingMessages.ts";
 
 describe("pending target identity", () => {
   const identity: PendingIdentity = { agent: "claude", terminalId: "t1", session: null, processPid: 12, processBirth: 100_000, omoSession: null };

@@ -116,10 +116,10 @@ describe("Command Code command catalog", () => {
   it("walks command ancestors through the repository boundary", () => {
     const home = temp();
     const repo = join(temp(), "repo");
-    const cwd = join(repo, "src", "nested");
+    const cwd = join(repo, "apps", "web", "src", "nested");
     mkdirSync(cwd, { recursive: true });
     put(join(repo, ".git"), "");
-    for (const [directory, name] of [[cwd, "near"], [join(repo, "src"), "middle"], [repo, "root"], [join(repo, ".."), "outside"]] as const) {
+    for (const [directory, name] of [[cwd, "near"], [join(repo, "apps", "web", "src"), "middle"], [repo, "root"], [join(repo, ".."), "outside"]] as const) {
       put(join(directory, ".commandcode", "commands", `${name}.md`), name);
     }
     const names = source.discover(context(home, cwd)).map(({ name }) => name);
@@ -131,7 +131,7 @@ describe("Command Code command catalog", () => {
     it(`keeps one deploy row using ${withUser ? "user" : "cwd"} command precedence`, () => {
       const home = temp();
       const repo = temp();
-      const cwd = join(repo, "src");
+      const cwd = join(repo, "apps", "web", "src");
       put(join(repo, ".git"), "");
       put(join(repo, ".commandcode", "commands", "deploy.md"), "Root");
       const local = join(cwd, ".commandcode", "commands", "deploy.md");
@@ -465,7 +465,7 @@ describe("Command Code command catalog", () => {
     const home = temp();
     const repo = join(temp(), "repo");
     mkdirSync(join(repo, ".git"), { recursive: true });
-    const cwd = join(repo, "src");
+    const cwd = join(repo, "apps", "web", "src");
     mkdirSync(cwd, { recursive: true });
     skill(join(repo, "vendor", "skills"), "project-extra");
     skill(join(repo, "team", "skills"), "user-extra");
@@ -499,7 +499,7 @@ describe("Command Code command catalog", () => {
     const home = temp();
     const repo = join(temp(), "repo");
     mkdirSync(join(repo, ".git"), { recursive: true });
-    const cwd = join(repo, "src");
+    const cwd = join(repo, "apps", "web", "src");
     mkdirSync(cwd, { recursive: true });
     skill(join(repo, "vendor", "base-skills"), "base-extra");
     skill(join(repo, "vendor", "local-skills"), "local-extra");

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, spyOn } from "bun:test";
 import { chmodSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, win32 } from "node:path";
-import { describeProgress } from "../../../../src/lib/bridgeProgress.ts";
+import { describeProgress } from "../../../web/src/lib/bridgeProgress.ts";
 import type { SetupJob, SetupStepCode } from "../../../../packages/protocol/machines.ts";
 import type { PanePromptResponse } from "../../../../packages/protocol/protocol.ts";
 import { paneNotificationTag } from "../../../../packages/protocol/notify-policy.ts";
