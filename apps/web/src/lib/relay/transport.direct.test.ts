@@ -252,7 +252,9 @@ describe("direct carriers in the relay transport", () => {
       }
       return pc.openChannel(channelOffer, options);
     };
-    const transport = await transportFor(pc, store, pc.offer, { openChannel });
+    // the relay joins the race once direct's head start (DIRECT_HEAD_START_MS) is over: on a clock that does not move,
+    // a count of 0 says the direct carrier paired on its own, however long it took to answer
+    const transport = await transportFor(pc, store, pc.offer, { openChannel, clock: new TestClock() });
     expect(transport.route).toBe("direct");
     expect(relayAttempts).toBe(0);
     expect(pc.channels[0]!.direct).toBe(pc.offer.direct![0]);
