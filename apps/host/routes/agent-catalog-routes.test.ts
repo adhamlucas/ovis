@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { AGENT_CATALOG, catalogPlatform, type AgentCatalogResponse } from "../../../packages/protocol/agent-catalog.ts";
 import { AgentDetector, catalogLocator, runVersion } from "../panes/agent-catalog-detect.ts";
 import { handleAgentCatalogRequest } from "./agent-catalog-routes.ts";
-import type { LoginPathProbe } from "../agents/common/shell-agent.ts";
+import type { LoginPathProbe } from "../platform/login-shell.ts";
 import { createServer } from "../index.ts";
 import * as runtime from "../herdr-core/runtime.ts";
 import { handleMachineRequest } from "./machine-api.ts";

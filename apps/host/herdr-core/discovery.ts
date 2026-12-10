@@ -11,7 +11,7 @@ import { lstatSync, readlinkSync, realpathSync, statSync, type Stats } from "nod
 import { homedir, userInfo } from "node:os";
 import { delimiter, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { HerdrCoreFacts } from "../../../packages/protocol/machines.ts";
-import { loginPathProbe, loginShell } from "../agents/common/shell-agent.ts";
+import { loginPathProbe, loginShell } from "../platform/login-shell.ts";
 import { userHome } from "../../../packages/protocol/user-home.ts";
 import { coreSocket, plainSession } from "../../../packages/hc/core-socket.ts";
 import { harmlessGroups } from "../platform/harmless-groups.ts";
@@ -413,7 +413,7 @@ export async function hcVersion(bin: string, env: Env, timeoutMs: number): Promi
   return match ? match[1]! : null;
 }
 
-/** the login shell's PATH through the probe Agents uses too (apps/host/agents/common/shell-agent.ts): marked, bounded, its group killed */
+/** the login shell's PATH through the probe Agents uses too (apps/host/platform/login-shell.ts): marked, bounded, its group killed */
 async function loginShellPath(env: Env, platform: NodeJS.Platform): Promise<string | null> {
   if (platform === "win32") return null;
   const shell = loginShell(env);

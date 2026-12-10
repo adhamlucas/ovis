@@ -1,7 +1,7 @@
 import { closeSync, mkdirSync, openSync, readFileSync, readSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, delimiter, isAbsolute, join } from "node:path";
-import { loginEnvProbe, loginShell } from "../agents/common/shell-agent.ts";
+import { loginEnvProbe, loginShell } from "../platform/login-shell.ts";
 import type { HcConnection } from "../../../packages/hc/connection.ts";
 import { SERVER_ENV } from "./hc-connect.ts";
 import { TERMINAL_COLOUR } from "../../../packages/hc/layout-ops.ts";
@@ -19,7 +19,7 @@ type SourceEnv = Record<string, string | undefined>;
 const SESSION_ENV = /^(?:HOME|USER|LOGNAME|SHELL|PATH|LANG|LC_[A-Z_]+|TZ|TMPDIR|XDG_RUNTIME_DIR|DBUS_SESSION_BUS_ADDRESS|SSH_AUTH_SOCK|DISPLAY|WAYLAND_DISPLAY|XAUTHORITY|ZDOTDIR|XDG_CONFIG_HOME)$/;
 
 /**
- * BUN_BE_BUN is the compiled server's own: it sets it to run the probe as Bun (apps/host/agents/common/shell-agent.ts), the probe prints it back
+ * BUN_BE_BUN is the compiled server's own: it sets it to run the probe as Bun (apps/host/platform/login-shell.ts), the probe prints it back
  * with the rest, and a pane that had it would run every Bun-compiled program (an agent's CLI, this server) as bare Bun.
  */
 const NOT_SETTINGS = /^(?:PWD|OLDPWD|SHLVL|_|TERM|COLORTERM|BUN_BE_BUN|HC_.*|HERDR_.*)$/;

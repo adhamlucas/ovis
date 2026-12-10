@@ -3,7 +3,8 @@ import { open } from "node:fs/promises";
 import { homedir } from "node:os";
 import { delimiter, dirname, isAbsolute, join } from "node:path";
 import { meetsMinVersion, parseVersion, type AgentCatalogEntry, type AgentInstallState, type CatalogPlatform } from "../../../packages/protocol/agent-catalog.ts";
-import { defaultAgentPathProbe, loginShell, type LoginPathProbe } from "../agents/common/shell-agent.ts";
+import { defaultAgentPathProbe } from "../agents/common/shell-agent.ts";
+import { loginShell, type LoginPathProbe } from "../platform/login-shell.ts";
 import { shellCommandLine } from "../platform/shell-quote.ts";
 
 export const VERSION_TIMEOUT_MS = 5_000;
