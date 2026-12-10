@@ -1,0 +1,44 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "composite": true,
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "rootDir": "..",
+    "outDir": "../.tsbuild/packages-web",
+    "tsBuildInfoFile": "../.tsbuild/packages-web.tsbuildinfo",
+    "lib": [
+      "ES2022",
+      "ES2024.Promise",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "types": []
+  },
+  "references": [
+    {
+      "path": "./crypto/vendor/paseo-e2ee"
+    }
+  ],
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.json"
+  ],
+  "exclude": [
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/*.test.d.ts",
+    "**/*test-helpers.ts",
+    "**/*.fixture.ts",
+    "crypto/vendor/**",
+    "crypto/fixtures/**",
+    "**/package.json",
+    "hc/**",
+    "protocol/desktop-command-listener.ts",
+    "protocol/desktop-process.ts",
+    "protocol/gjc-native.ts",
+    "protocol/user-home.ts"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "./packages/crypto/vendor/paseo-e2ee"
+    },
+    {
+      "path": "./packages/tsconfig.web.json"
+    },
+    {
+      "path": "./packages/tsconfig.bun.json"
+    },
+    {
+      "path": "./apps/web/tsconfig.web.json"
+    },
+    {
+      "path": "./tsconfig.server.json"
+    },
+    {
+      "path": "./apps/tui/tsconfig.json"
+    }
+  ]
+}

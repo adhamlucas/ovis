@@ -6,11 +6,21 @@
     ],
     "types": [
       "bun"
-    ]
+    ],
+    "composite": true,
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "rootDir": ".",
+    "outDir": ".tsbuild/host",
+    "tsBuildInfoFile": ".tsbuild/host.tsbuildinfo"
   },
   "references": [
     {
       "path": "./packages/crypto/vendor/paseo-e2ee"
+    },
+    {
+      "path": "./packages/tsconfig.bun.json"
     }
   ],
   "include": [
@@ -21,5 +31,15 @@
     "apps/host/**/*.fixture.ts",
     "apps/host/**/*.fake.ts",
     "apps/host/**/*test-helpers.ts"
+  ],
+  "files": [
+    "package.json",
+    "scripts/install-keeper.ts",
+    "scripts/pty-sidecar.ts",
+    "scripts/release-asset.ts",
+    "scripts/release-assets.ts",
+    "scripts/server-install.ts",
+    "scripts/server-manifest.ts",
+    "scripts/server-release-files.ts"
   ]
 }

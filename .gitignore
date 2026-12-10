@@ -1,5 +1,7 @@
 node_modules/
 dist/
+# what `bun run typecheck` builds and remembers (scripts/typecheck.ts)
+.tsbuild/
 # the hosted shell, `bun run build:shell` (scripts/shell-build.ts)
 dist-shell/
 *.log

@@ -11,11 +11,21 @@
       "react",
       "react-dom",
       "vite/client"
-    ]
+    ],
+    "composite": true,
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "rootDir": ".",
+    "outDir": "../../.tsbuild/web",
+    "tsBuildInfoFile": "../../.tsbuild/web.tsbuildinfo"
   },
   "references": [
     {
       "path": "../../packages/crypto/vendor/paseo-e2ee"
+    },
+    {
+      "path": "../../packages/tsconfig.web.json"
     }
   ],
   "include": [
