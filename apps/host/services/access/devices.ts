@@ -14,7 +14,7 @@ import { createHash, createPublicKey, randomBytes, randomInt, timingSafeEqual } 
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { compareAdmission, isRowOrigin, legacyOrigin, type RowOrigin } from "../../account/admission-order.ts";
-import { type AccountBinding, type AccountClear, type ClearReason, PcAccountState } from "../../account/pc-binding.ts";
+import { type AccountBinding, type AccountClear, PcAccountState } from "../../account/pc-binding.ts";
 import { isAccountId } from "../../../../packages/crypto/account-records.ts";
 import { blockMade, saveLocalRevokes } from "../../account/legacy-state.ts";
 import { RevokeAllIntent } from "../../account/revoke-all-intent.ts";
@@ -22,7 +22,7 @@ import type { AccessAnswer, AccountRow, AccountRowSource, ListCommit } from "../
 import { accountOpensAll, OVIS_ACCOUNT_OPENS_ALL } from "../../../../packages/protocol/account-devices-api.ts";
 import { accountDeviceId, AccountRecordError, isIsoTime, parseAccountRecord, type AddRecord, type RemoveRecord } from "../../../../packages/crypto/account-records.ts";
 import { verifyRelayProof } from "../../relay/auth-proof.ts";
-import { logAccess } from "../../platform/connection-diagnostics.ts";
+import { logAccess, type ClearReason } from "../../platform/connection-diagnostics.ts";
 import { deviceKindFromUserAgent, inferDeviceKind, isDeviceKind, type DeviceKind } from "../../../../packages/protocol/access.ts";
 import { type AccountPairing, type AccountPairingEnd, type AccountPairingState, type AccountPairingTurnedAway, type DevicePairedEvent, type DeviceRemovedEvent, type DevicePairToken, type DeviceRole, type DevicesRevokedAll, type PairedDevice, type DeviceConnection, STREAM_COOKIE_PREFIX } from "../../../../packages/protocol/protocol.ts";
 import type { MuxClock } from "../../../../packages/mux/relay-mux-engine.ts";

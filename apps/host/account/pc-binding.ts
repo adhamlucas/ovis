@@ -13,11 +13,9 @@ import { closeSync, openSync, readFileSync, realpathSync, statSync, unlinkSync, 
 import { join, resolve } from "node:path";
 import { isAccountKeyEncoding, isIsoTime } from "../../../packages/crypto/account-records.ts";
 import { writePrivateState } from "../platform/private-state.ts";
-import { logAccess } from "../platform/connection-diagnostics.ts";
+import { logAccess, type ClearReason } from "../platform/connection-diagnostics.ts";
 import { ADMISSION_FILE, type OriginFrom, type OriginHow, type RowOrigin } from "./admission-order.ts";
 
-/** `unlisted`: a PC bound on the account service's word that the account stopped listing (one press, docs/account.md) */
-export type ClearReason = "revoke_all" | "identity_reset" | "unlisted";
 /** How long a PC a device's link just brought into an account waits for that device to list it, before a missing listing counts as a removal. */
 export const FIRST_LISTING_MS = 10 * 60_000;
 /** Who made an `unlisted` clear when the PC did it itself: its older one-press binding named no listing the account service still confirms. */

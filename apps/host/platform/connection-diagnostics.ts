@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 import type { DeviceRole } from "../../../packages/protocol/access.ts";
 import type { SessionError } from "../../../packages/mux/relay-mux.ts";
-import type { ClearReason } from "../account/pc-binding.ts";
+
+/** `unlisted`: a PC bound on the account service's word that the account stopped listing (one press, docs/account.md) */
+export type ClearReason = "revoke_all" | "identity_reset" | "unlisted";
 
 type AccessEvent =
   | { event: "relay.session.accepted"; origin: "local-pairing" | "account"; role: DeviceRole; device_no: number | null }
