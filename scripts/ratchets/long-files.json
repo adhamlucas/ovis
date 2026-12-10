@@ -15,7 +15,6 @@
     "packages/protocol/protocol.ts": 1678,
     "apps/web/src/components/AccountSection.tsx": 1598,
     "apps/web/src/components/ChatView.tsx": 2156,
-    "apps/web/src/components/Composer.tsx": 1754,
     "apps/web/src/components/ConnectPhoneDialog.tsx": 1817,
     "apps/web/src/lib/relay/shell.tsx": 1839,
     "apps/web/src/lib/useTerminalMount.ts": 3156,

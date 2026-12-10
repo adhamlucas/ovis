@@ -286,7 +286,8 @@ Copyright (c) 2026 T3 Tools Inc.
   `apps/web/src/components/settings/SettingsPanels.tsx`
 - `src/components/Composer.tsx`, `src/components/Composer.css`, `src/components/ComposerMenu.tsx`,
   `src/components/ComposerAttachments.tsx`, `src/components/ComposerNoteLine.tsx`,
-  `src/components/ComposerStatus.tsx` <-
+  `src/components/ComposerStatus.tsx`, `src/components/useComposerAttachments.ts`,
+  `src/components/ComposerControls.tsx`, `src/components/composerTaps.ts`, `src/components/useComposerFit.ts` <-
   `apps/web/src/components/chat/ComposerSurface.tsx`,
   `apps/web/src/components/chat/ComposerControl.tsx`,
   `apps/web/src/components/chat/ChatComposer.tsx`

@@ -6,21 +6,23 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type ClipboardEvent,
   type DragEvent,
   type KeyboardEvent,
   type ReactNode,
 } from "react";
 import { flushSync } from "react-dom";
-import { ArrowUp, ClipboardPaste, LoaderCircle, Plus, Square } from "lucide-react";
 
 import "./Composer.css";
 
 import type { AgentStatus, ClientRole, ConversationMetadata, PlanSummary, SlashCommand } from "../../../../packages/protocol/protocol.ts";
-import { AttachmentTiles, type Attachment, type ComposerNote, type PastedAttachmentNote } from "./ComposerAttachments.tsx";
+import { AttachmentTiles, type ComposerNote } from "./ComposerAttachments.tsx";
+import { ComposerLeftControls, ComposerQuickRows, ComposerSendStop } from "./ComposerControls.tsx";
 import { ComposerMenus } from "./ComposerMenu.tsx";
 import { ComposerNoteLine } from "./ComposerNoteLine.tsx";
-import { ComposerStatusRow, fitComposerStatus, useComposerUsage } from "./ComposerStatus.tsx";
+import { ComposerStatusRow, useComposerUsage } from "./ComposerStatus.tsx";
+import { useComposerFit } from "./useComposerFit.ts";
+import { fieldOffset, useComposerAttachments } from "./useComposerAttachments.ts";
+import { useAcceptSwipe, useCommitWait, useComposerPaste, usePasteAndSend } from "./composerTaps.ts";
 import { skillSyntax } from "../../../../packages/protocol/skill-syntax.ts";
 import { labelledAgent } from "../../../../packages/protocol/supported-agents.ts";
 import { useMachineApi, useMachineId } from "../lib/machineContext.tsx";
@@ -45,49 +47,30 @@ import {
   type DraftRefusal,
   draftSendNote,
   editBetween,
-  followMention,
-  followPlace,
-  imageMention,
-  insertMentionAt,
-  mentionWhole,
-  type TextEdit,
   MAX_COMPOSER_CHARS,
-  mentionPlace,
   namesHiddenCommand,
-  placedMention,
   type PlacedMention,
   rankSlashCommands,
-  removeMention,
   sendsBarePick,
   slashCommandReplacement,
   submitNote,
 } from "../lib/compose.ts";
-import { composerFull, formatChars, pasteOverflow } from "../lib/composerLength.ts";
-import { countPasteLines, createPastedTextFile, shouldAttachLongPaste } from "../lib/composerLongPaste.ts";
-import { normalizeComposerImageFile } from "../lib/composerImageMime.ts";
-import { ImageLabels, imageLabel, labelsUpload, type BoxEdit } from "../lib/imageLabels.ts";
+import { composerFull, formatChars } from "../lib/composerLength.ts";
+import { ImageLabels, type BoxEdit } from "../lib/imageLabels.ts";
 import { paneStatus } from "../lib/status.ts";
 import { reportedModelName, usePaneModel } from "./ComposerModel.tsx";
-import { useFacesArrived } from "../lib/fontFaces.ts";
 import { activeTrigger, applyCompletion, type ActiveTrigger } from "../lib/mentions.ts";
 import { resolveComposerMenuActiveItemId } from "../lib/composerMenuHighlight.ts";
 import { enterSendsOn, quickReplyButtons, useSettings } from "../lib/settings.ts";
 import { planForPane } from "../lib/usage.ts";
-import { Artifacts } from "./Artifacts.tsx";
 import { ImageLightbox } from "./ImageLightbox.tsx";
-import { OmpBtw } from "./OmpBtw.tsx";
 import { SideQuestions } from "./SideQuestions.tsx";
 import type { GalleryImage } from "../lib/imageViewer.ts";
 import { sideQuestionOf, sideQuestions } from "../lib/sideQuestions.ts";
-import { BackgroundTasks } from "./BackgroundTasks.tsx";
-import { MicButton, VoiceRecordingPill, useDictation } from "./VoiceInput.tsx";
+import { VoiceRecordingPill, useDictation } from "./VoiceInput.tsx";
 import { usePaneCommands } from "../lib/usePaneCommands.ts";
-import { isTaskAgent } from "../../../../packages/protocol/task-agents.ts";
 import { useT } from "../lib/i18n.ts";
-import { uploadFailure } from "../lib/userError.ts";
-import { AttachmentTooLargeError } from "../lib/api.ts";
 import { modalOpen } from "../lib/focus.ts";
-import { trackAcceptSwipe, type SwipeMove, type SwipeVerdict } from "../lib/swipeAccept.ts";
 
 export interface ComposerProps {
   connected: boolean;
@@ -124,13 +107,7 @@ export interface ComposerProps {
   secretUp?: () => boolean;
 }
 
-const UPLOADS_AT_ONCE = 3;
-const ATTACH_LIMIT = 100;
-const PREVIEW_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp", "image/svg+xml"] as const;
 const SLASH_USAGE_KEY = "ovis:slash-usage";
-const COMMIT_WAIT_MS = 300;
-
-let attachmentSequence = 0;
 
 /** The browser's undo or redo that made the box's input, if one did. */
 function undone(event: Event): BoxEdit["history"] {
@@ -142,10 +119,6 @@ function undone(event: Event): BoxEdit["history"] {
 function draftOffset(text: string, offset: number): number {
   for (let cr = text.indexOf("\r\n"); cr !== -1 && cr < offset; cr = text.indexOf("\r\n", cr + 2)) offset++;
   return offset;
-}
-
-function fieldOffset(text: string, offset: number): number {
-  return text.slice(0, offset).replace(/\r\n/g, "\n").length;
 }
 
 const fieldText = (draft: string): string => draft.replace(/\r\n?/g, "\n");
@@ -215,10 +188,6 @@ export function Composer({
   useEffect(() => {
     if (autoFocus && !modalOpen()) textareaRef.current?.focus({ preventScroll: true });
   }, [autoFocus]);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const attachmentsRef = useRef<Attachment[]>([]);
-  const attachmentPreviews = useRef(new Map<number, string>());
-  const removedAttachments = useRef(new Set<number>());
   const fileRequest = useRef(0);
   const draftKey = composerDraftKey(paneStorageId(machineId, paneId));
   const subscribeDraft = useCallback(
@@ -260,131 +229,24 @@ export function Composer({
   const caretRef = useRef(caret);
   const [announcement, setAnnouncement] = useState<{ id: number; text: string } | null>(null);
   const announce = useCallback((text: string) => setAnnouncement((previous) => ({ id: (previous?.id ?? 0) + 1, text })), []);
-  /** where each file's path goes, by attachment id (#3216): places in `placesText`, moved with each edit this composer makes */
-  const places = useRef(new Map<number, number>());
-  const placesText = useRef(text);
-  /** Places from our own untouched restored fill: they hold only while the cleared box stays empty. */
-  const orphans = useRef(new Set<number>());
-  /** the draft's replacement count (composerDrafts.replacements) the places were last checked against */
-  const replacements = composerDrafts.replacements(draftKey);
-  const seenReplacements = useRef(replacements);
-  /** each placed path, by attachment id: where it is, followed through every edit, so its tile never claims a path that is gone */
-  const placed = useRef(new Map<number, PlacedMention>());
-  /** the box's selection as last seen: what the next edit typed or pasted over */
-  const selection = useRef({ start: caret, end: caret });
-  /** where an IME composition began: a file pasted or picked during one goes before the syllable being composed */
-  const compositionStart = useRef(0);
-  /** files detached by an edit in the box, by attachment id: the tile, its path as it was in `before`, the text before that edit, and what is left of the path */
-  const erased = useRef(new Map<number, { attachment: Attachment; mention: PlacedMention; before: string; remains: PlacedMention | null }>());
-  const releasePreview = useCallback((id: number) => {
-    const url = attachmentPreviews.current.get(id);
-    if (url) URL.revokeObjectURL(url);
-    attachmentPreviews.current.delete(id);
+  const [note, setNote] = useState<ComposerNote | null>(null);
+
+  /** the box's selection, or the caret where the box does not hold this text yet */
+  const readSelection = useCallback((): { start: number; end: number; direction?: "forward" | "backward" | "none" } => {
+    const element = textareaRef.current;
+    const draft = textRef.current;
+    if (element?.value !== fieldText(draft)) return { start: caretRef.current, end: caretRef.current };
+    return { start: draftOffset(draft, element.selectionStart), end: draftOffset(draft, element.selectionEnd), direction: element.selectionDirection };
   }, []);
-  const forgetErased = useCallback(() => {
-    for (const id of erased.current.keys()) releasePreview(id);
-    erased.current.clear();
-  }, [releasePreview]);
-  /** one line for assistive tech per file detached from the message: the tile going is what the screen shows */
-  const announceDetached = useCallback((gone: readonly Attachment[]) => {
-    if (gone.length > 0) announce(gone.map((item) => t("{name} detached from the message", { name: item.file.name })).join(" "));
-  }, [announce, t]);
-  /**
-   * Files detached because a draft written from elsewhere replaced the one they were picked in
-   * (#3216): the file is only detached from this message, and goes into no other draft; with no edit
-   * here to undo, it is picked again if wanted
-   */
-  const takeOut = useCallback((ids: readonly number[]) => {
-    if (ids.length === 0) return;
-    const gone = attachmentsRef.current.filter((item) => ids.includes(item.id));
-    for (const id of ids) {
-      placed.current.delete(id);
-      places.current.delete(id);
-      pastedTexts.current.delete(id);
-      removedAttachments.current.add(id);
-      releasePreview(id);
-    }
-    setAttachments((current) => current.filter((item) => !ids.includes(item.id)));
-    announceDetached(gone);
-  }, [announceDetached, releasePreview]);
-  /** an orphaned place lasts only while the box is empty: anything written there is a new draft */
-  const settleOrphans = useCallback((next: string) => {
-    if (next === "") return;
-    for (const id of orphans.current) places.current.delete(id);
-    orphans.current.clear();
-  }, []);
-  /**
-   * The box's own edit: the places and placed paths move with it. A path it breaks or takes detaches
-   * its file (what is left of the path stays as the user's text, untouched); an edit that brings the
-   * text back to what it was (an undo), or the path typed whole again, brings the tile back with it.
-   */
-  const movePlaces = useCallback((edit: TextEdit, next: string, undo = false) => {
-    const labels = images.current.labels;
-    const before = placesText.current;
-    for (const [id, at] of places.current) places.current.set(id, followPlace(at, edit, next));
-    const back: { attachment: Attachment; mention: PlacedMention }[] = [];
-    for (const [id, out] of erased.current) {
-      const remains = out.remains && followMention(out.remains, edit);
-      // an image's label typed again by hand is text: only an undo or redo to a text that showed it (lib/imageLabels.ts) brings the image back
-      const path = out.attachment.path ?? "";
-      const label = labelsUpload(machineId, path) ? (undo && labels.label(next, path)) || null : undefined;
-      // where that text showed it, removed with the spaces the box put around it
-      if (label) back.push({ attachment: out.attachment, mention: { ...out.mention, start: label.start, end: label.end } });
-      else if (label === null) { erased.current.set(id, { ...out, remains }); continue; }
-      else if (next === out.before) back.push({ attachment: out.attachment, mention: out.mention });
-      else if (remains && mentionWhole(next, remains)) back.push({ attachment: out.attachment, mention: remains });
-      else { erased.current.set(id, { ...out, remains }); continue; }
-      erased.current.delete(id);
-    }
-    const broken: Attachment[] = [];
-    for (const [id, mention] of placed.current) {
-      const moved = followMention(mention, edit);
-      if (moved !== null && mentionWhole(next, moved)) { placed.current.set(id, moved); continue; }
-      placed.current.delete(id);
-      const attachment = attachmentsRef.current.find((item) => item.id === id);
-      if (!attachment) continue;
-      erased.current.set(id, { attachment, mention, before, remains: moved });
-      broken.push(attachment);
-    }
-    for (const { attachment, mention } of back) placed.current.set(attachment.id, mention);
-    if (broken.length > 0 || back.length > 0) {
-      setAttachments((current) => [...current.filter((item) => !broken.includes(item)), ...back.map(({ attachment }) => ({ ...attachment, state: "ready" as const }))].sort((a, b) => a.id - b.id));
-    }
-    announceDetached(broken);
-    if (back.length > 0) announce(back.map(({ attachment }) => t("{name} attached", { name: attachment.file.name })).join(" "));
-    settleOrphans(next);
-    placesText.current = next;
-  }, [announce, announceDetached, machineId, settleOrphans, t]);
-  /**
-   * The draft replaced by a write that is not this box's own edit (another tab, a restored send): no
-   * place or placed path points into it any more. Only withdrawing our own untouched restored fill
-   * leaves waiting files at the start, and only until the user begins a new draft.
-   */
-  const dropPlaces = useCallback((next: string, clearedFill = false) => {
-    forgetErased();
-    takeOut([...placed.current.keys()]);
-    // with nothing left to undo, a label whose image the new draft lacks, typed again, is text
-    images.current.labels.keepOnly(drafted(next));
-    if (clearedFill) for (const id of places.current.keys()) { places.current.set(id, 0); orphans.current.add(id); }
-    else { places.current.clear(); orphans.current.clear(); }
-    placesText.current = next;
-  }, [drafted, forgetErased, takeOut]);
-  /**
-   * Brings the places up to `current`, the draft as written: the draft store says by its replacement
-   * count whether a write from elsewhere replaced it (composerDrafts.replacements); the only other
-   * writes are appends after it (a quote, a recovered message), which leave every place where it is.
-   */
-  const syncPlaces = useCallback((current: string) => {
-    const replaced = composerDrafts.replacements(draftKey);
-    if (replaced !== seenReplacements.current) {
-      seenReplacements.current = replaced;
-      dropPlaces(current);
-      return;
-    }
-    if (current === placesText.current) return;
-    settleOrphans(current);
-    placesText.current = current;
-  }, [draftKey, dropPlaces, settleOrphans]);
+  const {
+    attachments, setAttachments, attachmentsRef, attachmentPreviews, pastedTexts,
+    places, placesText, placed, erased, selection, compositionStart, replacements, seenReplacements,
+    releasePreview, forgetErased, movePlaces, dropPlaces, syncPlaces, uploadQueue, waitingMentions,
+    placeWaitingMentions, placeHere, uploadImages, retryUpload, removeAttachment,
+  } = useComposerAttachments({
+    machineId, draftKey, images, drafted, setText, textRef, caretRef, setCaret, textareaRef, composingRef, mounted, announce, setNote,
+    readSelection, onUploadImage,
+  });
   /** the box's text replaced whole by this composer: a restored send's fill of a blank box, and the clear of that fill untouched */
   /** `saved`: the draft to keep, when `next` shows its images as labels the box has no edit history for */
   const replaceText = useCallback((next: string, saved?: string) => {
@@ -405,12 +267,8 @@ export function Composer({
   const highlightedItemId = useRef<string | null>(null);
   const highlightedSearchKey = useRef<string | null>(null);
   const [menuDismissed, setMenuDismissed] = useState(false);
-  const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [previewAttachmentId, setPreviewAttachmentId] = useState<number | null>(null);
   const [dragging, setDragging] = useState(false);
-  const [note, setNote] = useState<ComposerNote | null>(null);
-  const pastedTextCount = useRef(0);
-  const pastedTexts = useRef(new Map<number, PastedAttachmentNote>());
   // the card's own refusal (a reply that is none of its options) is about that card: it goes once the card is answered
   // or another takes its place, and one that comes back after that is not shown. Any other note stays
   const openCard = useRef(card);
@@ -434,9 +292,6 @@ export function Composer({
   }, [card?.id]); // eslint-disable-line react-hooks/exhaustive-deps -- a card is its id
   const quickOpen = settings.showQuickReplies;
   const quickReplies = quickReplyButtons(settings);
-  const [boxWidth, setBoxWidth] = useState(0);
-
-  attachmentsRef.current = attachments;
   textRef.current = text;
   caretRef.current = caret;
   const syntax = skillSyntax(kind);
@@ -528,94 +383,7 @@ export function Composer({
       attachmentPreviews.current.clear();
     };
   }, [forgetErased]);
-
-  // The app's faces swap in after the first paint (fonts/fonts.css, font-display: swap) and are
-  // not as wide as the fallback they replace. No box changes size for that, so nothing else
-  // would measure again: each face's arrival (lib/fontFaces.ts) renders the composer once more, which sizes the message
-  // box (below) and fits the model label (fitStatus) with the face that is drawn.
-  const facesLoaded = useFacesArrived();
-
-  const sizeTextarea = useCallback(() => {
-    const element = textareaRef.current;
-    const measurement = measurementRef.current;
-    if (!element || !measurement) return;
-    // Measuring the live field at auto height enlarges the transcript and clamps its scroll.
-    element.style.height = `${measurement.scrollHeight}px`;
-  }, []);
-
-  // A keystroke burst coalesces into one measure per frame: the first character schedules the
-  // frame, the rest leave it pending, and the callback clears its own id so the next burst re-arms.
-  const sizeFrame = useRef(0);
-  useLayoutEffect(() => {
-    if (sizeFrame.current !== 0) return;
-    sizeFrame.current = requestAnimationFrame(() => {
-      sizeFrame.current = 0;
-      sizeTextarea();
-    });
-  }, [sizeTextarea, text]);
-  useEffect(() => () => cancelAnimationFrame(sizeFrame.current), []);
-
-  // Rare events (the placeholder showing or hiding, a box width change, a face arriving) resize in
-  // the same layout pass: a synchronous measure costs nothing there and avoids a frame of
-  // visibly-wrong height. It also drops any pending coalesced frame, which would only re-measure.
-  useLayoutEffect(() => {
-    cancelAnimationFrame(sizeFrame.current);
-    sizeFrame.current = 0;
-    sizeTextarea();
-  }, [sizeTextarea, text.length === 0 ? placeholder : null, boxWidth, facesLoaded]);
-
-  useEffect(() => {
-    const frame = requestAnimationFrame(sizeTextarea);
-    return () => cancelAnimationFrame(frame);
-  }, [sizeTextarea, settings.chatFontSize, settings.chatFontFamily, settings.uiFontFamily, resolvedLanguage, settings.density]);
-
-  useEffect(() => {
-    const element = textareaRef.current;
-    if (!element) return;
-    const observer = new ResizeObserver(() => setBoxWidth(element.clientWidth));
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-
-  const fitStatus = useCallback((): void => {
-    const status = statusRef.current;
-    if (status) fitComposerStatus(status, surfaceRef.current, hintRef.current);
-  }, []);
-
-  useEffect(() => {
-    const frame = requestAnimationFrame(fitStatus);
-    return () => cancelAnimationFrame(frame);
-  }, [fitStatus, settings.uiFontSize, settings.uiFontFamily,
-    settings.chatFontSize, settings.chatFontFamily, settings.density]);
-
-  // A resize fits the row on the next frame: marking it inside the observer's own callback can
-  // change the card's height there, which the browser reports as a ResizeObserver loop. The status
-  // column is watched too: a control beside it (Send for Stop, the mic) narrows it in a card of the
-  // same width, and the name it holds is never cut
-  useLayoutEffect(() => {
-    const surface = surfaceRef.current;
-    const status = statusRef.current;
-    if (!surface) return;
-    let frame = 0;
-    let width = Math.round(surface.getBoundingClientRect().width);
-    let statusWidth = Math.round(status?.getBoundingClientRect().width ?? 0);
-    setCardWidth(width);
-    const observer = new ResizeObserver(() => {
-      const next = Math.round(surface.getBoundingClientRect().width);
-      const nextStatus = Math.round(status?.getBoundingClientRect().width ?? 0);
-      if (next === width && nextStatus === statusWidth) return;
-      statusWidth = nextStatus;
-      if (next !== width) {
-        width = next;
-        setCardWidth(width);
-      }
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(fitStatus);
-    });
-    observer.observe(surface);
-    if (status) observer.observe(status);
-    return () => { observer.disconnect(); cancelAnimationFrame(frame); };
-  }, []);
+  const { facesLoaded, fitStatus } = useComposerFit({ textareaRef, measurementRef, surfaceRef, statusRef, hintRef, text, placeholder, settings, resolvedLanguage, setCardWidth });
 
   const triggerCommands = useMemo(() => (trigger?.kind === "slash" ? commandsForTrigger(commands, kind, trigger) : []), [kind, commands, trigger]);
   const filteredCommands = useMemo(
@@ -750,43 +518,7 @@ export function Composer({
     element.selectionStart = element.selectionEnd = clampedCaret;
     if (activeRef.current) element.focus();
   }, []);
-
-  // a forward swipe across the empty box takes the suggestion, as Tab does; a phone has no Tab.
-  // Not while text is selected: the finger is dragging the selection's handles. A finger that
-  // comes down anywhere else, even briefly, ends the stroke: the box never sees its events
-  const swipe = useRef<((move: SwipeMove) => SwipeVerdict) | null>(null);
-  const stopSwipe = useCallback(() => {
-    swipe.current = null;
-    document.removeEventListener("touchstart", stopSwipe, { capture: true });
-  }, []);
-  useEffect(() => stopSwipe, [stopSwipe]);
   const swipeable = offered !== null && text === "" && !viewOnly;
-  const swipeAccept = useMemo(() => {
-    const follow = (event: React.TouchEvent<HTMLTextAreaElement>, touch: React.Touch | undefined, touches: number) => {
-      if (!swipe.current || !touch) return;
-      const verdict = swipe.current({ x: touch.clientX, y: touch.clientY, at: event.timeStamp, touches });
-      if (verdict === "pending") return;
-      stopSwipe();
-      if (verdict === "accept" && document.getSelection?.()?.isCollapsed !== false) acceptSuggestionRef.current();
-    };
-    return {
-      onTouchStart: (event: React.TouchEvent<HTMLTextAreaElement>) => {
-        stopSwipe();
-        const touch = event.touches[0];
-        if (!swipeable || event.touches.length !== 1 || !touch || document.getSelection?.()?.isCollapsed === false) return;
-        swipe.current = trackAcceptSwipe({ x: touch.clientX, y: touch.clientY, at: event.timeStamp, viewportWidth: window.innerWidth,
-          rtl: window.getComputedStyle?.(event.currentTarget).direction === "rtl" });
-        document.addEventListener("touchstart", stopSwipe, { capture: true, passive: true });
-      },
-      onTouchMove: (event: React.TouchEvent<HTMLTextAreaElement>) => follow(event, event.touches[0], event.touches.length),
-      // the lift can carry the stroke's last stretch
-      onTouchEnd: (event: React.TouchEvent<HTMLTextAreaElement>) => {
-        follow(event, event.changedTouches[0], 1);
-        stopSwipe();
-      },
-      onTouchCancel: stopSwipe,
-    };
-  }, [swipeable, stopSwipe]);
 
   const acceptSuggestion = useCallback(() => {
     if (viewOnly || offered === null || textRef.current !== "" || composingRef.current) return;
@@ -798,6 +530,7 @@ export function Composer({
   }, [offered, setTextAndCaret, viewOnly]);
   const acceptSuggestionRef = useRef(acceptSuggestion);
   acceptSuggestionRef.current = acceptSuggestion;
+  const swipeAccept = useAcceptSwipe(swipeable, acceptSuggestionRef);
 
   useEffect(() => onQuoted(paneStorageId(machineId, paneId), () => {
     const element = textareaRef.current;
@@ -806,126 +539,7 @@ export function Composer({
     setTextAndCaret(quoted, quoted.length);
     if (element) element.scrollTop = element.scrollHeight;
   }), [boxed, draftKey, machineId, paneId, setTextAndCaret]);
-
-  /** the box's selection, or the caret where the box does not hold this text yet */
-  const readSelection = useCallback((): { start: number; end: number; direction?: "forward" | "backward" | "none" } => {
-    const element = textareaRef.current;
-    const draft = textRef.current;
-    if (element?.value !== fieldText(draft)) return { start: caretRef.current, end: caretRef.current };
-    return { start: draftOffset(draft, element.selectionStart), end: draftOffset(draft, element.selectionEnd), direction: element.selectionDirection };
-  }, []);
-
-  // an upload finishes while the user may be typing: its mention goes where it was pasted, picked or
-  // dropped (insertMentionAt), and the caret and selection only move along with the text they sit in,
-  // without taking focus; a selection that ends at the place keeps its end before the path, so typing
-  // over it never deletes the path
-  const insertMention = useCallback((next: { text: string; at: number; length: number }, selected: ReturnType<typeof readSelection>): void => {
-    const moved = (position: number) => (position >= next.at ? position + next.length : position);
-    const start = moved(selected.start);
-    const end = selected.start < selected.end && selected.end === next.at ? selected.end : moved(selected.end);
-    textRef.current = next.text;
-    placesText.current = next.text;
-    caretRef.current = start;
-    const fieldStart = fieldOffset(next.text, start), fieldEnd = fieldOffset(next.text, end);
-    selection.current = { start: fieldStart, end: fieldEnd };
-    flushSync(() => {
-      setText(next.text);
-      setCaret(start);
-    });
-    textareaRef.current?.setSelectionRange(fieldStart, fieldEnd, selected.direction);
-  }, []);
-
-  const uploadQueue = useRef<Attachment[]>([]);
-  const uploadsRunning = useRef(0);
   const barePick = useRef<string | null>(null);
-  const waitingMentions = useRef<{ id: number; path: string; name: string }[]>([]);
-  /** the attachments whose upload has not finished: one picked after them waits, so labels number in pick order */
-  const unfinished = useRef(new Set<number>());
-  const placeWaitingMentions = useCallback(() => {
-    if (waitingMentions.current.length === 0) return;
-    syncPlaces(textRef.current);
-    // a finished upload whose draft was replaced has no place left: it is detached now, not after
-    // whatever the new text waits for (a lone /command, a composition), which would hold Send meanwhile
-    const placeless = waitingMentions.current.filter(({ id }) => !places.current.has(id) && !removedAttachments.current.has(id)).map(({ id }) => id);
-    if (placeless.length > 0) {
-      waitingMentions.current = waitingMentions.current.filter(({ id }) => !placeless.includes(id));
-      takeOut(placeless);
-    }
-    if (composingRef.current || /^\/\S*$/u.test(textRef.current)) return;
-    const waiting = waitingMentions.current.sort((a, b) => a.id - b.id);
-    waitingMentions.current = [];
-    const attached: string[] = [];
-    for (const [index, { id, path, name }] of waiting.entries()) {
-      if (removedAttachments.current.has(id)) continue;
-      // the box shows an image as its label, and the message sends its path (lib/imageLabels.ts); another file goes in as its path
-      const labelled = labelsUpload(machineId, path);
-      // only a label waits for the uploads picked before it, so labels number in pick order; a path goes in at once
-      if (labelled && [...unfinished.current].some((other) => other < id && !removedAttachments.current.has(other))) {
-        waitingMentions.current.push(...waiting.slice(index));
-        break;
-      }
-      const place = places.current.get(id);
-      const n = labelled ? images.current.labels.next(drafted(textRef.current)) : 0;
-      const mention = labelled ? `${imageLabel(n)} ` : imageMention(path);
-      /** where this path went in, once it went in */
-      let inserted: PlacedMention | undefined;
-      // no place: the draft it was pasted in was written over from elsewhere (syncPlaces), and the
-      // file stays attached without its path going into the new one
-      if (place !== undefined) {
-        const selected = readSelection();
-        const text = textRef.current;
-        const landing = (place: number): number => {
-          let at = mentionPlace(text, place);
-          if (selected.start < at && at < selected.end) {
-            at = selected.start;
-            while (at > 0 && /\S/u.test(text[at - 1]!)) at--;
-            at = mentionPlace(text, at);
-          }
-          for (const other of placed.current.values()) if (other.start < at && at < other.end) at = other.start;
-          if (selected.start < at && at < selected.end) {
-            // The leading /command or an existing path rules out the left edge. Use the right one.
-            at = selected.end;
-            for (const other of placed.current.values()) if (other.start < at && at < other.end) at = other.end;
-            while (/\S/u.test(text[at] ?? " ")) at++;
-          }
-          return at;
-        };
-        const next = insertMentionAt(text, mention, landing(place), drafted(text).length - text.length + imageMention(path).length - mention.length);
-        // no room for the whole path: this attachment and the ones picked after it stay waiting, in
-        // their order, Send stays off, and the next edit of the text tries again (the effect below);
-        // a cut path would name a file that is not there, so the tile says how much to cut instead
-        if (next.missing !== undefined) {
-          const missing = next.missing;
-          waitingMentions.current.push(...waiting.slice(index));
-          setAttachments((current) => current.map((item) => (item.id === id ? { ...item, state: "no-room", missing } : item)));
-          break;
-        }
-        // the other places move with it; one that lands at the same place (after a leading /command,
-        // or at the front of a placed path it is inside) goes after it when picked after it, so a batch
-        // keeps its order
-        places.current.delete(id);
-        orphans.current.delete(id);
-        for (const [other, at] of places.current) {
-          const lands = landing(at);
-          places.current.set(other, lands === next.at ? lands + (other > id ? next.length : 0) : at + (at >= next.at ? next.length : 0));
-        }
-        const shift: TextEdit = { start: next.at, removed: 0, inserted: next.length };
-        for (const [other, earlier] of placed.current) {
-          const moved = followMention(earlier, shift);
-          if (moved !== null) placed.current.set(other, moved);
-        }
-        inserted = placedMention(next, mention);
-        if (labelled) images.current.labels.place(text, next.text, inserted, path, n);
-        insertMention(next, selected);
-        placed.current.set(id, inserted);
-      }
-      // no place: the draft it was picked in was replaced from elsewhere, and it goes into no other one
-      if (inserted === undefined) { takeOut([id]); continue; }
-      setAttachments((current) => current.map((item) => (item.id === id ? { ...item, path, state: "ready" } : item)));
-      attached.push(t("{name} attached", { name }));
-    }
-    if (attached.length > 0) announce(attached.join(" "));
-  }, [announce, drafted, insertMention, machineId, readSelection, syncPlaces, t, takeOut]);
 
   useEffect(() => {
     if (waitingMentions.current.length === 0) return;
@@ -959,128 +573,6 @@ export function Composer({
     },
     [kind, machineId, onOpenHistory, setTextAndCaret, text],
   );
-
-  const pumpUploads = useCallback(() => {
-    while (mounted.current && uploadsRunning.current < UPLOADS_AT_ONCE && uploadQueue.current.length > 0) {
-      const attachment = uploadQueue.current.shift()!;
-      if (removedAttachments.current.has(attachment.id)) continue;
-      uploadsRunning.current += 1;
-      void normalizeComposerImageFile(attachment.file)
-        .then((preview) => {
-          if (!mounted.current || removedAttachments.current.has(attachment.id)) return;
-          if (preview !== attachment.file && !attachmentPreviews.current.has(attachment.id)) {
-            const previewUrl = URL.createObjectURL(preview);
-            attachmentPreviews.current.set(attachment.id, previewUrl);
-            setAttachments((current) => current.map((item) => item.id === attachment.id ? { ...item, previewUrl } : item));
-          }
-          // If JPEG preparation fails, it must still have the original file and type.
-          return onUploadImage(preview.type === "image/jpeg" ? attachment.file : preview);
-        })
-        .then(
-          (path) => {
-            unfinished.current.delete(attachment.id);
-            if (path === undefined || !mounted.current || removedAttachments.current.has(attachment.id)) return;
-            waitingMentions.current.push({ id: attachment.id, path, name: attachment.file.name });
-            placeWaitingMentions();
-          },
-          (error: unknown) => {
-            if (!mounted.current || removedAttachments.current.has(attachment.id)) return;
-            setAttachments((current) =>
-              current.map((item) => (item.id === attachment.id ? { ...item, state: "error" } : item)),
-            );
-            const pastedFallback = pastedTexts.current.get(attachment.id);
-            if (error instanceof AttachmentTooLargeError) {
-              const message = attachment.leftOut ? `${error.message} ${attachment.leftOut}` : error.message;
-              setNote(pastedFallback !== undefined ? { attachment, message, pastedFallback } : message);
-              return;
-            }
-            const failure = uploadFailure(error);
-            setNote(pastedFallback !== undefined ? { attachment, failure, pastedFallback } : { attachment, failure });
-          },
-        )
-        .finally(() => {
-          uploadsRunning.current -= 1;
-          // a failed upload holds back no file picked after it
-          if (unfinished.current.delete(attachment.id) && mounted.current) placeWaitingMentions();
-          pumpUploads();
-        });
-    }
-  }, [onUploadImage, placeWaitingMentions]);
-
-  /** where a paste or pick is made: the caret or the selection's start, or where an IME composition still in progress began */
-  const placeHere = useCallback(() => (composingRef.current ? compositionStart.current : readSelection().start), [readSelection]);
-
-  /** `place`: where in the text the paste, pick or drop was made, which its paths go to */
-  const uploadImages = useCallback(
-    (incoming: readonly File[], place: number): readonly Attachment[] => {
-      const images = incoming.slice(0, ATTACH_LIMIT);
-      if (images.length === 0) return [];
-
-      const leftOut = images.length < incoming.length
-        ? t("Only the first {count} of {total} files were taken.", { count: images.length, total: incoming.length })
-        : null;
-      const added = images.map<Attachment>((file) => {
-        const id = ++attachmentSequence;
-        const previewUrl = (PREVIEW_TYPES as readonly string[]).includes(file.type) ? URL.createObjectURL(file) : "";
-        if (previewUrl) attachmentPreviews.current.set(id, previewUrl);
-        return {
-          id,
-          file,
-          previewUrl,
-          path: null,
-          state: "uploading",
-          leftOut,
-        };
-      });
-      syncPlaces(textRef.current);
-      for (const { id } of added) { places.current.set(id, place); unfinished.current.add(id); }
-      setAttachments((current) => [...current, ...added]);
-      setNote(leftOut);
-      uploadQueue.current.push(...added);
-      pumpUploads();
-      return added;
-    },
-    [pumpUploads, syncPlaces, t],
-  );
-
-  const retryUpload = useCallback((attachment: Attachment) => {
-    setNote(pastedTexts.current.get(attachment.id) ?? null);
-    setAttachments((current) => current.map((item) => (item.id === attachment.id ? { ...item, state: "uploading" } : item)));
-    unfinished.current.add(attachment.id);
-    uploadQueue.current.push(attachment);
-    pumpUploads();
-  }, [pumpUploads]);
-
-  const removeAttachment = useCallback((attachment: Attachment) => {
-    syncPlaces(textRef.current);
-    // only the path this upload put in, where it is now: a copy the user typed stays
-    const inserted = placed.current.get(attachment.id);
-    removedAttachments.current.add(attachment.id);
-    places.current.delete(attachment.id);
-    placed.current.delete(attachment.id);
-    pastedTexts.current.delete(attachment.id);
-    releasePreview(attachment.id);
-    setAttachments((current) => current.filter((item) => item.id !== attachment.id));
-    setNote((current) => typeof current === "object" && current !== null
-      && ((("failure" in current || "message" in current) && current.attachment.id === attachment.id) || ("pastedAttachment" in current && current.pastedAttachment.id === attachment.id))
-      ? null : current);
-    if (inserted) {
-      setText((current) => {
-        const { text: next, edit } = removeMention(current, inserted, [...placed.current.values()]);
-        movePlaces(edit, next);
-        textRef.current = next;
-        caretRef.current = Math.min(caretRef.current, next.length);
-        return next;
-      });
-    } else {
-      // removing a path that had no room leaves the text as it was, so the paths waiting behind it
-      // would wait for the next edit: try them now
-      placeWaitingMentions();
-    }
-    // its label, typed again, is text: only after the write above, which still reads the draft with it
-    const path = attachmentsRef.current.find((item) => item.id === attachment.id)?.path ?? attachment.path;
-    if (path !== null) images.current.labels.forget(path);
-  }, [movePlaces, placeWaitingMentions, releasePreview, setText, syncPlaces]);
 
   /** `clearDraft`: the terminal draft a DraftRefusal named, which the user asked to clear and send over;
    * `sendAnyway`: the user saw the box a DraftRefusal showed and sends over it; `now`: Ctrl+Enter; `hold`: Alt+Enter. */
@@ -1205,61 +697,7 @@ export function Composer({
   sendRef.current = send;
   const connectedRef = useRef(connected);
   connectedRef.current = connected;
-
-  // A Send tapped while the keyboard still composes the last word (Gboard composes every word,
-  // CJK IMEs an open syllable) finishes that word and sends once it commits. The button keeps
-  // focus (above), so nothing in the tap commits the word: a blur does (Chrome ends the
-  // composition on a focus change and fires compositionend at once), and the refocus inside the
-  // same gesture keeps the keyboard up. A keyboard that still does not commit by the tap's
-  // deadline gets the tap withdrawn with a note, so a later commit never sends on its own.
-  const commitWait = useRef<{ timer: ReturnType<typeof setTimeout> | null; deadline: number } | null>(null);
-  const clearCommitWait = useCallback(() => {
-    if (commitWait.current?.timer != null) clearTimeout(commitWait.current.timer);
-    commitWait.current = null;
-  }, []);
-  useEffect(() => clearCommitWait, [clearCommitWait]);
-  // a drop withdraws the tap: a quick reconnect inside the wait must not send it after all
-  useEffect(() => {
-    if (connected || commitWait.current === null) return;
-    clearCommitWait();
-    setNote(t("Not sent: the terminal is disconnected."));
-  }, [clearCommitWait, connected, t]);
-  const awaitCommit = useCallback((current: { timer: ReturnType<typeof setTimeout> | null; deadline: number }) => {
-    if (current.timer !== null) clearTimeout(current.timer);
-    current.timer = null;
-    const left = current.deadline - Date.now();
-    if (left <= 0) { commitWait.current = null; setNote(t("Finish the word, then send.")); return; }
-    setNote(t("Finishing the word…"));
-    current.timer = setTimeout(() => {
-      if (commitWait.current !== current) return;
-      commitWait.current = null;
-      setNote(t("Finish the word, then send."));
-    }, left);
-  }, [t]);
-  const sendTapped = useCallback(() => {
-    // only a tap on a live connection waits for the commit: the wait ends with that connection
-    if (!composingRef.current || !connected) { clearCommitWait(); send(); return; }
-    clearCommitWait();
-    const tapped = { timer: null, deadline: Date.now() + COMMIT_WAIT_MS };
-    commitWait.current = tapped;
-    const element = textareaRef.current;
-    if (element !== null && document.activeElement === element) {
-      element.blur();
-      element.focus({ preventScroll: true });
-    }
-    // committed inside the tap (Chrome, Gboard): compositionend already queued the send, no note
-    if (composingRef.current && commitWait.current === tapped) awaitCommit(tapped);
-  }, [awaitCommit, clearCommitWait, connected, send]);
-  const sendCommitted = useCallback(() => {
-    const current = commitWait.current;
-    if (current === null) return;
-    if (composingRef.current) { awaitCommit(current); return; }
-    clearCommitWait();
-    setNote(null);
-    if (!sendRef.current() && textRef.current.trim().length > 0) {
-      setNote(connectedRef.current ? t("Not sent. Send it again.") : t("Not sent: the terminal is disconnected."));
-    }
-  }, [awaitCommit, clearCommitWait, t]);
+  const { commitWait, sendTapped, sendCommitted } = useCommitWait({ connected, send, sendRef, connectedRef, textRef, textareaRef, composingRef, setNote });
 
   const sendBeside = useCallback((deliver: () => ReturnType<typeof onSend>, draft?: string) => {
     if (!connected || sending) return;
@@ -1292,57 +730,10 @@ export function Composer({
   }, [connected, draftKey, sending]);
   const sendQuick = useCallback((reply: string) => sendBeside(() => onSend(reply)), [onSend, sendBeside]);
   const sendDraft = useCallback((draft: string) => sendBeside(() => onSend(draft, draft), draft), [onSend, sendBeside]);
-
-  /**
-   * Paste and send (#2493): this device's clipboard is read on the press, never the PC's, and its text goes into the
-   * empty box and out through Send, so it is queued, refused or kept exactly as a typed message would be. A read that
-   * answers after the pane, the connection or the box changed sends nothing; nothing is cut to fit or retried.
-   */
-  const [pasteReading, setPasteReading] = useState(false);
-  const pasteReadingRef = useRef(false);
-  /** each change of the box's text: a read that answers after any edit (typed and cleared too) sends nothing */
-  const textEdits = useRef({ text, count: 0 });
-  if (textEdits.current.text !== text) textEdits.current = { text, count: textEdits.current.count + 1 };
-  const pasted = useRef<{ key: string; text: string } | null>(null);
-  useEffect(() => {
-    const waiting = pasted.current;
-    if (waiting === null) return;
-    pasted.current = null;
-    if (waiting.key === draftKey && waiting.text === saved) send();
-  }, [draftKey, saved, send]);
-  const pasteAndSend = useCallback(() => {
-    if (pasteReadingRef.current || composingRef.current) return;
-    if (!connected || sending || textRef.current !== "" || attachmentsRef.current.length > 0) return;
-    const clipboard = typeof navigator === "undefined" ? undefined : navigator.clipboard;
-    if (typeof clipboard?.readText !== "function") { setNote(t("Paste is not available here. Use the keyboard's own paste in the message box.")); return; }
-    const key = draftKey;
-    const pressedOn = drops.current;
-    const editsAt = textEdits.current.count;
-    const here = (): boolean => mounted.current && draftKeyRef.current === key;
-    pasteReadingRef.current = true;
-    setPasteReading(true);
-    setNote(null);
-    clipboard.readText().then((clip) => {
-      if (!here()) return;
-      if (clip.trim().length === 0) { setNote(t("Nothing to paste: the clipboard is empty.")); return; }
-      if (clip.length > MAX_COMPOSER_CHARS) { setNote(t("The clipboard holds more than a message's {max} characters. Nothing was sent.", { max: formatChars(MAX_COMPOSER_CHARS) })); return; }
-      if (!connectedRef.current || drops.current !== pressedOn || composingRef.current || textRef.current !== ""
-        || textEdits.current.count !== editsAt || attachmentsRef.current.length > 0 || secretUp?.()) return;
-      composerDrafts.refresh(key);
-      const stored = composerDrafts.read(key);
-      if (stored.text !== "" || stored.sending) return;
-      textRef.current = clip;
-      caretRef.current = clip.length;
-      pasted.current = { key, text: clip };
-      composerDrafts.set(key, clip, "replace");
-      setCaret(clip.length);
-    }, () => {
-      if (here()) setNote(t("The clipboard could not be read. Use the keyboard's own paste in the message box."));
-    }).finally(() => {
-      pasteReadingRef.current = false;
-      if (mounted.current) setPasteReading(false);
-    });
-  }, [connected, draftKey, secretUp, sending, t]);
+  const { pasteReading, pasteAndSend } = usePasteAndSend({
+    connected, sending, text, saved, draftKey, draftKeyRef, send, secretUp, textRef, caretRef, setCaret, attachmentsRef, composingRef,
+    mounted, drops, connectedRef, setNote,
+  });
 
   const onKeyDown = useCallback(
     (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -1418,76 +809,10 @@ export function Composer({
     [acceptSuggestion, agentStatus, carried.length, choices, connected, holdShortcutEnabled, menuDismissed, menuOpen, mobile, offered, onAbort, selectCompletion, selectedIndex, send, sendBeside, setTextAndCaret, enterSends, trigger, waitingAnswer],
   );
 
-  const pasteAttachmentAsText = useCallback((entry: PastedAttachmentNote) => {
-    syncPlaces(textRef.current);
-    const placedNow = placed.current.get(entry.pastedAttachment.id);
-    const pendingPlace = places.current.get(entry.pastedAttachment.id);
-    const insertAt = placedNow === undefined ? pendingPlace ?? entry.place
-      : removeMention(textRef.current, placedNow, [...placed.current.values()]).edit.start;
-    removeAttachment(entry.pastedAttachment);
-    const current = textRef.current;
-    const at = Math.min(Math.max(0, insertAt), current.length);
-    const budget = Math.max(0, MAX_COMPOSER_CHARS - drafted(current).length);
-    const over = Math.max(0, entry.text.length - budget);
-    const chunk = entry.text.slice(0, budget);
-    const next = current.slice(0, at) + chunk + current.slice(at);
-    setTextAndCaret(next, at + chunk.length);
-    if (over > 0) {
-      setNote(t("{count} characters of the paste did not fit: a message holds {max}.", { count: formatChars(over), max: formatChars(MAX_COMPOSER_CHARS) }));
-    } else {
-      setNote(null);
-    }
-    textareaRef.current?.focus();
-  }, [drafted, removeAttachment, setTextAndCaret, syncPlaces, t]);
-
-  const onPaste = useCallback(
-    (event: ClipboardEvent<HTMLTextAreaElement>) => {
-      const box = event.currentTarget;
-      const images = Array.from(event.clipboardData.items)
-        .filter((item) => item.kind === "file")
-        .map((item) => item.getAsFile())
-        .filter((file): file is File => file !== null);
-      if (images.length > 0) {
-        event.preventDefault();
-        void uploadImages(images, placeHere());
-        return;
-      }
-      const pasted = event.clipboardData.getData("text");
-      if (settings.composerAttachLongPaste && !viewOnly && !secretUp?.() && shouldAttachLongPaste(pasted)) {
-        event.preventDefault();
-        const selected = readSelection();
-        const start = composingRef.current ? compositionStart.current : selected.start;
-        const end = composingRef.current ? start : selected.end;
-        if (end > start) {
-          const current = textRef.current;
-          setTextAndCaret(current.slice(0, start) + current.slice(end), start);
-        }
-        const file = createPastedTextFile(pasted, ++pastedTextCount.current);
-        const [attached] = uploadImages([file], start);
-        if (attached) {
-          const entry: PastedAttachmentNote = {
-            pastedAttachment: attached,
-            text: pasted,
-            place: start,
-            lines: countPasteLines(pasted),
-            chars: pasted.length,
-          };
-          pastedTexts.current.set(attached.id, entry);
-          setNote(entry);
-        }
-        return;
-      }
-      const over = pasteOverflow(box.value, box.selectionStart, box.selectionEnd, pasted, MAX_COMPOSER_CHARS);
-      if (over > 0) {
-        // the box cuts the paste itself; the change event it fires would clear a note, so this one is kept for it
-        const cut = t("{count} characters of the paste did not fit: a message holds {max}.", { count: formatChars(over), max: formatChars(MAX_COMPOSER_CHARS) });
-        pasteCutNote.current = cut;
-        setNote(cut);
-        setTimeout(() => { pasteCutNote.current = null; }, 0);
-      }
-    },
-    [placeHere, readSelection, secretUp, setTextAndCaret, settings.composerAttachLongPaste, t, uploadImages, viewOnly],
-  );
+  const { pasteAttachmentAsText, onPaste } = useComposerPaste({
+    textRef, textareaRef, composingRef, compositionStart, places, placed, pastedTexts, pasteCutNote, syncPlaces, removeAttachment,
+    uploadImages, placeHere, readSelection, drafted, setTextAndCaret, setNote, attachLongPaste: settings.composerAttachLongPaste, viewOnly, secretUp,
+  });
 
   const onDrop = useCallback(
     (event: DragEvent<HTMLDivElement>) => {
@@ -1536,32 +861,11 @@ export function Composer({
     <div className={`composer${notices ? " has-notices" : ""}`} role="group" aria-label={t("Message composer")} data-dictating={dictation.voice.state !== "idle" ? "" : undefined} inert={inert || undefined}>
       {greeting}
       {notices}
-      {/* no Tab key on a phone: the suggestion can be a chip there that fills the box, when Settings asks for it; a tap
-          on the grey words in the box only focuses it, so the tap that starts the user's own reply never takes it */}
-      {settings.suggestionChip && offered !== null && text === "" && (
-        <div className="composer-quick composer-suggestion-row">
-          <button type="button" className="composer-quick-reply composer-suggestion" title={t("Use the suggestion")} onClick={() => { tally(() => usageCounters.paneUse("composer_suggestion", machineId)); acceptSuggestion(); }}>
-            <span aria-hidden="true">↹ </span>{offered}
-          </button>
-        </div>
-      )}
-
-      {quickOpen && quickReplies.length > 0 && (
-        <div className="composer-quick" role="group" aria-label={t("Quick replies")}>
-          {quickReplies.map((reply, index) => (
-            <button
-              key={`${index}:${reply}`}
-              type="button"
-              className="composer-quick-reply"
-              title={t("Send “{reply}”", { reply })}
-              disabled={viewOnly || !connected || sending}
-              onClick={() => { tally(() => usageCounters.paneUse("composer_quick_reply", machineId)); sendQuick(reply); }}
-            >
-              {reply}
-            </button>
-          ))}
-        </div>
-      )}
+      <ComposerQuickRows
+        suggestion={settings.suggestionChip && offered !== null && text === "" ? offered : null}
+        onSuggestion={() => { tally(() => usageCounters.paneUse("composer_suggestion", machineId)); acceptSuggestion(); }}
+        replies={quickOpen ? quickReplies : []} repliesDisabled={viewOnly || !connected || sending}
+        onReply={(reply) => { tally(() => usageCounters.paneUse("composer_quick_reply", machineId)); sendQuick(reply); }} />
 
       <ReplyCommentsChip comments={comments} storageKey={commentsKey} waiting={commentsHeld} />
 
@@ -1661,83 +965,20 @@ export function Composer({
           aria-hidden="true"
         />
 
-        <div className="composer-controls composer-controls-left">
-          <input
-            ref={fileInputRef}
-            type="file"
-            multiple
-            hidden
-            onChange={(event) => {
-              const picked = Array.from(event.currentTarget.files ?? []);
-              event.currentTarget.value = "";
-              void uploadImages(picked, placeHere());
-            }}
-          />
-          <button
-            type="button"
-            className="icon-button composer-attach"
-            aria-label={t("Attach files")}
-            title={t("Attach files")}
-            disabled={viewOnly || !connected || uploading}
-            onClick={() => { tally(() => usageCounters.paneUse("composer_attach", machineId)); fileInputRef.current?.click(); }}
-          >
-            <Plus aria-hidden="true" />
-          </button>
-          {/* only once this device turned it on (Settings → Chat → Composer): the composer's row stays minimal */}
-          {settings.composerPasteSend && !viewOnly && (
-            <button
-              type="button"
-              className="icon-button composer-paste-send"
-              aria-label={t("Paste and send")}
-              title={t("Paste and send")}
-              aria-busy={pasteReading || undefined}
-              disabled={!connected || sending || uploading || pasteReading || text !== "" || attachments.length > 0}
-              onPointerDown={(event) => event.preventDefault()}
-              onClick={() => { tally(() => usageCounters.paneUse("composer_paste_send", machineId)); pasteAndSend(); }}
-            >
-              <ClipboardPaste aria-hidden="true" />
-            </button>
-          )}
-          {dictation.shown && <MicButton dictation={dictation} disabled={viewOnly} />}
-          <BackgroundTasks paneId={paneId} count={backgroundTasks} omo={kind === "omo"} subagents={kind === "claude" || kind === "opencode" || isTaskAgent(kind)} plan={plan} agentStatus={agentStatus} backgroundWait={backgroundWait} />
-          {agent === "claude" && <Artifacts paneId={paneId} status={agentStatus} />}
-          {agent === "omp" && <OmpBtw paneId={paneId} />}
-        </div>
+        <ComposerLeftControls viewOnly={viewOnly} connected={connected} uploading={uploading}
+          onPick={(picked) => void uploadImages(picked, placeHere())}
+          onAttach={(openPicker) => { tally(() => usageCounters.paneUse("composer_attach", machineId)); openPicker(); }}
+          pasteSendShown={settings.composerPasteSend && !viewOnly} pasteReading={pasteReading}
+          pasteSendDisabled={!connected || sending || uploading || pasteReading || text !== "" || attachments.length > 0}
+          onPasteSend={() => { tally(() => usageCounters.paneUse("composer_paste_send", machineId)); pasteAndSend(); }}
+          dictation={dictation} paneId={paneId} agent={agent} kind={kind} backgroundTasks={backgroundTasks} plan={plan} agentStatus={agentStatus}
+          backgroundWait={backgroundWait} />
         <ComposerStatusRow statusRef={statusRef} hintRef={hintRef} active={active} connected={connected} shownStatus={shownStatus}
           hint={hint} hintText={hintText} agent={agent} agentLabel={agentLabel} model={model} shownModel={shownModel} shownEffort={shownEffort}
           modelShown={modelShown} paneModel={paneModel} metadata={metadata} mobile={mobile} usage={usageMeter} backgroundTasks={backgroundTasks} />
-        <div className="composer-controls composer-controls-right">
-          {!sendShown ? (
-            <button
-              type="button"
-              className="composer-action composer-stop"
-              aria-label={t("Stop agent")}
-              title={t("Stop agent")}
-              disabled={viewOnly || !connected}
-              // focus stays in the text box, as for Send: this button turns into a disabled Send in
-              // the same node when the turn stops, and a focused node that is disabled drops focus
-              onPointerDown={(event) => event.preventDefault()}
-              onClick={() => { tally(() => usageCounters.paneUse("composer_stop", machineId)); onAbort(); }}
-            >
-              <Square aria-hidden="true" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="composer-action composer-send"
-              aria-label={t("Send message")}
-              title={sending ? t("Sending…") : t("Send message")}
-              aria-busy={sending || undefined}
-              disabled={viewOnly || !connected || uploading || roomless !== undefined || sending || (text.trim().length === 0 && carried.length === 0)}
-              // focus stays in the text box: leaving it closes the soft keyboard and moves the button
-              // out from under the tap before the click lands
-              onPointerDown={(event) => event.preventDefault()}
-              onClick={sendTapped}
-            >
-              {sending ? <LoaderCircle className="composer-send-progress" aria-hidden="true" /> : <ArrowUp aria-hidden="true" />}
-            </button>
-          )}
-        </div>
+        <ComposerSendStop sendShown={sendShown} sending={sending} stopDisabled={viewOnly || !connected}
+          sendDisabled={viewOnly || !connected || uploading || roomless !== undefined || sending || (text.trim().length === 0 && carried.length === 0)}
+          onStop={() => { tally(() => usageCounters.paneUse("composer_stop", machineId)); onAbort(); }} onSend={sendTapped} />
       </div>
       {/* above the whole composer: inside the surface it would cover the text being dictated */}
       {dictation.shown && <VoiceRecordingPill dictation={dictation} align="start" />}
