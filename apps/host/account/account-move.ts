@@ -3,7 +3,7 @@ import type { AccountMoveAborted, AccountMoveAnswer, AccountMoveRequest, Account
 import { logAccess } from "../platform/connection-diagnostics.ts";
 import type { DeviceStore } from "../services/access/devices.ts";
 import type { RelayIdentity } from "../relay/identity.ts";
-import type { RelayService } from "../relay/service.ts";
+import type { MoveRelay } from "./relay-port.ts";
 import { AccountServiceRefusal, MAILBOX_PULL_MS, type AccountMailbox } from "./mailbox.ts";
 import { MoveJournalFile, type MoveJournal } from "./account-move-journal.ts";
 
@@ -19,7 +19,7 @@ type Ports = {
   readonly stateDir: string;
   readonly sibling: string | null;
   readonly devices: DeviceStore;
-  readonly relay: RelayService;
+  readonly relay: MoveRelay;
   readonly mailbox: AccountMailbox;
 };
 
