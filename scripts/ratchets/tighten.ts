@@ -10,10 +10,10 @@ import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { repo } from "../source-scan.ts";
-import { AGENT_FOLDERS, CYCLES, LONG_FILES, type LongFiles, VIOLATIONS, agentFolderCrossings, countByFile, cycleGraph, fileLengths, importCycles, layerEdges } from "./measure.ts";
+import { AGENT_FOLDERS, CYCLES, LONG_FILES, type LongFiles, SUPPRESSIONS, VIOLATIONS, agentFolderCrossings, countByFile, cycleGraph, fileLengths, importCycles, layerEdges, suppressionCounts } from "./measure.ts";
 
-export type Records = { longFiles: LongFiles; violations: Record<string, number>; agentFolders: Record<string, number>; cycles: string[][] };
-export type Measures = { lengths: ReadonlyMap<string, number>; violations: Record<string, number>; agentFolders: Record<string, number>; cycles: readonly (readonly string[])[] };
+export type Records = { longFiles: LongFiles; violations: Record<string, number>; agentFolders: Record<string, number>; suppressions: Record<string, number>; cycles: string[][] };
+export type Measures = { lengths: ReadonlyMap<string, number>; violations: Record<string, number>; agentFolders: Record<string, number>; suppressions: Record<string, number>; cycles: readonly (readonly string[])[] };
 /** What each recorded entry measures: a long file's lines and a file's count by record and entry, and the cycles each recorded cycle holds. */
 export type Measured = { counts: Record<string, number>; cycles: Record<string, string[][]> };
 
@@ -56,6 +56,7 @@ export function measuredEntries(records: Records, now: Measures): Measured {
   for (const file of Object.keys(records.longFiles.files)) counts[`${LONG_FILES} ${file}`] = now.lengths.get(file) ?? 0;
   for (const file of Object.keys(records.violations)) counts[`${VIOLATIONS} ${file}`] = now.violations[file] ?? 0;
   for (const file of Object.keys(records.agentFolders)) counts[`${AGENT_FOLDERS} ${file}`] = now.agentFolders[file] ?? 0;
+  for (const file of Object.keys(records.suppressions)) counts[`${SUPPRESSIONS} ${file}`] = now.suppressions[file] ?? 0;
   const cycles: Record<string, string[][]> = {};
   records.cycles.forEach((known, at) => {
     cycles[`${CYCLES} ${known.join(" ")}`] = now.cycles.filter((cycle) => holderOf(records.cycles, cycle) === at).map((cycle) => [...cycle].sort());
@@ -84,6 +85,7 @@ export function tighten(records: Records, now: Measures, previous?: Measured): {
     longFiles: tightenLongFiles(records.longFiles, now.lengths),
     violations: tightenCounts(records.violations, now.violations),
     agentFolders: tightenCounts(records.agentFolders, now.agentFolders),
+    suppressions: tightenCounts(records.suppressions, now.suppressions),
     cycles: tightenCycles(records.cycles, now.cycles),
   };
   const kept = new Set(tight.cycles.map((cycle) => cycle.join(" ")));
@@ -91,6 +93,7 @@ export function tighten(records: Records, now: Measures, previous?: Measured): {
     ...lowered(LONG_FILES, records.longFiles.files, tight.longFiles.files),
     ...lowered(VIOLATIONS, records.violations, tight.violations),
     ...lowered(AGENT_FOLDERS, records.agentFolders, tight.agentFolders),
+    ...lowered(SUPPRESSIONS, records.suppressions, tight.suppressions),
     ...records.cycles.filter((cycle) => !kept.has(cycle.join(" "))).map((cycle) => `${CYCLES} ${cycle.join(" ")}: ${tight.cycles.filter((left) => within(left, [cycle])).map((left) => left.join(" ")).join("; ") || "cut"}`),
   ];
   const measured = measuredEntries(records, now);
@@ -138,9 +141,9 @@ export function runCli(argv: readonly string[], io: Io): string {
   const options = parseOptions(argv, io.inRepo);
   const previous = options.since === undefined ? undefined : JSON.parse(io.read(options.since)) as Measured;
   if (previous !== undefined && (typeof previous.counts !== "object" || typeof previous.cycles !== "object")) throw new Error(`--since ${options.since} holds no measures of an earlier run`);
-  const records: Records = { longFiles: JSON.parse(io.read(LONG_FILES)), violations: JSON.parse(io.read(VIOLATIONS)), agentFolders: JSON.parse(io.read(AGENT_FOLDERS)), cycles: JSON.parse(io.read(CYCLES)) };
+  const records: Records = { longFiles: JSON.parse(io.read(LONG_FILES)), violations: JSON.parse(io.read(VIOLATIONS)), agentFolders: JSON.parse(io.read(AGENT_FOLDERS)), suppressions: JSON.parse(io.read(SUPPRESSIONS)), cycles: JSON.parse(io.read(CYCLES)) };
   const result = tighten(records, io.measure(records), previous);
-  for (const [path, value] of [[LONG_FILES, result.records.longFiles], [VIOLATIONS, result.records.violations], [AGENT_FOLDERS, result.records.agentFolders], [CYCLES, result.records.cycles]] as const) {
+  for (const [path, value] of [[LONG_FILES, result.records.longFiles], [VIOLATIONS, result.records.violations], [AGENT_FOLDERS, result.records.agentFolders], [SUPPRESSIONS, result.records.suppressions], [CYCLES, result.records.cycles]] as const) {
     if (io.read(path) !== recordText(value)) io.write(path, recordText(value));
   }
   if (options.measured !== undefined) io.write(options.measured, `${JSON.stringify(result.measured, null, 2)}\n`);
@@ -176,7 +179,7 @@ if (import.meta.main) {
         throw error;
       }
     },
-    measure: (records) => ({ lengths: fileLengths(records.longFiles.roles), violations: countByFile(layerEdges()), agentFolders: countByFile(agentFolderCrossings()), cycles: importCycles(cycleGraph()) }),
+    measure: (records) => ({ lengths: fileLengths(records.longFiles.roles), violations: countByFile(layerEdges()), agentFolders: countByFile(agentFolderCrossings()), suppressions: suppressionCounts(), cycles: importCycles(cycleGraph()) }),
     inRepo: (path) => contains(realRepo, real(at(path))),
   }));
 }
