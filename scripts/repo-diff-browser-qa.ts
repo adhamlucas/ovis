@@ -349,7 +349,8 @@ async function shot(page: Page, name: string): Promise<void> {
   if (evidence) await page.screenshot({ path: join(evidence, `repo-diff-${name}.png`) });
 }
 async function branchShot(page: Page, name: string): Promise<void> {
-  if (evidence) await page.screenshot({ path: join(evidence, `branch-review-${name}.png`) });
+  // Keep the full viewport without rasterizing nine times as many pixels on the DPR-3 phone.
+  if (evidence) await page.screenshot({ path: join(evidence, `branch-review-${name}.png`), scale: "css" });
 }
 async function refRows(page: Page): Promise<string[]> {
   const list = page.locator(".repo-changes-refs:not([aria-busy='true'])");
