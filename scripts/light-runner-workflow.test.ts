@@ -18,6 +18,9 @@ const ROUTED_INTEGRATION = "${{ fromJSON(needs.changes.outputs.integration) }}";
 // herdr-core live contract: CI_HC_LIVE_LABELS, else the route's hc (the fastest machines' labels, the VM runners or hosted), else GitHub-hosted; a fork
 // stays hosted before either is read
 const HC_LIVE = `\${{ ${FORK_GUARD} || fromJSON(vars.CI_HC_LIVE_LABELS || needs.changes.outputs.hc || '"ubuntu-24.04"') }}`;
+// Hook kill tests: a CI-only VM the route found free for it with CI_HOOK_VM_LABELS, else GitHub-hosted; a fork stays hosted
+// before the route's answer is read
+const HOOK = `\${{ ${FORK_GUARD} || fromJSON(needs.changes.outputs.hook || '"ubuntu-24.04"') }}`;
 // Native Windows install: winvm's runner or windows-latest; the route keeps forks on windows-latest (scripts/ci-runner-route.test.ts)
 const ROUTED_WINDOWS = "${{ fromJSON(needs.changes.outputs.windows) }}";
 // the Rust PTY host: the runners with the Rust toolchain, or hosted (forks always)
@@ -66,6 +69,7 @@ function forkSafe(job: Job & { strategy?: { matrix?: { include?: { os?: unknown 
   if (runsOn === ROUTED_FAST || runsOn === hostedOnly("ubuntu-24.04", ROUTED_FAST)) return "routed (fast)";
   if (runsOn === ROUTED_INTEGRATION || runsOn === hostedOnly("ubuntu-24.04", ROUTED_INTEGRATION)) return "routed (integration)";
   if (runsOn === HC_LIVE || runsOn === hostedOnly("ubuntu-24.04", HC_LIVE)) return "herdr-core live";
+  if (runsOn === HOOK || runsOn === hostedOnly("ubuntu-24.04", HOOK)) return "hook kill tests";
   if (runsOn === ROUTED_WINDOWS || runsOn === hostedOnly("windows-latest", ROUTED_WINDOWS)) return "routed (Windows)";
   if (runsOn === ROUTED_RUST || runsOn === hostedOnly("ubuntu-24.04", ROUTED_RUST)) return "routed (rust)";
   if (runsOn === LINUX_PULL_REQUEST) return "light on this repository's pull requests";
@@ -223,7 +227,7 @@ describe("ci.yml's hosted_only input", () => {
       expect(prefix, `${id}: runs-on starts with the hosted_only prefix`).not.toBeNull();
       const label = prefix![1]!;
       const before = `\${{ ${inner.slice(prefix![0].length)} }}`;
-      expect([LIGHT, MAC, ROUTED, ROUTED_FAST, ROUTED_INTEGRATION, ROUTED_RUST, ROUTED_WINDOWS, HC_LIVE], `${id}: behind the prefix, the expression it had`).toContain(before);
+      expect([LIGHT, MAC, ROUTED, ROUTED_FAST, ROUTED_INTEGRATION, ROUTED_RUST, ROUTED_WINDOWS, HC_LIVE, HOOK], `${id}: behind the prefix, the expression it had`).toContain(before);
       expect(GITHUB_HOSTED_LABELS).toContain(label);
       for (const context of ownRuns) expect([id, evaluateValue(runsOn, context)]).toEqual([id, evaluateValue(before, context)]);
       for (const context of ownRuns) expect([id, evaluateValue(runsOn, called(context))]).toEqual([id, label]);
@@ -289,6 +293,7 @@ describe("ci.yml's hosted_only input", () => {
       cache("browser-other", "save"),
       `jobs.browser-other.steps.${PLAYWRIGHT}`,
       runner("integration-browser", "ubuntu-24.04", LIGHT),
+      runner("hook-kill-tests", "ubuntu-24.04", HOOK),
       cache("hook-kill-tests", "restore"),
       runner("verdict", "ubuntu-24.04", LIGHT),
     ].sort());

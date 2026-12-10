@@ -92,6 +92,13 @@ if jq -se 'length == 1 and (.[0] | type == "array" and length == 2 and all(.[]; 
 else
   vm_ci_labels='[]'
 fi
+# Hook kill tests' VM route (CI_HOOK_VM_LABELS): the CI-only VMs' labels exactly, as for their batches, else [] (hosted)
+if jq -se 'length == 1 and (.[0] | type == "array" and length == 2 and all(.[]; type == "string")
+      and ([.[] | ascii_downcase] | sort) == ["ovis-vm-ci","self-hosted"])' <<<"${HOOK_LABELS:-}" >/dev/null 2>&1; then
+  hook_labels='["self-hosted","ovis-vm-ci"]'
+else
+  hook_labels='[]'
+fi
 # The Linux runners' common label (CI_LINUX_COMMON_LABELS, ["self-hosted","ovis-linux"] exactly, in any case or order, else
 # []): the CI-only VMs and every non-VM pool runner carry it, the shared VMs not (their lanes' reserve stays). With it a
 # same-repository pull request's or an opted-in merge queue run's jobs never go GitHub-hosted: what the preferred
@@ -417,6 +424,19 @@ route_pull_request() {
     echo "linux=$pool"
   fi
   if [[ "$vm_first" == true && -n "$free" ]]; then hc_vm=$(vm_batch "$vm_hc_jobs"); fi
+  # the live contract's jobs on the CI-only label, or on the common one, which they may take as well
+  if [[ -n "$hc_vm" && "$hc_vm" == "$vm_ci_labels" ]] || [[ -z "$hc_vm" && "$linux_labels" != '[]' ]]; then
+    ci_free=$(( ci_free > vm_hc_jobs ? ci_free - vm_hc_jobs : 0 ))
+  fi
+  # Hook kill tests: a CI-only VM's Docker API of its own (scripts/self-hosted-runner/hook-docker-proxy.ts) when
+  # CI_HOOK_VM_LABELS opts in and one of those runners is still free after this run's browser and live contract jobs;
+  # GitHub-hosted else, as before
+  if [[ "$hook_labels" != '[]' ]] && (( ci_free >= 1 )); then
+    echo "Hook kill tests: self-hosted $hook_labels (CI_HOOK_VM_LABELS: $ci_free CI-only runners free after this run's other VM jobs)" >&2
+    echo "hook=$hook_labels"
+  elif [[ "$hook_labels" != '[]' ]]; then
+    echo "Hook kill tests: ubuntu-24.04 (CI_HOOK_VM_LABELS: no CI-only runner free after this run's other VM jobs)" >&2
+  fi
   if [[ -n "$hc_vm" ]]; then
     echo "herdr-core live contract: self-hosted $hc_vm (CI_VM_FIRST, $free VM runners free after this run's browser jobs, $ci_free CI-only and $shared_free shared, for its $vm_hc_jobs jobs)" >&2
     echo "hc=$hc_vm"
@@ -546,6 +566,7 @@ pool_line=$(sed -n 's/^pool=//p' <<<"$line")
 # herdr-core live contract: the VM runners when CI_VM_FIRST sent it there, else GitHub-hosted (ci.yml reads
 # CI_HC_LIVE_LABELS first, and keeps a fork's run hosted before reading either)
 hc_line=$(sed -n 's/^hc=//p' <<<"$line")
+hook_line=$(sed -n 's/^hook=//p' <<<"$line")
 common_route=$(sed -n 's/^common=//p' <<<"$line")
 line=$(grep -m 1 '^linux=' <<<"$line")
 rust_line=$(route_rust)
@@ -629,6 +650,8 @@ if [[ "$hc" == "$linux" ]]; then
   echo "herdr-core live contract: $hc (not the fastest machines' labels, and never the shared pool)" >&2
 fi
 echo "hc=$hc"
+# Hook kill tests: a CI-only VM when the route found one free for it (route_pull_request), else GitHub-hosted
+echo "hook=${hook_line:-$hosted}"
 
 if [[ -n "$winvm_why" ]]; then
   why=$winvm_why

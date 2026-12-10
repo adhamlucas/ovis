@@ -60,6 +60,7 @@ jobs:
       windows: ${{ steps.route.outputs.windows }}
       rust: ${{ steps.route.outputs.rust }}
       hc: ${{ steps.route.outputs.hc }}
+      hook: ${{ steps.route.outputs.hook }}
       ratchet_base: ${{ steps.ratchet.outputs.base }}
       pull: ${{ steps.pull.outputs.number }}
       covered: ${{ steps.covered.outputs.run }}
@@ -123,6 +124,9 @@ jobs:
           # the Linux runners' common label: what the preferred runners cannot take waits for any of them, never hosted
           # (scripts/ci-runner-route.sh); ci.yml's own runs only
           LINUX_COMMON_LABELS: ${{ github.workflow == 'CI' && vars.CI_LINUX_COMMON_LABELS || '' }}
+          # the CI-only VMs' labels for Hook kill tests while one is free (scripts/ci-runner-route.sh); unset keeps it
+          # GitHub-hosted; ci.yml's own runs only
+          HOOK_LABELS: ${{ github.workflow == 'CI' && vars.CI_HOOK_VM_LABELS || '' }}
           # winvm's runner, while it waits for a job (scripts/self-hosted-runner/winvm-runner.sh); in ci.yml's own runs only
           WINVM_READY: ${{ github.workflow == 'CI' && vars.CI_WINVM_READY || '' }}
           # "true" opts the Rust PTY host job in to the Rust runners; unset keeps it hosted (scripts/ci-runner-route.sh)
@@ -867,7 +871,9 @@ jobs:
     needs: changes
     # not again for a push to main whose commit a merge queue run passed (Detect changes' covered)
     if: needs.changes.outputs.covered == ''
-    runs-on: ubuntu-24.04
+    # a CI-only VM, whose launcher gives this job a Docker API of its own (scripts/self-hosted-runner/hook-docker-proxy.ts),
+    # when the route found one free for it; GitHub's hosted runner otherwise, and always for a fork's pull request
+    runs-on: ${{ inputs.hosted_only && 'ubuntu-24.04' || github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-24.04' || fromJSON(needs.changes.outputs.hook || '"ubuntu-24.04"') }}
     timeout-minutes: 20
     permissions:
       contents: read
@@ -886,22 +892,37 @@ jobs:
         run: |
           echo "install started $(date -u +%FT%TZ)"
           bun install --frozen-lockfile --ignore-scripts
+      # On a CI-only VM the launcher names its Docker API, the job directory the API binds, and the image it built
+      # from main (HOOK_DOCKER_HOST, HOOK_JOB_DIR, HOOK_IMAGE): this job builds nothing there and its checkout goes into
+      # that directory. On GitHub's runner it builds the image itself, as before.
       - name: Build the hook test image (not the runner image)
+        if: runner.environment == 'github-hosted'
         run: |
           echo "build started $(date -u +%FT%TZ)"
           docker build --pull -t ovis-hook-test:ci -f scripts/self-hosted-runner/hook-test.Dockerfile scripts/self-hosted-runner
       - name: Run the hook kill tests in a confined container, its confinement shown first
         run: |
           echo "run started $(date -u +%FT%TZ)"
-          mkdir "$RUNNER_TEMP/hook-test-out"
-          bash scripts/self-hosted-runner/hook-test-container.sh ovis-hook-test:ci "$GITHUB_WORKSPACE" "$RUNNER_TEMP/hook-test-out"
+          if [ "$RUNNER_ENVIRONMENT" != github-hosted ]; then
+            # a self-hosted runner without the launcher's Docker API for this job is no place for it
+            if [ -z "${HOOK_DOCKER_HOST:-}" ] || [ -z "${HOOK_JOB_DIR:-}" ] || [ -z "${HOOK_IMAGE:-}" ]; then
+              echo "::error::this self-hosted runner gives no Docker API for the hook kill tests (HOOK_DOCKER_HOST, HOOK_JOB_DIR, HOOK_IMAGE)"; exit 1
+            fi
+            cp -a "$GITHUB_WORKSPACE/." "$HOOK_JOB_DIR/src/"
+            echo "HOOK_OUT=$HOOK_JOB_DIR/out" >> "$GITHUB_ENV"
+            DOCKER_HOST=$HOOK_DOCKER_HOST bash scripts/self-hosted-runner/hook-test-container.sh "$HOOK_IMAGE" "$HOOK_JOB_DIR/src" "$HOOK_JOB_DIR/out"
+          else
+            mkdir "$RUNNER_TEMP/hook-test-out"
+            echo "HOOK_OUT=$RUNNER_TEMP/hook-test-out" >> "$GITHUB_ENV"
+            bash scripts/self-hosted-runner/hook-test-container.sh ovis-hook-test:ci "$GITHUB_WORKSPACE" "$RUNNER_TEMP/hook-test-out"
+          fi
           echo "run ended $(date -u +%FT%TZ)"
       # independent of the container script: the files the container itself wrote into the output directory (its
       # command's exit status, and the tests' output) must say the tests ran and passed. A script that returned early
       # leaves no such files, and this step fails.
       - name: Check the container's own result
         run: |
-          out="$RUNNER_TEMP/hook-test-out"
+          out=$HOOK_OUT
           status=$(cat "$out/status" 2>/dev/null || echo missing)
           if [ "$status" != 0 ]; then echo "::error::the container's command did not end with status 0 (status: $status)"; exit 1; fi
           counts=$( { grep -E '^ *[0-9]+ (pass|skip|fail|todo)$' "$out/log.txt" || true; } | sed -E 's/^ +//' | LC_ALL=C sort | tr '\n' ';')

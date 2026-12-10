@@ -72,19 +72,20 @@ function lines(env: Record<string, string>): string[] {
   const result = route(env);
   expect(result.status).toBe(0);
   const lines = result.stdout.trimEnd().split("\n");
-  expect(lines.length).toBe(6);
+  expect(lines.length).toBe(7);
   expect(lines[0]).toStartWith("linux=");
   expect(lines[1]).toStartWith("fast=");
   expect(lines[2]).toStartWith("rust=");
   expect(lines[3]).toStartWith("integration=");
   expect(lines[4]).toStartWith("hc=");
-  expect(lines[5]).toStartWith("windows=");
+  expect(lines[5]).toStartWith("hook=");
+  expect(lines[6]).toStartWith("windows=");
   return lines;
 }
 
-function allOutputs(env: Record<string, string>): { linux: unknown; fast: unknown; rust: unknown; integration: unknown; hc: unknown; windows: unknown } {
-  const [linux, fast, rust, integration, hc, windows] = lines(env).map((line) => JSON.parse(line.slice(line.indexOf("=") + 1)) as unknown);
-  return { linux, fast, rust, integration, hc, windows };
+function allOutputs(env: Record<string, string>): { linux: unknown; fast: unknown; rust: unknown; integration: unknown; hc: unknown; hook: unknown; windows: unknown } {
+  const [linux, fast, rust, integration, hc, hook, windows] = lines(env).map((line) => JSON.parse(line.slice(line.indexOf("=") + 1)) as unknown);
+  return { linux, fast, rust, integration, hc, hook, windows };
 }
 
 function outputs(env: Record<string, string>): { linux: unknown; fast: unknown } {
@@ -548,6 +549,28 @@ describe.skipIf(process.platform === "win32")("CI runner route", () => {
       // twelve CI-only idle less one common queued: eleven, the browser jobs fit, and the live contract's three take the
       // five left
       expect(moved({ ...queue, VM_RUNNERS: `${runners(14, 13)} 12`, FAKE_GH: actions({ queued: { 2: waiting(1, 30, linuxLabels) } }) })).toEqual([ciLabels, ovis, ovis, ciLabels]);
+    });
+
+    it("sends Hook kill tests to a CI-only VM with CI_HOOK_VM_LABELS while one is free after the run's other VM jobs, else hosted", () => {
+      const linuxLabels = ["self-hosted", "ovis-linux"];
+      const queue = { ...queueFirst, VM_CI_LABELS: JSON.stringify(ciLabels), LINUX_COMMON_LABELS: JSON.stringify(linuxLabels) };
+      const hook = (env: Record<string, string>) => allOutputs(env).hook;
+      // twelve CI-only idle: the browser jobs and the live contract's three take eight, one is left for the hook job
+      expect(hook({ ...queue, HOOK_LABELS: JSON.stringify(ciLabels), VM_RUNNERS: `${runners(14, 13)} 12`, FAKE_GH: actions({}) })).toEqual(ciLabels);
+      expect(route({ ...queue, HOOK_LABELS: JSON.stringify(ciLabels), VM_RUNNERS: `${runners(14, 13)} 12`, FAKE_GH: actions({}) }).stderr).toContain("Hook kill tests: self-hosted");
+      // without the opt-in, or with another label set, hosted as before
+      expect(hook({ ...queue, VM_RUNNERS: `${runners(14, 13)} 12`, FAKE_GH: actions({}) })).toBe("ubuntu-24.04");
+      for (const other of ['["self-hosted","ovis-linux"]', '["self-hosted","ovis-vm"]', '["self-hosted"]', "true"]) {
+        expect(hook({ ...queue, HOOK_LABELS: other, VM_RUNNERS: `${runners(14, 13)} 12`, FAKE_GH: actions({}) })).toBe("ubuntu-24.04");
+      }
+      // seven CI-only idle and none shared: the browser jobs take six, and the live contract's three, on the common label,
+      // may take the last: hosted
+      expect(hook({ ...queue, HOOK_LABELS: JSON.stringify(ciLabels), VM_RUNNERS: `${runners(10, 7)} 7`, FAKE_GH: actions({}) })).toBe("ubuntu-24.04");
+      // six CI-only idle: the browser jobs take them all, none is left: hosted
+      expect(hook({ ...queue, HOOK_LABELS: JSON.stringify(ciLabels), VM_RUNNERS: `${runners(10, 7)} 6`, FAKE_GH: actions({}) })).toBe("ubuntu-24.04");
+      // a push to main or a fork never asks
+      expect(hook({ EVENT_NAME: "push", REF: "refs/heads/main", HOOK_LABELS: JSON.stringify(ciLabels), VM_RUNNERS: `${runners(14, 13)} 12` })).toBe("ubuntu-24.04");
+      expect(hook({ EVENT_NAME: "pull_request", HEAD_REPO: "someone/fork", HOOK_LABELS: JSON.stringify(ciLabels), VM_RUNNERS: `${runners(14, 13)} 12` })).toBe("ubuntu-24.04");
     });
 
     it("takes no preferred label set for Fast checks or Integration tests with the common label: they wait for the pool", () => {
@@ -1109,7 +1132,7 @@ describe.skipIf(process.platform === "win32")("CI runner route", () => {
       const state = actions({ in_progress: { 1: running(2) }, queued: { 2: waiting(1, 30, ["self-hosted", "self-hosted-ovis-rust"]) } });
       const now = Math.floor(Date.now() / 1000);
       expect(allOutputs({ ...mq, QUEUE_SELF_HOSTED: "true", FAKE_GH: state, WINVM_READY: readyAgo(5), RUST_SELF_HOSTED: "true", RUST_SEEN: String(now) }))
-        .toEqual({ linux: ovis, fast: ovis, rust: ["self-hosted", "self-hosted-ovis-rust"], integration: ovis, hc: "ubuntu-24.04", windows: winvm });
+        .toEqual({ linux: ovis, fast: ovis, rust: ["self-hosted", "self-hosted-ovis-rust"], integration: ovis, hc: "ubuntu-24.04", hook: "ubuntu-24.04", windows: winvm });
       const calls = readFileSync(join(state, "calls"), "utf8").trim().split("\n");
       for (const read of ["status=in_progress", "status=queued", "/runs/1/jobs", "/runs/2/jobs"]) {
         expect(calls.filter((call) => call.includes(read))).toHaveLength(1);
@@ -1132,7 +1155,7 @@ describe.skipIf(process.platform === "win32")("CI runner route", () => {
       writeFileSync(join(clock, "date"), `#!/bin/sh\nn=$(cat "$FAKE_CLOCK/n" 2>/dev/null || echo 0)\necho $((n + 1)) > "$FAKE_CLOCK/n"\necho $((${base} + n * 100))\n`);
       chmodSync(join(clock, "date"), 0o755);
       const result = route({ ...mq, FAKE_GH: actions({}), WINVM_READY: String(base - 100), PATH: `${clock}:${bin}:${process.env.PATH ?? ""}`, FAKE_CLOCK: clock });
-      expect(result.stdout.split("\n")[5]).toBe('windows="windows-latest"');
+      expect(result.stdout.split("\n")[6]).toBe('windows="windows-latest"');
       expect(result.stderr).toMatch(/Windows: windows-latest \(winvm's runner last said it was waiting [2-9]00s ago\)/);
     });
 
@@ -1143,7 +1166,7 @@ describe.skipIf(process.platform === "win32")("CI runner route", () => {
         env: { PATH: `${bin}:${process.env.PATH ?? ""}`, REPOSITORY: repo, EVENT_NAME: "push", REF: "refs/heads/main", WINVM_READY: readyAgo(5), FAKE_GH: actions({ queued: { 1: waiting(1, 10, winvm) } }) },
       });
       expect(result.status).toBe(0);
-      expect(result.stdout.split("\n")[5]).toBe('windows="windows-latest"');
+      expect(result.stdout.split("\n")[6]).toBe('windows="windows-latest"');
     });
 
     it("is not kept off winvm by a job of another runner whose times are missing", () => {
@@ -1154,8 +1177,8 @@ describe.skipIf(process.platform === "win32")("CI runner route", () => {
     });
 
     it("does not follow the Linux jobs' route", () => {
-      expect(allOutputs({ ...mq, FAKE_GH: actions({ queued: { 1: waiting(1, 300) } }), WINVM_READY: readyAgo(5) })).toEqual({ linux: "ubuntu-24.04", fast: "ubuntu-24.04", rust: "ubuntu-24.04", integration: "ubuntu-24.04", hc: "ubuntu-24.04", windows: winvm });
-      expect(allOutputs({ EVENT_NAME: "push", CONFIGURED_LABELS: labels })).toEqual({ linux: JSON.parse(labels), fast: JSON.parse(labels), rust: "ubuntu-24.04", integration: JSON.parse(labels), hc: "ubuntu-24.04", windows: "windows-latest" });
+      expect(allOutputs({ ...mq, FAKE_GH: actions({ queued: { 1: waiting(1, 300) } }), WINVM_READY: readyAgo(5) })).toEqual({ linux: "ubuntu-24.04", fast: "ubuntu-24.04", rust: "ubuntu-24.04", integration: "ubuntu-24.04", hc: "ubuntu-24.04", hook: "ubuntu-24.04", windows: winvm });
+      expect(allOutputs({ EVENT_NAME: "push", CONFIGURED_LABELS: labels })).toEqual({ linux: JSON.parse(labels), fast: JSON.parse(labels), rust: "ubuntu-24.04", integration: JSON.parse(labels), hc: "ubuntu-24.04", hook: "ubuntu-24.04", windows: "windows-latest" });
     });
   });
 
@@ -1265,7 +1288,7 @@ describe.skipIf(process.platform === "win32")("CI runner route", () => {
     it("routes as before when no temporary file can be made", () => {
       const result = route({ EVENT_NAME: "push", TMPDIR: "/nonexistent/for-this-test" });
       expect(result.status).toBe(0);
-      expect(result.stdout).toBe('linux=["self-hosted","self-hosted-ovis"]\nfast=["self-hosted","self-hosted-ovis"]\nrust="ubuntu-24.04"\nintegration=["self-hosted","self-hosted-ovis"]\nhc="ubuntu-24.04"\nwindows="windows-latest"\n');
+      expect(result.stdout).toBe('linux=["self-hosted","self-hosted-ovis"]\nfast=["self-hosted","self-hosted-ovis"]\nrust="ubuntu-24.04"\nintegration=["self-hosted","self-hosted-ovis"]\nhc="ubuntu-24.04"\nhook="ubuntu-24.04"\nwindows="windows-latest"\n');
     });
 
     it("refuses any other CI_RUST_SELF_HOSTED, and never lets it pass the rules that keep the job hosted", () => {

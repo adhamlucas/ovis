@@ -770,6 +770,8 @@ describe("ci.yml", () => {
     "jobs.changes.runs-on": LIGHT,
     // GitHub-hosted unless CI_HC_LIVE_LABELS or the route's hc moves it; the event only keeps a fork's pull request hosted
     "jobs.herdr-core-live.runs-on": "${{ inputs.hosted_only && 'ubuntu-24.04' || github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-24.04' || fromJSON(vars.CI_HC_LIVE_LABELS || needs.changes.outputs.hc || '\"ubuntu-24.04\"') }}",
+    // GitHub-hosted unless CI_HOOK_VM_LABELS and the route's hook move it; the event only keeps a fork's pull request hosted
+    "jobs.hook-kill-tests.runs-on": "${{ inputs.hosted_only && 'ubuntu-24.04' || github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-24.04' || fromJSON(needs.changes.outputs.hook || '\"ubuntu-24.04\"') }}",
     "jobs.integration-browser.runs-on": LIGHT,
     "jobs.verdict.runs-on": LIGHT,
     // the pull request CI verdict checks the title of: none for a push to main and for a Release run alike
