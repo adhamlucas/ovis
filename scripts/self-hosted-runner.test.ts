@@ -188,7 +188,11 @@ function runRunner(options: {
   stateHome?: string;
   gitFetchExitCode?: number;
   cacheBuildExitCode?: number;
-  hang?: "fetch" | "ls-remote" | "build";
+  hang?: "fetch" | "ls-remote" | "build" | "image-build";
+  /** The tree of the default branch's scripts/self-hosted-runner the fake git names, the one the image was built from, and the build's exit code. */
+  runnerTree?: string;
+  imageTree?: string;
+  imageBuildExitCode?: number;
   stubborn?: boolean | "helper";
   repo?: string;
   defaultBranch?: string;
@@ -272,7 +276,7 @@ async function endsWithin(argv: string[], ms: number) {
   return status === 0;
 }
 
-async function runRunnerUntilHung(options: RunnerOptions & { hang: "fetch" | "ls-remote" | "build" }, signal: NodeJS.Signals | null, endMs = LOADED_BOUND_MS) {
+async function runRunnerUntilHung(options: RunnerOptions & { hang: "fetch" | "ls-remote" | "build" | "image-build" }, signal: NodeJS.Signals | null, endMs = LOADED_BOUND_MS) {
   const { tempDir, args, env, logPath } = prepareRunner(options);
   const child = Bun.spawn(["bash", ...args], { env, stdout: "ignore", stderr: "pipe" });
   // read as it comes: a process left holding stderr must not hold the test past its bound
@@ -349,7 +353,25 @@ ${fakeNetworks}
 printf 'docker %s\\n' "$(printf '%s' "$*" | tr '\\n' ' ')" >> "$RUNNER_TEST_LOG"
 for last; do :; done
 case "$1" in
-  image) exit 0 ;;
+  # the label of the tree the image was built from: the last build's, else the one the test names
+  image)
+    case "$*" in *org.ovis.runner-tree*)
+      tree="$(cat "$RUNNER_TEST_LOG.image-tree" 2>/dev/null || echo "\${RUNNER_TEST_IMAGE_TREE:-}")"
+      # an image without the label (the tests that name no tree) is the tag itself, as their calls expect
+      case "$*" in *.Id*) if [ -n "$tree" ]; then echo "sha256:image-of-$tree $tree"; else echo "herdr-ci-runner:local"; fi ;; *) echo "$tree" ;; esac ;;
+    esac
+    exit 0 ;;
+  build)
+    case "$*" in *org.ovis.runner-tree=*)
+      cat > /dev/null
+      if [ -n "\${RUNNER_TEST_HANG_IMAGE_BUILD:-}" ]; then
+        [ -n "\${RUNNER_TEST_STUBBORN:-}" ] && trap '' TERM
+        printf x > "$RUNNER_TEST_HUNG"; exec "$(dirname "$0")/hang-sleep" 120
+      fi
+      [ "\${RUNNER_TEST_IMAGE_BUILD_EXIT:-0}" = 0 ] || exit "$RUNNER_TEST_IMAGE_BUILD_EXIT"
+      tree="\${*#*org.ovis.runner-tree=}"; echo "\${tree%% *}" > "$RUNNER_TEST_LOG.image-tree" ;;
+    esac
+    exit 0 ;;
   # the check slots: their volume, and the making of their files in the keeper (the launcher's own
   # first, then one before each runner)
   volume) [ "\${RUNNER_TEST_SLOTS:-}" = no-volume ] && exit 1; exit 0 ;;
@@ -504,6 +526,7 @@ case "$1" in
     fi
     exit "\${GIT_FETCH_EXIT:-0}" ;;
   ls-remote)
+    [ -z "\${RUNNER_TEST_LSREMOTE_GATE:-}" ] || read -r go < "$RUNNER_TEST_LSREMOTE_GATE"
     if [ -n "\${RUNNER_TEST_HANG_LSREMOTE:-}" ]; then
       [ -n "\${RUNNER_TEST_STUBBORN:-}" ] && trap '' TERM
       printf x > "$RUNNER_TEST_HUNG"; exec "$(dirname "$0")/hang-sleep" 120
@@ -511,8 +534,10 @@ case "$1" in
     case "$RUNNER_TEST_DEFAULT_BRANCH" in
       fail) exit 128 ;;
       '') ;;
-      *) printf 'ref: refs/heads/%s\\tHEAD\\n' "$RUNNER_TEST_DEFAULT_BRANCH" ;;
+      *) printf 'ref: refs/heads/%s\\tHEAD\\n' "$RUNNER_TEST_DEFAULT_BRANCH"
+         if [ "$RUNNER_TEST_DEFAULT_BRANCH" = main ]; then printf '%s\\tHEAD\\n' ${commitSha}; else printf '%s\\tHEAD\\n' ${otherCommit}; fi ;;
     esac ;;
+  archive) printf 'a tar of %s\\n' "$last" ;;
   # a new bare repository's HEAD names refs/heads/main (init.defaultBranch), as with real git
   symbolic-ref)
     if [ "$2" = -q ]; then cat "$dir/head" 2>/dev/null || echo refs/heads/main; else printf '%s\\n' "$last" > "$dir/head"; fi ;;
@@ -524,6 +549,10 @@ case "$1" in
       case "$rev" in
         "refs/heads/$branch"|"refs/heads/$branch^{commit}") echo "$commit"; exit 0 ;;
         "refs/heads/$branch:bun.lock") echo "$lock"; exit 0 ;;
+        "$commit^{commit}") echo "$commit"; exit 0 ;;
+        "$commit:scripts/self-hosted-runner")
+          [ -z "\${RUNNER_TEST_TREE_GATE:-}" ] || read -r go < "$RUNNER_TEST_TREE_GATE"
+          [ -n "\${RUNNER_TEST_RUNNER_TREE:-}" ] || exit 1; echo "$RUNNER_TEST_RUNNER_TREE"; exit 0 ;;
       esac
     done
     exit 1 ;;
@@ -631,7 +660,11 @@ for arg; do case "$arg" in /*) [ -z "$(find "$arg" -maxdepth "$depth" -name fore
       ...(options.hang ? { RUNNER_TEST_TOKEN_GATE: join(tempDir, "token-gate") } : {}),
       ...(options.hang === "fetch" ? { RUNNER_TEST_HANG_FETCH: "1" } : {}),
       ...(options.hang === "build" ? { RUNNER_TEST_HANG_BUILD: "1" } : {}),
+      ...(options.hang === "image-build" ? { RUNNER_TEST_HANG_IMAGE_BUILD: "1" } : {}),
       ...(options.hang === "ls-remote" ? { RUNNER_TEST_HANG_LSREMOTE: "1" } : {}),
+      ...(options.runnerTree ? { RUNNER_TEST_RUNNER_TREE: options.runnerTree } : {}),
+      ...(options.imageTree ? { RUNNER_TEST_IMAGE_TREE: options.imageTree } : {}),
+      ...(options.imageBuildExitCode === undefined ? {} : { RUNNER_TEST_IMAGE_BUILD_EXIT: String(options.imageBuildExitCode) }),
       ...(options.stubborn ? { RUNNER_TEST_STUBBORN: options.stubborn === "helper" ? "helper" : "1" } : {}),
       ...(options.slots ? { RUNNER_TEST_SLOTS: options.slots } : {}),
       ...(options.networks ? { RUNNER_TEST_NETWORKS: options.networks } : {}),
@@ -1334,6 +1367,90 @@ describe.skipIf(process.platform === "win32")("self-hosted runner launcher", () 
     }
   });
 
+  describe("the runner image", () => {
+    const tree = "a".repeat(40);
+    const old = "b".repeat(40);
+    const token = (calls: string) => calls.split("\n").some((call) => call.includes("registration-token"));
+    const built = (calls: string) => calls.split("\n").filter((call) => call.startsWith("docker build ") && call.includes("org.ovis.runner-tree="));
+
+    it.skipIf(process.platform !== "linux")("is built again from the default branch's scripts/self-hosted-runner when it was built from another tree, before the first runner", () => {
+      const cacheHome = mkdtempSync(join(tmpdir(), "herdr-runner-cache-"));
+      try {
+        const { result, calls } = runRunner({ count: 1, cacheHome, runnerTree: tree, imageTree: old });
+        expect(result.status).toBe(0);
+        expect(built(calls)).toEqual([`docker build -q --label org.ovis.runner-tree=${tree} -t herdr-ci-runner:local -`]);
+        const lines = calls.split("\n");
+        expect(lines.findIndex((call) => call.startsWith("docker build -q --label"))).toBeLessThan(lines.findIndex((call) => runnerRun.test(call)));
+        expect(lines).toContain(`git -C ${join(cacheHome, "ovis-ci-runner/owner/repo/git/repo.git")} archive --format=tar ${tree}`);
+        expect(token(calls)).toBe(true);
+        // the container starts from the image checked, by its id, not from the tag a later build may move
+        expect(calls.split("\n").find((call) => runnerRun.test(call))).toEndWith(` sha256:image-of-${tree}`);
+      } finally {
+        rmSync(cacheHome, { recursive: true, force: true });
+      }
+    });
+
+    it.skipIf(process.platform !== "linux")("starts no runner while its build from the default branch fails, and says why", () => {
+      const cacheHome = mkdtempSync(join(tmpdir(), "herdr-runner-cache-"));
+      try {
+        const { result, calls } = runRunner({ count: 1, cacheHome, runnerTree: tree, imageTree: old, imageBuildExitCode: 1 });
+        expect(result.status).not.toBe(0);
+        expect(built(calls)).toHaveLength(1);
+        expect(token(calls)).toBe(false);
+        expect(calls.split("\n").some((call) => runnerRun.test(call))).toBe(false);
+        expect(result.stderr).toContain("the runner image is not built from the default branch's scripts/self-hosted-runner yet");
+      } finally {
+        rmSync(cacheHome, { recursive: true, force: true });
+      }
+    });
+
+    it.skipIf(process.platform !== "linux")("starts no runner on the fallback's image once a refresh has had GitHub's answer, even with its token in hand", async () => {
+      // --cache-wait runs out before GitHub answers, so the fallback lets the slot ask for a token; while that is held, the
+      // refresh gets its answer and is held reading the tree: the slot then has a token, a fallback tree and an answer
+      const cacheHome = mkdtempSync(join(tmpdir(), "herdr-runner-cache-"));
+      const { tempDir, args, env, logPath } = prepareRunner({ cacheHome, runnerTree: tree, imageTree: old, args: ["--cache-wait", "1"] });
+      const gates = { token: join(tempDir, "token-gate"), lsRemote: join(tempDir, "ls-remote-gate"), tree: join(tempDir, "tree-gate") };
+      spawnSync("mkfifo", Object.values(gates));
+      const child = spawn("bash", args, { env: { ...env, TMPDIR: tempDir, RUNNER_TEST_TOKEN_GATE: gates.token, RUNNER_TEST_LSREMOTE_GATE: gates.lsRemote, RUNNER_TEST_TREE_GATE: gates.tree }, detached: true, stdio: ["ignore", "ignore", "pipe"] });
+      let stderr = "";
+      child.stderr!.on("data", (chunk: Buffer) => { stderr += chunk.toString(); });
+      const exited = new Promise<number | null>((resolve) => child.once("exit", resolve));
+      const until = (condition: string) => endsWithin(["sh", "-c", `until ${condition}; do sleep 0.05; done`], LOADED_BOUND_MS);
+      try {
+        expect(await until(`grep -q registration-token '${logPath}'`)).toBe(true);
+        expect(await endsWithin(["sh", "-c", 'echo go > "$0"', gates.lsRemote], LOADED_BOUND_MS)).toBe(true);
+        expect(await until(`ls '${tempDir}'/ovis-ci-runner.*/runner-tree-answered >/dev/null 2>&1 && grep -q ':scripts/self-hosted-runner' '${logPath}'`)).toBe(true);
+        expect(await endsWithin(["sh", "-c", 'echo go > "$0"', gates.token], LOADED_BOUND_MS)).toBe(true);
+        expect(await Promise.race([exited, Bun.sleep(LOADED_BOUND_MS).then(() => "still running" as const)])).toBe(1);
+        expect(readFileSync(logPath, "utf8").split("\n").some((call) => runnerRun.test(call))).toBe(false);
+        expect(stderr).toContain("changed while this slot got ready");
+      } finally {
+        try {
+          process.kill(-child.pid!, "SIGKILL");
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+        }
+        await exited;
+        rmSync(tempDir, { recursive: true, force: true });
+        rmSync(cacheHome, { recursive: true, force: true });
+      }
+    });
+
+    it.skipIf(process.platform !== "linux")("is left as it is when it was built from the default branch's tree, or when that tree cannot be read", () => {
+      for (const options of [{ runnerTree: tree, imageTree: tree }, {}]) {
+        const cacheHome = mkdtempSync(join(tmpdir(), "herdr-runner-cache-"));
+        try {
+          const { result, calls } = runRunner({ count: 1, cacheHome, ...options });
+          expect(result.status).toBe(0);
+          expect(built(calls)).toEqual([]);
+          expect(token(calls)).toBe(true);
+        } finally {
+          rmSync(cacheHome, { recursive: true, force: true });
+        }
+      }
+    });
+  });
+
   it.skipIf(process.platform !== "linux")("refreshes the host caches before the first runner and hands them to every runner read-only", () => {
     const cacheHome = mkdtempSync(join(tmpdir(), "herdr-runner-cache-"));
     try {
@@ -1515,8 +1632,9 @@ describe.skipIf(process.platform === "win32")("self-hosted runner launcher", () 
   });
 
   it.skipIf(process.platform !== "linux")("outlives no git or Bun cache build that ignores SIGTERM, and removes the build container last", async () => {
-    for (const [hang, stubborn] of [["fetch", true], ["fetch", "helper"], ["ls-remote", true], ["build", true]] as const) {
-      const { ended, calls, stuck } = await runRunnerUntilHung({ hang, stubborn }, "SIGTERM");
+    for (const [hang, stubborn] of [["fetch", true], ["fetch", "helper"], ["ls-remote", true], ["build", true], ["image-build", true]] as const) {
+      const tree = hang === "image-build" ? { runnerTree: "a".repeat(40), imageTree: "b".repeat(40) } : {};
+      const { ended, calls, stuck } = await runRunnerUntilHung({ hang, stubborn, ...tree }, "SIGTERM");
       expect(ended).toBe(143);
       expect(stuck).toBe("");
       if (hang === "build") {
@@ -1524,7 +1642,7 @@ describe.skipIf(process.platform === "win32")("self-hosted runner launcher", () 
         expect(cacheCalls.at(-1)).toMatch(/^docker rm -f herdr-ci-.+-cache$/);
       }
     }
-  }, 4 * HUNG_RUN_MS);
+  }, 5 * HUNG_RUN_MS);
 
   it.skipIf(process.platform !== "linux")("starts the runners without caches when the cache directory or the repository name cannot hold them", () => {
     const cacheHome = mkdtempSync(join(tmpdir(), "herdr-runner-cache-"));
