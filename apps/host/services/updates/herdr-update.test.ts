@@ -18,7 +18,7 @@ interface StandIn {
   status: (status: { server: string; binary: string; stale: boolean; handoff?: boolean }) => void;
 }
 
-function standIn(says: string, code = 0, options: { handoffCode?: number; sleep?: number; ignoreTerm?: boolean; statusGoesAfterUpdate?: boolean } = {}): StandIn {
+function standIn(says: string, code = 0, options: { handoffCode?: number; sleep?: number; hang?: boolean; ignoreTerm?: boolean; statusGoesAfterUpdate?: boolean } = {}): StandIn {
   const dir = mkdtempSync(join(root, "herdr-"));
   const path = join(dir, "herdr");
   const calls = join(dir, "calls");
@@ -39,7 +39,8 @@ function standIn(says: string, code = 0, options: { handoffCode?: number; sleep?
     `    { echo "env=\${HERDR_ENV-unset} pane=\${HERDR_PANE_ID-unset} socket=\${HERDR_SOCKET_PATH-unset} web=\${OVIS_STATE_DIR-unset}"; if [ -t 0 ]; then echo stdin=tty; else echo stdin=closed; fi; } > '${seen}'`,
     options.statusGoesAfterUpdate ? `    rm -f '${statusFile}'` : "    :",
     options.ignoreTerm ? "    trap '' TERM" : "    :",
-    options.sleep ? `    sleep ${options.sleep}` : "    :",
+    // a hung herdr is the process itself, so that stopping it leaves no child behind (an ignored TERM stays ignored)
+    options.hang ? "    exec sleep 30" : options.sleep ? `    sleep ${options.sleep}` : "    :",
     // herdr reports progress on stderr, with colors on a terminal
     `    printf '%s\\n' '${says}' >&2`,
     `    exit ${code} ;;`,
@@ -157,7 +158,7 @@ describe("updating herdr from the app", () => {
   });
 
   it("stops a herdr that does not finish", async () => {
-    const herdr = standIn("never printed", 0, { sleep: 30 });
+    const herdr = standIn("never printed", 0, { hang: true });
     const updater = new HerdrUpdater({ bin: herdr.path, timeoutMs: 200 });
     updater.start();
     const status = await finished(updater);
@@ -187,7 +188,7 @@ describe("updating herdr from the app", () => {
   });
 
   it("kills a herdr that ignores being stopped, and is free for the next update", async () => {
-    const herdr = standIn("never printed", 0, { sleep: 30, ignoreTerm: true });
+    const herdr = standIn("never printed", 0, { hang: true, ignoreTerm: true });
     const updater = new HerdrUpdater({ bin: herdr.path, timeoutMs: 200, killGraceMs: 200 });
     const startedAt = Date.now();
     updater.start();

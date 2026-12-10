@@ -644,7 +644,8 @@ it("answers OpenCode's commands for a folder with no pane while its opencode.jso
   const fifo = join(project, "opencode.json");
   expect(await Bun.spawn(["mkfifo", fifo]).exited).toBe(0);
   const opening = join(root, "fifo-opening");
-  const writer = Bun.spawn(["sh", "-c", `sleep 20; touch '${opening}'; printf '{}' > '${fifo}'`]);
+  // a group of its own, which is ended whole: its sleep too, not only the shell
+  const writer = Bun.spawn(["sh", "-c", `sleep 20; touch '${opening}'; printf '{}' > '${fifo}'`], { detached: true });
   try {
     const url = new URL(`http://x/api/agent/commands?agent=opencode&cwd=${encodeURIComponent(project)}`);
     const response = (await handlePaneRequest(new Request(url), url, "/api/agent/commands", { openCodeStateDir: join(root, "no-opencode-state") }))!;
@@ -652,7 +653,8 @@ it("answers OpenCode's commands for a folder with no pane while its opencode.jso
     expect(response.status).toBe(200);
     expect(((await response.json()) as { commands: unknown[] }).commands.length).toBeGreaterThan(0);
   } finally {
-    writer.kill();
+    process.kill(-writer.pid, "SIGKILL");
+    await writer.exited;
     rmSync(fifo, { force: true });
     if (homeBefore === undefined) delete process.env["HOME"];
     else process.env["HOME"] = homeBefore;

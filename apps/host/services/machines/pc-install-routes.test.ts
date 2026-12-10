@@ -1,5 +1,5 @@
 import { afterEach, expect, it, spyOn, setSystemTime } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Machine, PcInstallJob, RemoteOvis, SshTarget } from "../../../../packages/protocol/machines.ts";
@@ -368,15 +368,36 @@ it("keeps a saved PC's resolved address past its minute while it is looked up ag
 it("ends a lookup at its limit even when something ssh started holds its output open", async () => {
   const dir = mkdtempSync(join(tmpdir(), "ovis-ssh-"));
   cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
-  // an "ssh" whose child outlives it, holding stdout, as a hung Match exec can
+  // an "ssh" whose child outlives it, holding stdout, as a hung Match exec can; the child is ended by the pid it wrote
   const ssh = join(dir, "ssh");
-  writeFileSync(ssh, "#!/bin/sh\nsleep 30 &\nsleep 30\n", { mode: 0o755 });
+  const held = join(dir, "held.pid");
+  // written whole or not at all (renamed into place), and read as a positive pid only: an empty one would be kill(0)
+  // the held-open child carries a mark of this test on its command line, so that the cleanup ends it and nothing else
+  const mark = `ssh-holder-${crypto.randomUUID()}`;
+  writeFileSync(ssh, `#!/bin/sh\n'${process.execPath}' -e 'setTimeout(() => {}, 30000)' ${mark} &\necho $! > '${held}.part' && mv '${held}.part' '${held}'\nexec sleep 30\n`, { mode: 0o755 });
+  const holder = (): number | null => {
+    const pid = existsSync(held) ? readFileSync(held, "utf8").trim() : "";
+    return /^[1-9]\d*$/.test(pid) ? Number(pid) : null;
+  };
+  cleanups.push(() => {
+    const pid = holder();
+    if (pid === null) return;
+    // only the child this stand-in started, by its mark, read from /proc or ps: a pid given to another process is left alone
+    let command = "";
+    try { command = readFileSync(`/proc/${pid}/cmdline`, "utf8"); } catch {
+      const ps = Bun.spawnSync(["ps", "-o", "args=", "-p", String(pid)], { stdin: "ignore", stdout: "pipe", stderr: "ignore" });
+      if (ps.exitCode === 0) command = ps.stdout.toString();
+    }
+    if (command.includes(mark)) try { process.kill(pid, "SIGKILL"); } catch {}
+  });
   const before = process.env["OVIS_SSH"];
   process.env["OVIS_SSH"] = ssh;
   cleanups.push(() => { if (before === undefined) delete process.env["OVIS_SSH"]; else process.env["OVIS_SSH"] = before; });
   const started = Date.now();
   expect(await resolveWithSsh({ destination: "held.invalid" })).toBeNull();
   expect(Date.now() - started).toBeLessThan(6000);
+  // the case under test happened: the held-open child was running when the lookup ended
+  expect(holder()).not.toBeNull();
 }, 10_000);
 
 it("runs no ssh -G under bun test: the resolver is the test stand-in, never ssh itself", () => {
