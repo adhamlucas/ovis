@@ -298,35 +298,33 @@ test("a scroll while a redraw's hold is open is drawn in the next frame", async 
   t.term.dispose();
 });
 
-test("a throwing write callback does not strand a reentrant write behind it and releases consumed payloads", async () => {
+test("a throwing write callback does not strand a reentrant write behind it and releases consumed payloads", () => {
+  jest.useFakeTimers();
   const term = new GhosttyTerminal({ cols: 20, rows: 4 });
-  // Drive drainWrites directly in failed mode so callbacks run synchronously without browser DOM setup.
+  // Leave the terminal unopened (no engine start) and acknowledge writes in failed mode.
   const priv = term as unknown as {
     pending: boolean;
     failed: unknown;
     writes: ({ data: string | Uint8Array; callback?: () => void } | undefined)[];
-    drainWrites(): void;
   };
   priv.pending = false;
   priv.failed = new Error("offline");
 
   const calls: string[] = [];
-  const done = Promise.withResolvers<void>();
   const firstPayload = new Uint8Array([1, 2, 3]);
   term.write(firstPayload, () => {
     calls.push("A");
     // Reentrant write while inDrain === true, then throw.
-    term.write("B", () => {
-      calls.push("B");
-      done.resolve();
-    });
+    term.write("B", () => { calls.push("B"); });
     expect(priv.writes[0]).toBeUndefined();
     throw new Error("boom");
   });
   term.write("C", () => { calls.push("C"); });
 
-  expect(() => priv.drainWrites()).toThrow("boom");
-  await done.promise;
+  // Run the timer that owns the first drain, then only the timers it left pending.
+  expect(() => jest.runOnlyPendingTimers()).toThrow("boom");
+  expect(calls).toEqual(["A"]);
+  jest.runOnlyPendingTimers();
   expect(calls).toEqual(["A", "C", "B"]);
   term.dispose();
 });
