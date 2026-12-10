@@ -16,7 +16,8 @@ import { openCodeFlagVersion, openCodeInstalledVersion } from "../agents/opencod
 import { DevinHistoryChanged } from "../agents/devin/devin.ts";
 import { agentRename, HerdrError, integrationList, layoutSetSplitRatio, paneClear, paneClose, paneFind, paneFocus, paneGet, paneMoveBeside, paneProcessInfo, paneRead, paneRename, paneResize, paneScroll, paneScrollInfo, paneSelectionRead, paneSendKeys, paneSendText, paneSplit, paneSwap, paneSwapWith, paneZoom } from "../herdr/client.ts";
 import { plainPosixShell } from "../agents/common/shell-agent.ts";
-import { paneContext, resolveAgent, versionSourceOf } from "../agents/common/pane-context.ts";
+import { paneContext, resolveAgent } from "../agents/common/pane-context.ts";
+import { versionSourceOf } from "../panes/pane-agent.ts";
 import { capabilities } from "../runtime/capabilities.ts";
 import { ompScreenContext } from "../agents/omp/omp-status.ts";
 import { PasteImageError, readImageBody, savePaneImage } from "../services/files/paste.ts";

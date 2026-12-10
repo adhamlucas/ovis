@@ -5,7 +5,8 @@ import { displayWidth, secretPrompt } from "../../../packages/protocol/secret-pr
 import { AGENT_INPUT_DRAFT_MESSAGE, CLAUDE_FOLDED_DRAFT_MESSAGE, FALLBACK_ENTER_WITHHELD_MESSAGE, GROK_SEND_UNCONFIRMED_MESSAGE, NO_AGENT_MESSAGE, submitNotTyped } from "../../../packages/protocol/submit-outcome.ts";
 import { agentPrompt, HerdrError, paneGet, paneProcessInfo, paneRead, paneScrollInfo, paneSendKeys, paneSendText, type ProcessInfo, faultOf, type HerdrFailureView } from "../herdr/client.ts";
 import { mirrorInput } from "../terminal/mirror-input.ts";
-import { paneAgentOf, resolveAgent, typingRoots } from "../agents/common/pane-context.ts";
+import { resolveAgent, typingRoots } from "../agents/common/pane-context.ts";
+import { paneAgentOf } from "../panes/pane-agent.ts";
 import { claudeProcesses, paneProcessRoots } from "../panes/conversation.ts";
 import { claudeRestoredPaste } from "../agents/claude/claude-store.ts";
 import type { CommandSend } from "../panes/outcome.ts";

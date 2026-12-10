@@ -36,7 +36,8 @@ import { createGjcStatus, gjcPanes, readOmoSnapshot, reconcileProviderStatus } f
 import { createLettaStatus, lettaPanes, lettaTitleName, lettaTitleStatus } from "../agents/letta/letta-status.ts";
 import type { HerdrMachineProfile } from "../services/machines/herdr-profiles.ts";
 import { paneGet, paneProcessInfo, sessionSnapshot } from "../herdr/client.ts";
-import { resolveAgent, versionSourceOf } from "../agents/common/pane-context.ts";
+import { resolveAgent } from "../agents/common/pane-context.ts";
+import { versionSourceOf } from "../panes/pane-agent.ts";
 import { storeAgentVersion } from "../agents/common/agent-version.ts";
 import { launchedAgents } from "../panes/launched-agents.ts";
 import { bridgeAgentNews, MachineManager } from "../services/machines/machines.ts";
@@ -58,7 +59,6 @@ import type { UsageLoginService } from "../services/usage/usage-login.ts";
 import type { UsageService } from "../services/usage/usage.ts";
 import { broadcastMessage, type Client } from "./connections.ts";
 import type { TelemetryIngress, TelemetrySurface } from "../../../packages/protocol/telemetry.ts";
-
 const VISIT_READ_MS = 10 * 60_000;
 /** how long a pane whose session named no version waits before it is read again for the usage counts */
 const VERSION_RETRY_MS = 60 * 60_000;

@@ -24,16 +24,8 @@
     "apps/host/services/notify/alert-webhook.ts"
   ],
   [
-    "apps/host/agents/claude/claude-store.ts",
-    "apps/host/agents/codex/codex.ts",
-    "apps/host/agents/common/pane-context.ts",
-    "apps/host/agents/common/resume-report.ts",
-    "apps/host/agents/grok/grok-store.ts",
-    "apps/host/agents/letta/letta-store.ts",
-    "apps/host/agents/omp/omp.ts",
     "apps/host/herdr-core/core-wire.ts",
     "apps/host/herdr-core/runtime.ts",
-    "apps/host/panes/conversation.ts",
     "apps/host/routes/agents-routes.ts"
   ],
   [

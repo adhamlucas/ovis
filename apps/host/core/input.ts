@@ -1,6 +1,6 @@
 import { type Client, connectionOf, send } from "./connections.ts";
 import { ATTACH_HELD_MESSAGE } from "./terminal-process.ts";
-import { paneAgentOf } from "../agents/common/pane-context.ts";
+import { paneAgentOf } from "../panes/pane-agent.ts";
 import type { TerminalSighting } from "./terminals.ts";
 import type { ClientMessage } from "../../../packages/protocol/protocol.ts";
 import { isMouseReport, isTerminalReply, typingGuards } from "../terminal/input-guard.ts";

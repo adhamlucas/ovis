@@ -5,7 +5,7 @@ import { createInputLane } from "./input.ts";
 import { KEY_SETTLE_MS, TYPED_SETTLE_MS } from "../index.ts";
 import { CoreAttachSession } from "../herdr-core/attach-session.ts";
 import { WindowsControl } from "../terminal/windows-control.ts";
-import * as paneContext from "../agents/common/pane-context.ts";
+import * as paneAgent from "../panes/pane-agent.ts";
 
 afterEach(() => mock.restore());
 
@@ -45,11 +45,12 @@ it("brackets a fitted Windows agent's multiline paste before sending the followi
   const pane = "w:p1";
   const live = lane(true, Object.create(WindowsControl.prototype));
   const agent = Promise.withResolvers<string>();
-  spyOn(paneContext, "paneAgentOf").mockReturnValue(agent.promise);
+  const lookup = spyOn(paneAgent, "paneAgentOf").mockReturnValue(agent.promise);
   live.inputFrames.input(live.phone, { type: "input", pane_id: pane, text: "first\rsecond", id: 1 });
   live.inputFrames.input(live.phone, { type: "input", pane_id: pane, text: "\r", id: 2 });
   agent.resolve("omp");
   await live.serialize(pane, () => {});
+  expect(lookup).toHaveBeenCalledWith(pane);
   expect(live.typed).toEqual(["pty \x1b[200~first\rsecond\x1b[201~", "pty \r"]);
   expect(live.results()).toMatchObject([{ id: 1, ok: true }, { id: 2, ok: true }]);
 });

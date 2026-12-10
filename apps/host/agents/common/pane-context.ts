@@ -1,7 +1,6 @@
 import type { HerdrPane } from "../../../../packages/protocol/protocol.ts";
 import { labelledAgent } from "../../../../packages/protocol/supported-agents.ts";
 import { storeAgentVersion, type VersionSource } from "./agent-version.ts";
-import { type NativeTranscript, paneProcessRoots } from "../../panes/conversation.ts";
 import { HerdrError, paneGet } from "../../herdr/client.ts";
 
 export type PaneRoots = { omo: unknown } | null | undefined;
@@ -19,12 +18,6 @@ export function resolveAgent(
   return { agent, version: storeAgentVersion(agent, store) };
 }
 
-export function versionSourceOf(transcript: NativeTranscript): VersionSource | null {
-  if (transcript.source === "opencode-transcript") return { path: transcript.path, sessionId: transcript.session };
-  if (transcript.source === "claude-transcript" || transcript.source === "codex-transcript") return { path: transcript.path };
-  return null;
-}
-
 /**
  * For what is typed into a pane, omo outranks herdr's label only when an omo process there holds a
  * session (omo's own holder record). A script that merely runs from an omo-ai checkout, beside Claude or
@@ -32,10 +25,6 @@ export function versionSourceOf(transcript: NativeTranscript): VersionSource | n
  */
 export function typingRoots(roots: { omo: { held: boolean } | null }): PaneRoots {
   return roots.omo?.held ? roots : null;
-}
-
-export async function paneAgentOf(paneId: string): Promise<string | null> {
-  return (await paneContext(paneId, typingRoots(await paneProcessRoots(paneId, null)))).agent;
 }
 
 export async function paneContext(paneId: string, roots?: PaneRoots): Promise<{ agent: string | null; cwd: string; pane: Awaited<ReturnType<typeof paneGet>> }> {
