@@ -64,6 +64,15 @@ describe("server-move", () => {
     expect(read(root, file)).toBe(`printf '%s\\n' ${args} "apps/web/src/lib/x.ts"\n`);
   });
 
+  it("moves a frozen baseline but keeps the paths it recorded at its commit", () => {
+    const baseline = '{"commit":"199df986f7","sources":["src/lib/x.ts"]}\n';
+    const root = repoOf({ "src/lib/x.ts": "", "src/lib/themes.legacy-baseline.json": baseline, "scripts/read.ts": 'export const at = "src/lib/x.ts";\n' });
+    const result = move(root, "--only", "web");
+    expect(result.code, result.out).toBe(0);
+    expect(read(root, "apps/web/src/lib/themes.legacy-baseline.json")).toBe(baseline);
+    expect(read(root, "scripts/read.ts")).toBe('export const at = "apps/web/src/lib/x.ts";\n');
+  });
+
   it("reports moved folder pieces used by a CI script to stage or load a separate tree", () => {
     const file = "scripts/pwa-browser-qa.ts";
     const lines = [

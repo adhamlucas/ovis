@@ -10,7 +10,7 @@
  *     --root    the checkout to change, this script's own by default
  *     --plan    print what it would move, refuse and leave to a person, and change nothing
  *
- * What it rewrites, in every tracked text file but release history (binary files are left alone):
+ * What it rewrites, in every tracked text file but release history and frozen baselines (binary files are left alone):
  *   - relative module specifiers: import, export … from, import(), import type, require, mock.module, import.meta.resolve,
  *     resolved as Bun resolves them, each kept as it is spelled (`./x.js` for x.ts stays `.js`)
  *   - paths a file builds from its own place: new URL("…", import.meta.url), join/resolve(import.meta.dir, "…"),
@@ -41,7 +41,8 @@ import { moveScripts } from "./move-scripts.ts";
 import { moveTsconfig } from "./move-tsconfig.ts";
 
 /** Release notes and the recorded rehearsal name files at the time of the run. */
-const HISTORY = /^(?:CHANGELOG\.md|changelog\.d\/|release-summaries\.json|docs\/release-notes\/|docs\/root-map-rehearsal\.md$)/;
+// a frozen baseline records the paths it was taken from at its commit, so a move carries it as written
+const HISTORY = /^(?:CHANGELOG\.md|changelog\.d\/|release-summaries\.json|docs\/release-notes\/|docs\/root-map-rehearsal\.md$)|(?:^|\/)themes\.legacy-baseline\.json$/;
 const CODE = /\.(?:ts|tsx|mts|cts|mjs|js|cjs|jsx)$/;
 /** A cycle is told by its sorted list of files (scripts/conventions.test.ts), so a renamed member sorts anew. */
 const SORTED_LISTS = "scripts/ratchets/import-cycles.json";
