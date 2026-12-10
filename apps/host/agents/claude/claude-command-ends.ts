@@ -1,4 +1,5 @@
 import type { CommandEnd } from "./claude-command-history.ts";
+import type { TaskNotification } from "../common/subagent-detail.ts";
 
 /** an agent id is a file name's part: nothing that could leave the folder */
 export const AGENT_ID = /^[A-Za-z0-9_-]+$/;
@@ -6,16 +7,6 @@ export const AGENT_ID = /^[A-Za-z0-9_-]+$/;
 export type Row = Record<string, unknown>;
 export const row = (value: unknown): Row | null => typeof value === "object" && value !== null && !Array.isArray(value) ? value as Row : null;
 export const stamp = (value: unknown): number | null => { const at = typeof value === "string" ? Date.parse(value) : NaN; return Number.isFinite(at) ? at : null; };
-
-export interface TaskNotification {
-  taskId: string;
-  toolUseId: string | null;
-  status: "completed" | "failed" | "cancelled";
-  summary: string;
-  result: string;
-  /** whether it is a subagent's: a background command and a monitor use the same block */
-  agent: boolean;
-}
 
 export function taskNotification(content: string): TaskNotification | null {
   const block = content.trim();

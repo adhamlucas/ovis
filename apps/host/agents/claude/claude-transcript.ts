@@ -1,5 +1,6 @@
 import type { ConversationPart, ConversationTurn, OmoTaskResult } from "../../../../packages/protocol/protocol.ts";
-import { readBytes, type SubagentDetail } from "./claude-subagents.ts";
+import { readBytes } from "./claude-subagents.ts";
+import type { SubagentDetail } from "../common/subagent-detail.ts";
 import { invokedSkill } from "../common/skill-activity.ts";
 import { claudeCommandEcho } from "../../skill-invocations/claude.ts";
 import { agentTaskResult, CLAUDE_HANDBACK_POINTER, claudeHandback, claudePeerId, claudePeerNotice, isContextClear, MAX_TURNS, OMO_TASK_RESULT_MAX, toolSummary, type TranscriptParser } from "../common/transcript-records.ts";

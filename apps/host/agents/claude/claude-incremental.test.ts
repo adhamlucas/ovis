@@ -3,7 +3,7 @@ import { appendFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ConversationTurn } from "../../../../packages/protocol/protocol.ts";
-import type { SubagentDetail } from "./claude-subagents.ts";
+import type { SubagentDetail } from "../common/subagent-detail.ts";
 import { createClaudeTranscriptParser, forgetTranscriptState, parseClaudeTranscript, transcriptPage } from "../../panes/conversation.ts";
 
 const jsonl = (...records: unknown[]) => records.map((record) => JSON.stringify(record)).join("\n");

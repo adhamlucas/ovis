@@ -1,9 +1,9 @@
 import { closeSync, constants, type Dir, fstatSync, lstatSync, opendirSync, openSync, readlinkSync, readSync, realpathSync } from "node:fs";
 import { basename, dirname, join, sep } from "node:path";
-import { AGENT_ID, blocksIn, commandEnds, row, stamp, taskNotification, type Row, type TaskNotification } from "./claude-command-ends.ts";
-export type { TaskNotification } from "./claude-command-ends.ts";
+import { AGENT_ID, blocksIn, commandEnds, row, stamp, taskNotification, type Row } from "./claude-command-ends.ts";
 import { commandHistory, resetCommandHistory, sameHistory, vouchedEnds, watchCommandHistory, type HistoryEvidence, type HistoryVersion } from "./claude-command-history.ts";
 import type { HerdrPane, OmoTask, PaneBackgroundAgentDetail } from "../../../../packages/protocol/protocol.ts";
+import { DETAIL_LIMITS, fitDetail, type DetailEvent, type DetailRefusal, type SubagentDetail, type TaskNotification } from "../common/subagent-detail.ts";
 import { hcNotes } from "../common/transcript-records.ts";
 
 /**
@@ -787,11 +787,6 @@ export function subagentsSignature(parentPath: string, watch: readonly string[] 
   };
 }
 
-export interface SubagentDetail {
-  title: string | null;
-  agent: string | null;
-}
-
 /** The subagents named, by agent id, as their meta files say. An id that is not a plain word is none. */
 export function subagentDetails(parentPath: string, ids: Iterable<string>): Map<string, SubagentDetail> {
   const found = new Map<string, SubagentDetail>();
@@ -845,7 +840,6 @@ export function subagentDetails(parentPath: string, ids: Iterable<string>): Map<
  * `isSidechain`, `sessionId` and `agentId` on each). A file that says otherwise is no agent of the
  * session's; nothing of it is answered.
  */
-export const DETAIL_LIMITS: PaneBackgroundAgentDetail["limits"] = Object.freeze({ max_read_bytes: 256 * 1024, max_output_bytes: 128 * 1024, max_events: 128 });
 const DETAIL_HEAD_BYTES = 64 * 1024;
 const DETAIL_TAIL_BYTES = DETAIL_LIMITS.max_read_bytes - DETAIL_HEAD_BYTES;
 const DETAIL_RECORD_BYTES = 64 * 1024;
@@ -856,12 +850,8 @@ const fdPaths = ((): boolean => { try { return process.platform === "linux" && l
 
 export const detailIo = { openSync, readSync };
 
-export type DetailRefusal = "not_found" | "unavailable";
-
 /** Whether `id` can name a subagent's files: the scanner's word, and no longer than DETAIL_ID_LENGTH. */
 export const validDetailId = (id: string): boolean => id.length > 0 && id.length <= DETAIL_ID_LENGTH && AGENT_ID.test(id);
-
-type DetailEvent = PaneBackgroundAgentDetail["events"][number];
 
 /**
  * A file's identity as the swap checks compare it, read as BigInt: an NTFS file ID can pass Number.MAX_SAFE_INTEGER, and
@@ -1000,10 +990,6 @@ function userText(entry: Row): string | null {
   return joined.trim().length > 0 ? joined : null;
 }
 
-function cut(text: string, max: number): string {
-  return Buffer.from(text, "utf8").subarray(0, max).toString("utf8").replace(/\uFFFD+$/, "");
-}
-
 /**
  * `foreign`: a record says it is another session's or another agent's,
  * or no sidechain's; then the file is not this agent's, and nothing of it may be answered.
@@ -1109,22 +1095,6 @@ export function backgroundAgentDetail(parentPath: string, agentId: string): { de
       },
     };
   } finally { if (folder.fd !== null) closeSync(folder.fd); }
-}
-
-export function fitDetail(prompt: string | null, events: DetailEvent[], truncated: boolean): { prompt: string | null; events: DetailEvent[]; truncated: boolean } {
-  if (events.length > DETAIL_LIMITS.max_events) { events = events.slice(-DETAIL_LIMITS.max_events); truncated = true; }
-  let left = DETAIL_LIMITS.max_output_bytes;
-  if (prompt !== null && Buffer.byteLength(prompt, "utf8") > left) { prompt = cut(prompt, left); truncated = true; }
-  if (prompt !== null) left -= Buffer.byteLength(prompt, "utf8");
-  let first = events.length;
-  while (first > 0) {
-    const bytes = Buffer.byteLength(events[first - 1]!.text, "utf8");
-    if (bytes > left) break;
-    left -= bytes;
-    first -= 1;
-  }
-  if (first > 0) { events = events.slice(first); truncated = true; }
-  return { prompt, events, truncated };
 }
 
 /**

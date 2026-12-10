@@ -29,7 +29,7 @@ import type { Database } from "bun:sqlite";
 
 import type { HerdrPane, PaneBackgroundAgentDetail } from "../../../../packages/protocol/protocol.ts";
 import type { OmoTask } from "../../../../packages/protocol/tasks.ts";
-import { DETAIL_LIMITS, fitDetail, type DetailRefusal } from "../claude/claude-subagents.ts";
+import { DETAIL_LIMITS, fitDetail, type DetailRefusal } from "../common/subagent-detail.ts";
 import { opencodeSessionId, sessionView, supportedRowSize, withStore } from "./opencode.ts";
 
 const RECENT_MS = 24 * 60 * 60_000;
