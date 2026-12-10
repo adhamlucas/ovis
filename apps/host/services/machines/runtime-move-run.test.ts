@@ -67,7 +67,9 @@ function fakes(options: { turnsBusy?: string; refusesExit?: string; failStart?: 
     endMove: async () => { world.calls.push(`core end ${world.core.size}`); world.core.clear(); },
   };
   const switchRuntime = () => { world.calls.push("switch"); return options.refuseSwitch ? "locked" : null; };
-  return { world, source, destination, options: { switchRuntime, exitMs: 1_000, settleMs: 50, pause: async () => undefined } };
+  // time moves only when runMove pauses, so each wait reads the pane a fixed number of times
+  let clock = 0;
+  return { world, source, destination, options: { switchRuntime, exitMs: 1_000, settleMs: 50, pause: async (ms: number) => { clock += ms; }, now: () => clock } };
 }
 
 describe("runMove", () => {
@@ -178,11 +180,15 @@ describe("runMove, before anything is ended", () => {
 
   it("restarts in herdr an agent whose shell comes back while the rollback looks", async () => {
     const { world, source, destination, options } = fakes();
-    // herdr drops the agent at once; its shell is back only after the exit wait gave up
-    let shellBackAt = Infinity;
-    source.sendExit = async (id) => { world.calls.push(`herdr exit ${id}`); shellBackAt = Date.now() + 80; world.herdr.set(id, { ...world.herdr.get(id)!, agent: null, status: "unknown", shellInFront: false }); return "sent"; };
+    // herdr drops the agent at once; its shell is back only once the exit wait gave up and the
+    // rollback (which ends the herdr-core move first) looks a second time
+    let rollingBack = false;
+    let rollbackReads = 0;
+    source.sendExit = async (id) => { world.calls.push(`herdr exit ${id}`); world.herdr.set(id, { ...world.herdr.get(id)!, agent: null, status: "unknown", shellInFront: false }); return "sent"; };
     const plain = source.pane;
-    source.pane = async (id) => { const pane = await plain(id); if (pane && pane.agent === null && Date.now() >= shellBackAt) pane.shellInFront = true; return pane; };
+    source.pane = async (id) => { const pane = await plain(id); if (pane && pane.agent === null && rollingBack && ++rollbackReads > 1) pane.shellInFront = true; return pane; };
+    const endMove = destination.endMove;
+    destination.endMove = async (move) => { rollingBack = true; await endMove(move); };
     const journal = await runMove(stateDir(), PORT, "m1", plan, source, destination, { ...options, exitMs: 30, settleMs: 5_000 });
     expect(journal.reason).toBe("agent_did_not_exit");
     expect(world.calls).toContain("herdr start a claude --resume s1");

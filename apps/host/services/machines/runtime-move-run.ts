@@ -34,6 +34,7 @@ export interface MoveRunOptions {
   exitMs?: number;
   settleMs?: number;
   pause?: (ms: number) => Promise<void>;
+  now?: () => number;
   onStep?: (status: MoveStatus) => void;
 }
 
@@ -105,6 +106,7 @@ export async function runMove(stateDir: string, port: number, id: string, plan: 
   const journal: MoveJournal = { id, state: "ending", ended: [], left: [] };
   const save = () => writePrivateState(journalPath(stateDir, port), journal);
   const pause = options.pause ?? Bun.sleep;
+  const clock = options.now ?? Date.now;
   const exitMs = options.exitMs ?? 10_000;
   const starts = plan.panes.filter((pane): pane is MovePane & { verdict: { kind: "resume" | "fresh" } } => pane.verdict.kind === "resume" || pane.verdict.kind === "fresh");
   const agents = starts.filter((pane) => !(pane.verdict.kind === "resume" && pane.verdict.ended));
@@ -133,7 +135,7 @@ export async function runMove(stateDir: string, port: number, id: string, plan: 
       // refused, so nothing was typed: it was not ended and a rollback has nothing to put back there
       if (exit !== "sent") { journal.ended.pop(); throw new MoveAbort(exit); }
       let gone = false;
-      for (const deadline = Date.now() + exitMs; Date.now() < deadline;) {
+      for (const deadline = clock() + exitMs; clock() < deadline;) {
         const after = await source.pane(pane.pane_id);
         // ended only once herdr names no agent AND the shell is in front again: a report lost while the
         // process still runs would otherwise let one conversation run twice
@@ -198,7 +200,7 @@ export async function runMove(stateDir: string, port: number, id: string, plan: 
     journal.state = "rolling_back";
     // a journal that cannot be written (the reason we are here, maybe) never stops the rollback
     try { save(); } catch {}
-    await rollBack(journal, source, destination, id, pause, options.settleMs ?? 5_000);
+    await rollBack(journal, source, destination, id, pause, clock, options.settleMs ?? 5_000);
     journal.state = "rolled_back";
     try { save(); } catch {}
     return journal;
@@ -208,7 +210,7 @@ export async function runMove(stateDir: string, port: number, id: string, plan: 
   return journal;
 }
 
-async function rollBack(journal: MoveJournal, source: MoveSource, destination: MoveDestination, id: string, pause: (ms: number) => Promise<unknown>, settleMs: number): Promise<void> {
+async function rollBack(journal: MoveJournal, source: MoveSource, destination: MoveDestination, id: string, pause: (ms: number) => Promise<unknown>, clock: () => number, settleMs: number): Promise<void> {
   let destinationClear = true;
   try { await destination.endMove(id); } catch { destinationClear = false; }
   for (const entry of journal.ended) {
@@ -217,7 +219,7 @@ async function rollBack(journal: MoveJournal, source: MoveSource, destination: M
     if (!destinationClear) { journal.left.push({ pane_id: entry.pane_id, agent: entry.agent, why: "herdr_core_not_cleared" }); continue; }
     try {
       let now = await source.pane(entry.pane_id);
-      for (const deadline = Date.now() + settleMs; now && !(now.agent === null && now.shellInFront === true) && Date.now() < deadline;) {
+      for (const deadline = clock() + settleMs; now && !(now.agent === null && now.shellInFront === true) && clock() < deadline;) {
         await pause(200);
         now = await source.pane(entry.pane_id);
       }
