@@ -139,6 +139,23 @@ const links: MemoryTransport[] = [];
 afterEach(() => {
   for (const link of links.splice(0)) link.close();
 });
+
+/** Settles when the first message delivered to `transport` (the hello, for a daemon) has been fully handled. */
+function firstDelivery(transport: MemoryTransport): Promise<void> {
+  const handled = Promise.withResolvers<void>();
+  const deliver = transport.deliver.bind(transport);
+  let first = true;
+  transport.deliver = (message) => {
+    const delivery = deliver(message);
+    if (first) {
+      first = false;
+      delivery.then(handled.resolve, handled.resolve);
+    }
+    return delivery;
+  };
+  return handled.promise;
+}
+
 function pair() {
   const client = new MemoryTransport();
   const daemon = new MemoryTransport();
@@ -348,13 +365,14 @@ it("never opens a handshake whose ready is still being sent when the carrier clo
   link.daemon.send = () => ready.promise;
   const keys = generateKeyPair();
   let opened = false;
+  const helloHandled = firstDelivery(link.daemon);
   const opening = openDaemonSecureChannel(link.daemon, { daemonKeyPair: keys, events: { onopen: () => { opened = true; } } })
     .catch((error: unknown) => error);
   await openClientSecureChannel(link.client, { daemonPublicKeyB64: exportPublicKey(keys.publicKey) });
   link.daemon.close();
   ready.resolve();
   expect(await opening).toBeInstanceOf(Error);
-  await new Promise<void>((resolve) => setImmediate(resolve));
+  await helloHandled;
   expect(opened).toBe(false);
 });
 
@@ -365,13 +383,14 @@ for (const delay of [1, 2, 3, 4]) it(`never opens, delivers or resolves after th
   (link.daemon as Transport).send = () => { later(delay); };
   let openedAfterClose = false;
   const received: (string | ArrayBuffer)[] = [];
+  const helloHandled = firstDelivery(link.daemon);
   const opening = openDaemonSecureChannel(link.daemon, {
     daemonKeyPair: keys,
     events: { onopen: () => { openedAfterClose = link.daemon.closed; }, onmessage: (data) => received.push(data) },
   }).catch((error: unknown) => error);
   await openClientSecureChannel(link.client, { daemonPublicKeyB64: exportPublicKey(keys.publicKey) });
   expect(await opening).toBeInstanceOf(Error);
-  await new Promise<void>((resolve) => setImmediate(resolve));
+  await helloHandled;
   expect(link.daemon.closed).toBe(true);
   expect(openedAfterClose).toBe(false);
   expect(received).toEqual([]);
