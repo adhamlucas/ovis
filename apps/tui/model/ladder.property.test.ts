@@ -4,13 +4,21 @@ import { type InputEvent, type Mods, typedKey } from "../input/decode.ts";
 import { earliest, NOTICES_KEPT } from "./deadlines.ts";
 import type { Target, World } from "./focus.ts";
 import { charChords, chordId, keyChords, type Keymap } from "./keymap.ts";
-import { OVERLAYS, overlayTarget } from "./overlays.ts";
+import { type Overlay, OVERLAYS, overlayTarget } from "./overlays.ts";
 import { initialState, type ModelEvent, type ModelState, reduce, type Step } from "./reduce.ts";
 
-// The ladder over random event sequences. MODEL_SEED picks the run; OVIS_TUI_MODEL_SEQUENCES raises the count
-// from its default of 500, which keeps the file well inside the unit lane's 60 s per file (evidence runs use 3000).
-const SEED = Number(process.env["MODEL_SEED"] ?? "1");
-const SEQUENCES = Number(process.env["OVIS_TUI_MODEL_SEQUENCES"] ?? "500");
+// The ladder over random event sequences. Every seed in SEEDS runs (MODEL_SEED runs that one alone): a sequence one seed
+// never draws, another does, and seeds 3, 4, 5, 9 and 10 found an escape route one Escape short that seed 1 never
+// reached (their shrunk sequences are pinned below, since they lie past the default count). OVIS_TUI_MODEL_SEQUENCES
+// raises the count per seed from its default of 50, which keeps the file at the cost of the single seed of 500 it
+// replaced (evidence runs use 3000). Time is the events' own `at`, never the wall clock. The sequences run in tests of
+// SEQUENCES_PER_TEST each, so no test's run time grows with the count: one test of 500 took 9.5 s on a 4-core VM, past
+// bun's 5 s per test, and failed there every time. No test reads another's state, so any one of them runs alone (`-t`)
+// or in any order.
+const SEEDS = process.env["MODEL_SEED"] === undefined ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] : [Number(process.env["MODEL_SEED"])];
+const SEQUENCES = Number(process.env["OVIS_TUI_MODEL_SEQUENCES"] ?? "50");
+const SEQUENCES_PER_TEST = 25;
+const COVERAGE_SEQUENCES = 100;
 const EVENTS_PER_SEQUENCE = 40;
 
 function random(seed: number): () => number {
@@ -152,10 +160,22 @@ function checkValid(state: ModelState): void {
 function escapeRoute(state: ModelState, at: number): ModelEvent[] {
   const route: ModelEvent[] = [];
   if (state.locked) route.push(chordEvent(lockChord(state.keymap)!, at));
-  for (let i = 0; i < state.overlays.length; i++) route.push(named("ESCAPE", {}, at));
+  // an overlay that takes the typing (a filter or a search) gives the first Escape to it, and only the next one closes it
+  for (const overlay of state.overlays) {
+    const entry = OVERLAYS[overlay.kind] as { typing?: (overlay: Overlay) => boolean };
+    if (entry.typing?.(overlay)) route.push(named("ESCAPE", {}, at));
+    route.push(named("ESCAPE", {}, at));
+  }
   if (state.mode.name !== "terminal") route.push(named("ESCAPE", {}, at));
   if (state.armed) route.push(named("ESCAPE", {}, at));
   return route;
+}
+
+/** (e) never stuck: the escape route from `state` ends in Terminal mode with no overlay, no lock and no armed prefix. */
+function checkEscapes(state: ModelState, at: number): void {
+  let escaped = state;
+  for (const key of escapeRoute(state, at)) escaped = reduce(escaped, key).state;
+  check(escaped.mode.name === "terminal" && escaped.overlays.length === 0 && !escaped.locked && !escaped.armed, "the escape route returns to Terminal mode with no overlay");
 }
 
 /** (a) and (b) for one event and the step it gave. */
@@ -197,47 +217,93 @@ function checkPane(before: ModelState, event: ModelEvent, step: Step): void {
   }
 }
 
-describe("the ladder over random sequences", () => {
-  it(`keeps its properties over ${SEQUENCES} sequences (seed ${SEED})`, () => {
-    let events = 0;
-    let paneEffects = 0;
-    const levelsSeen = new Set<number>();
-    for (let sequence = 0; sequence < SEQUENCES; sequence++) {
-      const rnd = random(SEED * 1_000_003 + sequence);
-      const ids = { next: 0 };
-      let at = 0;
-      let state = deepFreeze(initialState(CONFIGS[Math.floor(rnd() * CONFIGS.length)]));
-      const history: ModelEvent[] = [];
-      try {
-        state = deepFreeze(reduce(state, { type: "world", world: worldFrom(rnd, ids), at }).state);
-        for (let i = 0; i < EVENTS_PER_SEQUENCE; i++) {
-          at += Math.floor(rnd() * 3000);
-          const event = deepFreeze(nextEvent(state, rnd, at, ids));
-          history.push(event);
-          const snapshot = structuredClone({ state, event });
-          const step = reduce(state, event);
-          // (c) pure: the same answer again, and neither input changed
-          check(Bun.deepEquals(reduce(state, event), step), "the same state and event give the same step");
-          check(Bun.deepEquals({ state, event }, snapshot), "the inputs are unchanged");
-          checkPane(state, event, step);
-          checkValid(step.state);
-          for (const level of step.levels) levelsSeen.add(level);
-          paneEffects += step.effects.filter((effect) => effect.type === "pane").length;
-          state = deepFreeze(step.state);
-          // (e) never stuck
-          let escaped = state;
-          for (const key of escapeRoute(state, at)) escaped = reduce(escaped, key).state;
-          check(escaped.mode.name === "terminal" && escaped.overlays.length === 0 && !escaped.locked && !escaped.armed, "the escape route returns to Terminal mode with no overlay");
-          events++;
-        }
-      } catch (error) {
-        if (error instanceof PropertyError) throw new Error(`seed ${SEED} sequence ${sequence} event ${history.length}: ${error.message}\n${JSON.stringify(history.slice(-6))}`);
-        throw error;
+/** Runs one sequence down the ladder; `checked` asserts every property on each step, at the cost of most of the time. */
+function runSequence(seed: number, sequence: number, checked: boolean): { events: number; paneEffects: number; levels: Set<number> } {
+  const rnd = random(seed * 1_000_003 + sequence);
+  const ids = { next: 0 };
+  const levels = new Set<number>();
+  let events = 0;
+  let paneEffects = 0;
+  let at = 0;
+  let state = deepFreeze(initialState(CONFIGS[Math.floor(rnd() * CONFIGS.length)]));
+  const history: ModelEvent[] = [];
+  try {
+    state = deepFreeze(reduce(state, { type: "world", world: worldFrom(rnd, ids), at }).state);
+    for (let i = 0; i < EVENTS_PER_SEQUENCE; i++) {
+      at += Math.floor(rnd() * 3000);
+      const event = deepFreeze(nextEvent(state, rnd, at, ids));
+      history.push(event);
+      const snapshot = checked ? structuredClone({ state, event }) : null;
+      const step = reduce(state, event);
+      if (checked) {
+        // (c) pure: the same answer again, and neither input changed
+        check(Bun.deepEquals(reduce(state, event), step), "the same state and event give the same step");
+        check(Bun.deepEquals({ state, event }, snapshot), "the inputs are unchanged");
+        checkPane(state, event, step);
+        checkValid(step.state);
       }
+      for (const level of step.levels) levels.add(level);
+      paneEffects += step.effects.filter((effect) => effect.type === "pane").length;
+      state = deepFreeze(step.state);
+      if (checked) checkEscapes(state, at);
+      events++;
     }
-    expect(events).toBe(SEQUENCES * EVENTS_PER_SEQUENCE);
-    // the generator reached every level and sent bytes to panes, so the checks above had something to check
-    expect([...levelsSeen].sort()).toEqual([0, 1, 2, 3, 4, 5, 6]);
-    expect(paneEffects).toBeGreaterThan(1000);
-  });
+  } catch (error) {
+    if (error instanceof PropertyError) throw new Error(`seed ${seed} sequence ${sequence} event ${history.length}: ${error.message}\n${JSON.stringify(history.slice(-6))}`);
+    throw error;
+  }
+  return { events, paneEffects, levels };
+}
+
+describe("the ladder over random sequences", () => {
+  // the failures those seeds found, shrunk: `/` starts the help's filter or the picker's search, which then takes the
+  // first Escape, so the escape route needs a second one to close the overlay
+  const slash = (at: number): ModelEvent => ({ type: "key", key: "SLASH", mods: {}, action: "press", text: "/", unshifted: "/", at });
+  const SHRUNK: ReadonlyArray<readonly [string, readonly ModelEvent[]]> = [
+    ["seed 3 sequence 181: help, then /", [{ type: "action", action: "help", index: 5, at: 12666 }, slash(56718)]],
+    ["seed 4 sequence 410: the prefix and ? open help, then /", [
+      { type: "keys", keys: { prefix: "ctrl+a" }, at: 9051 }, { type: "key", key: "A", mods: { ctrl: true }, action: "press", unshifted: "a", at: 12247 },
+      { type: "text", text: "?", at: 14117 }, slash(26207),
+    ]],
+    ["seed 5 sequence 282: the picker, then /", [{ type: "action", action: "goto", index: 1, at: 33186 }, slash(60042)]],
+    ["seed 9 sequence 344: help, then /", [{ type: "action", action: "help", index: 8, at: 23028 }, slash(41267)]],
+    ["seed 10 sequence 363: help, then /", [{ type: "action", action: "help", index: 4, at: 47289 }, slash(62049)]],
+  ];
+  for (const [name, events] of SHRUNK) {
+    it(`escapes the overlay whose search takes the typing (${name})`, () => {
+      let state = initialState(undefined);
+      for (const event of events) state = reduce(state, event).state;
+      // the sequence still ends in a search that takes the typing, so this pins what it was shrunk to
+      const top = state.overlays.at(-1)!;
+      expect((OVERLAYS[top.kind] as { typing?: (overlay: Overlay) => boolean }).typing?.(top)).toBe(true);
+      checkEscapes(state, (events.at(-1) as { at: number }).at);
+    });
+  }
+
+  for (const seed of SEEDS) {
+    for (let first = 0; first < SEQUENCES; first += SEQUENCES_PER_TEST) {
+      const end = Math.min(first + SEQUENCES_PER_TEST, SEQUENCES);
+      it(`keeps its properties over sequences ${first}-${end - 1} (seed ${seed})`, () => {
+        let events = 0;
+        for (let sequence = first; sequence < end; sequence++) events += runSequence(seed, sequence, true).events;
+        expect(events).toBe((end - first) * EVENTS_PER_SEQUENCE);
+      });
+    }
+
+    // the generator reaches every level and sends bytes to panes over the sequences this seed's tests above check, so
+    // those checks had something to check; one batch alone may miss a rare level, so this reads the seed's first
+    // COVERAGE_SEQUENCES itself
+    const covered = Math.min(COVERAGE_SEQUENCES, SEQUENCES);
+    it(`reaches every level and the panes over sequences 0-${covered - 1} (seed ${seed})`, () => {
+      const levels = new Set<number>();
+      let paneEffects = 0;
+      for (let sequence = 0; sequence < covered; sequence++) {
+        const run = runSequence(seed, sequence, false);
+        for (const level of run.levels) levels.add(level);
+        paneEffects += run.paneEffects;
+      }
+      expect([...levels].sort()).toEqual([0, 1, 2, 3, 4, 5, 6]);
+      expect(paneEffects).toBeGreaterThan(2 * covered);
+    });
+  }
 });
