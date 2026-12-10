@@ -3,7 +3,7 @@ import { describe, expect, it } from "bun:test";
 import type { PairedDevice } from "../../../../packages/protocol/access.ts";
 import type { Machine } from "../../../../packages/protocol/machines.ts";
 import { pcLinks, pcLinksDeviceKey, type PcLinks } from "../../../../packages/protocol/pc-links.ts";
-import { orbitSummary } from "../components/RelayOrbitMap.tsx";
+import { orbitSummary } from "../components/RelayOrbitParts.tsx";
 import { translate } from "./i18n.ts";
 import { exportAccountKey } from "../../../../packages/crypto/account-records.ts";
 import { FakeAccountService } from "../../../../packages/mux/account-service-fake.ts";

@@ -1,4 +1,4 @@
-import { chosenRegistration, orbitCounts, orbitInventory, type OrbitCounts, type OrbitLink } from "../lib/orbitInventory.ts";
+import { orbitCounts, orbitInventory, type OrbitCounts } from "../lib/orbitInventory.ts";
 import type { RegisteredDevice } from "../lib/account/registeredDevices.ts";
 import { Suspense, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
@@ -9,15 +9,14 @@ import "./RelayOrbitMap.css";
 import type { PairedDevice } from "../../../../packages/protocol/access.ts";
 import type { Machine } from "../../../../packages/protocol/machines.ts";
 import type { RelayStatus } from "../../../../packages/protocol/protocol.ts";
-import { useT, type Translate } from "../lib/i18n.ts";
+import { useT } from "../lib/i18n.ts";
 import { lazyComponent } from "../lib/lazyChunk.ts";
 import { usePageLinksRead } from "../lib/relay/pcLinksReach.ts";
 import type { PcLinksRead } from "../lib/relay/pcLinksCache.ts";
-import { deviceListWords } from "./DevicesPanel.tsx";
-import { useLinkPcs, useMachineRow, usePagePcDemand, usePagePcs } from "./PagePcs.tsx";
+import { useMachineRow, usePagePcDemand, usePagePcs } from "./PagePcs.tsx";
 import { RenderBoundary } from "./RenderBoundary.tsx";
 import { SettingsGroup, SettingsQuery, SettingsRow } from "./SettingsControls.tsx";
-import { StatusDot } from "./StatusDot.tsx";
+import { useOrbitLinks, orbitSummary, OrbitLegend } from "./RelayOrbitParts.tsx";
 
 /** How long the picked node's row stays marked in the list once the map a search found is closed: long enough to find it there. */
 const PICK_SHOWN_MS = 4000;
@@ -80,48 +79,6 @@ export function createDeviceListStore(): DeviceListStore {
 }
 
 const NO_DEVICES: readonly PairedDevice[] = [];
-
-/** PCs without roster groups, with the same rows the page shows in its link and account lists. */
-export function useOrbitLinks(machines: readonly Machine[]): readonly OrbitLink[] {
-  const links = useLinkPcs(machines);
-  const rowOf = useMachineRow();
-  const { directoryRows } = usePagePcs();
-  // an account PC the roster has a registration of says what that registration's list row and sidebar tree say
-  const registration = (serverId: string) => chosenRegistration(machines.filter(m => m.id !== "local" && (m.relay?.server_id ?? m.server_id) === serverId));
-  return [...links.pcs.map((pc) => ({ server_id: pc.server_id, name: pc.name, row: links.rowOf(pc.server_id) })),
-    ...[...directoryRows.values()].map(({ pc, row }) => {
-      const listed = registration(pc.server_id);
-      return { kind: "account" as const, server_id: pc.server_id, name: pc.name, row: listed === undefined ? row : rowOf(listed) };
-    })];
-}
-
-/**
- * The count the map's head says, on the page and over the app. Before the devices are read it says what the list under
- * the map says then (DevicesPanel `deviceListWords`); with nothing around this PC there is nothing to count, and the
- * drawing says so under this PC instead (`orbitNothing`).
- */
-export function orbitSummary(t: Translate, devices: readonly PairedDevice[] | null, counts: OrbitCounts): string {
-  if (devices === null) return deviceListWords(devices, t);
-  if (counts.devices !== undefined) {
-    const pcs = counts.total - counts.devices;
-    const on = pcs === 1 ? t("{on} of 1 PC on", { on: counts.connected }) : t("{on} of {pcs} PCs on", { on: counts.connected, pcs });
-    const devicesOn = counts.devicesOn ?? 0;
-    const devicesWord = counts.devices === 0 ? t("{devices} devices", { devices: 0 })
-      : counts.devices === 1 ? t("{on} of 1 device on", { on: devicesOn }) : t("{on} of {devices} devices on", { on: devicesOn, devices: counts.devices });
-    return `${on} · ${devicesWord}`;
-  }
-  return counts.total === 0 ? "" : t("{connected} of {total} connected", { connected: counts.connected, total: counts.total });
-}
-
-/**
- * What the drawing says under this PC while nothing is around it: the words the list under the map says of no paired
- * device then (DevicesPanel `deviceListWords`): that none is paired or, where this browser came in through the open
- * gate (`openGate`), what the list's own row for this browser says. The map and the list never word it differently.
- * Null while there is a device or a PC to draw, and while the devices are not read yet.
- */
-export function orbitNothing(t: Translate, devices: readonly PairedDevice[] | null, openGate: boolean, total: number): string | null {
-  return devices !== null && total === 0 ? deviceListWords(devices, t, openGate) : null;
-}
 
 export interface RelayOrbitMapProps {
   readonly machines: readonly Machine[];
@@ -190,34 +147,6 @@ function useMapDialog(onShowList: RelayOrbitMapProps["onShowList"]) {
   }, [open]);
 
   return { map, open, opener, openMap, close, showList: onShowList === undefined ? undefined : closeAndShowList };
-}
-
-export function OrbitLegend() {
-  const t = useT();
-  return (
-    <div className="relay-orbit-legend">
-      <span className="relay-orbit-legend-item">
-        <span className="relay-orbit-legend-line" aria-hidden="true" />
-        {t("Direct")}
-      </span>
-      <span className="relay-orbit-legend-item">
-        <span className="relay-orbit-legend-line is-relay" aria-hidden="true" />
-        {t("Relay")}
-      </span>
-      <span className="relay-orbit-legend-item">
-        <span className="relay-orbit-legend-line is-ssh" aria-hidden="true" />
-        SSH
-      </span>
-      <span className="relay-orbit-legend-item">
-        <StatusDot state="ready" size="inline" />
-        {t("Connected")}
-      </span>
-      <span className="relay-orbit-legend-item">
-        <StatusDot state="offline" size="inline" />
-        {t("Offline")}
-      </span>
-    </div>
-  );
 }
 
 /** In the drawing's place when its chunk did not come: it is not asked for again (lazyChunk), so the way out is offered. */

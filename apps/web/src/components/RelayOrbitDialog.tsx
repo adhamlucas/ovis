@@ -47,7 +47,8 @@ import { nativeModalOver, useFocusTrap } from "../lib/useFocusTrap.ts";
 import { useMediaQuery } from "../lib/useMediaQuery.ts";
 import { usePageVisible } from "../lib/visibility.ts";
 import { SLOW_MS } from "./ConnectionLine.tsx";
-import { OrbitLegend, orbitNothing, orbitSummary, useOrbitLinks, type DeviceListStore, type OrbitTarget } from "./RelayOrbitMap.tsx";
+import type { DeviceListStore, OrbitTarget } from "./RelayOrbitMap.tsx";
+import { OrbitLegend, orbitNothing, orbitSummary, useOrbitLinks } from "./RelayOrbitParts.tsx";
 import { StatusDot } from "./StatusDot.tsx";
 
 const CLICK_SLOP = 4;
@@ -296,7 +297,7 @@ interface OrbitCanvasProps {
   readonly model: OrbitModel;
   /** the devices are not read yet: this PC is drawn alone, and nothing is counted */
   readonly pending: boolean;
-  /** nothing is around this PC: what the list says of that (RelayOrbitMap `orbitNothing`), said at the foot of the drawing */
+  /** nothing is around this PC: what the list says of that (RelayOrbitParts `orbitNothing`), said at the foot of the drawing */
   readonly nothing: string | null;
   readonly selectedId: string | null;
   readonly onSelect: (node: OrbitPick | null) => void;
