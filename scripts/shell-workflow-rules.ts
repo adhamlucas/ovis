@@ -117,14 +117,18 @@ export function actionProblems(name: string, job: Job, allowed: string[]): strin
 }
 
 /** Where the Cloudflare secrets reach in `workflow`, other than the given step of `deployJob`; `!= ''` presence checks are fine. */
-export function secretProblems(workflow: Workflow, deployJob: string, deployStep: number): string[] {
+/**
+ * The places that hold a Cloudflare secret besides `deploySteps` of `deployJob`: only the steps that run the pinned
+ * wrangler may (a deploy, and a rollback's redeploy of the previous release), and each caller pins which they are.
+ */
+export function secretProblems(workflow: Workflow, deployJob: string, deploySteps: readonly number[]): string[] {
   const problems: string[] = [];
   const holds = (value: unknown): boolean => JSON.stringify(value ?? {}).replace(/secrets\.CLOUDFLARE_\w+ != ''/g, "").includes("secrets.CLOUDFLARE_");
   if (holds(workflow.env)) problems.push("workflow env");
   for (const [name, job] of Object.entries(workflow.jobs)) {
     if (holds(job.env)) problems.push(`${name} env`);
     steps(job).forEach((step, index) => {
-      if (holds(step) && !(name === deployJob && index === deployStep)) problems.push(label(name, step, index));
+      if (holds(step) && !(name === deployJob && deploySteps.includes(index))) problems.push(label(name, step, index));
     });
   }
   return problems;
