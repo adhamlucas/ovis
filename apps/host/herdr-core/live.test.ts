@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { HC_METHODS } from "../../../scripts/hc-types.ts";
 import { corePids, stopTestCores } from "../../../scripts/test-hc.ts";
 import { herdrRpc, paneMoveBeside, paneMoveToNewTab, paneRead, paneSendText, ping, sessionSnapshot, tabRename, workspaceClose, workspaceCreate, workspaceRename } from "../herdr/client.ts";
-import { startHerdrCoreAdapter } from "./adapter.ts";
+import { startCoreWire } from "./core-wire.ts";
 import { CoreAttachSession, PAINT_END } from "./attach-session.ts";
 import { HcConnection } from "../../../packages/hc/connection.ts";
 import { spawnHcConnect } from "./hc-connect.ts";
@@ -256,7 +256,7 @@ describe.skipIf(!bin)("hc client against a real hc", () => {
 
   it("renames and moves Ovis's own workspaces and tabs in labels, and splits them in its own document, on a core no Herdr app arranges", async () => {
     const socket = join(dir, "herdr.sock");
-    const adapter = await startHerdrCoreAdapter(hc, socket);
+    const adapter = startCoreWire(hc, socket);
     try {
       expect((await ping(socket)).layout).toEqual({ rename: true, split: true, move: true, arrange: true, worktrees: true });
       const api = await workspaceCreate({ cwd: dir, label: "api" }, socket);
@@ -302,7 +302,7 @@ describe.skipIf(!bin)("hc client against a real hc", () => {
 
   it("starts a shell-started agent with a line hc does not hold as a person's draft: a send goes in at once", async () => {
     const socket = join(dir, "herdr-start.sock");
-    const adapter = await startHerdrCoreAdapter(hc, socket);
+    const adapter = startCoreWire(hc, socket);
     // startShellAgent speaks to herdr's socket, which is this adapter's for the test
     const herdrSocket = process.env["HERDR_SOCKET"];
     process.env["HERDR_SOCKET"] = socket;
@@ -325,7 +325,7 @@ describe.skipIf(!bin)("hc client against a real hc", () => {
 
   it("types a card's answer as automatic input: a send right after it is not held as a person's draft (#5518)", async () => {
     const socket = join(dir, "herdr-answer.sock");
-    const adapter = await startHerdrCoreAdapter(hc, socket);
+    const adapter = startCoreWire(hc, socket);
     try {
       // a menu that takes a key as it is pressed, as Copilot's approval takes its row's number
       const record = await hc.call("terminal.run", { argv: ["bash", "-c", "stty -icanon -echo; echo 'menu>'; while IFS= read -rn1 key; do echo \"got:$key\"; done"] });
@@ -349,7 +349,7 @@ describe.skipIf(!bin)("hc client against a real hc", () => {
 
   it("brings a pane of another tab beside a pane by its labels and Ovis's document, its program running on", async () => {
     const socket = join(dir, "herdr.sock");
-    const adapter = await startHerdrCoreAdapter(hc, socket);
+    const adapter = startCoreWire(hc, socket);
     try {
       const api = await workspaceCreate({ cwd: dir, label: "api" }, socket);
       const web = await workspaceCreate({ cwd: dir, label: "web" }, socket);
@@ -391,7 +391,7 @@ describe.skipIf(!bin)("another machine of a real hc's core", () => {
   /** each core's pid and its holder's, in the order of `envs`: stopped (or killed) in afterAll */
   const pids: number[][] = [];
   let hc: MachineScopedConnection | null = null;
-  let stopAdapter: Awaited<ReturnType<typeof startHerdrCoreAdapter>>["stop"] | null = null;
+  let stopAdapter: ReturnType<typeof startCoreWire>["stop"] | null = null;
   let socket = "";
 
   const until = async <T>(label: string, read: () => Promise<T | null>): Promise<T> => {
@@ -440,7 +440,7 @@ describe.skipIf(!bin)("another machine of a real hc's core", () => {
     await run(here, ["run", "--bg", "bash"]);
     hc = new MachineScopedConnection(() => spawnHcConnect(bin!, here), "lab", (JSON.parse(await run(here, ["machine", "ls", "--json"])) as { machines: { id: string }[] }).machines[0]!.id);
     socket = join(dir, "lab.sock");
-    stopAdapter = (await startHerdrCoreAdapter(hc, socket, undefined, { otherMachine: true })).stop;
+    stopAdapter = startCoreWire(hc, socket, undefined, { otherMachine: true }).stop;
   }, TEST_MS);
 
   afterAll(async () => {

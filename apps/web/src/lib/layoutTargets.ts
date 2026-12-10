@@ -3,7 +3,7 @@ import type { HerdrPane, HerdrWorkspace } from "../../../../packages/protocol/pr
 
 /**
  * The layout calls a herdr-core PC offers (lib/machineContext.tsx LayoutOffer) that its adapter
- * still refuses for some targets (apps/host/herdr-core/adapter.ts), so the menus leave those out too.
+ * still refuses for some targets (apps/host/herdr-core/core-wire.ts), so the menus leave those out too.
  * Splits go by the pane's `own_tab`; herdr's TUI has no Other terminals and no `parent_pane_id`.
  */
 

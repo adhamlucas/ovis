@@ -4,9 +4,10 @@ import { closeSync, constants, existsSync, mkdirSync, mkdtempSync, openSync, rea
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { HerdrError, herdrRpc, paneGet, paneProcessInfo, paneRead, paneSendKeys, paneSendText, sessionSnapshot, subscribeEvents, type EventFrame, paneClose, paneMoveBeside, paneMoveToNewTab, tabClose, tabCreate, tabMove, tabRename, workspaceClose, workspaceCreate, workspaceRename, agentManifests, agentPrompt, agentStart, ping, worktreeCreate, worktreeList, worktreeOpen, worktreeRemove } from "../herdr/client.ts";
+import { wireAt } from "../herdr/wire.ts";
 import { AGENT_INPUT_DRAFT_MESSAGE } from "../../../packages/protocol/submit-outcome.ts";
 import { claudeInputDraft, viewportShowsLive } from "../agents/claude/claude-input.ts";
-import { type AdapterOptions, DRAFT_HOLD_MS, paintedScreen, type SeenObserver, sessionLabeler, startHerdrCoreAdapter } from "./adapter.ts";
+import { type AdapterOptions, DRAFT_HOLD_MS, paintedScreen, type SeenObserver, sessionLabeler, startCoreWire } from "./core-wire.ts";
 import { SeenMarker } from "../../../packages/hc/seen-label.ts";
 import { AUTOMATIC_INPUT_FEATURE, encodeFrame, FRAME_AUTOMATIC_INPUT, FRAME_CLOSE, FRAME_DATA, HcConnection, HcError, type HcTransport, makeFrameReader } from "../../../packages/hc/connection.ts";
 import { MachineScopedConnection } from "./machine-scope.ts";
@@ -168,12 +169,41 @@ async function setup(terminals: HcTerminal[], extra: Record<string, Handler> = {
   const hc = machine === undefined ? new HcConnection(spawn) : new MachineScopedConnection(spawn, machine, `${machine}-id`);
   const opencodeStore = [..."first second third short".split(" ").map((title) => [`ses_${title}`, title]), ["ses_twinA", "twin"], ["ses_twinB", "twin"]];
   const opencodeTitled = (title: string) => opencodeStore.flatMap(([id, named]) => `OC | ${named}` === title ? [id!] : []);
-  const adapter = await startHerdrCoreAdapter(hc, socket, observeSeen, { otherMachine: machine !== undefined, opencodeTitled, ...pc });
+  const adapter = startCoreWire(hc, socket, observeSeen, { otherMachine: machine !== undefined, opencodeTitled, ...pc });
   cleanups.push(async () => { await adapter.stop(); hc.close(); rmSync(dir, { recursive: true, force: true }); });
   return { socket, cores, hc };
 }
 
 describe("herdr-core adapter", () => {
+  it("opens no hc stream for a subscription its wire stopped while hc was saying hello", async () => {
+    const { cores, hc } = await setup([terminal("t1")]);
+    const dir = mkdtempSync(join(tmpdir(), "ovis-wire-hello-"));
+    cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
+    const core = startCoreWire(hc, join(dir, "herdr.sock"));
+    core.wire.subscribe([{ type: "pane.agent_status_changed", pane_id: "t1" }], { onEvent: () => {} });
+    void core.stop();
+    await hc.hello();
+    // a call after the hello goes out after anything the stopped subscription could still have sent
+    await hc.call("terminal.list", {});
+    expect(cores.flatMap((each) => each.calls.map((call) => call.method))).not.toContain("events.subscribe");
+  });
+
+  it("ends every open subscription when it stops, a focus-only one with no hc stream too, telling each subscriber once", async () => {
+    const { hc } = await setup([terminal("t1")]);
+    const dir = mkdtempSync(join(tmpdir(), "ovis-wire-stop-"));
+    cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
+    const core = startCoreWire(hc, join(dir, "herdr.sock"));
+    let closes = 0;
+    const started = Promise.withResolvers<void>();
+    const closed = Promise.withResolvers<void>();
+    const focus = subscribeEvents([{ type: "pane.focused" }], { onStarted: () => started.resolve(), onEvent: () => {}, onClose: () => { closes++; closed.resolve(); } }, core.address);
+    cleanups.push(() => focus.close());
+    await started.promise;
+    await core.stop();
+    await closed.promise;
+    expect(closes).toBe(1);
+  });
+
   it("refreshes the host logout warning from server.status instead of keeping the hello result", async () => {
     let safe: boolean | null = false;
     let failed = false;
@@ -223,13 +253,13 @@ describe("herdr-core adapter", () => {
     }
   });
 
-  it("refuses a second adapter on a live socket and leaves the first serving", async () => {
+  it("refuses a second wire at an address that serves one and leaves the first serving", async () => {
     const { socket, hc } = await setup([terminal("t1")]);
     await sessionSnapshot(socket);
-    await expect((async () => {
-      const second = await startHerdrCoreAdapter(hc, socket);
+    expect(() => {
+      const second = startCoreWire(hc, socket);
       cleanups.push(() => second.stop());
-    })()).rejects.toThrow();
+    }).toThrow(/served at .* already/);
     expect((await sessionSnapshot(socket)).panes.map((pane) => pane.pane_id)).toEqual(["t1"]);
   });
 
@@ -525,20 +555,6 @@ describe("herdr-core adapter", () => {
     ]);
     const order = core.calls.map((call) => call.method).filter((method) => method === "terminal.attach" || method === "terminal.keys");
     expect(order).toEqual(["terminal.keys", "terminal.attach", "terminal.keys"]);
-  });
-
-  it("replaces a socket file a killed server left behind", async () => {
-    const { hc } = await setup([terminal("t1")]);
-    const dir = mkdtempSync(join(tmpdir(), "ovis-hc-dead-"));
-    const dead = join(dir, "herdr.sock");
-    const gone = Bun.spawn([process.execPath, "-e", `Bun.listen({ unix: ${JSON.stringify(dead)}, socket: { data() {} } }); console.log("up")`], { stdout: "pipe" });
-    await gone.stdout.getReader().read();
-    gone.kill("SIGKILL");
-    await gone.exited;
-    expect(existsSync(dead)).toBe(true);
-    const adapter = await startHerdrCoreAdapter(hc, dead);
-    cleanups.push(async () => { await adapter.stop(); rmSync(dir, { recursive: true, force: true }); });
-    expect((await sessionSnapshot(dead)).panes.map((pane) => pane.pane_id)).toEqual(["t1"]);
   });
 
   it("refuses what only the Herdr app does, and a pane hc does not have, in herdr's codes", async () => {
@@ -1114,7 +1130,7 @@ it("asks for a fresh snapshot when a report's kind, message or progress changes,
       if (!started) throw new HcError("closed", "hc could not be started");
       return new FakeCore({ "terminal.list": () => ({ terminals: [terminal("t1")], hidden_finished: 0 }), "doc.get": () => ({ value: LAYOUT, version: 1 }) });
     });
-    const adapter = await startHerdrCoreAdapter(hc, socket);
+    const adapter = startCoreWire(hc, socket);
     cleanups.push(async () => { await adapter.stop(); hc.close(); rmSync(dir, { recursive: true, force: true }); });
     // a snapshot asks three calls and hc's hello at once, a ping hello and two calls: all of them
     // fail, and a rejection nobody hears fails this test, as it ends a running server
@@ -2997,36 +3013,29 @@ describe("reads of the core at once", () => {
     let lists = 0;
     let hold: ReturnType<typeof Promise.withResolvers<void>> | null = null;
     const held = Promise.withResolvers<void>();
-    // what the adapter's socket has read: a snapshot call joins the reads at once as its one line is read there
-    const listen = Bun.listen;
-    const lines = new WeakMap<object, string>();
+    const { socket } = await setup([], {
+      "terminal.list": async () => {
+        lists++;
+        const seen = terminals;
+        if (hold !== null) {
+          const release = hold;
+          hold = null;
+          held.resolve();
+          await release.promise;
+        }
+        return { terminals: seen, hidden_finished: 0 };
+      },
+    });
+    // what the wire has been asked: a snapshot call joins the reads at once as the wire takes it
+    const wire = wireAt(socket)!;
+    const call = wire.call.bind(wire);
     let snapshots = 0;
     const third = Promise.withResolvers<void>();
-    const watching = spyOn(Bun, "listen").mockImplementation(((options: Parameters<typeof listen>[0]) => listen({ ...options, socket: { ...options.socket,
-      data(connection, chunk) {
-        const handled = options.socket.data?.(connection, chunk);
-        const line = (lines.get(connection) ?? "") + new TextDecoder().decode(chunk);
-        lines.set(connection, line);
-        if (line.endsWith("\n") && line.includes('"session.snapshot"') && ++snapshots === 3) third.resolve();
-        return handled;
-      },
-    } })) as typeof listen);
-    let socket: string;
-    try {
-      ({ socket } = await setup([], {
-        "terminal.list": async () => {
-          lists++;
-          const seen = terminals;
-          if (hold !== null) {
-            const release = hold;
-            hold = null;
-            held.resolve();
-            await release.promise;
-          }
-          return { terminals: seen, hidden_finished: 0 };
-        },
-      }));
-    } finally { watching.mockRestore(); }
+    spyOn(wire, "call").mockImplementation((method, params) => {
+      const answer = call(method, params);
+      if (method === "session.snapshot" && ++snapshots === 3) third.resolve();
+      return answer;
+    });
     const release = Promise.withResolvers<void>();
     hold = release;
     const before = lists;

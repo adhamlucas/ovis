@@ -20,7 +20,7 @@ const CODEX_ARGS: Record<Exclude<CodexLaunchMode, "default">, string[]> = {
  * The permission flag each other agent's own command line takes, read from its `--help` in an isolated HOME on
  * 2026-11-29 (the version beside each). `switch`: one setting that skips asking; `modes`: the values of one flag, with
  * the one that skips asking (Settings → Permissions' "Skip confirmations for every agent"). Kiro takes its flag on
- * `chat` only (the top level refuses it), and herdr types `kiro-cli` for the kind kiro (apps/host/herdr-core/adapter.ts),
+ * `chat` only (the top level refuses it), and herdr types `kiro-cli` for the kind kiro (apps/host/herdr-core/core-wire.ts),
  * so its words lead the launch. Ovis only adds these to the command line; no agent's own settings file is written.
  */
 export type AgentPermission =

@@ -1,11 +1,9 @@
-import { existsSync, rmSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, isAbsolute, relative, sep } from "node:path";
-import { createConnection } from "node:net";
-import type { Socket } from "bun";
 import { AGENT_LABELS } from "../routes/agents-routes.ts";
-import { LINE_BYTES } from "../herdr/client.ts";
-import { makeLineReader } from "../../../packages/hc/line-reader.ts";
+import { HerdrError, type HerdrSubscription, type SubscribeHandlers, type Subscription } from "../herdr/client.ts";
+import { type HerdrWire, serveWire } from "../herdr/wire.ts";
 import { cmdQuote, plainPosixShell, powershellNativeArgs, SHELL_AGENTS, shellCommandLine } from "../agents/common/shell-agent.ts";
 import { descendantProcesses, type ProcessRow, windowsProcessTable } from "../platform/windows-processes.ts";
 import { jobProcessesBelow } from "../platform/foreground-job.ts";
@@ -26,10 +24,11 @@ import type { WorktreeInfo } from "../../../packages/hc/worktree-info.ts";
 import type { HerdrWorkspaceWorktree } from "../../../packages/protocol/protocol.ts";
 
 /**
- * herdr's socket API, answered from herdr-core. The server talks to herdr through one client
- * (apps/host/herdr/client.ts) whose callers read herdr's session snapshot, panes, screens and status
- * events; this adapter listens where that client connects (HERDR_SOCKET) and answers the methods a
- * terminal view needs from hc, so none of those callers learns a second runtime:
+ * herdr's calls, answered from herdr-core inside this process. The server talks to its runtime through
+ * one client (apps/host/herdr/client.ts) whose callers read herdr's session snapshot, panes, screens and
+ * status events; this wire is served under the address that client is given (HERDR_SOCKET, a name
+ * nothing listens on: apps/host/herdr/wire.ts) and answers the methods a terminal view needs from hc,
+ * so none of those callers learns a second runtime:
  *
  * - `ping`, `session.snapshot`, `pane.get`, `agent.get`, `pane.process_info` and `pane.read` from
  *   hc's terminal records, the app's layout document and `terminal.read`;
@@ -51,34 +50,20 @@ import type { HerdrWorkspaceWorktree } from "../../../packages/protocol/protocol
  * (layout-doc.ts; `ping` says which in `layout`). Where the app arranges them, they are the app's.
  * hc has no worktrees: `worktree.*` runs git itself and opens a checkout as a workspace of its own
  * (worktrees.ts). Everything else (focus, plugins) is refused as `unsupported`.
- * The live terminal itself is `hc attach`, which the server
- * runs in place of `herdr terminal attach` (apps/host/core/terminal-process.ts).
- *
- * As herdr does, each request has a connection of its own that ends with its answer; only an
- * events subscription stays open.
+ * The live terminal itself is a stream on the server's hc connection (attach-session.ts), which the
+ * server runs in place of `herdr terminal attach` (apps/host/core/terminal-process.ts).
  */
 
-interface Request { id: string; method: string; params: Record<string, unknown> }
+interface Request { method: string; params: Record<string, unknown> }
 type Reply = { result: unknown } | { error: { code: string; message: string } };
 
 /** Ovis's subscription types that are status, not structure. */
 const STATUS_EVENT = "pane.agent_status_changed";
 const NOT_STRUCTURE = new Set([STATUS_EVENT, "pane.focused", "pane.output_matched"]);
 
-interface ConnectionState {
-  read: (chunk: Uint8Array) => void;
-  /** bytes the kernel did not take yet */
-  queue: Uint8Array[];
-  /** end once the queue is out */
-  ending: boolean;
-  /** an events subscription this connection holds on hc */
-  unsubscribe: (() => void) | null;
-  closed: boolean;
-}
-
-export interface HerdrCoreAdapter {
-  /** where it listens: the server's HERDR_SOCKET */
-  socketPath: string;
+export interface CoreWire {
+  /** the address it is served under (wire.ts): the server's HERDR_SOCKET, a name nothing listens on */
+  address: string;
   stop: (options?: { drain?: boolean }) => void | Promise<void>;
 }
 
@@ -140,7 +125,7 @@ export function sessionLabeler(hc: Pick<HcConnection, "call">) {
     queue.set(address, run);
     void run.then(() => { if (queue.get(address) === run) queue.delete(address); });
   };
-  const stop: HerdrCoreAdapter["stop"] = (options) => {
+  const stop: CoreWire["stop"] = (options) => {
     accepting = false;
     if (!options?.drain || queue.size === 0) { stopped = true; return; }
     if (stopped) return;
@@ -161,19 +146,8 @@ export function sessionLabeler(hc: Pick<HcConnection, "call">) {
   return { label, forget: (address: string) => written.delete(address), stop };
 }
 
-export async function startHerdrCoreAdapter(hc: HcConnection, socketPath: string, observeSeen?: SeenObserver, options: AdapterOptions = {}): Promise<HerdrCoreAdapter> {
-  if (existsSync(socketPath)) {
-    const live = await new Promise<boolean>((resolve, reject) => {
-      const probe = createConnection(socketPath);
-      probe.once("connect", () => { probe.destroy(); resolve(true); });
-      probe.once("error", (error: NodeJS.ErrnoException) => {
-        if (error.code === "ECONNREFUSED" || error.code === "ENOENT") resolve(false);
-        else reject(error);
-      });
-    });
-    if (live) throw new Error("Another Ovis owns this state directory: the herdr-core socket is still listening");
-    rmSync(socketPath, { force: true });
-  }
+/** herdr-core's answers to herdr's calls, served nowhere yet: `startCoreWire` serves them under an address. */
+export function coreWire(hc: HcConnection, observeSeen?: SeenObserver, options: AdapterOptions = {}): { wire: HerdrWire; stop: CoreWire["stop"] } {
   // the turn each terminal had when this server first saw it: without `herdr.seen`, a turn that
   // ended since is done, in the snapshot and the events alike (snapshot.ts `shownStatusOf`)
   const firstTurns = new Map<string, number>();
@@ -228,84 +202,48 @@ export async function startHerdrCoreAdapter(hc: HcConnection, socketPath: string
   // every events subscription open now, told when the layout changed without an hc event
   const layoutWatchers = new Set<() => void>();
   const answers = createAnswers(hc, firstTurn, forgetTurns, options, () => { for (const watcher of layoutWatchers) watcher(); }, places, sessionOf);
-  const listener = Bun.listen<ConnectionState>({
-    unix: socketPath,
-    socket: {
-      open(socket) {
-        let first = true;
-        socket.data = {
-          queue: [],
-          ending: false,
-          unsubscribe: null,
-          closed: false,
-          read: makeLineReader(LINE_BYTES, (line) => {
-            // one request per connection, as herdr reads it
-            if (!first) return;
-            first = false;
-            const request = parseRequest(line);
-            if (!request) { send(socket, `${JSON.stringify({ id: "", error: { code: "bad_frame", message: "not a herdr request" } })}\n`, true); return; }
-            if (request.method === "events.subscribe") { void subscribe(hc, socket, request, firstTurn, coreHost(options.otherMachine, options.platform), layoutWatchers, places, observeSeen, noteSession); return; }
-            void answers(request).then((reply) => send(socket, `${JSON.stringify({ id: request.id, ...reply })}\n`, true));
-          }, () => socket.end()),
+  const host = coreHost(options.otherMachine, options.platform);
+  // every subscription open now: a stop ends each one, its hc side closed and its subscriber told once, as the
+  // socket's close told every client it held, a focus-only one with no hc stream of its own too
+  const open = new Set<() => void>();
+  return {
+    wire: {
+      call: (method, params) => answers({ method, params }),
+      subscribe: (subscriptions, handlers) => {
+        let ended = false;
+        let inner: Subscription | null = null;
+        const end = () => {
+          if (ended) return;
+          ended = true;
+          open.delete(stopOne);
+          handlers.onClose?.();
         };
-      },
-      data(socket, chunk) {
-        socket.data.read(chunk);
-      },
-      drain(socket) {
-        flush(socket);
-      },
-      close(socket) {
-        socket.data.closed = true;
-        socket.data.unsubscribe?.();
-      },
-      error(socket) {
-        socket.data.closed = true;
-        socket.data.unsubscribe?.();
+        const stopOne = () => { inner?.close(); end(); };
+        open.add(stopOne);
+        inner = subscribe(hc, subscriptions, { ...handlers, onClose: end }, firstTurn, host, layoutWatchers, places, observeSeen, noteSession);
+        if (ended) inner.close();
+        return { close: () => { if (ended) return; ended = true; open.delete(stopOne); inner?.close(); } };
       },
     },
-  });
-  return {
-    socketPath,
     stop: (options) => {
-      listener.stop(true);
-      rmSync(socketPath, { force: true });
+      for (const stopOne of [...open]) stopOne();
       return sessionLabels.stop(options);
     },
   };
 }
 
-function parseRequest(line: string): Request | null {
-  let frame: unknown;
-  try {
-    frame = JSON.parse(line);
-  } catch {
-    return null;
-  }
-  if (!isRecord(frame) || typeof frame["id"] !== "string" || typeof frame["method"] !== "string") return null;
-  return { id: frame["id"], method: frame["method"], params: isRecord(frame["params"]) ? frame["params"] : {} };
-}
-
-function send(socket: Socket<ConnectionState>, text: string, end = false): void {
-  const state = socket.data;
-  if (state.closed) return;
-  state.queue.push(new TextEncoder().encode(text));
-  if (end) state.ending = true;
-  flush(socket);
-}
-
-function flush(socket: Socket<ConnectionState>): void {
-  const state = socket.data;
-  while (state.queue.length > 0) {
-    const next = state.queue[0]!;
-    const written = socket.write(next);
-    if (written < next.length) {
-      state.queue[0] = next.subarray(Math.max(0, written));
-      return;
-    }
-    state.queue.shift();
-  }
-  if (state.ending) socket.end();
+/** herdr-core's answers served under `address` in this process (apps/host/herdr/wire.ts), until `stop`. */
+export function startCoreWire(hc: HcConnection, address: string, observeSeen?: SeenObserver, options: AdapterOptions = {}): CoreWire & { wire: HerdrWire } {
+  const core = coreWire(hc, observeSeen, options);
+  const unserve = serveWire(address, core.wire);
+  return {
+    address,
+    wire: core.wire,
+    stop: (options) => {
+      unserve();
+      return core.stop(options);
+    },
+  };
 }
 
 /**
@@ -1413,95 +1351,107 @@ const LIFECYCLE = {
 } as const;
 
 /**
- * An events subscription: herdr's acknowledgement once hc's own stream is open, so nothing that
- * happens after the server's next snapshot is missed, then herdr's frames for what hc reports. A
- * subscriber that fell behind on hc (`missed`), or a line to hc that ended, ends this connection:
- * the status collector reopens it and reads what it missed from a fresh snapshot.
+ * An events subscription: `onStarted` once hc's own stream is open, so nothing that happens after the
+ * server's next snapshot is missed, then herdr's events for what hc reports. A subscriber that fell
+ * behind on hc (`missed`), or a line to hc that ended, ends it (`onClose`): the status collector
+ * subscribes again and reads what it missed from a fresh snapshot.
  */
-async function subscribe(hc: HcConnection, socket: Socket<ConnectionState>, request: Request, firstTurn: FirstTurn, host: CoreHost, layoutWatchers: Set<() => void>, places: PanePlaces, observeSeen?: SeenObserver, noteSession?: SessionNote): Promise<void> {
-  const subscriptions = Array.isArray(request.params["subscriptions"]) ? request.params["subscriptions"].filter(isRecord) : [];
-  const statusPanes = new Set(subscriptions.flatMap((entry) => entry["type"] === STATUS_EVENT && typeof entry["pane_id"] === "string" ? [entry["pane_id"]] : []));
-  const structure = subscriptions.some((entry) => typeof entry["type"] === "string" && !NOT_STRUCTURE.has(entry["type"]));
-  const ack = () => send(socket, `${JSON.stringify({ id: request.id, result: { type: "subscription_started" } })}\n`);
-  if (statusPanes.size === 0 && !structure) {
-    // focus only: hc has no focus to report, and the connection stays open as herdr's does
-    ack();
-    return;
-  }
-  let acknowledged = false;
-  const queued: string[] = [];
-  let ended = false;
-  const emit = (event: string, data: Record<string, unknown>) => {
-    const frame = `${JSON.stringify({ event, data })}\n`;
-    if (acknowledged) send(socket, frame);
-    else queued.push(frame);
+function subscribe(hc: HcConnection, subscriptions: readonly HerdrSubscription[], handlers: SubscribeHandlers, firstTurn: FirstTurn, host: CoreHost, layoutWatchers: Set<() => void>, places: PanePlaces, observeSeen?: SeenObserver, noteSession?: SessionNote): Subscription {
+  let closed = false;
+  let unsubscribe: (() => void) | null = null;
+  void stream();
+  return {
+    close() {
+      if (closed) return;
+      closed = true;
+      unsubscribe?.();
+      unsubscribe = null;
+    },
   };
-  /** Ends the subscription on both sides: hc's stream goes, and what was already written still reaches the reader. */
-  const end = () => {
-    if (ended) return;
-    ended = true;
-    socket.data.unsubscribe?.();
-    socket.data.unsubscribe = null;
-    if (!socket.data.closed) {
-      socket.data.ending = true;
-      flush(socket);
-    }
-  };
-  const lifecycle = (change: Exclude<CoreChange, { type: "status" }>) => {
-    const [event, type] = LIFECYCLE[change.type];
-    if (structure) emit(event, { type, ...("terminal" in change && change.terminal ? { pane_id: change.terminal } : {}) });
-  };
-  let timed = false;
-  const tell = (change: Extract<CoreChange, { type: "status" }>) => {
-    if (statusPanes.has(change.terminal)) emit(STATUS_EVENT, { pane_id: change.terminal, agent_status: change.shown, agent: change.agent, core_status_time: timed ? change.core_status_time : undefined });
-  };
-  const deliver = (changes: readonly CoreChange[]) => {
-    for (const change of changes) {
-      if (change.type === "status") tell(change);
-      else lifecycle(change);
-    }
-  };
-  const model = coreModel({ firstTurn, host, observeSeen, noteSession });
-  try {
-    timed = statusTimeSupported((await hc.hello()).version);
-    const { result, channel } = await openEventStream(hc, {
-      event: (event) => {
-        places.hear(event);
-        if (!ended) deliver(model.event(event));
-      },
-      resync: end,
-      tooLong: () => {
-        socket.data.unsubscribe?.();
-        send(socket, `${JSON.stringify({ id: request.id, error: { code: "bad_frame", message: `hc event line exceeds ${EVENT_LINE_BYTES} bytes` } })}\n`, true);
-      },
-    });
-    deliver(model.seed(result.terminals));
-    // the herdr side went, or hc's stream did (`missed` can come with the answer), before the
-    // acknowledgement: nothing is started, and hc's stream goes too
-    if (ended || socket.data.closed || socket.data.ending) {
-      void channel.close();
-      end();
+
+  async function stream(): Promise<void> {
+    const statusPanes = new Set(subscriptions.flatMap((entry) => entry["type"] === STATUS_EVENT && typeof entry["pane_id"] === "string" ? [entry["pane_id"]] : []));
+    const structure = subscriptions.some((entry) => typeof entry["type"] === "string" && !NOT_STRUCTURE.has(entry["type"]));
+    const ack = () => { if (!closed) handlers.onStarted?.(); };
+    if (statusPanes.size === 0 && !structure) {
+      // focus only: hc has no focus to report, and the subscription stays open as herdr's does
+      ack();
       return;
     }
-    // a change hc has no event for (a late git answer): the rows refresh as for a label
-    const layoutChanged = () => lifecycle({ type: "layout" });
-    if (structure) layoutWatchers.add(layoutChanged);
-    places.hearingChanged(true);
-    let hearing = true;
-    socket.data.unsubscribe = () => {
-      if (hearing) places.hearingChanged(false);
-      hearing = false;
-      layoutWatchers.delete(layoutChanged);
-      void channel.close();
+    let acknowledged = false;
+    const queued: { event: string; data: Record<string, unknown> }[] = [];
+    let ended = false;
+    const emit = (event: string, data: Record<string, unknown>) => {
+      if (closed) return;
+      if (acknowledged) handlers.onEvent({ event, data });
+      else queued.push({ event, data });
     };
-    ack();
-    acknowledged = true;
-    for (const frame of queued) send(socket, frame);
-    queued.length = 0;
-  } catch (error) {
-    // whatever kept hc's stream from opening, the collector retries as it does for a herdr it cannot reach
-    const message = error instanceof HcError ? error.message : "herdr-core could not open its event stream";
-    if (!(error instanceof HcError)) console.error("herdr-core adapter: events.subscribe failed:", error);
-    send(socket, `${JSON.stringify({ id: request.id, error: { code: "connect_failed", message } })}\n`, true);
+    /** Ends the subscription on both sides: hc's stream goes, and the subscriber hears the end once, after any failure. */
+    const end = (failure?: HerdrError) => {
+      if (ended) return;
+      ended = true;
+      unsubscribe?.();
+      unsubscribe = null;
+      if (closed) return;
+      closed = true;
+      if (failure) handlers.onError?.(failure);
+      handlers.onClose?.();
+    };
+    const lifecycle = (change: Exclude<CoreChange, { type: "status" }>) => {
+      const [event, type] = LIFECYCLE[change.type];
+      if (structure) emit(event, { type, ...("terminal" in change && change.terminal ? { pane_id: change.terminal } : {}) });
+    };
+    let timed = false;
+    const tell = (change: Extract<CoreChange, { type: "status" }>) => {
+      if (statusPanes.has(change.terminal)) emit(STATUS_EVENT, { pane_id: change.terminal, agent_status: change.shown, agent: change.agent, core_status_time: timed ? change.core_status_time : undefined });
+    };
+    const deliver = (changes: readonly CoreChange[]) => {
+      for (const change of changes) {
+        if (change.type === "status") tell(change);
+        else lifecycle(change);
+      }
+    };
+    const model = coreModel({ firstTurn, host, observeSeen, noteSession });
+    try {
+      timed = statusTimeSupported((await hc.hello()).version);
+      // closed while hc said hello (a stop of the wire, or the subscriber's own close): no stream is opened for it
+      if (ended || closed) { end(); return; }
+      const { result, channel } = await openEventStream(hc, {
+        event: (event) => {
+          places.hear(event);
+          if (!ended) deliver(model.event(event));
+        },
+        resync: () => end(),
+        tooLong: () => end(new HerdrError("bad_frame", `hc event line exceeds ${EVENT_LINE_BYTES} bytes`, true)),
+      });
+      deliver(model.seed(result.terminals));
+      // the subscriber went, or hc's stream did (`missed` can come with the answer), before the
+      // acknowledgement: nothing is started, and hc's stream goes too
+      if (ended || closed) {
+        void channel.close();
+        end();
+        return;
+      }
+      // a change hc has no event for (a late git answer): the rows refresh as for a label
+      const layoutChanged = () => lifecycle({ type: "layout" });
+      if (structure) layoutWatchers.add(layoutChanged);
+      places.hearingChanged(true);
+      let hearing = true;
+      unsubscribe = () => {
+        if (hearing) places.hearingChanged(false);
+        hearing = false;
+        layoutWatchers.delete(layoutChanged);
+        void channel.close();
+      };
+      ack();
+      acknowledged = true;
+      for (const frame of queued) emit(frame.event, frame.data);
+      queued.length = 0;
+    } catch (error) {
+      // whatever kept hc's stream from opening, the collector retries as it does for a herdr it cannot reach
+      const message = error instanceof HcError ? error.message : "herdr-core could not open its event stream";
+      if (!(error instanceof HcError)) console.error("herdr-core wire: events.subscribe failed:", error);
+      end(new HerdrError("connect_failed", message, true));
+    }
   }
 }

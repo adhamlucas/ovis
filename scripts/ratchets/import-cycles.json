@@ -39,7 +39,7 @@
     "apps/host/agents/grok/grok-store.ts",
     "apps/host/agents/letta/letta-store.ts",
     "apps/host/agents/omp/omp.ts",
-    "apps/host/herdr-core/adapter.ts",
+    "apps/host/herdr-core/core-wire.ts",
     "apps/host/herdr-core/runtime.ts",
     "apps/host/panes/conversation.ts",
     "apps/host/routes/agents-routes.ts"

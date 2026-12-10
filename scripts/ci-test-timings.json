@@ -63,7 +63,7 @@
   "apps/web/src/components/RelayShell.test.tsx": 8,
   "apps/host/account/one-press.contract.test.ts": 7,
   "apps/host/compiled-server.contract.test.ts": 7,
-  "apps/host/herdr-core/adapter.test.ts": 7,
+  "apps/host/herdr-core/core-wire.test.ts": 7,
   "apps/host/agents/opencode/opencode-answer.test.ts": 7,
   "apps/host/services/machines/pc-install.test.ts": 7,
   "apps/host/remote-entry.test.ts": 7,

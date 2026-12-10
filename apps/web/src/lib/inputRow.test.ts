@@ -284,7 +284,7 @@ describe("FrameGate", () => {
     expect(gate.settle(gate.enqueue("\u001b[2J\u001b[Hscreen", true), true)).toBe(true);
   });
 
-  // hc 0.1.21's attach paint (apps/host/herdr-core/adapter.test.ts): CAN, DECSTR and an end of synchronized update, then the
+  // hc 0.1.21's attach paint (apps/host/herdr-core/core-wire.test.ts): CAN, DECSTR and an end of synchronized update, then the
   // screen outside any block ending at win32-input-mode (?9001l/h); the server puts its history clear (attach-session.ts CLEAR_HISTORY) ahead of it
   const CORE_PAINT = "\u001b[?1049l\u001b[3J\u001b[H\u001b[2J\u0018\u001b[!p\u001b[?2026l\u001b[H\u001b[2J\u00bb Ask Codex to do anything\u001b[?9001l";
 

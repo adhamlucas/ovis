@@ -8,7 +8,7 @@
   "apps/host/platform/connection-diagnostics.ts": 1,
   "apps/host/routes/dispatch.ts": 1,
   "apps/host/platform/file-pool.ts": 1,
-  "apps/host/herdr-core/adapter.ts": 2,
+  "apps/host/herdr-core/core-wire.ts": 2,
   "apps/host/herdr-core/discovery.ts": 1,
   "apps/host/herdr-core/runtime.ts": 3,
   "apps/host/herdr-core/terminal-env.ts": 1,
