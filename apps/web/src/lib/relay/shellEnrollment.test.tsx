@@ -7,7 +7,8 @@ import { ACCOUNT_FEATURE, RELAY_PROTOCOL } from "../../../../../packages/mux/rel
 import { encodeOffer } from "../../../../../packages/mux/relay-offer.ts";
 import { exportPublicKey, generateKeyPair } from "../../../../../packages/mux/relay-e2ee.ts";
 import { deriveServerId } from "../../../../../packages/crypto/relay-server-proof.ts";
-import { ReadyCheckpoint, RelayShell, type RelayShellProps } from "../../components/RelayShell.tsx";
+import { RelayShell, type RelayShellProps } from "../../components/RelayShell.tsx";
+import { ReadyCheckpoint } from "../../components/RelayShellScreens.tsx";
 import { myPcs } from "../account/myPcs.ts";
 import { memoryAccountStore } from "../account/store.ts";
 import { SettingsProvider } from "../settings.ts";

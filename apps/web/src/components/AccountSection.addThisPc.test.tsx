@@ -14,7 +14,8 @@ import { AccountServiceError, SignedOutError, type AccountService } from "../lib
 import type { AccountSession } from "../lib/account/store.ts";
 import { SettingsProvider } from "../lib/settings.ts";
 import { nativeTransport, setTransport } from "../lib/transport.ts";
-import { ADDED_POLL_MS, ADDING_MS, AddThisPc, ANSWER_MS, REOPEN_MS, SIGNED_IN_RETRY_MS, WAITING_MS, type SignInAgain } from "./AccountSection.tsx";
+import { ADDED_POLL_MS, ADDING_MS, AddThisPc, ANSWER_MS, REOPEN_MS, SIGNED_IN_RETRY_MS, WAITING_MS } from "./AccountSection.tsx";
+import type { SignInAgain } from "./useSignInAgainHere.ts";
 
 // the real PC of realRelay reads no herdr: its status reads would put their timeouts on this suite's fake timer queue
 afterAll(unitHerdrOnly());

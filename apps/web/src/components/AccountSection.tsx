@@ -12,15 +12,15 @@ import { PcNameForm } from "./PcNameForm.tsx";
 import { AddPcWaitOver, PcNameTaken, addInOnePress, closeAddWindow, keepAddPcWaiting, listedInAccount, listThisPc, onAddPcWaiting, pagePc, pcAnswers, readAddPcWaiting, reopenAddWindow, thisPcInNoAccount, thisPcMembership, type AddPcWaiting, type OnePress, type ListedPc } from "../lib/account/addThisPc.ts";
 import { deleteAccount, holdingSessionStore, installSignInAgain } from "../lib/account/deleteAccount.ts";
 import { availableFrom, settlingUntil, useSettlingDeadline } from "../lib/account/methodSettling.ts";
-import { desktopAccount, desktopProviders, desktopSignIn, type DesktopAccountBridge } from "../lib/account/desktop.ts";
+import { desktopAccount, desktopProviders, desktopSignIn } from "../lib/account/desktop.ts";
 import { ApiError, fetchBridgeHealth, fetchRelay, requestRelay } from "../lib/api.ts";
 import { startDeviceSignIn, startLinkPageSignIn, type DeviceSignInProvider } from "../lib/account/deviceSignIn.ts";
 import { AccountPcError, within } from "../lib/account/join.ts";
 import { myPcs, type MyPc } from "../lib/account/myPcs.ts";
 import { noteAccountRow } from "../lib/account/accountRowHint.ts";
-import { addOwnSignInMethod, ownSignIn, ownWindowSignIn, pcServiceHere, useOwnWindowRedirect } from "../lib/account/ownWindow.ts";
+import { addOwnSignInMethod, ownWindowSignIn, pcServiceHere, useOwnWindowRedirect } from "../lib/account/ownWindow.ts";
 import { accountNow, AccountService, AccountServiceError, DEVICE_PROVIDERS, indexedAccountService, offeredProviders, sameSignIn, SignedOutError, type AccountIdentityList, type DeviceProvider, type OfferedProviders } from "../lib/account/service.ts";
-import { SignInError, type SignInPurpose } from "../lib/account/signin.ts";
+import { SignInError } from "../lib/account/signin.ts";
 import { trySignInKey } from "../lib/account/signInKey.ts";
 import { indexedAccountStore, type AccountProvider, type AccountSession, type AccountStore } from "../lib/account/store.ts";
 import { currentLocale, useT, type Translate } from "../lib/i18n.ts";
@@ -34,6 +34,7 @@ import { AccountMethods, InUseSteps, methodRefusalText } from "./AccountMethods.
 import { QrCode } from "./QrCode.tsx";
 import { statusText } from "./RelayPanel.tsx";
 import { SettingsGroup, SettingsQuery, SettingsRow } from "./SettingsControls.tsx";
+import { type SignInAgain, signInAgainWith } from "./useSignInAgainHere.ts";
 
 /** A delete confirmed in this section, for the sign-in it was asked for (AccountSection's `deletion`). */
 interface Deletion { readonly session: AccountSession }
@@ -177,31 +178,6 @@ const waitKept = (): boolean => { const kept = readAddPcWaiting(); return kept !
  * that began it said it adds this PC ("Sign in and add this PC"); only then is the PC listed without another press.
  */
 export interface SignedInHere { readonly account: string; readonly adds: boolean }
-
-/**
- * Signs this device in again, fresh, with the provider `from` signed in with (called in the press itself, so no popup
- * blocker takes its page; `blocked` is told the page to offer as a link), and stores it in `from`'s place for the same
- * account only: the sign-in it stored, or null. Another account's sign-in, or one that finished after `signal` ended it,
- * once `wanted` (asked inside that store's write) says no, or after a sign-out or another sign-in meanwhile, is never stored.
- */
-export type SignInAgain = (from: AccountSession, options: { readonly signal: AbortSignal; readonly wanted: () => boolean; readonly blocked: (link: string) => void; readonly purpose?: SignInPurpose }) => Promise<AccountSession | null>;
-
-/**
- * This page's own sign-in again: the desktop app's, or the PC's own window's. Undefined where the page signs in with a
- * code (the account service never adds a PC in one press for such a sign-in), and while that is still asked.
- */
-function signInAgainWith(bridge: DesktopAccountBridge | null, service: string | null, redirect: string | null | undefined): SignInAgain | undefined {
-  if (service === null || (bridge === null && !redirect)) return undefined;
-  return (from, { signal, wanted, blocked, purpose }) => ownSignIn(from.provider, { bridge, service, redirect: redirect ?? null, store: holdingSessionStore(indexedAccountStore), signal, blocked, intent: purpose })
-    .then(async (again) => again.account === from.account && await installSignInAgain(indexedAccountStore, from, again, () => !signal.aborted && wanted()) ? again : null);
-}
-
-/** `signInAgainWith` for a screen that has no sign-in of its own while signed in (the relay tab). */
-export function useSignInAgainHere(): SignInAgain | undefined {
-  const bridge = desktopAccount();
-  const service = bridge?.service ?? pcServiceHere();
-  return signInAgainWith(bridge, service, useOwnWindowRedirect(bridge === null && service !== null));
-}
 
 /**
  * The one offer of a fresh sign-in a wait gets when the account service refused the one press for the sign-in itself,
@@ -1334,7 +1310,6 @@ export function AccountSection({ onAccount, recheck = 0, opensAll, withdrawn, si
       setView((current) => current.kind === "signed-in" && sameSignIn(current.session, session) ? { ...current, error: message } : current);
     });
   };
-
 
   /**
    * The service wants a sign-in from the last ten minutes to change the ways in: sign in again

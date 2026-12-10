@@ -14,7 +14,7 @@
     "apps/host/services/usage/usage.ts": 1770,
     "packages/ghostty-wasm/engine.ts": 2001,
     "packages/protocol/protocol.ts": 1678,
-    "apps/web/src/components/AccountSection.tsx": 1623,
+    "apps/web/src/components/AccountSection.tsx": 1598,
     "apps/web/src/components/ChatView.tsx": 2156,
     "apps/web/src/components/Composer.tsx": 2134,
     "apps/web/src/components/ConnectPhoneDialog.tsx": 1817,

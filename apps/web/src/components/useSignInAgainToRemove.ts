@@ -5,7 +5,7 @@ import { AccountServiceError, indexedAccountService } from "../lib/account/servi
 import { signInKey } from "../lib/account/signInKey.ts";
 import { indexedAccountStore, type AccountSession } from "../lib/account/store.ts";
 import { thisDeviceLabel } from "../lib/phone.ts";
-import { useSignInAgainHere } from "./AccountSection.tsx";
+import { useSignInAgainHere } from "./useSignInAgainHere.ts";
 
 /**
  * A fresh sign-in of this device's own for removing a device registered before it, with this sign-in's key registered for

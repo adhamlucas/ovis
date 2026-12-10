@@ -13,7 +13,7 @@ import { openPage, type Page } from "../lib/page.fixture.ts";
 import { SettingsProvider } from "../lib/settings.ts";
 import { DEVICES_CHANGED_EVENT } from "../lib/useRelay.ts";
 import { DevicesPanel } from "./DevicesPanel.tsx";
-import * as AccountSection from "./AccountSection.tsx";
+import * as signInAgainHere from "./useSignInAgainHere.ts";
 import { RegisteredDevices } from "./RegisteredDevices.tsx";
 
 let page: Page;
@@ -253,7 +253,7 @@ it.each([
   ["older_device_removal_disabled", "This service refused the removal."],
 ])("My devices keeps the dialog open on an old service's %s, in the app's words where it has them", async (code, shown) => {
   const { block } = signedInAccount({ fresh: true, signIn: null });
-  spies.push(spyOn(AccountSection, "useSignInAgainHere").mockReturnValue(undefined));
+  spies.push(spyOn(signInAgainHere, "useSignInAgainHere").mockReturnValue(undefined));
   block.mockRejectedValue(new AccountServiceError(403, code, "This service refused the removal."));
   try {
     await page.render(createElement(SettingsProvider, null, createElement(RegisteredDevices, { account: "acct", pcHere: false, settling: false, legacy: null })));
@@ -266,7 +266,7 @@ it.each([
 
 it("a PC's device list points to My devices in the app's words when an old service asks for a sign-in again", async () => {
   const { block } = signedInAccount({ fresh: true, signIn: null });
-  spies.push(spyOn(AccountSection, "useSignInAgainHere").mockReturnValue(undefined));
+  spies.push(spyOn(signInAgainHere, "useSignInAgainHere").mockReturnValue(undefined));
   block.mockRejectedValue(new AccountServiceError(403, "reauth_required", "This service refused the removal."));
   try {
     await openWithAccount();
@@ -280,7 +280,7 @@ it("removes an older account device from either surface without a sign-in-again 
   const { block } = signedInAccount({ fresh: true, signIn: null });
   spies.push(spyOn(Api, "revokeDevice").mockResolvedValue(undefined));
   // neither the shell nor this window signs in again
-  spies.push(spyOn(AccountSection, "useSignInAgainHere").mockReturnValue(undefined));
+  spies.push(spyOn(signInAgainHere, "useSignInAgainHere").mockReturnValue(undefined));
   try {
     await page.render(createElement(SettingsProvider, null, createElement(RegisteredDevices, { account: "acct", pcHere: false, settling: false, legacy: null })));
     await act(async () => {});

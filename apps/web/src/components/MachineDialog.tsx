@@ -19,7 +19,7 @@ import "./Machines.css";
 import { useT } from "../lib/i18n.ts";
 import { ExternalLink } from "../lib/externalLink.ts";
 import { asksChoice, FoundHerdrChoices, HerdrSessionChoices, type HerdrChoice } from "./FoundHerdrChoices.tsx";
-import { useSignInAgainHere } from "./AccountSection.tsx";
+import { useSignInAgainHere } from "./useSignInAgainHere.ts";
 import { ProgressBar, StageProgress } from "./ProgressBar.tsx";
 
 /** A setup's stage among the four it may pass (connect, check, install, start), for its bar; none once it ended. */

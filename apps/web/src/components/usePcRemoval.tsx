@@ -8,7 +8,7 @@ import type { AccountSession } from "../lib/account/store.ts";
 import { currentLocale, useT } from "../lib/i18n.ts";
 import { availableFrom } from "../lib/account/methodSettling.ts";
 import { ExternalLink } from "../lib/externalLink.ts";
-import { useSignInAgainHere } from "./AccountSection.tsx";
+import { useSignInAgainHere } from "./useSignInAgainHere.ts";
 
 /** PCR-1: the account service removes a PC only for this device's own sign-in made in the last ten minutes. */
 type Refusal = "reauth_required" | "own_sign_in_required";

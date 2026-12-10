@@ -3,7 +3,7 @@ import { X } from "lucide-react";
 
 import type { AccountSession, LinkSignIn } from "../lib/account/store.ts";
 import { useT } from "../lib/i18n.ts";
-import { useSignInAgainHere } from "./AccountSection.tsx";
+import { useSignInAgainHere } from "./useSignInAgainHere.ts";
 import { pcRemovalReason } from "./relayPcState.tsx";
 
 const closedKey = (signIn: LinkSignIn | AccountSession): string => `ovis:desktop-sign-in-again:${signIn.account}:${signIn.sign_in_id ?? ""}`;

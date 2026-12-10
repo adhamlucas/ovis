@@ -5,7 +5,6 @@ import { Check, Copy, RefreshCw, Smartphone, X } from "lucide-react";
 import "./PendingKeys.css";
 import "./ConnectPhoneDialog.css";
 import "./DevicesPanel.css";
-
 import { ADDRESS_PC_FAILURES, type AddressPcFailure, type Machine } from "../../../../packages/protocol/machines.ts";
 import type { AddPcPreset } from "../lib/actions.ts";
 import { indexedAccountStore, type AccountProvider, type AccountSession } from "../lib/account/store.ts";
@@ -32,7 +31,8 @@ import { CommandToCopy } from "./CommandToCopy.tsx";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { PROVIDER_NAMES } from "./AccountPcs.tsx";
 import { OtherAccountNotice, type OtherAccount } from "./OtherAccountNotice.tsx";
-import { AddThisPc, useSignInAgainHere, type SignedInHere } from "./AccountSection.tsx";
+import { AddThisPc, type SignedInHere } from "./AccountSection.tsx";
+import { useSignInAgainHere } from "./useSignInAgainHere.ts";
 import { PhonePanel, QrReveal, ShareLink } from "./PhonePanel.tsx";
 import { QrCode } from "./QrCode.tsx";
 import { failureText, openOwnOffer, RelayPairing, statusText } from "./RelayPanel.tsx";

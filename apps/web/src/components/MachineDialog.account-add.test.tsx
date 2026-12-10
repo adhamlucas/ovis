@@ -14,7 +14,7 @@ import { AccountService, AccountServiceError } from "../lib/account/service.ts";
 import type { AccountSession } from "../lib/account/store.ts";
 import * as i18n from "../lib/i18n.ts";
 import { getTransport, setTransport } from "../lib/transport.ts";
-import * as accountSection from "./AccountSection.tsx";
+import * as signInAgainHere from "./useSignInAgainHere.ts";
 import { MachineDialog } from "./MachineDialog.tsx";
 
 const SESSION: AccountSession = { service: "https://account.test", account: "acct_1", provider: "google", access_token: "old", refresh_token: "old", expires_at: Date.now() + 60_000 };
@@ -61,7 +61,7 @@ async function dialog(options: { admit: (AccountServiceError | null)[]; takes: (
       return { account: "acct_1", new_until: new Date(Date.now() + 86_400_000).toISOString(), admitted_at: null };
     }),
     // the page's own sign-in again: stored in the old one's place for the same account, as signInAgainWith does
-    spyOn(accountSection, "useSignInAgainHere").mockImplementation(() => options.signInAgain === false ? undefined : async (from) => {
+    spyOn(signInAgainHere, "useSignInAgainHere").mockImplementation(() => options.signInAgain === false ? undefined : async (from) => {
       signIns.push(from);
       if (options.freshSignIn === false) return null;
       stored = FRESH;

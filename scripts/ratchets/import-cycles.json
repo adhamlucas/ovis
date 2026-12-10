@@ -2,16 +2,8 @@
   [
     "apps/web/src/components/AccountHead.tsx",
     "apps/web/src/components/AccountManage.tsx",
-    "apps/web/src/components/AccountSection.tsx",
     "apps/web/src/components/ConnectStart.tsx",
-    "apps/web/src/components/DesktopSignInAgain.tsx",
-    "apps/web/src/components/MachineSidebar.tsx",
-    "apps/web/src/components/RegisteredDevices.tsx",
     "apps/web/src/components/RelayShell.tsx",
-    "apps/web/src/components/RelayShellScreens.tsx",
-    "apps/web/src/components/UnconfirmedPcNotices.tsx",
-    "apps/web/src/components/usePcRemoval.tsx",
-    "apps/web/src/components/useSignInAgainToRemove.ts",
     "apps/web/src/lib/relay.ts",
     "apps/web/src/lib/relay/boot.ts",
     "apps/web/src/lib/relay/shell.tsx"
