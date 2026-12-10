@@ -3,6 +3,7 @@ import { HC_OTHER_WORKSPACE_ID } from "../protocol/machines.ts";
 import type { CoreStatusTime, HerdrPane } from "../protocol/protocol.ts";
 import type { Foreground, Status, Terminal } from "./hc-api.generated.ts";
 import { clampRatio, type Grouping, type LayoutNode, LAYOUT_AREA, parseOvisLayout, place, reconcile, sideBySide } from "./layout-doc.ts";
+import { isRecord } from "./record.ts";
 import { worktreeOfLabels } from "./worktrees.ts";
 import { paneAgent, type ProgramPlatform, reportedAgent, reportedStatus } from "./agent-identity.ts";
 import { AGENT_CATALOG, catalogPlatform, type CatalogPlatform } from "../protocol/agent-catalog.ts";
@@ -49,11 +50,6 @@ export type HcTerminal = Pick<Terminal, "address" | "cols" | "rows" | "cwd" | "s
  */
 export function onOtherMachine(address: string): boolean {
   return address.includes("/");
-}
-
-/** The one object guard of server/herdr-core/: hc's records and the app's document come from outside. */
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /**

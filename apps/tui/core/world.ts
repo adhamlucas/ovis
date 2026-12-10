@@ -8,7 +8,8 @@
 
 import type { CoreChange } from "../../../packages/hc/core-model.ts";
 import { type LayoutNode, OVIS_LAYOUT_DOC } from "../../../packages/hc/layout-doc.ts";
-import { buildSnapshot, coreHost, type FirstTurn, type HcTerminal, isRecord, keptLayout, LAYOUT_DOC } from "../../../packages/hc/snapshot.ts";
+import { isRecord } from "../../../packages/hc/record.ts";
+import { buildSnapshot, coreHost, type FirstTurn, type HcTerminal, keptLayout, LAYOUT_DOC } from "../../../packages/hc/snapshot.ts";
 import { nestHelpers, sidebarAgents } from "../../../packages/protocol/agent-roster.ts";
 import { type AgentGroup, groupAgentRows, knownStatus, type KnownStatus, rollupStatus } from "../../../packages/protocol/attention.ts";
 import type { AgentStatus, PaneLayoutSnapshot } from "../../../packages/protocol/herdr-api.generated.ts";

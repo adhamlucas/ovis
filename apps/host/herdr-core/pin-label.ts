@@ -4,7 +4,8 @@ import { makeLineReader } from "../../../packages/hc/line-reader.ts";
 import { MAX_PINS, type PreferencesChange, type SharedPreferences } from "../../../packages/protocol/preferences.ts";
 import { readStateDocument, writeStateDocument } from "../platform/state-document.ts";
 import type { HcConnection } from "../../../packages/hc/connection.ts";
-import { isRecord, onOtherMachine } from "../../../packages/hc/snapshot.ts";
+import { isRecord } from "../../../packages/hc/record.ts";
+import { onOtherMachine } from "../../../packages/hc/snapshot.ts";
 
 /**
  * Pinned agents, shared by every Herdr client (herdr-app docs/labels.md): present and non-empty,

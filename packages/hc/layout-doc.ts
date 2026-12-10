@@ -1,5 +1,5 @@
 import type { PaneLayoutRect, PaneLayoutSplit } from "../protocol/herdr-api.generated.ts";
-import { isRecord } from "./snapshot.ts";
+import { isRecord } from "./record.ts";
 
 /**
  * Which tab a terminal is in stays in its `herdr.space` and `herdr.tab` labels, so a Herdr app

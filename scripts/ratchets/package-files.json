@@ -12,6 +12,7 @@
     "packages/hc/layout-doc.ts",
     "packages/hc/layout-ops.ts",
     "packages/hc/line-reader.ts",
+    "packages/hc/record.ts",
     "packages/hc/seen-label.ts",
     "packages/hc/snapshot.ts",
     "packages/hc/socket-transport.ts",

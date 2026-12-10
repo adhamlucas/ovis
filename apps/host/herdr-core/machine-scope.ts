@@ -1,6 +1,7 @@
 import { type ChannelHandlers, HcConnection, type HcConnectionOptions, HcError, type HcStreamMethod, type HcTransport } from "../../../packages/hc/connection.ts";
 import type { HcMethod, HcMethods } from "../../../packages/hc/hc-api.generated.ts";
-import { isRecord, statusTimeSupported } from "../../../packages/hc/snapshot.ts";
+import { isRecord } from "../../../packages/hc/record.ts";
+import { statusTimeSupported } from "../../../packages/hc/snapshot.ts";
 import { EVENT_LINE_BYTES } from "../../../packages/hc/event-stream.ts";
 
 /**

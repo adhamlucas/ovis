@@ -7,7 +7,7 @@
 import { makeLineReader } from "./line-reader.ts";
 import type { HcConnection } from "./connection.ts";
 import type { HcEvent } from "./core-model.ts";
-import { isRecord } from "./snapshot.ts";
+import { isRecord } from "./record.ts";
 
 /** A status or layout notification must fit in 4 MiB, even across hc frames. */
 export const EVENT_LINE_BYTES = 4 * 1024 * 1024;
