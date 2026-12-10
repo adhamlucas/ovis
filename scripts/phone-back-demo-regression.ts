@@ -45,10 +45,20 @@ async function open(browser: Browser, origin: string, screen: Screen, run: (page
         const step = (history[name] as (by?: number) => void).bind(history);
         (history as unknown as Record<string, (by?: number) => void>)[name] = (by) => { own = true; step(by); };
       }
-      const navigation = (window as unknown as { navigation?: { traverseTo: (key: string) => unknown } }).navigation;
+      // the marker the app sends with a traversal of its own is how it tells that traversal's landing from the user's Back:
+      // each one sent, and each one a navigate event hands over, is kept for the scenarios to compare
+      const markers: { sent: unknown[]; arrived: unknown[] } = { sent: [], arrived: [] };
+      (window as unknown as { traversalMarkers: typeof markers }).traversalMarkers = markers;
+      type Traverse = (key: string, options?: { info?: unknown }) => unknown;
+      const navigation = (window as unknown as { navigation?: { traverseTo: Traverse; addEventListener: (type: "navigate", listener: (event: { info?: unknown }) => void) => void } }).navigation;
       if (navigation) {
         const traverse = navigation.traverseTo.bind(navigation);
-        navigation.traverseTo = (key) => { own = true; return traverse(key); };
+        navigation.traverseTo = (...args: Parameters<Traverse>) => {
+          own = true;
+          if (args[1]?.info !== undefined) markers.sent.push(args[1].info);
+          return traverse(...args);
+        };
+        navigation.addEventListener("navigate", (event) => { if (event.info !== undefined) markers.arrived.push(event.info); });
       }
       addEventListener("popstate", () => { if (own) own = false; else taps = 0; }, true);
       for (const type of ["pointerup", "touchend", "keydown"]) addEventListener(type, (event) => { if (event.isTrusted) taps += 1; }, true);
@@ -66,6 +76,11 @@ async function open(browser: Browser, origin: string, screen: Screen, run: (page
   } finally { await context.close(); }
 }
 
+/** How many markers the app sent with traversals of its own, and how many of those a navigate event handed over as sent. */
+const traversalMarkers = (page: Page): Promise<{ sent: number; arrived: number }> => page.evaluate(() => {
+  const { sent, arrived } = (window as unknown as { traversalMarkers: { sent: unknown[]; arrived: unknown[] } }).traversalMarkers;
+  return { sent: sent.length, arrived: sent.filter((marker) => arrived.includes(marker)).length };
+});
 const entryHeld = (page: Page): Promise<unknown> => page.waitForFunction(() => typeof (history.state as Record<string, unknown> | null)?.["ovis:sheet"] === "string");
 const drawerOpen = (page: Page): Promise<unknown> => page.locator("#workspace-drawer.is-open").waitFor();
 const drawerClosed = (page: Page): Promise<unknown> => page.locator("#workspace-drawer.is-open").waitFor({ state: "detached" });
@@ -202,6 +217,8 @@ await withDemoBrowser({ tempPrefix: "ovis-phone-back-demo-", prefix: "/" }, asyn
       await viewer.waitFor();
       await viewer.getByRole("button", { name: "Close file", exact: true }).tap();
       await viewer.waitFor({ state: "detached" });
+      const markers = await traversalMarkers(page);
+      assert.ok(markers.sent > 0 && markers.arrived === markers.sent, `a file closed by its X: the marker the app sent with its step back arrives on that step's navigate event (${JSON.stringify(markers)})`);
       assert.equal(await files.count(), 1, "a file closed by its X leaves Files up under it");
       await entryHeld(page);
       await back(page);

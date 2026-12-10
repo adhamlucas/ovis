@@ -144,11 +144,34 @@ let stepping: Set<string> | null = null;
 let stepOnto: string | null = null;
 let steppedOff = false;
 /**
- * A step the browser drops lands nowhere: the wait ends by itself (LANDING_MS), so the next Back is
- * the user's again.
+ * A step the browser drops lands nowhere: its drop ends the wait where the browser tells it, and elsewhere the wait ends
+ * by itself (LANDING_MS), so the next Back is the user's again.
  */
-let asked: ReturnType<typeof setTimeout> | null = null;
+let asked: Asked | null = null;
 const LANDING_MS = 1000;
+/**
+ * A step back of the app's own (sheetStep.goingBack), from when it is asked until it lands, the browser drops it, or the
+ * next one is asked. One taken by a traversal of its own (sheetStep.traversal) goes `onto` an entry by its key, and its
+ * landing is told however late it comes: taken for the user's Back, a late one left a sheet opened after it waiting for a
+ * tap and sent that sheet onto the entry the step left, and were the sheet closed before that way landed, the step back
+ * off it closed the next sheet. Only a step whose landing nothing tells (`history.go`) ends by `timer`.
+ */
+interface Asked { timer: ReturnType<typeof setTimeout> | null; onto: string | null }
+/**
+ * The marker (`info`) each traversal of the app's own was sent with, while it is on its way, and the step it lands for.
+ * The browser hands a traversal's request to the navigate event of whatever traversal reaches that entry first: the
+ * app's own (its landing is the app's), or a Back of the user's (`userInitiated`), which ends the step and is the
+ * user's. A second traversal to an entry one is still on its way to is the same request, under the first marker.
+ */
+const sent = new Map<object, Asked>();
+/** What the last navigate event told of the popstate that follows it: the step whose request it took, and whose Back it is. */
+let landing: { step: Asked; user: boolean } | null = null;
+function endAsked(step: Asked, wait: boolean): void {
+  if (asked !== step) return;
+  if (step.timer !== null) clearTimeout(step.timer);
+  asked = null;
+  if (wait && tapped) makeWaiting();
+}
 function makeWaiting(): void {
   for (const id of [...waiting]) { waiting.delete(id); if (open.has(id)) write(id); else stranded.delete(id); }
 }
@@ -434,18 +457,20 @@ if (typeof window !== "undefined") {
   let heard: Event | null = null;
   sheetStep.lands = (event) => event === heard ? steppedOff : stepping !== null;
   sheetStep.taking = (event) => event === heard ? took : climbing !== null && where()?.key === climbing.key;
-  sheetStep.dropped = () => {
-    if (asked === null) return;
-    clearTimeout(asked);
-    asked = null;
-    if (tapped) makeWaiting();
+  sheetStep.traversal = (onto) => {
+    const step = asked!;
+    if (step.timer !== null) clearTimeout(step.timer);
+    step.timer = null;
+    step.onto = onto;
+    const info = [...sent].find(([, other]) => other.onto === onto)?.[0] ?? {};
+    sent.set(info, step);
+    return { info, dropped: () => { if (sent.get(info) === step) sent.delete(info); endAsked(step, true); } };
   };
   sheetStep.goingBack = (state) => {
-    if (asked !== null) clearTimeout(asked);
-    asked = setTimeout(() => {
-      asked = null;
-      if (tapped) makeWaiting();
-    }, LANDING_MS);
+    if (asked !== null) endAsked(asked, false);
+    const step: Asked = { timer: null, onto: null };
+    step.timer = setTimeout(() => endAsked(step, true), LANDING_MS);
+    asked = step;
     const id = sheetOf(state);
     if (id === null) return false;
     const timer = leaving.get(id);
@@ -459,6 +484,14 @@ if (typeof window !== "undefined") {
     if (event === heard) return;
     heard = event;
     holding = false;
+    // a traversal of the app's own is over once its request lands, whichever branch below takes the landing
+    const stepLanding = landing;
+    landing = null;
+    if (stepLanding !== null) {
+      for (const [info, step] of sent) if (step === stepLanding.step) sent.delete(info);
+      endAsked(stepLanding.step, false);
+    }
+    const landedAsked = stepLanding !== null && !stepLanding.user;
     let was = here;
     here = where();
     // A closed sheet's step lands on the entry it named. One that landed there unheard leaves this
@@ -494,8 +527,9 @@ if (typeof window !== "undefined") {
       holding = true;
       return;
     }
-    const own = asked !== null;
-    if (asked !== null) { clearTimeout(asked); asked = null; }
+    const timed = asked !== null && asked.onto === null;
+    const own = landedAsked || timed;
+    if (asked !== null && timed) endAsked(asked, false);
     if (!own && stepping === null) tapped = !SKIPS;
     const from = seen;
     seen = sheetOf(event.state);
@@ -588,6 +622,12 @@ if (typeof window !== "undefined") {
     if (retired && again.length === 0) window.history.forward();
     else if (!own && step === null && was !== null && here !== null && here.index === was.index - 1) ahead = was.key;
   };
+  // a traversal's navigate event comes just before its popstate, with the request it took and whether the user asked for it
+  (window as unknown as { navigation?: { addEventListener?: (type: "navigate", listener: (event: { info?: unknown; userInitiated?: boolean }) => void) => void } })
+    .navigation?.addEventListener?.("navigate", (event) => {
+      const step = typeof event.info === "object" && event.info !== null ? sent.get(event.info) : undefined;
+      landing = step === undefined ? null : { step, user: event.userInitiated === true };
+    });
   window.addEventListener("popstate", hear);
   window.addEventListener("popstate", depart);
   sheetStep.holds = (event) => { hear(event as PopStateEvent); return holding; };

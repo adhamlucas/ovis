@@ -54,12 +54,17 @@ export function withoutWebPanel(state: Record<string, unknown>): Record<string, 
  */
 export const sheetStep: {
   lands: (event: Event) => boolean;
+  /** Announces a step back of the app's own: the next landing is the app's, or, when none comes within a second, the next Back is the user's. */
   goingBack: (state: unknown) => boolean;
-  /** Tells the sheets that the step announced with goingBack did not happen (the browser dropped the traversal): the next Back is the user's. */
-  dropped: () => void;
+  /**
+   * Makes the step goingBack announced one taken by a traversal of its own (the Navigation API's) onto the entry keyed
+   * `onto`: `info` goes with that traversal, whose navigate event tells its landing from a Back of the user's however late
+   * it comes, and `dropped` ends this step alone when the browser drops the traversal.
+   */
+  traversal: (onto: string) => { info: object; dropped: () => void };
   taking: (event: Event) => boolean;
   holds: (event: Event) => boolean;
-} = { lands: () => false, goingBack: () => false, dropped: () => {}, taking: () => false, holds: () => false };
+} = { lands: () => false, goingBack: () => false, traversal: () => ({ info: {}, dropped: () => {} }), taking: () => false, holds: () => false };
 
 /** A sheet's own Back was confirmed by its destination key, without a popstate. */
 export const silentSheetLandings = new Set<() => void>();

@@ -536,7 +536,7 @@ describe("a phone's sheet in the history", () => {
   it("ends the wait at once when the step is said to be dropped", async () => {
     const start = fake.at();
     expect(sheetStep.goingBack(h.state)).toBe(false);
-    sheetStep.dropped();
+    sheetStep.traversal("k-never").dropped();
     let closed = 0;
     const leave = hooks.enter(() => { closed += 1; });
     expect(fake.at()).toBe(start + 1);

@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, jest, mock } from "bun:test";
 import { act, createElement, useReducer } from "react";
 import { FILE_PREVIEW_KEY, sheetStep } from "./historyKeys.ts";
+import { backUnderCurrentEntry } from "./historyNavigation.ts";
 import { openPage, type Page } from "./page.fixture.ts";
 import { addressBarRefs, useAddressBarOf, type ShownPlace, type Snapshot } from "./useAddressBar.fixture.ts";
 
@@ -22,13 +23,26 @@ function fakeBrowser() {
   let dropping = false;
   /** the next way asked for by key stays on its way until the test drops it */
   let stalled: "next" | (() => void) | null = null;
+  /** the next way asked for by key stays on its way until the test lands it */
+  let late: "next" | (() => void) | null = null;
   let silentBack = false;
   type Pop = { state: unknown; stopImmediatePropagation: () => void };
   const listeners = new Map<string, Array<(event: Pop) => void>>();
-  const land = (next: number): void => {
+  type Way = { committed: Promise<void>; finished: Promise<void> };
+  /**
+   * Traversals asked for by key that are still on their way, by the key they go to. As Chromium does, the first traversal
+   * to reach that entry, a Back of the user's too, takes the request and its info; and a second traverseTo there is the
+   * same request, its info ignored.
+   */
+  const requests = new Map<string, { info: unknown; way: Way; took: () => void }>();
+  /** a traversal's navigate event, with the info of the request it took and whether the user asked for it, comes just before its popstate */
+  const land = (next: number, info?: unknown, userInitiated = false): void => {
     if (next === index || next < 0 || next >= entries.length) return;
     index = next;
+    const request = requests.get(entries[next]!.key);
+    if (request !== undefined) { requests.delete(entries[next]!.key); info = request.info; request.took(); }
     queueMicrotask(() => {
+      for (const listener of listeners.get("navigate") ?? []) listener({ info, userInitiated } as unknown as Pop);
       // one event for every listener in the order they were added, until one stops it
       let stopped = false;
       const event: Pop = { state: entries[index]!.state, stopImmediatePropagation: () => { stopped = true; } };
@@ -41,9 +55,9 @@ function fakeBrowser() {
     replaceState(state: unknown, _title: string, url?: string | null) { entries[index] = { state, href: url ?? entries[index]!.href, key: entries[index]!.key }; },
     back() {
       if (silentBack) { silentBack = false; index -= 1; return; }
-      land(index - 1);
+      land(index - 1, undefined, true);
     },
-    forward() { land(index + 1); },
+    forward() { land(index + 1, undefined, true); },
     // a step by count is what the browser drops with a way by key: `back` and `forward` are the user's own here
     go(by: number) { if (!dropping) land(index + by); },
   };
@@ -57,13 +71,21 @@ function fakeBrowser() {
     navigation: {
       get currentEntry() { return { key: entries[index]!.key, index }; },
       entries() { return entries.map((entry, at) => ({ key: entry.key, index: at })); },
-      traverseTo(key: string) {
+      addEventListener(type: string, listener: (event: Pop) => void) { listeners.set(type, [...(listeners.get(type) ?? []), listener]); },
+      traverseTo(key: string, options?: { info?: unknown }): Way {
+        const pending = requests.get(key);
+        if (pending !== undefined) return pending.way;
         if (dropping) return { committed: Promise.reject(new Error("dropped")), finished: Promise.reject(new Error("dropped")) };
-        if (stalled === "next") {
-          const committed = new Promise<void>((_landed, dropped) => { stalled = () => dropped(new Error("dropped")); });
-          return { committed, finished: committed };
+        if (stalled === "next" || late === "next") {
+          const { promise, resolve, reject } = Promise.withResolvers<void>();
+          const request = { info: options?.info, way: { committed: promise, finished: promise }, took: () => resolve() };
+          requests.set(key, request);
+          const mine = (): boolean => requests.get(key) === request;
+          if (stalled === "next") stalled = () => { if (mine()) { requests.delete(key); reject(new Error("dropped")); } };
+          else late = () => { if (mine()) land(entries.findIndex((entry) => entry.key === key)); };
+          return request.way;
         }
-        land(entries.findIndex((entry) => entry.key === key));
+        land(entries.findIndex((entry) => entry.key === key), options?.info);
         return { committed: Promise.resolve(), finished: Promise.resolve() };
       },
     },
@@ -76,6 +98,8 @@ function fakeBrowser() {
     key: () => entries[index]!.key,
     drop: (on: boolean) => { dropping = on; },
     stall: (): (() => void) => { stalled = "next"; return () => { if (typeof stalled === "function") stalled(); stalled = null; }; },
+    /** holds the next way asked for by key: the returned call lands it, or only stops holding when none was asked for */
+    delay: (): (() => void) => { late = "next"; return () => { if (typeof late === "function") late(); late = null; }; },
     muteNextBack: () => { silentBack = true; },
     /** an entry the browser makes by itself, as for a #fragment: none of the page's writers sees it */
     fragment: (href: string) => { entries.splice(index + 1); keys += 1; entries.push({ state: null, href, key: `k${keys}` }); index += 1; },
@@ -423,6 +447,143 @@ describe("a phone's sheet where Back skips an entry made with no tap", () => {
     h.back(); await settled();
     expect(closed).toBe(1); expect(fake.at()).toBe(start);
     leave(); await settled();
+  });
+
+  it("takes the app's own step as its own when it lands after the wait for it ended: no way back onto the entry it left, which would close the next sheet", async () => {
+    const start = fake.at();
+    fake.tap();
+    const leaveFiles = enter(() => {}, true);
+    // a diff opened from the list takes the list's entry, and the list goes under it
+    h.pushState({ diff: true }, "");
+    leaveFiles(); await settled();
+    expect(fake.at()).toBe(start + 1);
+    const landClose = fake.delay();
+    void backUnderCurrentEntry(1);
+    jest.advanceTimersByTime(1000);
+    landClose(); await settled();
+    expect(fake.at()).toBe(start);
+    // the list comes back from under the diff, and closes before any way onto an entry it asked for lands
+    const landReturn = fake.delay();
+    const leaveAgain = enter(() => {}, true);
+    leaveAgain(); await settled();
+    let closed = 0;
+    const leaveNext = enter(() => { closed += 1; });
+    landReturn(); await settled(); await settled();
+    expect(closed).toBe(0);
+    leaveNext(); await settled();
+    expect(fake.at()).toBe(start);
+  });
+
+  it("takes a Back of the user's that reaches the entry the app's own step goes to first for the user's, though it carries the step's info: the sheet up closes, and the step is over", async () => {
+    const start = fake.at();
+    fake.tap();
+    h.pushState({ diff: true }, "");
+    const landStep = fake.delay();
+    void backUnderCurrentEntry(1);
+    let closed = 0;
+    const leave = enter(() => { closed += 1; });
+    // the user's Back takes the step's request: its navigate event carries the step's info, and says the user asked for it
+    h.back(); await settled();
+    expect(fake.at()).toBe(start);
+    expect(closed).toBe(1);
+    // nothing is on its way any more: a sheet opened now makes its entry at the next tap
+    const leaveNext = enter(() => {});
+    fake.tap();
+    expect(fake.at()).toBe(start + 1);
+    landStep(); await settled();
+    expect(fake.at()).toBe(start + 1);
+    leaveNext(); await settled();
+    leave(); await settled();
+    expect(fake.at()).toBe(start);
+  });
+
+  it("ends only its own step when the browser drops it: a step asked after it, to another entry, still lands as the app's own", async () => {
+    const start = fake.at();
+    fake.tap();
+    h.pushState({ diff: 1 }, "");
+    h.pushState({ diff: 2 }, "");
+    const dropFirst = fake.stall();
+    void backUnderCurrentEntry(2);
+    const landSecond = fake.delay();
+    void backUnderCurrentEntry(1);
+    let closed = 0;
+    const leave = enter(() => { closed += 1; });
+    // the first step's drop is told after the second was asked: the sheet still waits for the second
+    dropFirst(); await settled();
+    expect(fake.at()).toBe(start + 2); expect(fake.entries.length).toBe(start + 3);
+    landSecond(); await settled();
+    expect(closed).toBe(0);
+    expect(fake.at()).toBe(start + 2); expect(typeof (h.state as Record<string, unknown>)["ovis:sheet"]).toBe("string");
+    h.back(); await settled();
+    expect(closed).toBe(1); expect(fake.at()).toBe(start + 1);
+    leave(); await settled();
+  });
+
+  it("takes the landing of two steps to the same entry, which the browser makes one request under the first step's info, as the app's own", async () => {
+    const start = fake.at();
+    fake.tap();
+    h.pushState({ diff: 1 }, "");
+    h.pushState({ diff: 2 }, "");
+    const landFirst = fake.delay();
+    void backUnderCurrentEntry(1);
+    void backUnderCurrentEntry(1);
+    let closed = 0;
+    const leave = enter(() => { closed += 1; });
+    jest.advanceTimersByTime(1000);
+    landFirst(); await settled();
+    expect(closed).toBe(0);
+    expect(fake.at()).toBe(start + 2); expect(typeof (h.state as Record<string, unknown>)["ovis:sheet"]).toBe("string");
+    h.back(); await settled();
+    expect(closed).toBe(1); expect(fake.at()).toBe(start + 1);
+    // both steps are over: a sheet opened now makes its entry at the next tap
+    const leaveNext = enter(() => {});
+    fake.tap();
+    expect(fake.at()).toBe(start + 2);
+    leaveNext(); await settled();
+    leave(); await settled();
+    expect(fake.at()).toBe(start + 1);
+  });
+
+  it("keeps the app's own step the app's when what asked for it closes another way meanwhile: its late landing closes no sheet", async () => {
+    const start = fake.at();
+    fake.tap();
+    h.pushState({ diff: true }, "");
+    const landStep = fake.delay();
+    void backUnderCurrentEntry(1);
+    // the viewer is released while its step is on its way: the traversal goes on, and its entry names it no more
+    h.replaceState({}, "");
+    let closed = 0;
+    const leave = enter(() => { closed += 1; });
+    jest.advanceTimersByTime(1000);
+    landStep(); await settled();
+    expect(closed).toBe(0);
+    expect(fake.at()).toBe(start + 1); expect(typeof (h.state as Record<string, unknown>)["ovis:sheet"]).toBe("string");
+    h.back(); await settled();
+    expect(closed).toBe(1); expect(fake.at()).toBe(start);
+    leave(); await settled();
+  });
+
+  it("takes a Back of the user's that lands short of the entry the app's own step goes onto, with no request on its navigate event, for the user's: the sheet up closes, the step's own landing after it ends the step, and the next sheet makes its entry at a tap", async () => {
+    const start = fake.at();
+    fake.tap();
+    h.pushState({ diff: 1 }, "");
+    h.pushState({ diff: 2 }, "");
+    const landStep = fake.delay();
+    void backUnderCurrentEntry(2);
+    let closed = 0;
+    const leave = enter(() => { closed += 1; });
+    h.back(); await settled();
+    expect(fake.at()).toBe(start + 1);
+    expect(closed).toBe(1);
+    leave(); await settled();
+    landStep(); await settled();
+    expect(fake.at()).toBe(start);
+    expect(closed).toBe(1);
+    const leaveNext = enter(() => {});
+    fake.tap();
+    expect(fake.at()).toBe(start + 1); expect(typeof (h.state as Record<string, unknown>)["ovis:sheet"]).toBe("string");
+    leaveNext(); await settled();
+    expect(fake.at()).toBe(start);
   });
 
   it("leaves the entry ahead alone once a tap came: the sheet makes its own", async () => {

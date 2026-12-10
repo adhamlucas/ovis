@@ -9,7 +9,7 @@ import { sheetStep } from "./historyKeys.ts";
 interface NavigationApi {
   currentEntry?: { index: number } | null;
   entries(): Array<{ key: string }>;
-  traverseTo(key: string): { committed: Promise<unknown> };
+  traverseTo(key: string, options?: { info?: unknown }): { committed: Promise<unknown> };
 }
 
 export function backUnderCurrentEntry(steps = 1): Promise<unknown> | undefined {
@@ -18,8 +18,9 @@ export function backUnderCurrentEntry(steps = 1): Promise<unknown> | undefined {
   const index = navigation?.currentEntry?.index ?? 0;
   const below = navigation?.entries()[index - by];
   if (navigation === undefined || below === undefined) { window.history.go(-by); return undefined; }
-  const landed = navigation.traverseTo(below.key).committed;
+  const step = sheetStep.traversal(below.key);
+  const landed = navigation.traverseTo(below.key, { info: step.info }).committed;
   // a traversal the browser refuses lands nowhere: the sheets stop waiting for it
-  landed.catch(() => sheetStep.dropped());
+  landed.catch(step.dropped);
   return landed;
 }

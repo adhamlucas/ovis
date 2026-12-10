@@ -26,7 +26,7 @@ it("closes a diff's file docked over a file that holds the page count onto that 
     { key: "a", state: { "ovis:file-preview": { path: "/r/a.md", machineId: "local", paneId: "p1", presentation: "panel" }, "ovis:web-panel-below": 1 } },
   ];
   let index = 2;
-  const traverseTo = mock((_key: string) => ({ committed: Promise.resolve(undefined) }));
+  const traverseTo = mock((_key: string, _options?: { info?: unknown }) => ({ committed: Promise.resolve(undefined) }));
   Object.defineProperties(page.window.history, Object.getOwnPropertyDescriptors({
       get state() { return entries[index]!.state; },
       replaceState: (next: unknown) => { entries[index] = { ...entries[index]!, state: next }; },
@@ -50,7 +50,7 @@ it("closes a diff's file docked over a file that holds the page count onto that 
   await act(async () => { panels.releaseDiff(); panels.openFile({ path: "/r/b.md", paneId: "p1", machineId: "local" }, true); });
   await act(async () => { panels.closeFile(); });
 
-  expect(traverseTo).toHaveBeenCalledWith("a");
+  expect(traverseTo).toHaveBeenCalledWith("a", { info: expect.any(Object) });
 });
 
 it("closes a diff over a copy of its entry (a sheet's, after a reload) back past both (#3101)", async () => {
@@ -63,7 +63,7 @@ it("closes a diff over a copy of its entry (a sheet's, after a reload) back past
     { key: "diff", state: { "ovis:repo-diff": diff } },
     { key: "copy", state: { "ovis:repo-diff": diff, "ovis:web-panel-below": 1 } },
   ];
-  const traverseTo = mock((_key: string) => ({ committed: Promise.resolve(undefined) }));
+  const traverseTo = mock((_key: string, _options?: { info?: unknown }) => ({ committed: Promise.resolve(undefined) }));
   Object.defineProperties(page.window.history, Object.getOwnPropertyDescriptors({ get state() { return entries[2]!.state; }, replaceState: () => {}, pushState: () => {}, back: () => { traverseTo(entries[1]!.key); } }));
   Object.defineProperty(page.window, "navigation", { configurable: true, value: { currentEntry: { index: 2 }, entries: () => entries, traverseTo } });
   function Probe() {
@@ -74,7 +74,7 @@ it("closes a diff over a copy of its entry (a sheet's, after a reload) back past
 
   await act(async () => { panels.closeDiff(); });
 
-  expect(traverseTo).toHaveBeenCalledWith("pane");
+  expect(traverseTo).toHaveBeenCalledWith("pane", { info: expect.any(Object) });
 });
 
 it("keeps Files and the diff open without replacing history when the traversal rejects", async () => {
@@ -82,7 +82,7 @@ it("keeps Files and the diff open without replacing history when the traversal r
   const replaceState = mock((next: unknown) => { state = next; });
   const pushState = mock((next: unknown) => { state = next; });
   const traversal = Promise.withResolvers<unknown>();
-  const traverseTo = mock(() => ({ committed: traversal.promise }));
+  const traverseTo = mock((_key: string, _options?: { info?: unknown }) => ({ committed: traversal.promise }));
   Object.defineProperties(page.window.history, Object.getOwnPropertyDescriptors({ get state() { return state; }, replaceState, pushState }));
   Object.defineProperty(page.window, "navigation", { configurable: true, value: {
       currentEntry: { index: 2 },
@@ -108,7 +108,7 @@ it("keeps Files and the diff open without replacing history when the traversal r
   const opening = panels.openDiffFile({ path: "file.ts", paneId: "p1", machineId: "local" });
   const error = new DOMException("Traversal cancelled", "AbortError");
   const rejected = opening.then(() => null, (reason: unknown) => reason);
-  expect(traverseTo).toHaveBeenCalledWith("pane");
+  expect(traverseTo).toHaveBeenCalledWith("pane", { info: expect.any(Object) });
   expect(panels.filesOpen).toBe(true);
   await act(async () => { traversal.reject(error); expect(await rejected).toBe(error); });
 
