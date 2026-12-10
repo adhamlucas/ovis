@@ -3,7 +3,8 @@ import { FakeAccountService, WEB_REDIRECT } from "../../../../../packages/mux/ac
 import { generateKeyPair } from "../../../../../packages/mux/relay-e2ee.ts";
 import { deriveServerId } from "../../../../../packages/crypto/relay-server-proof.ts";
 import { deleteAccount } from "./deleteAccount.ts";
-import { AccountService, SignedOutError } from "./service.ts";
+import { AccountService } from "./service.ts";
+import { SignedOutError } from "./service-wire.ts";
 import { beginSignIn, finishSignIn, signInReturn } from "./signin.ts";
 import type { AccountProvider, AccountStore } from "./store.ts";
 import { memoryAccountStore, memoryLock } from "./store.ts";

@@ -10,7 +10,7 @@ import { exportPublicKey } from "../../../../../packages/mux/relay-e2ee.ts";
 import { keyIdOf } from "../relay/shellState.ts";
 import { pcName } from "../pcNames.ts";
 import { pcRowRank } from "../relay/pcRow.ts";
-import type { DirectoryPc } from "./service.ts";
+import type { DirectoryPc } from "./service-wire.ts";
 
 function joinRoute(pc: DirectoryPc): MyPc["join"] {
   if (pc.public_key === null || pc.relay === null) return undefined;

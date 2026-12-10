@@ -8,7 +8,8 @@
 import { newRecordId, signAccountRecord } from "../../../../../packages/crypto/account-records.ts";
 import type { RemoveRecord } from "../../../../../packages/crypto/account-records.ts";
 import type { RelayDeviceStore, ShellDeviceStore } from "../relay/device.ts";
-import { sameSignIn, SignedOutError, type AccountService } from "./service.ts";
+import type { AccountService } from "./service.ts";
+import { sameSignIn, SignedOutError } from "./service-wire.ts";
 import type { AccountSession, AccountStore } from "./store.ts";
 import { post, rememberDevice, type PcFetch } from "./join.ts";
 

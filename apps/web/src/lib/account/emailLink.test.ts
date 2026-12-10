@@ -4,7 +4,8 @@ import { setup } from "../relay/accountController.methods.test-helpers.ts";
 import { openPage } from "../page.fixture.ts";
 import { startDeviceSignIn } from "./deviceSignIn.ts";
 import { nativeSignIn } from "./native.ts";
-import { AccountService, offeredProviders } from "./service.ts";
+import { AccountService } from "./service.ts";
+import { offeredProviders } from "./service-wire.ts";
 import { beginSignIn, finishSignIn, signInReturn } from "./signin.ts";
 import { memoryAccountStore, memoryLock, type AccountProvider, type AccountStore } from "./store.ts";
 

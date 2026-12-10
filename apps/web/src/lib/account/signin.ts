@@ -5,7 +5,8 @@
  * host that serves the app.
  */
 import { toBase64Url } from "../../../../../packages/crypto/relay-pair-sas.ts";
-import { AccountService, AccountServiceError, requestToken, SignedOutError } from "./service.ts";
+import { AccountService } from "./service.ts";
+import { AccountServiceError, requestToken, SignedOutError } from "./service-wire.ts";
 import type { AccountProvider, AccountSession, AccountStore, LinkSignIn, PendingPairing, PendingSignIn, ResumeAdd } from "./store.ts";
 
 /** A sign-in left at the provider's pages longer than this is not finished: its return is refused. */

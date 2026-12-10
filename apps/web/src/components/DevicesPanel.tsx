@@ -13,7 +13,7 @@ import { shellAccountActions } from "../lib/account/hostedSignIn.ts";
 import { availableFrom } from "../lib/account/methodSettling.ts";
 import type { RegisteredDevice } from "../lib/account/registeredDevices.ts";
 import { accountRowOf, refreshConnectedPcs, removableInAccount, revocableHere, unlistedAccountKeys, useAccountDevices } from "../lib/account/removeDevice.ts";
-import { AccountServiceError } from "../lib/account/service.ts";
+import { AccountServiceError } from "../lib/account/service-wire.ts";
 import { methodName } from "../lib/portalAuth.ts";
 import { DEVICES_CHANGED_EVENT, PAIRING_CODE_EVENT } from "../lib/useRelay.ts";
 import type { HealthAuth, PairedDevice, PairingCode } from "../../../../packages/protocol/protocol.ts";

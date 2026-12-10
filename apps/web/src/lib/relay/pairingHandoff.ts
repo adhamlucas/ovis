@@ -1,4 +1,4 @@
-import { signInIdOf } from "../account/service.ts";
+import { signInIdOf } from "../account/service-wire.ts";
 import type { PendingConsent, RelayDeviceStore, SavedDevice, ShellDeviceStore } from "./device.ts";
 import type { AccountStore, PairingHandoff, AccountSession } from "../account/store.ts";
 import type { RelayOffer } from "../../../../../packages/mux/relay-offer.ts";

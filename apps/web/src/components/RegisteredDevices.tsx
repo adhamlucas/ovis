@@ -8,7 +8,8 @@ import { accountDeviceDay, registeredDeviceName, registeredDeviceLastUse, type R
 import { usePageLinksRead } from "../lib/relay/pcLinksReach.ts";
 import type { PairedDevice } from "../../../../packages/protocol/protocol.ts";
 import { readAccountDevices, refreshConnectedPcs, removableInAccount, type AccountDevices } from "../lib/account/removeDevice.ts";
-import { AccountServiceError, indexedAccountService, sameSignIn, SignedOutError } from "../lib/account/service.ts";
+import { indexedAccountService } from "../lib/account/service.ts";
+import { AccountServiceError, sameSignIn, SignedOutError } from "../lib/account/service-wire.ts";
 import { indexedAccountStore, type AccountSession } from "../lib/account/store.ts";
 import { ExternalLink } from "../lib/externalLink.ts";
 import { currentLocale, useT } from "../lib/i18n.ts";

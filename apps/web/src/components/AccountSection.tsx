@@ -6,7 +6,6 @@
  */
 import { useCallback, useContext, useEffect, useEffectEvent, useRef, useState } from "react";
 import { Check } from "lucide-react";
-
 import type { AccountLimits } from "../../../../packages/protocol/protocol.ts";
 import { PcNameForm } from "./PcNameForm.tsx";
 import { AddPcWaitOver, PcNameTaken, addInOnePress, closeAddWindow, keepAddPcWaiting, listedInAccount, listThisPc, onAddPcWaiting, pagePc, pcAnswers, readAddPcWaiting, reopenAddWindow, thisPcInNoAccount, thisPcMembership, type AddPcWaiting, type OnePress, type ListedPc } from "../lib/account/addThisPc.ts";
@@ -19,7 +18,9 @@ import { AccountPcError, within } from "../lib/account/join.ts";
 import { myPcs, type MyPc } from "../lib/account/myPcs.ts";
 import { noteAccountRow } from "../lib/account/accountRowHint.ts";
 import { addOwnSignInMethod, ownWindowSignIn, pcServiceHere, useOwnWindowRedirect } from "../lib/account/ownWindow.ts";
-import { accountNow, AccountService, AccountServiceError, DEVICE_PROVIDERS, indexedAccountService, offeredProviders, sameSignIn, SignedOutError, type AccountIdentityList, type DeviceProvider, type OfferedProviders } from "../lib/account/service.ts";
+import { accountNow, AccountService, indexedAccountService } from "../lib/account/service.ts";
+import { AccountServiceError, DEVICE_PROVIDERS, offeredProviders, sameSignIn, SignedOutError, type DeviceProvider, type OfferedProviders } from "../lib/account/service-wire.ts";
+import type { AccountIdentityList } from "../lib/account/identityAnswers.ts";
 import { SignInError } from "../lib/account/signin.ts";
 import { trySignInKey } from "../lib/account/signInKey.ts";
 import { indexedAccountStore, type AccountProvider, type AccountSession, type AccountStore } from "../lib/account/store.ts";
@@ -35,7 +36,6 @@ import { QrCode } from "./QrCode.tsx";
 import { statusText } from "./RelayPanel.tsx";
 import { SettingsGroup, SettingsQuery, SettingsRow } from "./SettingsControls.tsx";
 import { type SignInAgain, signInAgainWith } from "./useSignInAgainHere.ts";
-
 /** A delete confirmed in this section, for the sign-in it was asked for (AccountSection's `deletion`). */
 interface Deletion { readonly session: AccountSession }
 

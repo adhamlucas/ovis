@@ -17,7 +17,8 @@ import { holdingSessionStore } from "./deleteAccount.ts";
 import { desktopAccount } from "./desktop.ts";
 import { startDeviceSignIn, startLinkPageSignIn, type DeviceSignIn } from "./deviceSignIn.ts";
 import { ownSignIn as startOwnSignIn, useOwnWindowRedirect } from "./ownWindow.ts";
-import { AccountService, offeredProviders, SignedOutError, type OfferedProviders } from "./service.ts";
+import { AccountService } from "./service.ts";
+import { offeredProviders, SignedOutError, type OfferedProviders } from "./service-wire.ts";
 import { indexedAccountStore, type AccountProvider, type AccountSession } from "./store.ts";
 
 export type LinkPageSignInState =

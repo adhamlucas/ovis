@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { accountServiceOf } from "./account/service.ts";
+import { accountServiceOf } from "./account/service-wire.ts";
 import { inNativeApp } from "./nativeApp.ts";
 
 /**

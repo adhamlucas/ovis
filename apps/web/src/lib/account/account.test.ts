@@ -5,7 +5,8 @@ import { DEVICE_CODE_TTL_S, FakeAccountService, WEB_REDIRECT } from "../../../..
 import { startDeviceSignIn, startLinkPageSignIn } from "./deviceSignIn.ts";
 import type { RelayDevice } from "../relay/device.ts";
 import { myPcs, OFFLINE_AFTER_MS } from "./myPcs.ts";
-import { accountNow, accountProvidersOf, AccountService, AccountServiceError, AccountServiceUnreachableError, accountServiceOf, indexedAccountService, pcAccountServiceOf, shellAccountServiceOf, SignedOutError } from "./service.ts";
+import { accountNow, AccountService, indexedAccountService } from "./service.ts";
+import { accountProvidersOf, AccountServiceError, AccountServiceUnreachableError, accountServiceOf, pcAccountServiceOf, shellAccountServiceOf, SignedOutError } from "./service-wire.ts";
 import { beginSignIn, finishOwnSignIn, finishSignIn, SignInError, signInReturn } from "./signin.ts";
 import { memoryAccountStore, memoryLock, type AccountStore } from "./store.ts";
 import { desktopProviders } from "./desktop.ts";

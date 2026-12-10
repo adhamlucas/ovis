@@ -17,7 +17,8 @@ import { clearPcRemoved, markPcRemoved, pcRemoval, readRemovals, supersededBy, u
 import { thisDeviceLabel } from "../phone.ts";
 import { useWindowPcTunnels } from "./windowPcTunnels.ts";
 import { ACCOUNT_PCS_CHANGED_EVENT, myPcs } from "./myPcs.ts";
-import { accountNow, AccountServiceError, indexedAccountService, SIGN_IN_AGAIN_CODES, SignedOutError, type AccountService } from "./service.ts";
+import { accountNow, indexedAccountService, type AccountService } from "./service.ts";
+import { AccountServiceError, SIGN_IN_AGAIN_CODES, SignedOutError } from "./service-wire.ts";
 import { signInKey } from "./signInKey.ts";
 import { ACCOUNT_SESSION_EVENT, indexedAccountStore, type AccountSession, type AccountStore, type LinkSignIn, type ListedPcName } from "./store.ts";
 

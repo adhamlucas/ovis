@@ -10,7 +10,8 @@ import { exportPublicKey, generateKeyPair, importPublicKey } from "../../../../p
 import { decodeOffer, encodeOffer } from "../../../../packages/mux/relay-offer.ts";
 import { deriveServerId } from "../../../../packages/crypto/relay-server-proof.ts";
 import { CLOSE_ANSWER_MS } from "../lib/account/addThisPc.ts";
-import { AccountServiceError, SignedOutError, type AccountService } from "../lib/account/service.ts";
+import type { AccountService } from "../lib/account/service.ts";
+import { AccountServiceError, SignedOutError } from "../lib/account/service-wire.ts";
 import type { AccountSession } from "../lib/account/store.ts";
 import { SettingsProvider } from "../lib/settings.ts";
 import { nativeTransport, setTransport } from "../lib/transport.ts";

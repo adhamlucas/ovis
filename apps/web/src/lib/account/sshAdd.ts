@@ -10,7 +10,8 @@ import { importPublicKey } from "../../../../../packages/mux/relay-e2ee.ts";
 import { apiFetch } from "../api-request-id.ts";
 import { ownWindowHere } from "./addThisPc.ts";
 import type { PcAccountStatus } from "./join.ts";
-import { AccountServiceError, sameSignIn, type AccountService } from "./service.ts";
+import type { AccountService } from "./service.ts";
+import { AccountServiceError, sameSignIn } from "./service-wire.ts";
 import { noteAct } from "./seenPcs.ts";
 import type { AccountSession } from "./store.ts";
 

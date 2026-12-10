@@ -16,7 +16,8 @@ import { pcAccountStatus, within } from "./join.ts";
 import { NEW_PC_MS } from "./myPcs.ts";
 import { noteAct } from "./seenPcs.ts";
 import { ownPcProof } from "./pcProof.ts";
-import { AccountServiceError, sameSignIn, SIGN_IN_AGAIN_CODES, type AccountService } from "./service.ts";
+import type { AccountService } from "./service.ts";
+import { AccountServiceError, sameSignIn, SIGN_IN_AGAIN_CODES } from "./service-wire.ts";
 import type { AccountSession } from "./store.ts";
 
 /**

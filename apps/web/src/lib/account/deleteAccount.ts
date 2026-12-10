@@ -4,7 +4,8 @@
  * Nothing is revoked on a PC: its own device list decides who gets in (rule 1), so every pairing,
  * this device's included, stays until it is revoked on that PC, as one made by QR code stays.
  */
-import { AccountService, sameSignIn } from "./service.ts";
+import { AccountService } from "./service.ts";
+import { sameSignIn } from "./service-wire.ts";
 import type { AccountSession, AccountStore } from "./store.ts";
 
 /**

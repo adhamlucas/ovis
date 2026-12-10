@@ -1,7 +1,8 @@
 import { shellAccountActions } from "../lib/account/hostedSignIn.ts";
 import type { RegisteredDevice } from "../lib/account/registeredDevices.ts";
 import { blockAccountDevice } from "../lib/account/removeDevice.ts";
-import { AccountServiceError, indexedAccountService } from "../lib/account/service.ts";
+import { indexedAccountService } from "../lib/account/service.ts";
+import { AccountServiceError } from "../lib/account/service-wire.ts";
 import { signInKey } from "../lib/account/signInKey.ts";
 import { indexedAccountStore, type AccountSession } from "../lib/account/store.ts";
 import { thisDeviceLabel } from "../lib/phone.ts";

@@ -4,7 +4,8 @@ import { FakeAccountService, WEB_REDIRECT } from "../../../../../packages/mux/ac
 import { generateKeyPair } from "../../../../../packages/mux/relay-e2ee.ts";
 import { fromBase64Url } from "../../../../../packages/crypto/relay-pair-sas.ts";
 import { deriveServerId } from "../../../../../packages/crypto/relay-server-proof.ts";
-import { AccountService, AccountServiceError, PC_ADD_FRESH_MS } from "./service.ts";
+import { AccountService } from "./service.ts";
+import { AccountServiceError, PC_ADD_FRESH_MS } from "./service-wire.ts";
 import { beginSignIn, finishSignIn, signInReturn } from "./signin.ts";
 import { memoryAccountStore, memoryLock, newKey, type AccountKey, type AccountSession, type AccountStore } from "./store.ts";
 

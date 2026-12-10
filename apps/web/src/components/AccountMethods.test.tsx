@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from "bun:test";
 import { act } from "react";
 
-import type { AccountIdentity, AccountIdentityChange, AccountIdentityList } from "../lib/account/service.ts";
+import type { AccountIdentity, AccountIdentityChange, AccountIdentityList } from "../lib/account/identityAnswers.ts";
 import type { AccountProvider, AccountSession } from "../lib/account/store.ts";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 import { SettingsProvider } from "../lib/settings.ts";

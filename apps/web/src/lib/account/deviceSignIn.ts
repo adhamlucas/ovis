@@ -11,7 +11,8 @@
  */
 import { accountLabel, type AccountOs } from "../../../../../packages/protocol/account-asker.ts";
 import { toBase64Url } from "../../../../../packages/crypto/relay-pair-sas.ts";
-import { AccountService, AccountServiceError, failure, sessionOf, SignedOutError, type DeviceProvider } from "./service.ts";
+import { AccountService } from "./service.ts";
+import { AccountServiceError, failure, sessionOf, SignedOutError, type DeviceProvider } from "./service-wire.ts";
 import { SignInError } from "./signin.ts";
 import { accountLock } from "./store.ts";
 import type { AccountLock, AccountSession, AccountStore } from "./store.ts";

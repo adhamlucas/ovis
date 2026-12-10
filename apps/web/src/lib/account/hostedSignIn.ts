@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 
 import { noteAccountRow } from "./accountRowHint.ts";
-import { ACCOUNT_SIGN_OUT_EVENT, type AccountIdentityList } from "./service.ts";
+import { ACCOUNT_SIGN_OUT_EVENT } from "./service.ts";
+import type { AccountIdentityList } from "./identityAnswers.ts";
 import type { SignInPurpose } from "./signin.ts";
 import { ACCOUNT_SESSION_EVENT, indexedAccountStore, type AccountProvider, type AccountSession } from "./store.ts";
 

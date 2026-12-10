@@ -6,7 +6,8 @@
  * offered.
  */
 import { newKey, type AccountSession, type AccountStore, type SignInKey } from "./store.ts";
-import { AccountServiceError, AccountServiceUnreachableError, sameSignIn, SignedOutError, type AccountService } from "./service.ts";
+import type { AccountService } from "./service.ts";
+import { AccountServiceError, AccountServiceUnreachableError, sameSignIn, SignedOutError } from "./service-wire.ts";
 
 export const SIGN_IN_KEY_REGISTERED_EVENT = "ovis:sign-in-key-registered";
 

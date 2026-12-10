@@ -11,7 +11,8 @@ import { fetchMachines } from "../api.ts";
 import { apiFetch } from "../api-request-id.ts";
 import { shellAccountActions } from "./hostedSignIn.ts";
 import type { RegisteredDevice } from "./registeredDevices.ts";
-import { AccountServiceError, indexedAccountService, type AccountService } from "./service.ts";
+import { indexedAccountService, type AccountService } from "./service.ts";
+import { AccountServiceError } from "./service-wire.ts";
 import { indexedAccountStore, type AccountSession, type AccountStore, type SignInKey } from "./store.ts";
 
 /** The account's devices as this sign-in reads them, and the place in the account's order of the key it signs with. */

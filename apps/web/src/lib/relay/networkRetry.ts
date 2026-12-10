@@ -4,7 +4,7 @@
  * under it) or the service said it is busy (429), within ACCOUNT_SENDS sends: a network that stays down ends it as it
  * always did.
  */
-import { AccountServiceError, type SendAgain } from "../account/service.ts";
+import { AccountServiceError, type SendAgain } from "../account/service-wire.ts";
 
 /** HTTP sends of one request in all, the first included. */
 export const ACCOUNT_SENDS = 3;

@@ -16,7 +16,8 @@ import { fetchBridgeHealth } from "../api.ts";
 import { reserveTab } from "../externalLink.ts";
 import { inMacApp, inNativeApp } from "../nativeApp.ts";
 import { desktopAccount, desktopSignIn, type DesktopAccountBridge, type DesktopMethodLink } from "./desktop.ts";
-import { indexedAccountService, pcAccountServiceOf } from "./service.ts";
+import { indexedAccountService } from "./service.ts";
+import { pcAccountServiceOf } from "./service-wire.ts";
 import type { SignInPurpose } from "./signin.ts";
 import type { AccountProvider, AccountSession, AccountStore } from "./store.ts";
 

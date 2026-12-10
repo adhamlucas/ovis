@@ -8,7 +8,8 @@
  */
 import { toBase64Url } from "../../../../../packages/crypto/relay-pair-sas.ts";
 import { callNative, hasNativePlugin, inAndroidApp } from "../nativeApp.ts";
-import { AccountService, AccountServiceError, requestToken } from "./service.ts";
+import { AccountService } from "./service.ts";
+import { AccountServiceError, requestToken } from "./service-wire.ts";
 import { beginSignIn, finishIssuedSignIn, finishOwnSignIn, SignInError, takePendingSignIn, type FinishOptions, type SignInPurpose } from "./signin.ts";
 import type { AccountProvider, AccountSession, AccountStore, LinkSignIn } from "./store.ts";
 

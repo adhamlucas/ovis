@@ -5,7 +5,8 @@ import { PAIR_APPROVAL_MS } from "../../../../../packages/crypto/relay-pair-sas.
 import { generateKeyPair } from "../../../../../packages/mux/relay-e2ee.ts";
 import { deriveServerId } from "../../../../../packages/crypto/relay-server-proof.ts";
 import { answerAccountRing, syncAccountDoorbell } from "./doorbell.ts";
-import { AccountService, sameSignIn } from "./service.ts";
+import { AccountService } from "./service.ts";
+import { sameSignIn } from "./service-wire.ts";
 import { memoryAccountStore, memoryLock, newKey, type AccountStore } from "./store.ts";
 
 const SERVICE = "https://account.example";
