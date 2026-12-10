@@ -123,15 +123,22 @@ beforeEach(() => {
   { preconnect: globalThis.fetch.preconnect }));
 });
 
+/** restores what a test changed even when it timed out, before the next test renders */
+const undo: (() => void)[] = [];
+
 afterEach(async () => {
-  await page.close();
-  fetchSpy.mockRestore();
-  translationSpy.mockRestore();
-  for (const [key, descriptor] of descriptors) {
-    if (descriptor) Object.defineProperty(globalThis, key, descriptor);
-    else Reflect.deleteProperty(globalThis, key);
+  try {
+    await page.close();
+  } finally {
+    for (const restore of undo.splice(0)) restore();
+    fetchSpy.mockRestore();
+    translationSpy.mockRestore();
+    for (const [key, descriptor] of descriptors) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else Reflect.deleteProperty(globalThis, key);
+    }
+    descriptors.clear();
   }
-  descriptors.clear();
 });
 
 test.each(["wheel", "touch", "key", "scrollbar", "scrollbar track click", "layout", "returned"] as const)(
@@ -807,4 +814,127 @@ test("retires a settling pre-tool overlay even when the authoritative HTTP snaps
     Object.defineProperty(page.window, "requestAnimationFrame", { configurable: true, value: prevWindowRaf });
     Object.defineProperty(globalThis, "requestAnimationFrame", { configurable: true, writable: true, value: prevGlobalRaf });
   }
+});
+
+test("a PageUp typed in a text field is no reader input: a shrink and the scroll after it still follow", async () => {
+  await page.render(createElement(SettingsProvider, null, createElement(ChatView, {
+    paneId: "shrink-typed-key", refreshKey: 0, connected: true, ended: false, agent: null, agentStatus: "idle",
+  })));
+  await act(async () => { scroll(); });
+  expect(scroller.scrollTop).toBe(1242);
+  const field = page.window.document.createElement("textarea");
+  page.container.append(field as unknown as Node);
+
+  await act(async () => {
+    field.dispatchEvent(new page.window.KeyboardEvent("keydown", { key: "PageUp", keyCode: 33, bubbles: true }));
+    scroller.clientHeight = 627;
+    resize(box(), scroller.clientHeight);
+    scroller.scrollTop -= 190;
+    scroll();
+  });
+
+  expect(scroller.scrollTop).toBe(1373);
+  expect(jumps()).toHaveLength(0);
+});
+
+// Older turns: a conversation whose newest page says where the earlier one starts (its cursor).
+const NEWEST_PAGE = [
+  { role: "user", ts: "2026-01-01T00:00:10Z", parts: [{ kind: "text", text: "Newest question" }] },
+  { role: "assistant", ts: "2026-01-01T00:00:11Z", parts: [{ kind: "text", phase: "final_answer", text: "Newest answer" }] },
+];
+const OLDEST_PAGE = [
+  { role: "user", ts: "2026-01-01T00:00:00Z", parts: [{ kind: "text", text: "Oldest question" }] },
+  { role: "assistant", ts: "2026-01-01T00:00:01Z", parts: [{ kind: "text", phase: "final_answer", text: "Oldest answer" }] },
+];
+/** Answers the newest page with cursor `c1`, and a page before `c1` with `older`; resolves `asked` when that page is asked for. */
+function serveOlder(paneId: string, older: { cursor: string | null; turns: typeof OLDEST_PAGE }) {
+  const asked = Promise.withResolvers<URL>();
+  fetchSpy.mockImplementation(Object.assign(async (input: RequestInfo | URL) => {
+    const url = new URL(String(input), "http://localhost/");
+    if (!url.pathname.endsWith("pane/conversation")) return Response.json({ commands: [], prompt: null, outcomes: [] });
+    if (url.searchParams.get("before") === "c1") {
+      asked.resolve(url);
+      return Response.json({ source: "codex-transcript", history_id: paneId, cursor: older.cursor, turns: older.turns });
+    }
+    return Response.json({ source: "codex-transcript", history_id: paneId, cursor: "c1", turns: NEWEST_PAGE });
+  }, { preconnect: globalThis.fetch.preconnect }));
+  return asked.promise;
+}
+/** Draws the header, every row and the footer in the chat's scroller, without the list's virtual measurements. */
+function drawAll<Row extends ChatTimelineRow>(props: ChatTimelineProps<Row>) {
+  return <div className="chat-view" ref={props.scroller}>{props.header}{props.rows.map((row, index) => <Fragment key={row.key}>{props.renderRow(row, index)}</Fragment>)}{props.footer}</div>;
+}
+const drawAllRows = () => { const loader = spyOn(timelineLoader, "useChatTimeline").mockReturnValue(drawAll); undo.push(() => loader.mockRestore()); };
+/** Resolves at the first DOM change after which `check` holds (at once if it already does). */
+const drawn = (check: () => boolean) => new Promise<void>((resolve) => {
+  if (check()) { resolve(); return; }
+  const observer = new MutationObserver(() => { if (check()) { observer.disconnect(); resolve(); } });
+  observer.observe(page.container as unknown as Node, { subtree: true, childList: true, characterData: true });
+});
+const olderButton = () => page.container.querySelector<HTMLButtonElement>(".chat-older");
+
+test("the last older page goes above the newest turns and the transcript then says it begins there", async () => {
+  drawAllRows();
+  const paneId = "older-last-page";
+  const asked = serveOlder(paneId, { cursor: null, turns: OLDEST_PAGE });
+  const newest = Promise.withResolvers<void>(), all = Promise.withResolvers<void>();
+  const onRead = (_pane: string, read: { turns: number } | null) => {
+    if (read?.turns === 2) newest.resolve();
+    if (read?.turns === 4) all.resolve();
+  };
+  await page.render(<SettingsProvider><ChatView paneId={paneId} refreshKey={0} connected ended={false} agent="codex" agentStatus="idle" onRead={onRead} /></SettingsProvider>);
+  await newest.promise;
+  await act(async () => {});
+  expect(olderButton()?.textContent).toBe("Earlier messages");
+  expect(page.container.textContent).not.toContain("beginning of conversation");
+
+  await act(async () => { olderButton()?.click(); });
+  expect((await asked).searchParams.get("prompts")).toBe("10");
+  await all.promise;
+  await act(async () => {});
+
+  const text = page.container.textContent ?? "";
+  expect(text.indexOf("Oldest answer")).toBeGreaterThanOrEqual(0);
+  expect(text.indexOf("Oldest answer")).toBeLessThan(text.indexOf("Newest question"));
+  expect(olderButton()).toBeNull();
+  expect(text).toContain("beginning of conversation");
+});
+
+test("an older page that leaves the cursor where it was offers a retry", async () => {
+  drawAllRows();
+  const paneId = "older-stuck-cursor";
+  const asked = serveOlder(paneId, { cursor: "c1", turns: [] });
+  const newest = Promise.withResolvers<void>();
+  const onRead = (_pane: string, read: { turns: number } | null) => { if (read?.turns === 2) newest.resolve(); };
+  await page.render(<SettingsProvider><ChatView paneId={paneId} refreshKey={0} connected ended={false} agent="codex" agentStatus="idle" onRead={onRead} /></SettingsProvider>);
+  await newest.promise;
+  await act(async () => {});
+  await act(async () => { olderButton()?.click(); });
+  await asked;
+  await drawn(() => olderButton()?.textContent === "Couldn't load earlier messages — retry");
+  await act(async () => {});
+  expect(olderButton()?.disabled).toBe(false);
+  expect(page.container.textContent).not.toContain("beginning of conversation");
+});
+
+test("reading up to near the start of the loaded turns asks for the page before them", async () => {
+  await loadChatTimeline();
+  const paneId = "older-near-top";
+  const asked = serveOlder(paneId, { cursor: null, turns: OLDEST_PAGE });
+  const newest = Promise.withResolvers<void>();
+  const onRead = (_pane: string, read: { turns: number } | null) => { if (read?.turns === 2) newest.resolve(); };
+  scroller.scrollTop = scroller.scrollHeight;
+  await page.render(createElement(SettingsProvider, null, createElement(ChatView, {
+    paneId, refreshKey: 0, connected: true, ended: false, agent: "codex", agentStatus: "idle", onRead,
+  })));
+  await newest.promise;
+  await act(async () => { scroll(); });
+
+  await act(async () => {
+    box().dispatchEvent(new page.window.WheelEvent("wheel", { deltaY: -1000, bubbles: true }) as unknown as Event);
+    scroller.scrollTop = 120;
+    scroll();
+  });
+
+  expect((await asked).searchParams.get("before")).toBe("c1");
 });

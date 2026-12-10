@@ -4,7 +4,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { CommandOutcome } from "../../../../packages/protocol/protocol.ts";
 import { SettingsProvider } from "../lib/settings.ts";
 import { toTranscriptMessages } from "../lib/transcript.ts";
-import { ChatFallback, sameChatState, sameJson } from "./ChatView.tsx";
+import { ChatFallback } from "./ChatFallback.tsx";
+import { sameChatState, sameJson } from "./chatViewState.ts";
 
 const raw = "❯ Thought TPS Todo are my words\n\nThought: keep this\n\nTPS 2\n\nTodo\n[ ] task\nContext 10%\n──────\n  indented  \n";
 const outcome: CommandOutcome = {

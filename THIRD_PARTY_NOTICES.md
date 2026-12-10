@@ -292,7 +292,13 @@ Copyright (c) 2026 T3 Tools Inc.
   `apps/web/src/components/chat/ComposerSurface.tsx`,
   `apps/web/src/components/chat/ComposerControl.tsx`,
   `apps/web/src/components/chat/ChatComposer.tsx`
-- `src/lib/chatScrollMemory.ts`, `src/components/ChatView.tsx` <-
+- `src/lib/chatScrollMemory.ts`, `src/components/ChatView.tsx`,
+  `src/components/ChatFallback.tsx`, `src/components/ChatTranscriptRow.tsx`,
+  `src/components/chatViewScope.ts`, `src/components/chatViewState.ts`,
+  `src/components/useChatPrompt.ts`, `src/components/useChatRestore.ts`,
+  `src/components/useConversationReads.ts`, `src/components/useOlderTurns.ts`,
+  `src/components/useReplyAnnouncement.ts`, `src/components/useScrollFollow.ts`,
+  `src/components/useSendTimings.ts`, `src/components/useShownConversation.ts` <-
   `apps/web/src/components/chat/timelineScrollAnchoring.ts`,
   `apps/web/src/components/chat/MessagesTimeline.tsx`
 - `src/lib/chatMinimap.ts`, `src/components/ChatMinimap.tsx` <-

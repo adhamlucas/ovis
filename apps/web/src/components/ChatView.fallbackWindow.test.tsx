@@ -3,7 +3,7 @@ import { openPage, type Page } from "../lib/page.fixture.ts";
 
 import { SettingsProvider } from "../lib/settings.ts";
 import type { TranscriptMessage } from "../lib/transcript.ts";
-import { ChatFallback } from "./ChatView.tsx";
+import { ChatFallback } from "./ChatFallback.tsx";
 
 let page: Page;
 beforeEach(() => { page = openPage(); });
