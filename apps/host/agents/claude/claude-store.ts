@@ -19,7 +19,7 @@ import { constants, existsSync, type Dirent } from "node:fs";
 import { lstat, open, readFile, readdir, readlink, realpath, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import nodePath, { basename, dirname, isAbsolute, join, normalize, type PlatformPath } from "node:path";
-import { directoryKey, withoutVerbatimPrefix } from "../codex/codex.ts";
+import { directoryKey, withoutVerbatimPrefix } from "../../platform/directory-key.ts";
 import { darwinProcess } from "../../platform/darwin-process.ts";
 import { recentProcessTable } from "../common/agent-processes.ts";
 import { processAlive, processStartUpperBoundAsync } from "../../platform/process-start.ts";

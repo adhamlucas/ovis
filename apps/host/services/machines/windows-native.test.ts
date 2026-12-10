@@ -15,7 +15,8 @@ import { claudeProcessSession, forgetClaudeSessions, processClaudeConfigDir } fr
 import { agentStartArgs } from "../../agents/claude/claude-settings-file.ts";
 import { Database } from "bun:sqlite";
 
-import { codexRolloutPath, directoryKey, sameDirectory, storedCwdCondition } from "../../agents/codex/codex.ts";
+import { codexRolloutPath, storedCwdCondition } from "../../agents/codex/codex.ts";
+import { directoryKey, sameDirectory } from "../../platform/directory-key.ts";
 import { gjcSessionFile, storeRelative } from "../../agents/common/held-transcript.ts";
 import { descendantArgv, windowsProcessTable } from "../../platform/windows-processes.ts";
 import { windowsBridgeFiles, windowsHost } from "./remote-host.ts";
