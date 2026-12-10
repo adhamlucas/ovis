@@ -31,8 +31,8 @@ const COMPOSER_DECLS = new Set(["refusedFirstWrite", "freeClaudeBox"]);
 
 const SKILL_ATTACH_DECLS = new Set(["herdrSkillAttachIo", "typeWithSkills"]);
 
-/** herdr's write and the wrappers that hand it a typing guard */
-const HERDR_WRITE_DECLS = new Set(["writeRequest", "herdrRpc", "paneSendText", "paneSendKeys"]);
+/** herdr's write (over its socket, or to a runtime served in this process: wireCall) and the wrappers that hand it a typing guard */
+const HERDR_WRITE_DECLS = new Set(["writeRequest", "herdrRpc", "wireCall", "paneSendText", "paneSendKeys"]);
 
 /** Codex's own server: the steer and turn/start requests a pending message goes as, each asking its guard right before */
 const CODEX_WRITE_METHODS = new Set(["steer", "startTurn"]);

@@ -6,7 +6,7 @@ import { fail, read, repo } from "./source-scan.ts";
 export const pinsFile = ".claude/skills/verify-status-collector/pins.json";
 const declarations = {
   "apps/host/herdr-host/collector.ts": ["parseStatusFrame", "parseStructureFrame", "resilientSubscription", "startStatusCollector"],
-  "apps/host/herdr/client.ts": ["subscribeEvents"],
+  "apps/host/herdr/client.ts": ["subscribeEvents", "wireSubscription"],
 };
 
 export function collectorPins(source = read) {
