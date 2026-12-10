@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { chromium, type Browser, type Locator } from "playwright-core";
 import { buildDemoApp } from "./demo-build.ts";
 import { chromePath } from "./chrome-path.ts";
-import type { UsageContext } from "../apps/host/services/usage/usage.ts";
+import type { UsageContext } from "../apps/host/services/usage/usage-read.ts";
 
 const root = mkdtempSync(join(tmpdir(), "ovis-account-management-"));
 process.env["HERDR_SOCKET"] = join(root, "absent-herdr.sock");

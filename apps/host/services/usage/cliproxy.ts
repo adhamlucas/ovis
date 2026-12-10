@@ -5,7 +5,8 @@ import type { CLIProxyStatus, ProviderUsage, UsageFailure } from "../../../../pa
 import { isJsonObject } from "../../platform/http.ts";
 import { withOwnerGuard } from "../../platform/owner-guard.ts";
 import { writePrivateState } from "../../platform/private-state.ts";
-import { failureOf, FRESH_MS, MIN_REFRESH_MS, systemUsageContext, USAGE_PROVIDERS, UsageFailed, UsageHttpError } from "./usage.ts";
+import { failureOf, FRESH_MS, MIN_REFRESH_MS, systemUsageContext, USAGE_PROVIDERS } from "./usage.ts";
+import { UsageFailed, UsageHttpError } from "./usage-read.ts";
 
 export class CLIProxyError extends Error {
   constructor(readonly code: string, readonly status: number, message: string) { super(message); }

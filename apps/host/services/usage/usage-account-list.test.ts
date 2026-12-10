@@ -10,7 +10,8 @@ import { DeviceStore } from "../access/devices.ts";
 import { guardLibrary, OwnerGuardReleaseFailed } from "../../platform/owner-guard.ts";
 import { UsageAccountList } from "./usage-account-list.ts";
 import { UsageLoginService } from "./usage-login.ts";
-import { FRESH_MS, UsageService, USAGE_PROVIDERS, type UsageContext, type UsageProvider } from "./usage.ts";
+import { FRESH_MS, UsageService, USAGE_PROVIDERS } from "./usage.ts";
+import type { UsageContext, UsageProvider } from "./usage-read.ts";
 
 const roots: string[] = [];
 const servers: ReturnType<typeof createServer>[] = [];

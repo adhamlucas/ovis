@@ -5,7 +5,7 @@
  * in to is then one this server cannot show.
  */
 import type { ProviderUsage, UsageProviderId, UsageRecorded, UsageRecorder, UsageWindow } from "../../../../packages/protocol/protocol.ts";
-import type { UsageContext } from "./usage.ts";
+import type { UsageContext } from "./usage-read.ts";
 
 export type RecordedContext = Pick<UsageContext, "home" | "env" | "platform" | "now">;
 

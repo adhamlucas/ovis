@@ -9,7 +9,8 @@ import { startFakeCLIProxy } from "./cliproxy.fake.ts";
 import { CLIProxyRoutes } from "../../routes/cliproxy-routes.ts";
 import { createServer } from "../../index.ts";
 import { guardLibrary } from "../../platform/owner-guard.ts";
-import { FRESH_MS, MIN_REFRESH_MS, UsageService, type UsageContext } from "./usage.ts";
+import { FRESH_MS, MIN_REFRESH_MS, UsageService } from "./usage.ts";
+import type { UsageContext } from "./usage-read.ts";
 
 const KEY = "test-management-secret-not-in-responses";
 let dir: string;

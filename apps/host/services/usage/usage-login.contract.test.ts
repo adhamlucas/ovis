@@ -13,7 +13,8 @@ import * as collector from "../../herdr-host/collector.ts";
 import { isJsonObject } from "../../platform/http.ts";
 import { privateStateFs } from "../../platform/private-state.ts";
 import { UsageLoginService } from "./usage-login.ts";
-import { UsageService, USAGE_PROVIDERS, type UsageContext } from "./usage.ts";
+import { UsageService, USAGE_PROVIDERS } from "./usage.ts";
+import type { UsageContext } from "./usage-read.ts";
 
 const root = mkdtempSync(join(tmpdir(), "usage-login-'quoted-"));
 const bin = join(root, "bin");

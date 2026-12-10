@@ -66,10 +66,6 @@
     "packages/hc/snapshot.ts"
   ],
   [
-    "apps/host/services/usage/usage-kimi.ts",
-    "apps/host/services/usage/usage.ts"
-  ],
-  [
     "packages/protocol/markdown.ts",
     "packages/protocol/markdownHtml.ts"
   ],

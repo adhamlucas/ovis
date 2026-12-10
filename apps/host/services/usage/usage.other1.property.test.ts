@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { fc } from "../../../../packages/protocol/property.test-helpers.ts";
-import { UsageService, type UsageContext, type UsageProvider } from "./usage.ts";
+import { UsageService } from "./usage.ts";
+import type { UsageContext, UsageProvider } from "./usage-read.ts";
 
 function source() {
   let time = 1_000_000;

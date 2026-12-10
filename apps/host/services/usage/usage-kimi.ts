@@ -10,7 +10,7 @@
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import type { UsageCredits, UsageWindow } from "../../../../packages/protocol/protocol.ts";
-import { epochMs, isoTime, number, parseJson, percent, readText, record, requestJson as usageJson, text, UsageFailed, UsageHttpError, type CredentialHome, type Json, type UsageAccount, type UsageContext, type UsageProvider } from "./usage.ts";
+import { epochMs, isoTime, number, parseJson, percent, readText, record, requestJson as usageJson, text, UsageFailed, UsageHttpError, type CredentialHome, type Json, type UsageAccount, type UsageContext, type UsageProvider } from "./usage-read.ts";
 
 /** A Kimi API read: the bearer token goes to Kimi's own host and nowhere a redirect names. */
 const requestJson = (ctx: UsageContext, url: string, init: RequestInit): Promise<Json> => usageJson(ctx, url, { ...init, redirect: "error" });

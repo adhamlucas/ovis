@@ -9,7 +9,8 @@ import { WINDOW_SECRET_HEADER } from "../../../../packages/protocol/machines.ts"
 import { createListedPc } from "../../account/listed-pc.test-helpers.ts";
 import { handleRequest, type ServerContext } from "../../routes/dispatch.ts";
 import { createServer } from "../../index.ts";
-import { legacyGrokPlaceKey, UsageService, USAGE_PROVIDERS, type UsageContext, type UsageProvider } from "./usage.ts";
+import { legacyGrokPlaceKey, UsageService, USAGE_PROVIDERS } from "./usage.ts";
+import type { UsageContext, UsageProvider } from "./usage-read.ts";
 import {
   MAX_PEER_ACCOUNTS,
   PEER_FAIL_BACKOFF_MS,

@@ -1,4 +1,5 @@
-import { homeSignIn, type CredentialHome, type UsageContext } from "./usage.ts";
+import { homeSignIn } from "./usage.ts";
+import type { CredentialHome, UsageContext } from "./usage-read.ts";
 
 export interface LoginTarget {
   readonly provider: "claude" | "codex";

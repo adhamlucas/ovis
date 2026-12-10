@@ -5,7 +5,8 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writ
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import type { UsageReport } from "../../../../packages/protocol/protocol.ts";
-import { FRESH_MS, handleStatuslineRequest, handleUsageRequest, MAX_READ_BYTES, MIN_REFRESH_MS, RETRY_MS, runCommand, USAGE_PROVIDERS, UsageHttpError, UsageService, type KeychainRead, type UsageContext, type UsageProvider } from "./usage.ts";
+import { FRESH_MS, handleStatuslineRequest, handleUsageRequest, MIN_REFRESH_MS, RETRY_MS, runCommand, USAGE_PROVIDERS, UsageService } from "./usage.ts";
+import { MAX_READ_BYTES, UsageHttpError, type KeychainRead, type UsageContext, type UsageProvider } from "./usage-read.ts";
 import { installStatusline } from "../../agents/claude/statusline-install.ts";
 import { STALE_MS } from "../../agents/claude/statusline.ts";
 import { UsageLoginService } from "./usage-login.ts";

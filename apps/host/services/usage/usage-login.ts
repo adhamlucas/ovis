@@ -17,7 +17,8 @@ import { PtySession } from "../../pty/session.ts";
 import { newOwnerRecord, ownerGone, parseBirth, type ProcessBirth } from "../../platform/process-owner.ts";
 import { processAlive } from "../../platform/process-start.ts";
 import { paneShell, shellCommandLine, type PaneShell } from "../../agents/common/shell-agent.ts";
-import { localSignInPlace, systemUsageContext, USAGE_PROVIDERS, type UsageContext } from "./usage.ts";
+import { localSignInPlace, systemUsageContext, USAGE_PROVIDERS } from "./usage.ts";
+import type { UsageContext } from "./usage-read.ts";
 
 const LOGIN = {
   claude: { cli: "claude", binaries: ["claude"], args: ["auth", "login"] },
