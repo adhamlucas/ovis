@@ -1,3 +1,4 @@
+// Ovis fork of getpaseo/paseo@1aef1ec6 packages/relay/tsconfig.json (Apache-2.0), modified by Ovis: rootDir, include and exclude adapted to the flattened layout, composite enabled.
 {
   "compilerOptions": {
     "target": "ES2020",

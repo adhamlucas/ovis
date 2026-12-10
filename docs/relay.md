@@ -1429,7 +1429,7 @@ plugin; a browser stays on the relay.
 | [`relay/`](../relay/README.md) | the relay service: routing core, Cloudflare Worker, Bun server |
 | [`apps/host/relay/`](../apps/host/relay) | the PC's side: identity, link to the relay, direct carrier and LAN mDNS (`mdns.ts`), sessions, WebSockets over the mux, the switch and its routes |
 | [`packages/mux/relay-wake.ts`](../packages/mux/relay-wake.ts) | OS sleep/wake clock-jump detection for immediate PC and client redial |
-| [`packages/mux/relay-e2ee.ts`](../packages/mux/relay-e2ee.ts) | the encryption, from paseo's code vendored in `packages/crypto/vendor/paseo-e2ee/` (never edited; `bun scripts/vendor-paseo.ts <commit>` updates it) |
+| [`packages/mux/relay-e2ee.ts`](../packages/mux/relay-e2ee.ts) | the encryption, from Ovis's fork of paseo's code in `packages/crypto/vendor/paseo-e2ee/` (its README lists every file and whether it still matches upstream) |
 | [`packages/mux/relay-mux.ts`](../packages/mux/relay-mux.ts), [`packages/mux/relay-mux-engine.ts`](../packages/mux/relay-mux-engine.ts) | Ovis Mux v1 |
 | [`packages/mux/relay-offer.ts`](../packages/mux/relay-offer.ts) | the pairing link |
 | [`packages/crypto/relay-pair-sas.ts`](../packages/crypto/relay-pair-sas.ts), [`apps/host/relay/pairing-approvals.ts`](../apps/host/relay/pairing-approvals.ts) | pairing by comparing digits: the commitment and digits, and the prompts waiting on the PC |

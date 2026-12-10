@@ -4,14 +4,15 @@ Ovis includes material from the projects below, under their own licenses.
 
 ## Paseo endpoint encryption
 
-`packages/crypto/vendor/paseo-e2ee/` vendors the Noise NK endpoint encryption from
+`packages/crypto/vendor/paseo-e2ee/` is Ovis's fork of the Noise NK endpoint encryption from
 [getpaseo/paseo](https://github.com/getpaseo/paseo) at revision
 `1aef1ec6625f2c32cbd62cfbeb02cffb43a275d2`, under Apache-2.0,
 Copyright (c) 2025-present Mohamed Boudra. The full upstream license is included
 at `packages/crypto/vendor/paseo-e2ee/LICENSE`; the Apache-2.0 text below also applies.
 The Noise fixture retains its rweather/noise-c source URLs. Its vector assertions
-are ported to `packages/mux/relay-e2ee.spike.test.ts`. The vendored sources and LICENSE are unchanged;
-only `tsconfig.json` is adapted to the flattened layout, as that directory's README says.
+are ported to `packages/mux/relay-e2ee.spike.test.ts`. Ovis may change the forked files in place;
+that directory's README lists every file with its upstream SHA-256 and says which ones Ovis modified,
+and each modified file says what changed. LICENSE is upstream's, unchanged.
 
 The relay code also bundles the MIT-licensed packages those files and `packages/mux/relay-mux.ts` import.
 The MIT license text below applies, with these copyright notices:
