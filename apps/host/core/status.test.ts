@@ -25,6 +25,146 @@ import { createPendingDelivery } from "./pending.ts";
 import { at, claude, collectorSnapshot, handlers, hub, line, opencode, originalCollector, root, workingClaude } from "./status.fake.ts";
 import { notePaneFolders, otherHostsShare } from "../platform/windows-share.ts";
 
+it("does not leave the first client showing work that ends before the collector baseline", async () => {
+  const h = hub();
+  const pane: HerdrPane = {
+    pane_id: "w1:p1", terminal_id: "t1", workspace_id: "w1", tab_id: "w1:t1",
+    agent: "pi", agent_status: "working", focused: false, revision: 0,
+  };
+  const finish = Promise.withResolvers<void>();
+  let firstRead = true;
+  const snapshot = spyOn(herdr, "sessionSnapshot").mockImplementation(async () => {
+    if (firstRead) {
+      firstRead = false;
+      await finish.promise;
+    }
+    return { panes: [{ ...pane }], agents: [], layouts: [], protocol: 1, tabs: [], version: "test", workspaces: [] };
+  });
+  const subscribed = Promise.withResolvers<void>();
+  const collector = originalCollector({
+    onBaseline: handlers.onBaseline, onStatus: handlers.onStatus,
+    onPaneEnded: handlers.onPaneEnded, onStructureChange() {},
+  }, {
+    snapshot: collectorSnapshot,
+    subscribe: (subscriptions, callbacks) => {
+      if (subscriptions[0]?.type === "pane.agent_status_changed") {
+        void subscribed.promise.then(() => callbacks.onStarted?.());
+      } else queueMicrotask(() => callbacks.onStarted?.());
+      return { close() {} };
+    },
+  });
+  try {
+    const firstPaint = h.status.clientSnapshot();
+    pane.agent_status = "done";
+    finish.resolve();
+    const shown = (await firstPaint).panes[0]?.agent_status;
+    subscribed.resolve();
+    await collector.ready;
+    expect(h.last().status ?? shown).toBe("done");
+    expect(h.alerts).toEqual([]);
+    expect(h.sessionChanges()).toBe(0);
+  } finally {
+    collector.stop();
+    snapshot.mockRestore();
+  }
+});
+
+function startupReads(identity?: () => string) {
+  const h = hub(undefined, undefined, undefined, identity);
+  const pane: HerdrPane = {
+    pane_id: "w1:p1", terminal_id: "t1", workspace_id: "w1", tab_id: "w1:t1",
+    agent: "aider", agent_status: "working", focused: false, revision: 0,
+  };
+  let reply = Promise.resolve();
+  const source = spyOn(herdr, "sessionSnapshot").mockImplementation(async () => {
+    const read = { panes: [{ ...pane }], agents: [], layouts: [], protocol: 1, tabs: [], version: "test", workspaces: [] };
+    const answer = reply;
+    reply = Promise.resolve();
+    await answer;
+    return read;
+  });
+  return {
+    h, pane, source,
+    holdCollectorRead() {
+      const gate = Promise.withResolvers<void>();
+      reply = gate.promise;
+      return { ...gate, read: collectorSnapshot() };
+    },
+  };
+}
+
+it("startup snapshot does not overwrite a completion observed before the client read", async () => {
+  const { h, pane, source, holdCollectorRead } = startupReads();
+  const first = holdCollectorRead();
+  try {
+    pane.agent_status = "done";
+    handlers.onStatus(pane.pane_id, "done", pane.agent ?? null);
+    expect(h.last().status).toBe("done");
+    const client = h.status.clientSnapshot();
+    first.resolve();
+    const shown = (await client).panes[0];
+    expect(shown).toMatchObject({ agent_status: "done", finish_id: 1 });
+    pane.agent_status = "idle";
+    expect((await h.status.clientSnapshot()).panes[0]?.finish_id).toBe(1);
+  } finally {
+    first.resolve();
+    await first.read;
+    source.mockRestore();
+  }
+});
+
+it("startup snapshot reads independently when the first collector read fails", async () => {
+  const { h, pane, source, holdCollectorRead } = startupReads();
+  const first = holdCollectorRead();
+  const joining = h.status.clientSnapshot();
+  try {
+    const results = Promise.allSettled([first.read, joining]);
+    first.reject(new Error("first collector read failed"));
+    const [baseline, client] = await results;
+    expect(baseline.status).toBe("rejected");
+    expect((await h.status.clientSnapshot()).panes[0]?.agent_status).toBe("working");
+    pane.agent_status = "done";
+    const retry = await collectorSnapshot();
+    expect({
+      client: client.status === "fulfilled" ? client.value.panes[0]?.agent_status : client.status,
+      collectorRetry: retry.panes[0]?.agent_status,
+    }).toEqual({ client: "working", collectorRetry: "done" });
+    expect(h.sessionChanges()).toBe(0);
+    handlers.onBaseline(retry.panes);
+    expect(h.sessionChanges()).toBe(1);
+    expect((await h.status.clientSnapshot()).panes[0]?.agent_status).toBe("done");
+    handlers.onBaseline((await collectorSnapshot()).panes);
+    expect(h.sessionChanges()).toBe(1);
+  } finally {
+    source.mockRestore();
+  }
+});
+
+it("startup snapshot does not wait again when the herdr identity changes", async () => {
+  let identity = "first-herdr";
+  const { h, pane, source, holdCollectorRead } = startupReads(() => identity);
+  handlers.onBaseline((await collectorSnapshot()).panes);
+  const before = await h.status.clientSnapshot();
+  identity = "replacement-herdr";
+  const reconnect = holdCollectorRead();
+  const deadline = AbortSignal.timeout(1_000);
+  const expired = Promise.withResolvers<never>();
+  const timeout = () => expired.reject(new Error("Client snapshot stayed behind the replacement collector read"));
+  deadline.addEventListener("abort", timeout, { once: true });
+  try {
+    pane.agent_status = "blocked";
+    const after = await Promise.race([h.status.clientSnapshot(), expired.promise]);
+    expect(after.herdr_lifetime).toBeDefined();
+    expect(after.herdr_lifetime).not.toBe(before.herdr_lifetime);
+    expect(after.panes[0]?.agent_status).toBe("blocked");
+  } finally {
+    deadline.removeEventListener("abort", timeout);
+    reconnect.resolve();
+    await reconnect.read;
+    source.mockRestore();
+  }
+});
+
 it.skipIf(process.platform !== "linux")("exposes a Copilot badge change without announcing a Chat session change", async () => {
   jest.useFakeTimers();
   const h = hub(undefined, undefined, undefined, () => "copilot-herdr");

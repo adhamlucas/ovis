@@ -17,7 +17,7 @@ import { codexLastTurnEnd, codexOpenRollout, paneCodexHome } from "../agents/cod
 import { ClaudeTurnEnds } from "../agents/claude/claude-turn-ends.ts";
 import { CodexTurnEnds } from "../agents/codex/codex-turn-ends.ts";
 import { onServedStatus, servedStatus, servedTurnEnd } from "../approvals/codex.ts";
-import { startStatusCollector } from "../herdr-host/collector.ts";
+import { firstCollectorRead, startStatusCollector } from "../herdr-host/collector.ts";
 import type { TurnEvent } from "../approvals/hub.ts";
 import { CompletionTracker, type OmoRest } from "../panes/completion.ts";
 import { CopilotActivity } from "../panes/copilot-activity.ts";
@@ -668,10 +668,9 @@ export function createStatusHub<Owner, Lease>({ options, devices, preferences, c
     if (agent === "opencode") return opencodeAgents.countOf(paneId);
     return 0;
   };
-  /**
-   * The snapshot a send is checked against, each status as its agent reported it. A card's wait is not in it: the send
-   * reads the screen itself (apps/host/core/pending.ts), and a wait outlives its card by a read or more.
-   */
+  const startup = firstCollectorRead();
+  // Sends check each status as its agent reported it. They read the screen themselves (pending.ts), and a
+  // card's wait outlives the card by a read or more, so the wait is not part of the delivery snapshot.
   const deliverySnapshot = async (): Promise<SessionSnapshot> => {
     const order = options.orderSequence?.read();
     const epoch = finishes.epoch;
@@ -699,7 +698,7 @@ export function createStatusHub<Owner, Lease>({ options, devices, preferences, c
   };
   // clients see a card a pane waits on over what its agent reported, which the finishes and the turns were read from
   const clientSnapshot = async (): Promise<SessionSnapshot> => {
-    const snapshot = copilotActivity.apply(await deliverySnapshot());
+    const snapshot = copilotActivity.apply(await startup.before(deliverySnapshot));
     if (toldFailures.size === 0) return cards.apply(snapshot);
     const display = <T extends { pane_id: string; agent?: string | null; agent_status: AgentStatus }>(pane: T): T =>
       toldFailures.get(pane.pane_id)?.agent === pane.agent ? { ...pane, agent_status: displayStatus(pane.pane_id, pane.agent_status) } : pane;
@@ -1350,6 +1349,7 @@ export function createStatusHub<Owner, Lease>({ options, devices, preferences, c
         if (read || status !== "working") pending.baseline(pane.pane_id, queueStatus(pane.pane_id, status), askedAt);
         drainPending(pane.pane_id);
       }
+      if (startup.takeRecovery()) broadcastAll({ type: "session-changed" });
     },
     onReconciled: (panes) => {
       const verified = new Set(openCodeNativeState().panes);
@@ -1424,7 +1424,7 @@ export function createStatusHub<Owner, Lease>({ options, devices, preferences, c
     onStructureChange: () => broadcastAll({ type: "session-changed" }),
   }, { snapshot: async () => {
     const checkpoint = openCodeVerificationCheckpoint();
-    const snapshot = await rawSnapshot();
+    const snapshot = await startup.track(rawSnapshot());
     if (stopped) return snapshot;
     for (const pane of snapshot.panes) snapshotVerifications.set(pane, checkpoint);
     // Windows reports only the shell even while its agent runs; it supplies no foreground proof.

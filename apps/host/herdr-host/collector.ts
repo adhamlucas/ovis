@@ -125,6 +125,35 @@ export interface StatusCollector {
 }
 
 /**
+ * Start each client read after the first collector attempt settles, without sharing its result or awaiting subscriptions.
+ * This is only for host startup: after a herdr replacement, the collector resyncs and tells clients to read again.
+ */
+export function firstCollectorRead() {
+  let started = false;
+  let failed = false;
+  let pending: Promise<void> | undefined;
+  return {
+    track<T>(read: Promise<T>): Promise<T> {
+      if (!started) {
+        started = true;
+        const settled = () => { pending = undefined; };
+        pending = read.then(settled, () => { failed = true; settled(); });
+      }
+      return read;
+    },
+    before<T>(read: () => Promise<T>): Promise<T> {
+      return pending?.then(read) ?? read();
+    },
+    // The retry silently takes its baseline, so clients that read earlier need to refresh.
+    takeRecovery(): boolean {
+      const recovered = failed;
+      failed = false;
+      return recovered;
+    },
+  };
+}
+
+/**
  * `displayAgent` is the line a plugin reports for the agent (`report-metadata --display-agent`), absent from the frame when none is.
  */
 export function parseStatusFrame(frame: EventFrame): { paneId: string; status: AgentStatus; agent: string | null; displayAgent: string | null; time?: CoreStatusTime } | null {
