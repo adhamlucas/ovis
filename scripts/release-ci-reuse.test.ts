@@ -4,8 +4,9 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import {
   CI_JOBS, CI_MATRIX_JOB, CI_SHARD_COUNTS, CI_WORKFLOW, type Finding, type Get, jobsFinding, jobsPath, main, matrixJobs, namesProblem,
-  comparePath, observe, outputLines, pullsPath, pushRun, queueCovers, queueRunsPath, type Run, reuse, runProblem, runsPath,
+  chainProblem, comparePath, MAX_CHAIN, observe, outputLines, pullsPath, pushRun, queueCovers, queueRunsPath, type Run, reuse, runProblem, runsPath,
 } from "./release-ci-reuse.ts";
+import { coveringRun } from "./ci-queue-covered.ts";
 import { root, runScript } from "./shell-workflow-rules.ts";
 import { HOME, read, under } from "./source-scan.ts";
 import { evaluateValue, type Value } from "./workflow-expression.ts";
@@ -1123,6 +1124,76 @@ describe("the merge queue run that stands for main's push run (queueCovers)", ()
       // the right count, but the list does not end with this commit
       { [comparePath(commit, BASE, SHA)]: { status: "ahead", total_commits: 1, commits: [{ sha: EARLIER }] } },
     ]) expect(await verdict(over)).toBe("no");
+  });
+
+  describe("a chain from main's last passed commit (chainProblem)", () => {
+    // main: LAST (last passed), M1, M2, SHA, one line; each of M1, M2, SHA passed a merge queue run of its own
+    const LAST = "1".repeat(40);
+    const [M1, M2] = ["2".repeat(40), "3".repeat(40)];
+    const link = (sha: string, parent: string) => ({ sha, parents: [{ sha: parent }] });
+    // a link's own queue run: run id, its group built on the commit before it, one pull request
+    const own = (sha: string, parent: string, id: number, number: number, changed: Record<string, Fields | null> = {}): Record<string, unknown> => {
+      const at = { repository: REPO, sha };
+      return {
+        [queueRunsPath(at)]: runs(listedRun({ id, event: "merge_group", head_sha: sha, head_branch: `gh-readonly-queue/main/pr-${number}-${parent}` })),
+        [jobsPath(at, id)]: withJob(SELF_HOSTED, Object.fromEntries(SELF_HOSTED.map((name) => [name, changed[name] === null ? null : { run_id: id, head_sha: sha, ...(changed[name] ?? {}) }]))),
+        [comparePath(at, parent, sha)]: { status: "ahead", total_commits: 1, commits: [{ sha }] },
+        [pullsPath(at, sha)]: [pull(sha, number)],
+      };
+    };
+    const chain = (over: Record<string, unknown> = {}): Record<string, unknown> => ({
+      [comparePath(commit, LAST, SHA)]: { status: "ahead", total_commits: 3, commits: [link(M1, LAST), link(M2, M1), link(SHA, M2)] },
+      ...own(M1, LAST, QUEUE + 1, 5998),
+      ...own(M2, M1, QUEUE + 2, 5999),
+      ...own(SHA, M2, QUEUE + 3, 6000),
+      ...over,
+    });
+    const problem = async (over: Record<string, unknown> = {}) => chainProblem(commit, LAST, github(chain(over)).read);
+
+    it("takes a chain whose every link passed a merge queue run of exactly its commit", async () => {
+      expect(await problem()).toBeNull();
+    });
+
+    it("refuses a missing link, a link whose queue run had a skipped or failed job, and a link from a fork", async () => {
+      const m2 = { repository: REPO, sha: M2 };
+      for (const over of [
+        { [queueRunsPath(m2)]: runs() },
+        { [jobsPath(m2, QUEUE + 2)]: withJob(SELF_HOSTED, Object.fromEntries(SELF_HOSTED.map((name) => [name, { run_id: QUEUE + 2, head_sha: M2, ...(name === "Fast checks" ? { conclusion: "skipped" } : {}) }]))) },
+        { [jobsPath(m2, QUEUE + 2)]: withJob(SELF_HOSTED, Object.fromEntries(SELF_HOSTED.map((name) => [name, { run_id: QUEUE + 2, head_sha: M2, ...(name === "Integration tests (2/3)" ? { conclusion: "failure" } : {}) }]))) },
+        { [pullsPath(m2, M2)]: [pull(M2, 5999, { head: { repo: { full_name: "someone/ovis" } } })] },
+      ]) expect(await problem(over)).toContain(`main's commit ${M2} has no passed merge queue run of its own`);
+    });
+
+    it("refuses a side branch, a range it cannot read whole or that does not end with this commit, and more than ten commits", async () => {
+      expect(await problem({ [comparePath(commit, LAST, SHA)]: { status: "ahead", total_commits: 3, commits: [link(M1, LAST), { sha: M2, parents: [{ sha: M1 }, { sha: LAST }] }, link(SHA, M2)] } }))
+        .toContain("does not follow");
+      // a list whose commits skip one: M2's parent is not the commit listed before it
+      expect(await problem({ [comparePath(commit, LAST, SHA)]: { status: "ahead", total_commits: 3, commits: [link(M1, LAST), link(M2, LAST), link(SHA, M2)] } }))
+        .toContain("does not follow");
+      expect(await problem({ [comparePath(commit, LAST, SHA)]: { status: "diverged", total_commits: 3, commits: [link(M1, LAST), link(M2, M1), link(SHA, M2)] } }))
+        .toContain("cannot be read whole");
+      expect(await problem({ [comparePath(commit, LAST, SHA)]: { status: "ahead", total_commits: 4, commits: [link(M1, LAST), link(M2, M1), link(SHA, M2)] } }))
+        .toContain("cannot be read whole");
+      expect(await problem({ [comparePath(commit, LAST, SHA)]: { status: "ahead", total_commits: 2, commits: [link(M1, LAST), link(M2, M1)] } }))
+        .toContain(`do not end with ${SHA}`);
+      const long = Array.from({ length: MAX_CHAIN + 1 }, (_, index) => ({ sha: index.toString(16).padStart(40, "f"), parents: [] }));
+      expect(await problem({ [comparePath(commit, LAST, SHA)]: { status: "ahead", total_commits: long.length, commits: long } })).toContain(`more than ${MAX_CHAIN}`);
+      expect(await chainProblem(commit, "", github(chain()).read)).toBe("main has no passed commit to start from");
+    });
+
+    it("lets main's push take the queue run through the chain, and validates in full when a link is missing", async () => {
+      const env = { GITHUB_REPOSITORY: REPO, GITHUB_SHA: SHA, GITHUB_EVENT_NAME: "push", GITHUB_REF: "refs/heads/main", GITHUB_WORKFLOW_REF: `${REPO}/.github/workflows/ci.yml@refs/heads/main`, LAST_GREEN: LAST };
+      const serve = (answers: Record<string, unknown>) => async (url: string) => {
+        const path = url.replace("https://api.github.com", "");
+        return path in answers ? Response.json(answers[path]) : new Response("missing", { status: 404 });
+      };
+      // the group that passed SHA was built on M2, after main's last passed commit: only the chain covers it
+      const before = () => false;
+      expect(await coveringRun(env, serve(chain()), before)).toEqual({ run: QUEUE + 3, why: `merge queue run ${QUEUE + 3} passed this commit, and each main commit after ${LAST} passed its own` });
+      const gap = await coveringRun(env, serve(chain({ [queueRunsPath({ repository: REPO, sha: M1 })]: runs() })), before);
+      expect(gap.run).toBeNull();
+      expect(gap.why).toContain(`main's commit ${M1} has no passed merge queue run of its own`);
+    });
   });
 
   it("is never what a release takes: a push run whose heavy jobs a queue run covered is a no to it", async () => {
