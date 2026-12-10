@@ -14,7 +14,7 @@
  * to 11 s after the end of a turn (fixtures/omo-agent-runs-5.1.81.json). It, or `session_abort`, ends a run only when
  * a retry was to come: one stopped in its wait (Esc) never starts, and tells no `agent_end`.
  */
-import { meetsMinVersion } from "../../../shared/agent-catalog.ts";
+import { meetsMinVersion } from "../../../packages/protocol/agent-catalog.ts";
 import { ALLOW_LABEL, DENY_LABEL, contextUsage, extensionApprovals, runTurn } from "./extension.ts";
 
 export const OMO_HOOK_MIN_VERSION = "5.1.81";

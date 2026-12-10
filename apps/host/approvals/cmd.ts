@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import chatSource from "../integrations/cmd-chat.ts" with { type: "text" };
 import sessionSource from "../integrations/cmd-session.ts" with { type: "text" };
-import { meetsMinVersion } from "../../../shared/agent-catalog.ts";
+import { meetsMinVersion } from "../../../packages/protocol/agent-catalog.ts";
 import { permissionDecision, runTurn } from "./extension.ts";
 import { showable, type ApprovalAdapter, type ApprovalRequest } from "./hub.ts";
 import { shellCommandLine } from "../agents/common/shell-agent.ts";

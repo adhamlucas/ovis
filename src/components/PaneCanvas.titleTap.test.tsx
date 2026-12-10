@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { act, createElement } from "react";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 
-import type { HerdrPane, SessionSnapshot } from "../../shared/protocol.ts";
+import type { HerdrPane, SessionSnapshot } from "../../packages/protocol/protocol.ts";
 import { AppLayoutContext, appLayoutOf } from "../lib/machineContext.tsx";
 import { SettingsProvider } from "../lib/settings.ts";
 

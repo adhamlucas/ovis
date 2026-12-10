@@ -7,7 +7,7 @@ import * as gjcRuntime from "../agents/gjc/gjc-runtime.ts";
 import * as omoModule from "../agents/omo/omo.ts";
 import { connectionData } from "./connections.ts";
 import { createPendingDelivery } from "./pending.ts";
-import { GROK_QUEUED_MESSAGE, GROK_SEND_UNCONFIRMED_MESSAGE, grokQueuedBehindMessage } from "../../../shared/submit-outcome.ts";
+import { GROK_QUEUED_MESSAGE, GROK_SEND_UNCONFIRMED_MESSAGE, grokQueuedBehindMessage } from "../../../packages/protocol/submit-outcome.ts";
 import { grokScreen } from "./grok-screen.fake.ts";
 
 afterEach(() => mock.restore());

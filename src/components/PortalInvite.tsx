@@ -2,8 +2,8 @@ import { useId, useRef, useState } from "react";
 
 import "./PortalPanel.css";
 
-import { checkEntry, DEFAULT_INVITE_DAYS, PORTAL_AUTH_PROBLEMS, PORTAL_INVITE_DAYS } from "../../shared/portal.ts";
-import type { PortalAuth } from "../../shared/protocol.ts";
+import { checkEntry, DEFAULT_INVITE_DAYS, PORTAL_AUTH_PROBLEMS, PORTAL_INVITE_DAYS } from "../../packages/protocol/portal.ts";
+import type { PortalAuth } from "../../packages/protocol/protocol.ts";
 import { issuePortalInvite } from "../lib/api.ts";
 import { copyText } from "../lib/clipboard.ts";
 import { useT } from "../lib/i18n.ts";

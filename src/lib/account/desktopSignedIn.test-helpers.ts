@@ -1,4 +1,4 @@
-import { FakeAccountService, WEB_REDIRECT } from "../../../shared/account-service-fake.ts";
+import { FakeAccountService, WEB_REDIRECT } from "../../../packages/mux/account-service-fake.ts";
 import type { KeyPcsDeps } from "./desktopPcs.ts";
 import { AccountService } from "./service.ts";
 import { beginSignIn, finishSignIn, signInReturn } from "./signin.ts";

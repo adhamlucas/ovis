@@ -1,5 +1,5 @@
-import { type CardText, type InteractivePrompt, type InteractivePromptOption, type InteractivePromptStep } from "../../../shared/protocol.ts";
-import { type CardTextKey } from "../../../shared/card-text.ts";
+import { type CardText, type InteractivePrompt, type InteractivePromptOption, type InteractivePromptStep } from "../../../packages/protocol/protocol.ts";
+import { type CardTextKey } from "../../../packages/protocol/card-text.ts";
 import { type OpenCodeFormFieldOption, type OpenCodeFormInfo, type OpenCodePermissionDecision, type OpenCodePermissionRequest } from "../agents/opencode/opencode-service.ts";
 import { createHash } from "node:crypto";
 import type { ReaderContext } from "./registry.ts";

@@ -1,5 +1,5 @@
 import { useContext, useId } from "react";
-import { visualizationName, visualizationTitle, type VisualizationReference } from "../../shared/visualization.ts";
+import { visualizationName, visualizationTitle, type VisualizationReference } from "../../packages/protocol/visualization.ts";
 import { OpenFileContext } from "../lib/filePaths.ts";
 import { useT } from "../lib/i18n.ts";
 import "./Visualization.css";

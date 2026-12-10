@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { PanePromptResponse } from "../../../shared/protocol.ts";
+import type { PanePromptResponse } from "../../../packages/protocol/protocol.ts";
 import * as client from "../herdr/client.ts";
 import * as conversation from "../panes/conversation.ts";
 import { createSubmitText } from "./composer.ts";

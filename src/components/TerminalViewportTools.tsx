@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown } from "lucide-react";
 import type { GhosttyTerminal } from "../lib/ghostty/terminal.ts";
-import type { PaneFindResponse, PaneScrollInfo } from "../../shared/protocol.ts";
+import type { PaneFindResponse, PaneScrollInfo } from "../../packages/protocol/protocol.ts";
 import { useMachineApi } from "../lib/machineContext.tsx";
 import type { ViewportIntentGate } from "../lib/viewportIntent.ts";
 import { ApiError } from "../lib/api.ts";

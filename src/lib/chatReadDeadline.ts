@@ -1,4 +1,4 @@
-import { LOCAL_MACHINE } from "../../shared/machines.ts";
+import { LOCAL_MACHINE } from "../../packages/protocol/machines.ts";
 import { t } from "./i18n.ts";
 
 export function chatReadDeadlineMs(machineId: string): number {

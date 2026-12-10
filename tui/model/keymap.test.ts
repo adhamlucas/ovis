@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { type Mods, typedKey } from "../input/decode.ts";
 import { Framer } from "../input/framer.ts";
-import { resolveAllHerdrKeys } from "../../shared/herdr-keys.ts";
+import { resolveAllHerdrKeys } from "../../packages/protocol/herdr-keys.ts";
 import type { World } from "./focus.ts";
 import { cleanConfigText, helpRows, modeBar, shownRefusals } from "./hints.ts";
 import { buildKeymap, type DropCode } from "./keymap.ts";

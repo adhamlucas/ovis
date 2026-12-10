@@ -4,7 +4,7 @@ import { appendFileSync, chmodSync, copyFileSync, lstatSync, mkdirSync, mkdtempS
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 
-import type { HerdrPane, OmoTask } from "../../../../shared/protocol.ts";
+import type { HerdrPane, OmoTask } from "../../../../packages/protocol/protocol.ts";
 import { BackgroundWait, WAIT_LIMIT_MS } from "../../panes/background-wait.ts";
 import { ClaudeSubagentStatus, DETAIL_LIMITS, LOOP_HOLD_MS, backgroundAgentDetail, backgroundCommand, claudeSubagentState, detailIo, forgetSubagents, lineNotifications, plain, readLines, remember, subagentDetails, taskNotification, validDetailId, wholeClaudeSubagents, within } from "./claude-subagents.ts";
 import { scanClaudeTasks } from "./claude-task-scan.ts";

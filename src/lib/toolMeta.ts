@@ -1,5 +1,5 @@
-import type { ConversationPart } from "../../shared/protocol.ts";
-import { patchText } from "../../shared/patch.ts";
+import type { ConversationPart } from "../../packages/protocol/protocol.ts";
+import { patchText } from "../../packages/protocol/patch.ts";
 import { lineDiff } from "./diff.ts";
 import { isTodoTool } from "./todos.ts";
 import { toolVerbKind } from "./toolVerbs.ts";

@@ -1,7 +1,7 @@
 import { machineOnline } from "../lib/relay/pcSession.ts";
 import { useEffect, useRef, useState } from "react";
-import { paneStorageId, type Machine } from "../../shared/machines.ts";
-import type { AgentStatus } from "../../shared/protocol.ts";
+import { paneStorageId, type Machine } from "../../packages/protocol/machines.ts";
+import type { AgentStatus } from "../../packages/protocol/protocol.ts";
 import { agentDisplayLabel } from "../lib/compose.ts";
 import { useT } from "../lib/i18n.ts";
 import { shownStatus } from "../lib/sidebarOrder.ts";

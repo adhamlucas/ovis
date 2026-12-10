@@ -4,9 +4,9 @@ import { Smartphone } from "lucide-react";
 import "./DevicePairedNotice.css";
 import "./RelayPairingPrompt.css";
 
-import type { OwnJoinRequest, PendingKey } from "../../shared/machines.ts";
-import type { TailnetNodePrompt } from "../../shared/tailnet-nodes.ts";
-import type { RelayPairingRequest } from "../../shared/protocol.ts";
+import type { OwnJoinRequest, PendingKey } from "../../packages/protocol/machines.ts";
+import type { TailnetNodePrompt } from "../../packages/protocol/tailnet-nodes.ts";
+import type { RelayPairingRequest } from "../../packages/protocol/protocol.ts";
 import { answerTailnetNode, declinePendingKey, decideOwnJoin, decideRelayPairing, openConfirmPage } from "../lib/api.ts";
 import { useT } from "../lib/i18n.ts";
 import { inFocusTrap } from "../lib/useFocusTrap.ts";

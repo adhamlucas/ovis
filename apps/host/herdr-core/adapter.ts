@@ -13,7 +13,7 @@ import { PAINT_END } from "./attach-session.ts";
 import { type HcConnection, HcError, HcReplyError } from "../../../server/herdr-core/connection.ts";
 import { foreignLayout, OVIS_LAYOUT_DOC, type PaneDirection } from "../../../server/herdr-core/layout-doc.ts";
 import { isCmdProcess, isHermesInstalledLauncher, OPENCODE_UNTITLED_TITLE, paneSession } from "../../../server/agent-identity.ts";
-import { AGENT_INPUT_DRAFT_MESSAGE } from "../../../shared/submit-outcome.ts";
+import { AGENT_INPUT_DRAFT_MESSAGE } from "../../../packages/protocol/submit-outcome.ts";
 import { agentInfoOf, agentOfStatus, agyPlanReview, type CoreHost, coreHost, type FirstTurn, opencodeRecords, type SessionOf, type HcStatus, type HcTerminal, hcKeyName, HERDR_PROTOCOL, isRecord, keyBytes, LAYOUT_DOC, onOtherMachine, OTHER_WORKSPACE_ID, processInfoOf, runsCommandString, SPACE_LABEL, statusTimeSupported, TAB_LABEL, WORKSPACE_NAME_LABEL } from "../../../server/herdr-core/snapshot.ts";
 import { type CoreChange, coreModel, type HcEvent, type SessionNote } from "../../../server/herdr-core/core-model.ts";
 import { restoreScreenSupported } from "./restore-screen.ts";
@@ -21,9 +21,9 @@ import { EVENT_LINE_BYTES, openEventStream } from "../../../server/herdr-core/ev
 import { AdapterError } from "../../../server/herdr-core/errors.ts";
 import { layoutCalls, LayoutStore, moveBesideEdit, newLayoutId, ownsLayout, ratioEdit, readCore, RESIZE_STEP, resizeEdit, swapEdit, zoomEdit } from "../../../server/herdr-core/layout-ops.ts";
 import { checkoutHolding, defaultCheckoutPath, factsOf, git, gitDirIdentity, labeledWorktree, realPath, type Checkout, type Repository, repositoryOf, type RepositoryReads, WORKTREE_LABEL, WorktreeError, worktreeFolder, worktreeLabel } from "../../../server/herdr-core/worktrees.ts";
-import type { PaneInfo, SessionSnapshot, WorkspaceWorktreeInfo } from "../../../shared/herdr-api.generated.ts";
+import type { PaneInfo, SessionSnapshot, WorkspaceWorktreeInfo } from "../../../packages/protocol/herdr-api.generated.ts";
 import type { WorktreeInfo } from "../../../server/herdr-core/worktree-info.ts";
-import type { HerdrWorkspaceWorktree } from "../../../shared/protocol.ts";
+import type { HerdrWorkspaceWorktree } from "../../../packages/protocol/protocol.ts";
 
 /**
  * herdr's socket API, answered from herdr-core. The server talks to herdr through one client

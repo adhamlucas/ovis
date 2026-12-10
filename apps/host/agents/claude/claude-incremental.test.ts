@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "bun:test";
 import { appendFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { ConversationTurn } from "../../../../shared/protocol.ts";
+import type { ConversationTurn } from "../../../../packages/protocol/protocol.ts";
 import type { SubagentDetail } from "./claude-subagents.ts";
 import { createClaudeTranscriptParser, forgetTranscriptState, parseClaudeTranscript, transcriptPage } from "../../panes/conversation.ts";
 

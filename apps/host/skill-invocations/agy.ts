@@ -1,4 +1,4 @@
-import type { SkillActivity } from "../../../shared/protocol.ts";
+import type { SkillActivity } from "../../../packages/protocol/protocol.ts";
 
 // agy 1.2.16 and 1.4.12: the metadata block opens with the local time, then the mentioned items in
 // request order, each skill's body after its line.

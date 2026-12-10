@@ -46,12 +46,12 @@ network in front of it (Cloudflare, for `relay.ovis.sh`), can record everything 
 
 - **Read the traffic.** The phone and the PC encrypt everything with the Noise protocol's NK pattern
   (`Noise_NK_25519_ChaChaPoly_SHA256`) in paseo's implementation
-  ([`shared/vendor/paseo-e2ee/`](../shared/vendor/paseo-e2ee/README.md)), and both ends accept only
+  ([`packages/crypto/vendor/paseo-e2ee/`](../packages/crypto/vendor/paseo-e2ee/README.md)), and both ends accept only
   its protected mode. The phone has the PC's public key from the QR code before it connects, so
   only the PC can complete the handshake.
 - **Change, replay or slip in a message.** Every record is authenticated. A record the relay
   replays, reorders, truncates, duplicates or makes up closes the connection, and none of it reaches
-  the app on either end ([`shared/relay-e2ee.spike.test.ts`](../shared/relay-e2ee.spike.test.ts)
+  the app on either end ([`packages/mux/relay-e2ee.spike.test.ts`](../packages/mux/relay-e2ee.spike.test.ts)
   checks each case in both directions).
 - **Pose as the PC.** A phone keeps the PC's public key from when it paired and refuses a PC that
   answers with another one.
@@ -81,7 +81,7 @@ What keeps that in check:
   browser doesn't make that comparison for you.
 - The app's own pages run scripts from `app.ovis.sh` only. Their Content-Security-Policy is the one
   the PC's own server sends, with only the relay's `wss:` connections, the account service (`https://account.ovis.sh`) and
-  `blob:` media and frames added (`shellContentSecurityPolicy()` in [`shared/web-policy.ts`](../shared/web-policy.ts)). A rendered
+  `blob:` media and frames added (`shellContentSecurityPolicy()` in [`packages/protocol/web-policy.ts`](../packages/protocol/web-policy.ts)). A rendered
   HTML page from the PC runs apart from them, in a sandboxed render host with the PC's own policy
   for rendered pages ([Files](#files)).
 - The host sees requests for static files: the phone's address, and the PC's relay ID in the path
@@ -115,7 +115,7 @@ holding a link of the form `https://app.ovis.sh/s/<server_id>/#offer=<data>`. Th
 (`server_id`), its public key, the relay's address, a pairing code, the PC's host name (at most 64
 characters), which the phone lists the PC under, and optionally ranked `direct` carrier hints
 (Tailscale first, then private RFC 1918 LAN addresses; never `169.254.*` link-local addresses)
-([`shared/relay-offer.ts`](../shared/relay-offer.ts)). It sits in the link's fragment, which
+([`packages/mux/relay-offer.ts`](../packages/mux/relay-offer.ts)). It sits in the link's fragment, which
 browsers never send to a server, and the app takes it off the address bar before anything else runs
 ([`src/lib/relay/boot.ts`](../src/lib/relay/boot.ts)). Since a PC's `server_id` is worked out from
 its public key, a link whose key doesn't give its `server_id` can't be that PC's: the app refuses it
@@ -140,7 +140,7 @@ two screens instead, as in Bluetooth's numeric comparison:
    phone never offers it, and pairs with a code as before.
 2. Both ends work out a **channel binding**: SHA-256 over `ovis-relay-channel-binding/1`, the PC's
    static key and the two Noise handshake messages, each length-prefixed
-   (`channelBinding` in [`shared/relay-e2ee.ts`](../shared/relay-e2ee.ts)). The two ends of one
+   (`channelBinding` in [`packages/mux/relay-e2ee.ts`](../packages/mux/relay-e2ee.ts)). The two ends of one
    handshake hold the same binding. A relay in the middle runs one handshake with the phone (with
    its own key) and another with the PC, so the two ends hold different ones: it cannot make the
    PC's handshake message, whose DH needs the PC's secret key, appear on the phone's side.
@@ -218,7 +218,7 @@ O, I and L typed are read as 0, 1 and 1), and **Pair with a code** on app.ovis.s
 app, below) takes them (in a browser, in the **Ovis relay** tab of the signed-out front page, **Connect a PC**, or under
 **Add a PC → Scan a QR code**, the front page itself when no account service runs). The code finds the PC and hands the device the same offer the QR code carries, then the
 device pairs with the six-digit code in it as a scanned QR code does: nothing else admits it
-([`shared/relay-pair-code.ts`](../shared/relay-pair-code.ts),
+([`packages/crypto/relay-pair-code.ts`](../packages/crypto/relay-pair-code.ts),
 [`apps/host/relay/pair-code.ts`](../apps/host/relay/pair-code.ts),
 [`src/lib/relay/pairCode.ts`](../src/lib/relay/pairCode.ts)).
 
@@ -747,11 +747,11 @@ it, and the identity reset is refused.
    including `4401` with `server proof timed out` or `invalid or expired server proof`.
    Only a control-socket `4401` with `server key does not match server_id` or `invalid server key`
    stops the PC retrying, and its relay status shows that error. A refused data
-   socket only ends that phone's connection: the status stays online and gives no reason (`shared/relay-server-proof.ts`,
+   socket only ends that phone's connection: the status stays online and gives no reason (`packages/crypto/relay-server-proof.ts`,
    [the relay's side](../relay/README.md#what-it-answers)). The PC then sends a keepalive every 10 seconds
    and counts the relay gone after 30 seconds without an answer. It reconnects after 1 second, then
    1 second longer each time up to 30 seconds, each wait varied by up to 20%. A wall-clock vs
-   monotonic-clock wake detector ([`shared/relay-wake.ts`](../shared/relay-wake.ts)) watches for OS
+   monotonic-clock wake detector ([`packages/mux/relay-wake.ts`](../packages/mux/relay-wake.ts)) watches for OS
    sleep/wake jumps and drops half-open control/warm sockets to redial immediately without waiting
    for the 30-second keepalive timeout or a pending backoff timer
    ([`apps/host/relay/link.ts`](../apps/host/relay/link.ts)). Control messages are limited to 4096
@@ -789,7 +789,7 @@ it, and the identity reset is refused.
    2-second step on, each wait is drawn between half and one and a half times the step (so at most
    45 seconds), so phones that one relay restart dropped do not come back in step. A retry armed
    while the page is hidden waits at least 1 second, and showing the page connects at once. A
-   sleep/wake clock-jump detector ([`shared/relay-wake.ts`](../shared/relay-wake.ts)) also closes
+   sleep/wake clock-jump detector ([`packages/mux/relay-wake.ts`](../packages/mux/relay-wake.ts)) also closes
    half-open channels and cancels backoff on OS resume so reconnects start immediately without
    waiting for a keepalive timeout. After an
    attempt the relay held for a PC that is away, a page on screen asks again after 1 second; a hidden
@@ -830,8 +830,8 @@ and text you typed waits as a draft, as after any disconnect.
 ## Ovis Mux v1
 
 Ovis Mux v1 carries HTTP requests, event streams and WebSockets over the one encrypted channel:
-[`shared/relay-mux.ts`](../shared/relay-mux.ts) has the frames,
-[`shared/relay-mux-engine.ts`](../shared/relay-mux-engine.ts) the streams, flow control and
+[`packages/mux/relay-mux.ts`](../packages/mux/relay-mux.ts) has the frames,
+[`packages/mux/relay-mux-engine.ts`](../packages/mux/relay-mux-engine.ts) the streams, flow control and
 scheduling. Each mux frame is one encrypted message.
 
 ### Envelope
@@ -852,11 +852,11 @@ oversized frame ends the session before anything in it is parsed.
 ### Frames
 
 For reviewers and other clients: `FrameType` and the payload types in
-[`shared/relay-mux.ts`](../shared/relay-mux.ts) are the source, and this table changes with them.
+[`packages/mux/relay-mux.ts`](../packages/mux/relay-mux.ts) are the source, and this table changes with them.
 
 | Type | Name | From | Carries |
 | --- | --- | --- | --- |
-| `0x01` | `HELLO` | phone | `protocol: "ovis-mux"`, the versions and the features it offers (the feature strings in `shared/relay-mux.ts`; `relay-hints` and `direct-carrier`, for one, are answered in `AUTH_OK`) |
+| `0x01` | `HELLO` | phone | `protocol: "ovis-mux"`, the versions and the features it offers (the feature strings in `packages/mux/relay-mux.ts`; `relay-hints` and `direct-carrier`, for one, are answered in `AUTH_OK`) |
 | `0x02` | `WELCOME` | PC | version 1, the limits, `nonce` (32 random bytes), `server_version`, `relay_protocol`, `min_supported_client`; `provisional` on the one sent before `HELLO` |
 | `0x03` | `AUTH` | phone | `scheme: "device-key"`, `device_id`, `signature` (64 bytes, P-256 `r` and `s`, base64url) |
 | `0x0A` | `PAIR` | phone | the six-digit `code`, a `label` of up to 64 characters, `public_key` (P-256 SPKI, base64url), and optionally `kind` (`phone` or `computer`, shown only; an older PC ignores it and an unknown value is dropped) |
@@ -926,7 +926,7 @@ scope, `/s/<server_id>/~/api/…`, which that PC's service worker answers
   with, so a file from one PC can't reach the others or the app's keys. The worker answers GET requests for three read-only
   routes only, `fs/file`, `fs/favicon` and `pane/conversation/image`, on this PC or on a remote PC
   behind it (`/api/machines/<id>/…`), from one list (`RELAY_RESOURCE_ROUTES` in
-  [`shared/relay-mux.ts`](../shared/relay-mux.ts)). With no window of that PC connected, it answers
+  [`packages/mux/relay-mux.ts`](../packages/mux/relay-mux.ts)). With no window of that PC connected, it answers
   503 ("Open this PC in Ovis to load its files."). It answers only this PC's own app window, as
   the PC's own server does through its `SameSite=Strict` cookie: a navigation by its referrer, any
   other request by the window that made it. Another site's frame or link, a typed address, another
@@ -972,8 +972,8 @@ A phone has one connection to the PC, so the mux shares it out:
 - **Memory reserved.** Before it admits a stream, a session reserves that stream's receive window
   against one cap of 12 MiB for all its streams together, not 12 MiB per stream.
   The measurements behind these values are in `docs/relay-mux-limits.md`
-  ([`shared/relay-mux.ts`](../shared/relay-mux.ts),
-  [`shared/relay-mux-engine.ts`](../shared/relay-mux-engine.ts)).
+  ([`packages/mux/relay-mux.ts`](../packages/mux/relay-mux.ts),
+  [`packages/mux/relay-mux-engine.ts`](../packages/mux/relay-mux-engine.ts)).
 - **Scheduling.** Control frames go first, at most 8 in a row while data waits. Interactive streams
   (WebSockets such as the terminal's `/ws`, and the PC list's event stream) and bulk streams
   (everything else) then take turns, four interactive frames to one bulk, round robin within each.
@@ -991,8 +991,8 @@ streams wait together. Other phones and the PC itself don't.
 
 ### Limits
 
-The values are `LIMITS_V1` and `MAX_LARGE_WS_MESSAGE_BYTES` in [`shared/relay-mux.ts`](../shared/relay-mux.ts) and
-the engine's limits in [`shared/relay-mux-engine.ts`](../shared/relay-mux-engine.ts); this table changes with them.
+The values are `LIMITS_V1` and `MAX_LARGE_WS_MESSAGE_BYTES` in [`packages/mux/relay-mux.ts`](../packages/mux/relay-mux.ts) and
+the engine's limits in [`packages/mux/relay-mux-engine.ts`](../packages/mux/relay-mux-engine.ts); this table changes with them.
 
 | What | Limit | Past it |
 | --- | --- | --- |
@@ -1016,7 +1016,7 @@ The relay service has limits of its own (frame size, phones per PC, connections 
 ## Errors and close codes
 
 `SESSION_ERROR` ends the whole session. The codes are `SESSION_ERRORS` and the `RESET` codes `STREAM_ERRORS` in
-[`shared/relay-mux.ts`](../shared/relay-mux.ts); these lists change with them. The three Step 2 codes go only to an
+[`packages/mux/relay-mux.ts`](../packages/mux/relay-mux.ts); these lists change with them. The three Step 2 codes go only to an
 app whose `HELLO` offered `account-opens-all-1`: an older one hears `auth_failed`, or `internal_error` while it waits.
 
 | Code | When |
@@ -1068,7 +1068,7 @@ relay's own `1013` capacity or answer-deadline close.
 The encryption closes its connection with `1008` when the other end won't use protected mode. On
 the phone's side it closes with `4002` when the handshake fails and `4003` when a record fails its
 check; on the PC's side a record that fails closes the connection with `1011` (in
-[`shared/vendor/paseo-e2ee/secure-channel.ts`](../shared/vendor/paseo-e2ee/secure-channel.ts)). The
+[`packages/crypto/vendor/paseo-e2ee/secure-channel.ts`](../packages/crypto/vendor/paseo-e2ee/secure-channel.ts)). The
 relay service's own close codes are in [relay/README.md](../relay/README.md#limits-and-close-codes).
 
 What the app on the phone shows when a connection doesn't come up, for the commonest cases
@@ -1095,11 +1095,11 @@ What the app on the phone shows when a connection doesn't come up, for the commo
 The hosted app updates with every release, while each PC updates on its own schedule, so the two
 can be apart.
 
-- **Relay protocol.** `RELAY_PROTOCOL` in [`shared/relay-mux.ts`](../shared/relay-mux.ts), now 1, is
+- **Relay protocol.** `RELAY_PROTOCOL` in [`packages/mux/relay-mux.ts`](../packages/mux/relay-mux.ts), now 1, is
   the envelope's first byte and `WELCOME`'s `relay_protocol`. An app and a PC on different ones can't
   talk, and the app stops at **Update needed**. The relay service has a wire version of its own in
   its address (`v=1`) and closes a socket that asks for another with 1008.
-- **Oldest PC.** The app connects to any PC from `MIN_SERVER_VERSION` in `shared/relay-mux.ts` on:
+- **Oldest PC.** The app connects to any PC from `MIN_SERVER_VERSION` in `packages/mux/relay-mux.ts` on:
   0.4.21, just below 0.4.22, the first release with the relay, so every PC that has the relay passes. A PC below
   the floor gets **Update Ovis on …**: with
   **Update now**, which asks the PC to install the latest release through the relay, when the PC's
@@ -1198,7 +1198,7 @@ run yourself need no account and no pass.
 Whenever `GET /api/relay` has an `error`, it also has an `error_code`, one of a fixed set, so an app
 can put the reason in its own words (`error` stays English for logs) and know whether to wait or
 ask the user to act. The codes, each with what happened and whether the PC tries again by itself, are
-`RelayErrorCode` in [`shared/protocol.ts`](../shared/protocol.ts). It is null while nothing is wrong, and absent from a server older than this field.
+`RelayErrorCode` in [`packages/protocol/protocol.ts`](../packages/protocol/protocol.ts). It is null while nothing is wrong, and absent from a server older than this field.
 
 ## Operations
 
@@ -1207,7 +1207,7 @@ is always up.
 
 - **`relay.ovis.sh`** is a Cloudflare Worker with one Durable Object per PC. Only the Relay deploy
   workflow (`.github/workflows/relay-deploy.yml`), on GitHub-hosted runners, deploys it after a change
-  to `relay/`, `shared/relay-server-proof.ts` or `shared/relay-pass.ts` reaches main
+  to `relay/`, `packages/crypto/relay-server-proof.ts` or `packages/protocol/relay-pass.ts` reaches main
   and passes CI or when run by hand from main, and always with the maintainer's approval. A deploy
   drops every connection; PCs and phones reconnect by themselves, and nothing is sent again. Workers
   Logs are off and the relay stores only its usage counters
@@ -1242,7 +1242,7 @@ To run your own relay, or your own copy of the app, see
 
 `relay.ovis.sh` runs on Cloudflare, which serves some networks from far away (from Korea, from Los
 Angeles). Regional relay endpoints run the same relay (`relay/bun.ts` behind a TLS proxy) closer to
-them; the list is `REGIONAL_RELAYS` in [`shared/relay-regions.ts`](../shared/relay-regions.ts), now
+them; the list is `REGIONAL_RELAYS` in [`packages/protocol/relay-regions.ts`](../packages/protocol/relay-regions.ts), now
 `relay-ap.ovis.sh` in Seoul.
 
 - **The PC chooses.** A PC with no `OVIS_RELAY_URL` measures each relay's `/health` when the relay
@@ -1262,7 +1262,7 @@ them; the list is `REGIONAL_RELAYS` in [`shared/relay-regions.ts`](../shared/rel
   race, the first as the relay it opens first). This comes inside the encrypted channel from the PC the phone authenticated,
   so the relay cannot change it, and a phone only ever moves between Ovis's own relays: one saved
   with any other relay, and a named relay that is not Ovis's, are left as they are (`hintedRelay`
-  and `hintedRelays` in [`shared/relay-regions.ts`](../shared/relay-regions.ts)). An older phone or PC offers or takes
+  and `hintedRelays` in [`packages/protocol/relay-regions.ts`](../packages/protocol/relay-regions.ts)). An older phone or PC offers or takes
   no hints, and nothing changes for it.
 - **The client races.** A client (the app in a browser or in the desktop and phone apps, or a PC
   that added this PC through the relay) that knows more than one of Ovis's relays for a PC (the ones
@@ -1274,7 +1274,7 @@ them; the list is `REGIONAL_RELAYS` in [`shared/relay-regions.ts`](../shared/rel
   and a pairing code goes to one relay only. Each closed socket made the PC open a data socket to
   that relay (or take its warm one), which closes with it having carried nothing. The relay that won
   is saved for the PC and raced first next time, and every reconnect races again (`raceRelays` and
-  `openRelayChannelWithFallback` in [`shared/relay-channel.ts`](../shared/relay-channel.ts)). So a
+  `openRelayChannelWithFallback` in [`packages/mux/relay-channel.ts`](../packages/mux/relay-channel.ts)). So a
   phone in Korea opens a PC that has `relay-ap.ovis.sh` there, and one far from Seoul stays on
   `relay.ovis.sh`. A pairing races once it has the PC's offer; looking a typed code up still goes
   to `relay.ovis.sh`, which then names the relay the PC prefers. With one relay to go to (a PC on
@@ -1428,11 +1428,11 @@ plugin; a browser stays on the relay.
 | --- | --- |
 | [`relay/`](../relay/README.md) | the relay service: routing core, Cloudflare Worker, Bun server |
 | [`apps/host/relay/`](../apps/host/relay) | the PC's side: identity, link to the relay, direct carrier and LAN mDNS (`mdns.ts`), sessions, WebSockets over the mux, the switch and its routes |
-| [`shared/relay-wake.ts`](../shared/relay-wake.ts) | OS sleep/wake clock-jump detection for immediate PC and client redial |
-| [`shared/relay-e2ee.ts`](../shared/relay-e2ee.ts) | the encryption, from paseo's code vendored in `shared/vendor/paseo-e2ee/` (never edited; `bun scripts/vendor-paseo.ts <commit>` updates it) |
-| [`shared/relay-mux.ts`](../shared/relay-mux.ts), [`shared/relay-mux-engine.ts`](../shared/relay-mux-engine.ts) | Ovis Mux v1 |
-| [`shared/relay-offer.ts`](../shared/relay-offer.ts) | the pairing link |
-| [`shared/relay-pair-sas.ts`](../shared/relay-pair-sas.ts), [`apps/host/relay/pairing-approvals.ts`](../apps/host/relay/pairing-approvals.ts) | pairing by comparing digits: the commitment and digits, and the prompts waiting on the PC |
+| [`packages/mux/relay-wake.ts`](../packages/mux/relay-wake.ts) | OS sleep/wake clock-jump detection for immediate PC and client redial |
+| [`packages/mux/relay-e2ee.ts`](../packages/mux/relay-e2ee.ts) | the encryption, from paseo's code vendored in `packages/crypto/vendor/paseo-e2ee/` (never edited; `bun scripts/vendor-paseo.ts <commit>` updates it) |
+| [`packages/mux/relay-mux.ts`](../packages/mux/relay-mux.ts), [`packages/mux/relay-mux-engine.ts`](../packages/mux/relay-mux-engine.ts) | Ovis Mux v1 |
+| [`packages/mux/relay-offer.ts`](../packages/mux/relay-offer.ts) | the pairing link |
+| [`packages/crypto/relay-pair-sas.ts`](../packages/crypto/relay-pair-sas.ts), [`apps/host/relay/pairing-approvals.ts`](../apps/host/relay/pairing-approvals.ts) | pairing by comparing digits: the commitment and digits, and the prompts waiting on the PC |
 | [`src/lib/relay/`](../src/lib/relay) | the hosted app: channel, device key, transport, file loading and screens |
 | [`public/sw.js`](../public/sw.js) | the service worker; in the hosted app it also answers file addresses through the relay |
 | [`scripts/shell-build.ts`](../scripts/shell-build.ts) | the hosted app's build (`bun run build:shell`, into `dist-shell/`) |

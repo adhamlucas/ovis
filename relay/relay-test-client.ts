@@ -1,6 +1,6 @@
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { x25519 } from "@noble/curves/ed25519.js";
-import { answerServerChallenge, deriveServerId } from "../shared/relay-server-proof.ts";
+import { answerServerChallenge, deriveServerId } from "../packages/crypto/relay-server-proof.ts";
 
 export type Received = string | Uint8Array;
 

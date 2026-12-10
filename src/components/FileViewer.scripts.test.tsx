@@ -3,7 +3,7 @@ import { act, createElement } from "react";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 
 import { FileViewer } from "./FileViewer.tsx";
-import type { FileInfo } from "../../shared/files.ts";
+import type { FileInfo } from "../../packages/protocol/files.ts";
 import { SettingsProvider } from "../lib/settings.ts";
 import { nativeTransport, setTransport, type Transport } from "../lib/transport.ts";
 

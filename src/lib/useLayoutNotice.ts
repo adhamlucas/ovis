@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from "react";
-import type { PaneDirection, PaneMoved } from "../../shared/protocol.ts";
+import type { PaneDirection, PaneMoved } from "../../packages/protocol/protocol.ts";
 import { ApiError, routeMissing } from "./api.ts";
 import type { Translate } from "./i18n.ts";
 

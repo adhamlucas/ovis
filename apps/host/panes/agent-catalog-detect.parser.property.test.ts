@@ -2,8 +2,8 @@ import { expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AGENT_CATALOG } from "../../../shared/agent-catalog.ts";
-import { fc } from "../../../shared/property.test-helpers.ts";
+import { AGENT_CATALOG } from "../../../packages/protocol/agent-catalog.ts";
+import { fc } from "../../../packages/protocol/property.test-helpers.ts";
 import { AgentDetector } from "./agent-catalog-detect.ts";
 
 test("version-like output is not an installed CLI version when the probe exits unsuccessfully (#2375)", async () => {

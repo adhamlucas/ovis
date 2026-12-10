@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, Network, SquareTerminal, X } from "lucide-react";
-import type { CLIProxyStatus, UsageProviderId } from "../../shared/protocol.ts";
-import type { UsageLoginProvider } from "../../shared/usage-login.ts";
+import type { CLIProxyStatus, UsageProviderId } from "../../packages/protocol/protocol.ts";
+import type { UsageLoginProvider } from "../../packages/protocol/usage-login.ts";
 import { fetchUsageLoginProviders } from "../lib/api.ts";
 import { useT } from "../lib/i18n.ts";
 import { usePhoneSheetBack } from "../lib/sheetHistory.ts";

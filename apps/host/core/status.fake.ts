@@ -4,7 +4,7 @@ import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "n
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type { AgentStatus, HerdrPane, TabInfo } from "../../../shared/protocol.ts";
+import type { AgentStatus, HerdrPane, TabInfo } from "../../../packages/protocol/protocol.ts";
 import * as collector from "../herdr-host/collector.ts";
 import * as conversation from "../panes/conversation.ts";
 import * as herdr from "../herdr/client.ts";

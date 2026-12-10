@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
 
-import { launchArgsFault } from "../../shared/launch-rules.ts";
+import { launchArgsFault } from "../../packages/protocol/launch-rules.ts";
 import { sanitizeAgentModels, AGENT_PERMISSIONS, CLAUDE_EFFORTS, CODEX_EFFORTS, firstPromptDelivery, savedPermission, skipPermission, withPermission, launchAgent, launchArgs, launchCapabilities, launchChoiceFault, launchDefaults, modelDraftAfterSync, modelSuggestions } from "./agentLaunchMode.ts";
 
 const plain = { claudeLaunchMode: "default", codexLaunchMode: "default", agentPermissions: {} } as const;

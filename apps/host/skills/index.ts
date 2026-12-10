@@ -1,4 +1,4 @@
-import type { CommandForm, SlashCommand } from "../../../shared/protocol.ts";
+import type { CommandForm, SlashCommand } from "../../../packages/protocol/protocol.ts";
 import { source as omo } from "./omo.ts";
 import { source as claude } from "./claude.ts";
 import { source as codex } from "./codex.ts";

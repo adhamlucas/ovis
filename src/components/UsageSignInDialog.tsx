@@ -9,7 +9,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "re
 import { createPortal } from "react-dom";
 import { Check, Copy, ExternalLink as ExternalLinkIcon, SquareTerminal, X } from "lucide-react";
 
-import type { UsageLoginPrompt, UsageLoginRequest } from "../../shared/usage-login.ts";
+import type { UsageLoginPrompt, UsageLoginRequest } from "../../packages/protocol/usage-login.ts";
 import { ApiError, cancelUsageLogin, fetchUsageLoginAccounts, fetchUsageLoginPrompt, followUsageLogin, sendUsageLoginCode, startUsageLogin } from "../lib/api.ts";
 import { copyText } from "../lib/clipboard.ts";
 import { useT } from "../lib/i18n.ts";

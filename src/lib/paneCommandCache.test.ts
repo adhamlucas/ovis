@@ -1,6 +1,6 @@
 import { describe, expect, setSystemTime, test } from "bun:test";
 
-import type { SlashCommand } from "../../shared/protocol.ts";
+import type { SlashCommand } from "../../packages/protocol/protocol.ts";
 import { observePaneSessions, paneSessionEvents, paneSessionsMoving } from "./api.ts";
 import { cachedPaneCommands, invalidatePaneCommands, onPaneCommandsInvalidated, paneCommandsNow } from "./paneCommandCache.ts";
 

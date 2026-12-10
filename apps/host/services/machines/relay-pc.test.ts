@@ -2,10 +2,10 @@ import { afterEach, expect, it } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { exportPublicKey, generateKeyPair } from "../../../../shared/relay-e2ee.ts";
-import type { RelayOffer } from "../../../../shared/relay-offer.ts";
-import { RelayUnreachableError, type RelaySocket } from "../../../../shared/relay-channel.ts";
-import { GLOBAL_RELAY, REGIONAL_RELAYS } from "../../../../shared/relay-regions.ts";
+import { exportPublicKey, generateKeyPair } from "../../../../packages/mux/relay-e2ee.ts";
+import type { RelayOffer } from "../../../../packages/mux/relay-offer.ts";
+import { RelayUnreachableError, type RelaySocket } from "../../../../packages/mux/relay-channel.ts";
+import { GLOBAL_RELAY, REGIONAL_RELAYS } from "../../../../packages/protocol/relay-regions.ts";
 import { openRelayPcTunnel, RelayPcKey, serverDialable, vouchedSupport } from "./relay-pc.ts";
 
 const dirs: string[] = [];

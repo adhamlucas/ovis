@@ -1,6 +1,6 @@
 import { X } from "lucide-react";
 
-import { isTailnetAddress } from "../../shared/relay-mux.ts";
+import { isTailnetAddress } from "../../packages/mux/relay-mux.ts";
 import { useT } from "../lib/i18n.ts";
 
 import "./LanExposureNotice.css";

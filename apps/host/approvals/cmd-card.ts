@@ -1,4 +1,4 @@
-import type { CardText, InteractivePrompt, InteractivePromptOption, PromptAnswer } from "../../../shared/protocol.ts";
+import type { CardText, InteractivePrompt, InteractivePromptOption, PromptAnswer } from "../../../packages/protocol/protocol.ts";
 import { englishOf, own } from "../dialogs/shared.ts";
 import { heldBody, type ApprovalHub, type HeldApproval } from "./hub.ts";
 

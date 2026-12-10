@@ -1,1 +1,1 @@
-export { suggestWorktreeBranch, worktreeLabel } from "../../shared/worktree-name.ts";
+export { suggestWorktreeBranch, worktreeLabel } from "../../packages/protocol/worktree-name.ts";

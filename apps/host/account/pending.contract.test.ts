@@ -3,9 +3,9 @@
  * devices read them: the list, and a decline that frees a slot. Approving is no route: it is a screen confirm.
  */
 import { afterEach, expect, test } from "bun:test";
-import { exportAccountKey } from "../../../shared/account-records.ts";
-import { signPairProof } from "../../../shared/pair-fingerprint.ts";
-import type { PendingKey } from "../../../shared/machines.ts";
+import { exportAccountKey } from "../../../packages/crypto/account-records.ts";
+import { signPairProof } from "../../../packages/protocol/pair-fingerprint.ts";
+import type { PendingKey } from "../../../packages/protocol/machines.ts";
 import { pairingPc, type Pc } from "./pairing.test-helpers.ts";
 import { bindTestPc } from "../services/access/pc-add-policy.test-helpers.ts";
 

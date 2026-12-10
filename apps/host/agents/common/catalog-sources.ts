@@ -1,7 +1,7 @@
 /**
  * A provider only reads (no process is started here); it gets an abort signal that fires at the budget.
  */
-import type { CommandForm, SlashCommand } from "../../../../shared/protocol.ts";
+import type { CommandForm, SlashCommand } from "../../../../packages/protocol/protocol.ts";
 import type { paneContext } from "./pane-context.ts";
 
 export type CatalogPane = Awaited<ReturnType<typeof paneContext>>["pane"];

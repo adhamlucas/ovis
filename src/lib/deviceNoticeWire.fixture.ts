@@ -1,5 +1,5 @@
-import type { DeviceNotice } from "../../shared/account-devices-api.ts";
-import type { ServerFeature, ServerMessage } from "../../shared/protocol.ts";
+import type { DeviceNotice } from "../../packages/protocol/account-devices-api.ts";
+import type { ServerFeature, ServerMessage } from "../../packages/protocol/protocol.ts";
 
 export const DEVICE_NOTICE_FEATURE = "account-opens-all/1";
 export const NOTICE_SNAPSHOT = { version: "test", protocol: 22, workspaces: [], panes: [], agents: [], tabs: [], layouts: [], herdr_lifetime: "new" };

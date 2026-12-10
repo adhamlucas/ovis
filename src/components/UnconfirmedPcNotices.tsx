@@ -1,6 +1,6 @@
 import { Monitor, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { ACCOUNT_OS_NAMES, accountLabel, placeName, type AccountAsker } from "../../shared/account-asker.ts";
+import { ACCOUNT_OS_NAMES, accountLabel, placeName, type AccountAsker } from "../../packages/protocol/account-asker.ts";
 import { ACCOUNT_PCS_CHANGED_EVENT } from "../lib/account/myPcs.ts";
 import { closePcNotice, pcNoticeClosed, unconfirmedPcNoticeKey } from "../lib/account/newPcNotice.ts";
 import { ACCOUNT_SIGN_OUT_EVENT, AccountServiceError, indexedAccountService, SignedOutError, type AccountService, type DirectoryPc } from "../lib/account/service.ts";

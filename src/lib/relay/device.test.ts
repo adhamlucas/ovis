@@ -3,8 +3,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DeviceStore } from "../../../apps/host/services/access/devices.ts";
-import { exportPublicKey, generateKeyPair } from "../../../shared/relay-e2ee.ts";
-import type { RelayOffer } from "../../../shared/relay-offer.ts";
+import { exportPublicKey, generateKeyPair } from "../../../packages/mux/relay-e2ee.ts";
+import type { RelayOffer } from "../../../packages/mux/relay-offer.ts";
 import { getDevice, ServerIdentityChangedError, sign } from "./device.ts";
 import type { RelayDevice, ShellDeviceStore } from "./device.ts";
 

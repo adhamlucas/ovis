@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { MINIMAP_TICK_MIN_PX, minimapSlots } from "./chatMinimap.ts";
 
 test("fractional rails hold the maximum number of ticks without overlapping (#2757)", () => {

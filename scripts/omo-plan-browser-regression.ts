@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 import type { Page } from "playwright-core";
 import { omoSessionFolder } from "../apps/host/agents/omo/omo.ts";
 import { startShellAgent } from "../apps/host/agents/common/shell-agent.ts";
-import type { HerdrPane, PlanSummary, ServerMessage } from "../shared/protocol.ts";
+import type { HerdrPane, PlanSummary, ServerMessage } from "../packages/protocol/protocol.ts";
 import { withLiveBrowser } from "./live-browser-harness.ts";
 
 const quote = (word: string) => `'${word.replaceAll("'", "'\\''")}'`;

@@ -2,14 +2,14 @@ import { expect, it } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type ServerMessage, STREAM_COOKIE_PREFIX } from "../../../../shared/protocol.ts";
+import { type ServerMessage, STREAM_COOKIE_PREFIX } from "../../../../packages/protocol/protocol.ts";
 import { DEVICE_COOKIE } from "../access/auth.ts";
 import { createServer } from "../../index.ts";
 import { authenticatedWebSocket } from "../../platform/remote-websocket.ts";
 import { withHeaders } from "../../platform/websocket.test-helpers.ts";
-import type { Machine } from "../../../../shared/machines.ts";
-import type { SessionSnapshot } from "../../../../shared/protocol.ts";
-import { expandMachine, expandMachineEvent, type WireMachine, type WireMachineEvent } from "../../../../shared/compact-agents.ts";
+import type { Machine } from "../../../../packages/protocol/machines.ts";
+import type { SessionSnapshot } from "../../../../packages/protocol/protocol.ts";
+import { expandMachine, expandMachineEvent, type WireMachine, type WireMachineEvent } from "../../../../packages/protocol/compact-agents.ts";
 
 async function connection(base: string, open?: (url: string) => WebSocket) {
   const frames: ServerMessage[] = [];

@@ -7,7 +7,7 @@
  */
 import { applyThemeEntry, savedMarkdownStyle, savedThemeEntry, SETTINGS_STORAGE_KEY } from "./lib/themeBoot.ts";
 import { preloadDictionary } from "./lib/i18n/language.ts";
-import { regionalAppReady, regionalAppUrl } from "../shared/relay-regions.ts";
+import { regionalAppReady, regionalAppUrl } from "../packages/protocol/relay-regions.ts";
 
 // a pairing link for a regional relay opens on the app's copy beside it once that copy answers with
 // this build, while this host is still sending the bundle; not once the app took the offer off the

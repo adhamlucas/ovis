@@ -1,9 +1,9 @@
 import { AccountMailbox } from "./mailbox.ts";
 import { afterEach, describe, expect, test } from "bun:test";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { exportAccountKey } from "../../../shared/account-records.ts";
-import { FakeAccountService } from "../../../shared/account-service-fake.ts";
-import { importPublicKey } from "../../../shared/relay-e2ee.ts";
+import { exportAccountKey } from "../../../packages/crypto/account-records.ts";
+import { FakeAccountService } from "../../../packages/mux/account-service-fake.ts";
+import { importPublicKey } from "../../../packages/mux/relay-e2ee.ts";
 import { rotateRelayIdentity } from "../relay/identity.ts";
 import { relayAccountFixture } from "../relay/test-helpers.ts";
 

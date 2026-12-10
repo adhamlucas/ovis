@@ -1,8 +1,8 @@
-import type { WorkspaceMoved } from "../../shared/protocol.ts";
-import { isBackgroundRole, ROLE_TOKEN } from "../../shared/pane-tokens.ts";
+import type { WorkspaceMoved } from "../../packages/protocol/protocol.ts";
+import { isBackgroundRole, ROLE_TOKEN } from "../../packages/protocol/pane-tokens.ts";
 import { movedTabOrder } from "./tabOrder.ts";
-import { worktreeGroups as groupWorktrees } from "../../shared/worktree-groups.ts";
-export { worktreeGroups } from "../../shared/worktree-groups.ts";
+import { worktreeGroups as groupWorktrees } from "../../packages/protocol/worktree-groups.ts";
+export { worktreeGroups } from "../../packages/protocol/worktree-groups.ts";
 
 /**
  * One herdr `workspace.move`. Like `tab.move`, its `insert_index` counts insertion boundaries
@@ -43,7 +43,7 @@ export function workspaceMoves(current: readonly string[], next: readonly string
 
 /**
  * A workspace a launcher tagged `role=background` (`herdr workspace report-metadata --token`, any case),
- * as a pane is tagged for the Agents list's background part (shared/pane-tokens.ts). herdr's fact, never a guess.
+ * as a pane is tagged for the Agents list's background part (packages/protocol/pane-tokens.ts). herdr's fact, never a guess.
  */
 export function isBackgroundWorkspace(workspace: { tokens?: Record<string, unknown> }): boolean {
   return isBackgroundRole(workspace.tokens?.[ROLE_TOKEN]);

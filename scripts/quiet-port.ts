@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-import { DEFAULT_PORT } from "../shared/protocol.ts";
+import { DEFAULT_PORT } from "../packages/protocol/protocol.ts";
 import { FALLBACK_PORTS } from "../apps/cli/plugin-port.ts";
 
 /**

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { BUNDLE_PLATFORMS, BUNDLE_WORKFLOW, bundleInput, bunPins, bundleProblems, check, DEPLOYED_FILE, type Get, manifestUrl, publishedProblems, releaseCheck, WORKER_SOURCES, workerFingerprint, workerProblems } from "./release-guards.ts";
 import { bundleManifestSource } from "../apps/host/services/machines/remote-bundle.ts";
-import { REMOTE_BUNDLE_VERSION } from "../shared/machines.ts";
+import { REMOTE_BUNDLE_VERSION } from "../packages/protocol/machines.ts";
 
 const made: string[] = [];
 const ID = ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false"];
@@ -34,7 +34,7 @@ describe("bundleProblems", () => {
   });
 
   it("counts what the bundle runs, not its tests, docs or fixtures", () => {
-    expect(["apps/host/index.ts", "shared/machines.ts", "apps/host/integrations/gjc.ts", "bun.lock", "patches/x.patch", "scripts/build-remote-bundle.ts", "scripts/server-artifact.ts", "scripts/install-gjc-integration.ts", "scripts/install-pi-integration.ts", "apps/host/integrations/pi-ask.ts", "scripts/pty-sidecar.ts", "crates/pty-sidecar/src/main.rs", "crates/pty-sidecar/Cargo.lock"].every(bundleInput)).toBe(true);
+    expect(["apps/host/index.ts", "packages/protocol/machines.ts", "apps/host/integrations/gjc.ts", "bun.lock", "patches/x.patch", "scripts/build-remote-bundle.ts", "scripts/server-artifact.ts", "scripts/install-gjc-integration.ts", "scripts/install-pi-integration.ts", "apps/host/integrations/pi-ask.ts", "scripts/pty-sidecar.ts", "crates/pty-sidecar/src/main.rs", "crates/pty-sidecar/Cargo.lock"].every(bundleInput)).toBe(true);
     expect(["apps/host/index.test.ts", "apps/host/integrations/gjc.test.ts", "scripts/install-gjc-integration.test.ts", "scripts/install-pi-integration.test.ts", "apps/host/AGENTS.md", "apps/host/fixtures/a.json", "src/App.tsx", "serverless.ts", "scripts/release-notes.ts", "crates/pty-sidecar/README.md"].some(bundleInput)).toBe(false);
   });
 });
@@ -127,12 +127,12 @@ describe("workerProblems", () => {
     expect(workerFingerprint([worker("../shared/", "export default { fetch, scheduled };"), "export const schema = 1;"])).not.toBe(before);
     expect(workerFingerprint([worker("../shared/"), "export const schema = 2;"])).not.toBe(before);
     // an import of a different file, wherever it sits
-    expect(workerFingerprint([worker("../shared/").replace('"../shared/telemetry.ts"', '"../shared/telemetry-v2.ts"'), "export const schema = 1;"])).not.toBe(before);
+    expect(workerFingerprint([worker("../packages/protocol/").replace('"../packages/protocol/telemetry.ts"', '"../packages/protocol/telemetry-v2.ts"'), "export const schema = 1;"])).not.toBe(before);
     // import-looking text inside a string is what the Worker answers, not an import
     const answers = (path: string) => `export default { fetch: () => new Response(\`import("${path}schema.ts")\`) };\n`;
     expect(workerFingerprint([answers("./old/"), "s"])).not.toBe(workerFingerprint([answers("./new/"), "s"]));
     // a package import is code, not a place: it is kept as written
-    expect(workerFingerprint([worker("../shared/").replace('"../shared/telemetry.ts"', '"telemetry.ts"'), "export const schema = 1;"])).not.toBe(before);
+    expect(workerFingerprint([worker("../packages/protocol/").replace('"../packages/protocol/telemetry.ts"', '"telemetry.ts"'), "export const schema = 1;"])).not.toBe(before);
   });
 });
 
@@ -150,8 +150,8 @@ describe("check", () => {
       "CHANGELOG.md": `## [Unreleased]\n\n## [${version}]\n\n- Fixed.\n`,
       "release-summaries.json": JSON.stringify({ [version]: Object.fromEntries(["en", "ko", "ja", "zh"].map((language) => [language, { fixed: ["Fixed."] }])) }),
     });
-    const worker = { "telemetry/worker.ts": "worker", "shared/telemetry.ts": "schema" };
-    write({ ...metadata("1.0.0"), ...worker, "shared/machines.ts": 'export const REMOTE_BUNDLE_VERSION = "1";\n', "apps/host/index.ts": "a", "src/App.tsx": "a",
+    const worker = { "telemetry/worker.ts": "worker", "packages/protocol/telemetry.ts": "schema" };
+    write({ ...metadata("1.0.0"), ...worker, "packages/protocol/machines.ts": 'export const REMOTE_BUNDLE_VERSION = "1";\n', "apps/host/index.ts": "a", "src/App.tsx": "a",
       [DEPLOYED_FILE]: JSON.stringify({ sha256: workerFingerprint(WORKER_SOURCES.map((path) => worker[path as keyof typeof worker])) }) });
     git("init", "-q");
     git("add", "-A");
@@ -198,7 +198,7 @@ describe("check", () => {
   });
 
   it("passes the raised bundle in the PR and fails the Release run until it is published", () => {
-    const dir = released({ "apps/host/index.ts": "b", "shared/machines.ts": 'export const REMOTE_BUNDLE_VERSION = "2";\n' });
+    const dir = released({ "apps/host/index.ts": "b", "packages/protocol/machines.ts": 'export const REMOTE_BUNDLE_VERSION = "2";\n' });
     releasePr(dir);
     expect(check(dir, false).problems).toEqual([]);
     expect(check(dir, true).problems[0]).toContain("remote-v2 is not published");
@@ -207,7 +207,7 @@ describe("check", () => {
   });
 
   it("fails the Release run while the tagged bundle is not downloadable, and asks only about a tagged one", async () => {
-    const dir = released({ "apps/host/index.ts": "b", "shared/machines.ts": 'export const REMOTE_BUNDLE_VERSION = "2";\n' });
+    const dir = released({ "apps/host/index.ts": "b", "packages/protocol/machines.ts": 'export const REMOTE_BUNDLE_VERSION = "2";\n' });
     releasePr(dir);
     const asked: string[] = [];
     const unpublished: Get = async (url) => { asked.push(url); return new Response("Not Found", { status: 404 }); };
@@ -228,7 +228,7 @@ describe("check", () => {
   });
 
   it("passes a change merged after the release PR, which the Release run checks instead", () => {
-    const dir = released({ "apps/host/index.ts": "b", "shared/machines.ts": 'export const REMOTE_BUNDLE_VERSION = "2";\n' });
+    const dir = released({ "apps/host/index.ts": "b", "packages/protocol/machines.ts": 'export const REMOTE_BUNDLE_VERSION = "2";\n' });
     releasePr(dir);
     expect(check(dir, false, "HEAD^1").version).toBe("1.1.0");
     run(dir, "tag", "remote-v2");
@@ -264,7 +264,7 @@ describe("check", () => {
     releasePr(dir);
     const { problems } = check(dir, false);
     expect(problems).toHaveLength(1);
-    expect(problems[0]).toStartWith("telemetry/worker.ts or shared/telemetry.ts changed");
+    expect(problems[0]).toStartWith("telemetry/worker.ts or packages/protocol/telemetry.ts changed");
     writeFileSync(join(dir, "release-summaries.json"), "{}");
     expect(check(dir, false).problems[0]).toContain("release-summaries.json must tell this version in: en, ko, ja, zh.");
   });

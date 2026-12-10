@@ -1,5 +1,5 @@
-import type { ConversationSearchResponse } from "../../../shared/conversation-search.ts";
-import { searchTurns } from "../../../shared/conversation-search.ts";
+import type { ConversationSearchResponse } from "../../../packages/protocol/conversation-search.ts";
+import { searchTurns } from "../../../packages/protocol/conversation-search.ts";
 import { ConversationUnavailable, HistoryChanged, MAX_PAGE_PROMPTS, type ConversationPage, type RecognizedConversation } from "./conversation.ts";
 
 /**

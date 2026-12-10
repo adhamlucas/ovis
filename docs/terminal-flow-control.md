@@ -79,7 +79,7 @@ real herdr traffic in owned `ovis-test-*` workspaces.
 An app offers `compress: "zstd"` on each `attach`. A server that knows the offer keeps one zstd
 stream per attachment stream, that is per client, pane and `stream_id`, and sends a frame of
 `TERMINAL_ZSTD_MIN_BYTES` or more as `zstd` (base64) with an empty `data` (`apps/host/terminal/output-zstd.ts`,
-`shared/terminal-zstd.ts`). Each frame is flushed, so it decodes on arrival, while later frames
+`packages/protocol/terminal-zstd.ts`). Each frame is flushed, so it decodes on arrival, while later frames
 still refer back to everything before them. The app decodes synchronously in the WebSocket message
 handler, before any listener sees the frame, so an exit or a geometry after it keeps its order. A
 new `stream_id` starts a new stream on both ends. Each compressed frame must decode to exactly the

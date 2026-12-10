@@ -24,7 +24,7 @@ import { closeSync, constants, lstatSync, openSync, readSync } from "node:fs";
 import { lstat, open, readlink, type FileHandle } from "node:fs/promises";
 import { join } from "node:path";
 
-import type { RepoBranchComparison, RepoDiffFile, RepoDiffFileList, RepoDiffFilePatch, RepoDiffRefs, RepoDiffRepository, RepoDiffScope, RepoDiffStatus } from "../../../../shared/protocol.ts";
+import type { RepoBranchComparison, RepoDiffFile, RepoDiffFileList, RepoDiffFilePatch, RepoDiffRefs, RepoDiffRepository, RepoDiffScope, RepoDiffStatus } from "../../../../packages/protocol/protocol.ts";
 import { gitEnvironment as buildGitEnvironment } from "../../../../server/herdr-core/worktrees.ts";
 import { errorResponse, jsonResponse } from "../../platform/http.ts";
 

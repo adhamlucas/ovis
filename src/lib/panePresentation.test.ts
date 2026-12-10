@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
 import { ConversationFinishEvidence, conversationFinishPresented, paneCovered, PANE_COVER_SELECTOR } from "./panePresentation.ts";
-import type { ConversationTurn } from "../../shared/protocol.ts";
+import type { ConversationTurn } from "../../packages/protocol/protocol.ts";
 import { withGlobals } from "./test-helpers.ts";
 import { turnRevision } from "./turnRevision.ts";
 

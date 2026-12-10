@@ -1,6 +1,6 @@
-import type { AgentStatus } from "../../shared/protocol.ts";
-import { alertsAllow, shouldNotifyStatus, type AlertPrefs } from "../../shared/notify-policy.ts";
-import { LOCAL_MACHINE, paneStorageId } from "../../shared/machines.ts";
+import type { AgentStatus } from "../../packages/protocol/protocol.ts";
+import { alertsAllow, shouldNotifyStatus, type AlertPrefs } from "../../packages/protocol/notify-policy.ts";
+import { LOCAL_MACHINE, paneStorageId } from "../../packages/protocol/machines.ts";
 
 function machineOfKey(key: string): string {
   return key.startsWith("remote:") ? decodeURIComponent(key.slice(7, key.indexOf(":", 7))) : LOCAL_MACHINE;

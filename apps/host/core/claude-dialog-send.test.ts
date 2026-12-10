@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, spyOn } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { HerdrPane, ServerMessage, SessionSnapshot } from "../../../shared/protocol.ts";
+import type { HerdrPane, ServerMessage, SessionSnapshot } from "../../../packages/protocol/protocol.ts";
 import { HerdrError } from "../herdr/client.ts";
 import * as served from "../runtime/capabilities.ts";
 import { createSubmitText } from "./composer.ts";

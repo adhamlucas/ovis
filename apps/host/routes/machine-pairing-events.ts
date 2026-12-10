@@ -2,8 +2,8 @@ import type { Access } from "../services/access/access.ts";
 import { sameBrowser } from "../services/access/devices.ts";
 import type { ServerContext } from "./dispatch.ts";
 import type { MachineEventDocument } from "../services/machines/machine-events.ts";
-import type { RemotePairingsEvent } from "../../../shared/machines.ts";
-import type { DevicePairedEvent } from "../../../shared/protocol.ts";
+import type { RemotePairingsEvent } from "../../../packages/protocol/machines.ts";
+import type { DevicePairedEvent } from "../../../packages/protocol/protocol.ts";
 import { shownTo, type JoinViewer } from "../services/access/join-notices.ts";
 
 /**

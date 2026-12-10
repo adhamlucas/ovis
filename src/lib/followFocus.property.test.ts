@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { followsHerdrFocus } from "./followFocus.ts";
 
 test("device activity vetoes otherwise eligible focus changes even with a split open (#1803)", () => {

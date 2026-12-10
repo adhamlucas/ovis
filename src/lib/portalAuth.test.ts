@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { PORTAL_AUTH_PROBLEMS } from "../../shared/portal.ts";
+import { PORTAL_AUTH_PROBLEMS } from "../../packages/protocol/portal.ts";
 import { authOf, authProblem, draftOf, GOOGLE_ISSUER, redirectAddress, withEntry } from "./portalAuth.ts";
 
 const NONE = { method: "none", allow: [], issuer: null, client_id: null } as const;

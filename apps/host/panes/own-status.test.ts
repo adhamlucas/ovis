@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import type { HerdrPane } from "../../../shared/protocol.ts";
+import type { HerdrPane } from "../../../packages/protocol/protocol.ts";
 import { ownStatuses, type OwnStatus, type OwnStatusKind } from "./own-status.ts";
 
 const pane = (id: string, agent: string | null): HerdrPane => ({

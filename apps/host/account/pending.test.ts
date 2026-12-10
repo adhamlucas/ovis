@@ -4,8 +4,8 @@
  * screen approves that one key.
  */
 import { expect, test } from "bun:test";
-import { exportAccountKey } from "../../../shared/account-records.ts";
-import { signPairProof } from "../../../shared/pair-fingerprint.ts";
+import { exportAccountKey } from "../../../packages/crypto/account-records.ts";
+import { signPairProof } from "../../../packages/protocol/pair-fingerprint.ts";
 import { PENDING_MS, PENDING_PER_CODE, PENDING_TOTAL, PendingLimitError, PendingRedemptions } from "./pending.ts";
 
 const SERVER = "0123456789abcdef0123456789abcdef";

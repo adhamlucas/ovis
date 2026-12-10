@@ -42,8 +42,8 @@
  * X-Portal-Auth are believed only with the proof Portal sends beside them (`portalLogin`).
  */
 import { BlockList, isIP } from "node:net";
-import { PORTAL_SIGN_INS } from "../../../../shared/portal.ts";
-import type { AccessRefusal, AccessVia, BindScope, DeviceRole, ObservedIngress, PortalLogin } from "../../../../shared/protocol.ts";
+import { PORTAL_SIGN_INS } from "../../../../packages/protocol/portal.ts";
+import type { AccessRefusal, AccessVia, BindScope, DeviceRole, ObservedIngress, PortalLogin } from "../../../../packages/protocol/protocol.ts";
 import type { DeviceMatch } from "./devices.ts";
 
 export interface AccessInput {

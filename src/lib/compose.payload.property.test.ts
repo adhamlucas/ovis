@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { composerPayload } from "./compose.ts";
 
 test("composer payload contains the normalized text only, leaving Enter to a separate key (commit 9e29809583)", () => {

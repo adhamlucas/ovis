@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { act, createElement, useRef, useState } from "react";
 import { openPage, type Page } from "./page.fixture.ts";
-import type { Machine } from "../../shared/machines.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
 import type { AppLink, LinkNote } from "./deepLink.ts";
 import { linkTarget, type NotificationTarget } from "./notificationTarget.ts";
 import { getTransport, setTransport } from "./transport.ts";

@@ -1,6 +1,6 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 
-import type { SlashCommand } from "../../shared/protocol.ts";
+import type { SlashCommand } from "../../packages/protocol/protocol.ts";
 import { ApiError } from "./api.ts";
 import type { useT } from "./i18n.ts";
 import { userErrorMessage } from "./userError.ts";

@@ -4,7 +4,7 @@ import { createServer, connect, type Server } from "node:net";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 
-import { meetsMinVersion } from "../../../shared/agent-catalog.ts";
+import { meetsMinVersion } from "../../../packages/protocol/agent-catalog.ts";
 import { onConversationDelta, publishConversationDelta, type ConversationDeltaEvent, type ConversationDeltaMessage } from "../agents/common/conversation-delta.ts";
 import { CLAUDE_HOOK_MIN_VERSION, claudeApprovals } from "./claude.ts";
 import { deltaEvent } from "./extension.ts";

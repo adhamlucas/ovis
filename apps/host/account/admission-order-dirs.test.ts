@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { exportAccountKey } from "../../../shared/account-records.ts";
+import { exportAccountKey } from "../../../packages/crypto/account-records.ts";
 import { readDeviceRegistry, type StoredDevice } from "../services/access/devices.ts";
 import { relayFixture } from "../relay/test-helpers.ts";
 import { ADMISSION_FILE } from "./admission-order.ts";

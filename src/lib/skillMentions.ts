@@ -1,5 +1,5 @@
-import type { SlashCommand } from "../../shared/protocol.ts";
-import { DEFAULT_SKILL_SYNTAX, type SkillSyntax } from "../../shared/skill-syntax.ts";
+import type { SlashCommand } from "../../packages/protocol/protocol.ts";
+import { DEFAULT_SKILL_SYNTAX, type SkillSyntax } from "../../packages/protocol/skill-syntax.ts";
 
 export interface SkillMention {
   raw: string;

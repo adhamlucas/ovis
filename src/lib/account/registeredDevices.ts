@@ -1,8 +1,8 @@
-import { accountLabel, accountOsOf, type AccountOs } from "../../../shared/account-asker.ts";
+import { accountLabel, accountOsOf, type AccountOs } from "../../../packages/protocol/account-asker.ts";
 import type { Translate } from "../i18n.ts";
-import { isAccountKeyEncoding } from "../../../shared/account-records.ts";
-import type { PairedDevice } from "../../../shared/access.ts";
-import { pcLinksDeviceKey } from "../../../shared/pc-links.ts";
+import { isAccountKeyEncoding } from "../../../packages/crypto/account-records.ts";
+import type { PairedDevice } from "../../../packages/protocol/access.ts";
+import { pcLinksDeviceKey } from "../../../packages/protocol/pc-links.ts";
 
 export interface RegisteredDevice {
   readonly key: string;

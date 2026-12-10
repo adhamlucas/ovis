@@ -1,4 +1,4 @@
-import type { BlockReceipt } from "../../../shared/account-devices-api.ts";
+import type { BlockReceipt } from "../../../packages/protocol/account-devices-api.ts";
 import { isJsonObject } from "../platform/http.ts";
 
 /** Old apps stop sending a block only on a receipt naming that block. */

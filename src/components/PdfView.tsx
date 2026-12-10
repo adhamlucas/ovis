@@ -6,7 +6,7 @@ import { getTransport } from "../lib/transport.ts";
 import { relayResourceBlobAt } from "../lib/relay/resources.ts";
 import { ExternalLink } from "../lib/externalLink.ts";
 import { pageLinks, type PdfLink } from "../lib/pdfLinks.ts";
-import { PDFJS_WASM_DIR } from "../../shared/pdfjs-assets.ts";
+import { PDFJS_WASM_DIR } from "../../packages/protocol/pdfjs-assets.ts";
 
 /**
  * Decoders for JBIG2, CCITT and JPEG 2000 images (scanned pages), copied into the build by vite.config.ts

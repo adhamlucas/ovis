@@ -1,4 +1,4 @@
-import { AGENT_MODELS_MISSING_CODES, AGENT_MODELS_PATH, type AgentModels, type AgentModelsMissing } from "../../../shared/agent-models.ts";
+import { AGENT_MODELS_MISSING_CODES, AGENT_MODELS_PATH, type AgentModels, type AgentModelsMissing } from "../../../packages/protocol/agent-models.ts";
 import { probeAgentModels, type LocateAgentBinary } from "./agent-model-probe.ts";
 import { badRequest, jsonResponse, setRequestRoute } from "../platform/http.ts";
 

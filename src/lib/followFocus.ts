@@ -1,4 +1,4 @@
-import { paneStorageId } from "../../shared/machines.ts";
+import { paneStorageId } from "../../packages/protocol/machines.ts";
 import { composerDrafts } from "./composerDraft.ts";
 import { restoreDraft } from "./draft.ts";
 import { paneLifetimes } from "./paneLifetime.ts";

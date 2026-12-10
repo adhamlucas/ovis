@@ -3,7 +3,7 @@ import { chmodSync, lstatSync, mkdirSync, readFileSync, readlinkSync, realpathSy
 import { isIP } from "node:net";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { BRIDGE_PROTOCOL, REMOTE_BUNDLE_VERSION, type BridgeIdentity } from "../../../../shared/machines.ts";
+import { BRIDGE_PROTOCOL, REMOTE_BUNDLE_VERSION, type BridgeIdentity } from "../../../../packages/protocol/machines.ts";
 import { HerdrError, herdrSocketPath, ping } from "../../herdr/client.ts";
 import { OwnerGuardUnavailable, withOwnerGuard } from "../../platform/owner-guard.ts";
 import { newOwnerRecord, ownerGone, probeProcess, type ProcessBirth } from "../../platform/process-owner.ts";

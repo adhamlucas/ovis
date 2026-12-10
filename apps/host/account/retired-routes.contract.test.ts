@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { signSafetyRecord } from "../../../shared/account-records.ts";
+import { signSafetyRecord } from "../../../packages/crypto/account-records.ts";
 import { memberRow, pairingPc } from "./pairing.test-helpers.ts";
 
 test("retired listed approval and strict-lock routes are not found and leave account status working", async () => {

@@ -36,7 +36,7 @@ if (insideOwnCore(env, target.path, coreSocket({ env }).path, sameSocket)) {
 }
 
 const { herdrConfigPath, readHerdrConfig } = await import("../server/herdr-core/config-file.ts");
-const { userHome } = await import("../server/user-home.ts");
+const { userHome } = await import("../packages/protocol/user-home.ts");
 const { createUnixHost } = await import("./host/unix.ts");
 const { startLoop } = await import("./loop.ts");
 const { ovisServer } = await import("./core/ovis-server.ts");

@@ -3,7 +3,7 @@ import { act, createElement, Fragment, type ComponentProps } from "react";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 
 import * as i18n from "../lib/i18n.ts";
-import { paneStorageId } from "../../shared/machines.ts";
+import { paneStorageId } from "../../packages/protocol/machines.ts";
 import { readChatPosition } from "../lib/chatScrollMemory.ts";
 import type { ConversationDeltaFrame } from "../lib/conversationStream.ts";
 import { SettingsProvider } from "../lib/settings.ts";

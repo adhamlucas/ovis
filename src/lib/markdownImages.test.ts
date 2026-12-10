@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import type { FileInfo } from "../../shared/protocol.ts";
+import type { FileInfo } from "../../packages/protocol/protocol.ts";
 
 import { MAX_INLINE_IMAGE_BYTES, markdownImagePath, markdownImagePreview } from "./markdownImages.ts";
 import { nativeTransport, setTransport } from "./transport.ts";

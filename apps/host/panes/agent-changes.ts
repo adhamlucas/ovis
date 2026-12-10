@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import type { AgentStatus, SessionSnapshot } from "../../../shared/protocol.ts";
+import type { AgentStatus, SessionSnapshot } from "../../../packages/protocol/protocol.ts";
 import { readStateDocument, writeStateDocument } from "../platform/state-document.ts";
 
 /** What the hub last saw of one agent: herdr's counter, the status, and when either last changed. */

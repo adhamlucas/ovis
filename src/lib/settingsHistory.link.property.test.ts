@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 
 test("only the Settings entries retain the link fields, leaving unrelated navigation on the base (#5094)", async () => {
   const modulePath = "./settingsHistory.ts?link-property";

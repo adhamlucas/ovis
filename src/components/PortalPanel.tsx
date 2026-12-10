@@ -3,7 +3,7 @@ import { useState } from "react";
 import "./PortalPanel.css";
 import "./UpdateControls.css";
 
-import { PORTAL_AUTH_PROBLEMS } from "../../shared/portal.ts";
+import { PORTAL_AUTH_PROBLEMS } from "../../packages/protocol/portal.ts";
 import { useT } from "../lib/i18n.ts";
 import { usePortal } from "../lib/portal.ts";
 import { authOf, authProblem, draftOf, type AuthDraft } from "../lib/portalAuth.ts";

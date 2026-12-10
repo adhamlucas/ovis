@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from "bun:te
 import { act, createElement } from "react";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 
-import type { PairedDevice } from "../../shared/protocol.ts";
+import type { PairedDevice } from "../../packages/protocol/protocol.ts";
 import * as Api from "../lib/api.ts";
 import * as Leave from "../lib/account/leave.ts";
 import { registeredDevices } from "../lib/account/registeredDevices.ts";
@@ -18,7 +18,7 @@ import { HostedAccountGroup } from "./AccountHead.tsx";
 import { RelayShell } from "./RelayShell.tsx";
 import { keepShellAccount } from "../lib/account/hostedSignIn.ts";
 import { reportRead } from "../lib/relay/pcLinksReach.ts";
-import { pcLinksDeviceKey } from "../../shared/pc-links.ts";
+import { pcLinksDeviceKey } from "../../packages/protocol/pc-links.ts";
 
 const NOW = Date.now();
 const ago = (minutes: number): string => new Date(NOW - minutes * 60_000).toISOString();

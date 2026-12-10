@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { readProcessBirth } from "../../platform/process-owner.ts";
 import { join } from "node:path";
 import { quietPort } from "../../../../scripts/quiet-port.ts";
-import { BRIDGE_PROTOCOL, REMOTE_BUNDLE_VERSION, type Machine, type PcInstallFailure, type PcInstallJob } from "../../../../shared/machines.ts";
+import { BRIDGE_PROTOCOL, REMOTE_BUNDLE_VERSION, type Machine, type PcInstallFailure, type PcInstallJob } from "../../../../packages/protocol/machines.ts";
 import type { CompletionTracker } from "../../panes/completion.ts";
 import { MachineManager } from "./machines.ts";
 import type { PushService } from "../notify/push.ts";

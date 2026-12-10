@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { LOCAL_MACHINE } from "../../shared/machines.ts";
+import { LOCAL_MACHINE } from "../../packages/protocol/machines.ts";
 import { WEB_PANEL_KEY as HISTORY_KEY, WEB_PANEL_DOCKED_KEY as DOCKED_KEY, WEB_PANEL_BELOW_KEY as BELOW_KEY, SHEET_HISTORY_KEY, sheetStep, webPagesBelow, withoutWebPanel } from "./historyKeys.ts";
 import { backUnderCurrentEntry } from "./historyNavigation.ts";
 import { outsideSettings, settingsEntry } from "./settingsHistory.ts";

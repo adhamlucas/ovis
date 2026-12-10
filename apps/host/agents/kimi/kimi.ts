@@ -13,8 +13,8 @@ import { closeSync, openSync, opendirSync, readdirSync, readFileSync, readlinkSy
 import { createHash } from "node:crypto";
 import { homedir, hostname } from "node:os";
 import { basename, dirname, join, sep } from "node:path";
-import type { ConversationPart, ConversationTurn } from "../../../../shared/protocol.ts";
-import type { HerdrPane } from "../../../../shared/protocol.ts";
+import type { ConversationPart, ConversationTurn } from "../../../../packages/protocol/protocol.ts";
+import type { HerdrPane } from "../../../../packages/protocol/protocol.ts";
 import { openBound } from "../common/conversation-shared.ts";
 import { runsAgent } from "../gjc/gjc-runtime.ts";
 import { paneProcessInfo } from "../../herdr/client.ts";

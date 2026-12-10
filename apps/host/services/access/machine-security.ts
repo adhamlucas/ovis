@@ -1,4 +1,4 @@
-import type { SshTarget } from "../../../../shared/machines.ts";
+import type { SshTarget } from "../../../../packages/protocol/machines.ts";
 import { deviceCookieValue, parseCookies, tokenCookie } from "./auth.ts";
 import { validHerdrSocket } from "../../herdr-host/herdr-discovery.ts";
 

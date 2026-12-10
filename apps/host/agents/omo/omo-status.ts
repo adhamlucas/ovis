@@ -36,11 +36,11 @@ import { basename, join } from "node:path";
 import { readOmoLinesCooperatively, type OmoLine } from "./omo-records.ts";
 export { readOmoLines as readLines, type OmoLine } from "./omo-records.ts";
 
-import type { AgentStatus, HerdrPane, SessionSnapshot } from "../../../../shared/protocol.ts";
+import type { AgentStatus, HerdrPane, SessionSnapshot } from "../../../../packages/protocol/protocol.ts";
 import { omoAsksAfter, type OmoAsks } from "./omo-ask.ts";
 import { omoDetachedAfter, type OmoDetachedCell } from "./omo-detached.ts";
 import { omoJobCount, omoJobsAfter, omoJobTasks, type OmoJobs } from "./omo-jobs.ts";
-import type { OmoTask } from "../../../../shared/protocol.ts";
+import type { OmoTask } from "../../../../packages/protocol/protocol.ts";
 import type { OmoRest } from "../../panes/completion.ts";
 import { OMO_RUNNING, omoStateDir, type OmoStateOptions } from "./omo-state-dir.ts";
 import { processAlive } from "../../platform/process-start.ts";

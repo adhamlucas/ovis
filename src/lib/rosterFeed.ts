@@ -1,5 +1,5 @@
-import { MACHINE_ACTIONS_QUERY } from "../../shared/machines.ts";
-import type { MachineEventsFallback } from "../../shared/protocol.ts";
+import { MACHINE_ACTIONS_QUERY } from "../../packages/protocol/machines.ts";
+import type { MachineEventsFallback } from "../../packages/protocol/protocol.ts";
 import { keepEventStream } from "./eventStream.ts";
 import { keepMachineEvents, ROSTER_POLL_MS, type MachineEventHandlers, type MachineEventSocket, type RosterReadHandlers } from "./machineEventStream.ts";
 

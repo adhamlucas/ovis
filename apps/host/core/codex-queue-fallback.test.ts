@@ -4,7 +4,7 @@ import * as conversation from "../panes/conversation.ts";
 import * as prompt from "../panes/prompt.ts";
 import * as native from "../panes/opencode-native.ts";
 import { createSubmitText } from "./composer.ts";
-import type { HerdrPane } from "../../../shared/protocol.ts";
+import type { HerdrPane } from "../../../packages/protocol/protocol.ts";
 
 afterEach(() => mock.restore());
 

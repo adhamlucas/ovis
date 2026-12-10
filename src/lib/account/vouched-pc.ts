@@ -1,7 +1,7 @@
-import { accountLabel } from "../../../shared/account-asker.ts";
+import { accountLabel } from "../../../packages/protocol/account-asker.ts";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { importPublicKey } from "../../../shared/relay-e2ee.ts";
-import { deriveServerId } from "../../../shared/relay-server-proof.ts";
+import { importPublicKey } from "../../../packages/mux/relay-e2ee.ts";
+import { deriveServerId } from "../../../packages/crypto/relay-server-proof.ts";
 import { enrollmentOf, type RelayDeviceStore } from "../relay/device.ts";
 import type { AccountService } from "./service.ts";
 

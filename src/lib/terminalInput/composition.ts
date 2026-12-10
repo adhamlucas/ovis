@@ -4,7 +4,7 @@
  * Adapted for Ovis.
  */
 
-import { displayWidth } from "../../../shared/secret-prompt.ts";
+import { displayWidth } from "../../../packages/protocol/secret-prompt.ts";
 import { C0 } from "./controls.ts";
 import type { TerminalInputHost, TextAreaViewportBounds } from "./input.ts";
 import type { InputPlatform } from "./platform.ts";

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { act, createElement } from "react";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 
-import type { HerdrPane, SessionSnapshot, WorkspaceInfo } from "../../shared/protocol.ts";
+import type { HerdrPane, SessionSnapshot, WorkspaceInfo } from "../../packages/protocol/protocol.ts";
 import { setCurrentLanguage } from "../lib/i18n.ts";
 import { AppLayoutContext, appLayoutOf } from "../lib/machineContext.tsx";
 import { SettingsProvider } from "../lib/settings.ts";

@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { createServer } from "./index.ts";
 import { herdrRpc, sessionSnapshot } from "./herdr/client.ts";
 import { PtySession } from "./pty/session.ts";
-import type { ClientMessage, ServerMessage } from "../../shared/protocol.ts";
+import type { ClientMessage, ServerMessage } from "../../packages/protocol/protocol.ts";
 
 const realHerdr = process.env.OVIS_HERDR_BIN || Bun.which("herdr")!;
 const cleanups: Array<() => void | Promise<void>> = [];

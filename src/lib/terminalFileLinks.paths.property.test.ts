@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { hyperlinkFilter } from "./terminalFileLinks.ts";
 
 const linkId = fc.string({ unit: fc.constantFrom("a", "Z", "7", "-", "_"), minLength: 1, maxLength: 10 });

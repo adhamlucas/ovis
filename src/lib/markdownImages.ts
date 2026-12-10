@@ -1,5 +1,5 @@
-import type { FileInfo } from "../../shared/protocol.ts";
-import { fileUriPath } from "../../shared/fileUri.ts";
+import type { FileInfo } from "../../packages/protocol/protocol.ts";
+import { fileUriPath } from "../../packages/protocol/fileUri.ts";
 import { serverResourceUrl } from "./transport.ts";
 
 /** Bigger images are offered as a download: a phone decodes an image whole. */

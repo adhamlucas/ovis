@@ -3,7 +3,7 @@ import { EventEmitter } from "node:events";
 import { existsSync, mkdtempSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PI_ASK_EVENTS, type PiAskBridgeState, type PiBridgeCommands, type PiBridgeModelReply, type PiBridgeModelState } from "../../../shared/pi-ask-bridge.ts";
+import { PI_ASK_EVENTS, type PiAskBridgeState, type PiBridgeCommands, type PiBridgeModelReply, type PiBridgeModelState } from "../../../packages/protocol/pi-ask-bridge.ts";
 import { createPiAskBridge, piAgentDir, type PiAskBridge, type PiEventBus, type PiModelHost } from "./pi-ask.ts";
 import fixture from "../fixtures/pi-ask-user-1.2.0-bridge.json";
 import { piModelControl } from "../pane-models/pi-model.ts";

@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { shellHeaders, shellPolicies } from "../scripts/shell-build.ts";
-import { SHELL_POLICY_FILES } from "../shared/web-policy.ts";
+import { SHELL_POLICY_FILES } from "../packages/protocol/web-policy.ts";
 import { APP, mirrorOnce, REPOSITORY } from "./shell-mirror.ts";
 
 const dirs: string[] = [];

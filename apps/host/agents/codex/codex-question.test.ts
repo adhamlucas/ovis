@@ -4,7 +4,7 @@ import { createServer, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { Server, ServerWebSocket } from "bun";
-import type { InteractivePrompt } from "../../../../shared/protocol.ts";
+import type { InteractivePrompt } from "../../../../packages/protocol/protocol.ts";
 import { CodexServers, onServedStatus } from "../../approvals/codex.ts";
 import { ApprovalHub } from "../../approvals/hub.ts";
 import { servedAnswers } from "./codex-question.ts";

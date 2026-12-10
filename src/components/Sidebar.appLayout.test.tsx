@@ -4,8 +4,8 @@ import { join } from "node:path";
 import { act, createElement } from "react";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 
-import { HC_OTHER_WORKSPACE_ID, type Machine } from "../../shared/machines.ts";
-import type { SessionSnapshot, WorkspaceInfo } from "../../shared/protocol.ts";
+import { HC_OTHER_WORKSPACE_ID, type Machine } from "../../packages/protocol/machines.ts";
+import type { SessionSnapshot, WorkspaceInfo } from "../../packages/protocol/protocol.ts";
 import type { AppActions } from "../lib/actions.ts";
 import { AppLayoutContext, appLayoutOf, type LayoutOffer, ReorderContext } from "../lib/machineContext.tsx";
 import { PanePressContext } from "../lib/paneSubmitContext.ts";

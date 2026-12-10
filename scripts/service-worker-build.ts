@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Plugin } from "vite";
-import { RELAY_RESOURCE_TARGET, REQUEST_HEADERS, RESPONSE_HEADERS } from "../shared/relay-mux.ts";
+import { RELAY_RESOURCE_TARGET, REQUEST_HEADERS, RESPONSE_HEADERS } from "../packages/mux/relay-mux.ts";
 
 const UNSTAMPED = 'const BUILD = "";';
 

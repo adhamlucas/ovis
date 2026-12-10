@@ -24,8 +24,8 @@ import { realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join, resolve } from "node:path";
 
-import type { ConversationMetadata, ConversationPart, ConversationTurn, HerdrPane, SkillActivity } from "../../../../shared/protocol.ts";
-import { OPENCODE_LAST_SEEN_SOURCE } from "../../../../shared/opencode-session.ts";
+import type { ConversationMetadata, ConversationPart, ConversationTurn, HerdrPane, SkillActivity } from "../../../../packages/protocol/protocol.ts";
+import { OPENCODE_LAST_SEEN_SOURCE } from "../../../../packages/protocol/opencode-session.ts";
 import { paneProcessInfo } from "../../herdr/client.ts";
 import { processStartIdentity, processStartLowerBound } from "../../platform/process-start.ts";
 import { opencodeSkillInvocation } from "../../skill-invocations/opencode.ts";
@@ -197,7 +197,7 @@ function toolText(state: Row, name: string): string {
 }
 
 /**
- * A call's `state.status` as the transcript's outcome (shared/protocol.ts): not answered yet (1.x `pending`,
+ * A call's `state.status` as the transcript's outcome (packages/protocol/protocol.ts): not answered yet (1.x `pending`,
  * 2.x `streaming` while the model still writes its input, then `running`), answered, or failed.
  */
 function toolState(status: unknown): Extract<ConversationPart, { kind: "tool" }>["state"] {

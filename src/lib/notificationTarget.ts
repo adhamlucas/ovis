@@ -1,4 +1,4 @@
-import type { SessionSnapshot } from "../../shared/protocol.ts";
+import type { SessionSnapshot } from "../../packages/protocol/protocol.ts";
 import { readLink, resolveLink, type AppLink } from "./deepLink.ts";
 import { desktopLinks, type DesktopLinks } from "./desktopLink.ts";
 

@@ -1,4 +1,4 @@
-import { isRelayResourceTarget, relayResourcePath, REQUEST_HEADERS, RESPONSE_HEADERS } from "../../../shared/relay-mux.ts";
+import { isRelayResourceTarget, relayResourcePath, REQUEST_HEADERS, RESPONSE_HEADERS } from "../../../packages/mux/relay-mux.ts";
 import type { Transport } from "../transport.ts";
 
 export const RELAY_BLOB_LIMIT = 64 * 1024 * 1024;

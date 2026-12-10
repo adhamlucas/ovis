@@ -1,6 +1,6 @@
-import { paneTitle } from "../../shared/notify-policy.ts";
-import type { HerdrTab, PaneInfo } from "../../shared/protocol.ts";
-import { customTabLabel } from "../../shared/tab-name.ts";
+import { paneTitle } from "../../packages/protocol/notify-policy.ts";
+import type { HerdrTab, PaneInfo } from "../../packages/protocol/protocol.ts";
+import { customTabLabel } from "../../packages/protocol/tab-name.ts";
 import { folderName, shortPathTitle, stripPaneChrome } from "./paneName.ts";
 import { pasteFolder } from "./pasteFolders.ts";
 import { attachmentTabLabel, shortTabLabel, tabLabelKey } from "./tabLabels.ts";

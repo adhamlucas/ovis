@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { paneTokenValues } from "../../../shared/pane-tokens.ts";
-import { fc } from "../../../shared/property.test-helpers.ts";
+import { paneTokenValues } from "../../../packages/protocol/pane-tokens.ts";
+import { fc } from "../../../packages/protocol/property.test-helpers.ts";
 import { agentRowTokens, HerdrSidebarConfig } from "./herdr-sidebar.ts";
 
 test("line-start BOMs on TOML config lines do not change custom sidebar rows (#1722)", () => {

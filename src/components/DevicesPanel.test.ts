@@ -2,10 +2,10 @@ import { describe, expect, it } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import type { HealthAuth } from "../../shared/protocol.ts";
+import type { HealthAuth } from "../../packages/protocol/protocol.ts";
 import { SettingsProvider } from "../lib/settings.ts";
 import { DevicesPanel, olderSignIns } from "./DevicesPanel.tsx";
-import type { PairedDevice } from "../../shared/protocol.ts";
+import type { PairedDevice } from "../../packages/protocol/protocol.ts";
 
 function render(auth: HealthAuth): string {
   const languages = Object.getOwnPropertyDescriptor(navigator, "languages");

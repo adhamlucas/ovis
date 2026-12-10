@@ -1,5 +1,5 @@
-import { HERDR_MOUSE_SCROLL_LINES } from "../../shared/herdr-input.ts";
-import { labelledAgent } from "../../shared/supported-agents.ts";
+import { HERDR_MOUSE_SCROLL_LINES } from "../../packages/protocol/herdr-input.ts";
+import { labelledAgent } from "../../packages/protocol/supported-agents.ts";
 
 // the value is shared with the server, which hands herdr that many lines per report (apps/host/terminal/windows-control.ts)
 export { HERDR_MOUSE_SCROLL_LINES };

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, spyOn } from "bun:test";
 import { act, createElement } from "react";
 
-import type { PairedDevice } from "../../shared/protocol.ts";
+import type { PairedDevice } from "../../packages/protocol/protocol.ts";
 import { keepShellAccount } from "../lib/account/hostedSignIn.ts";
 import * as RemoveDevice from "../lib/account/removeDevice.ts";
 import type { RegisteredDevice } from "../lib/account/registeredDevices.ts";

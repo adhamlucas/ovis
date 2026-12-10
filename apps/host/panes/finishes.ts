@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
-import type { AgentStatus, HerdrPane, SessionSnapshot } from "../../../shared/protocol.ts";
+import type { AgentStatus, HerdrPane, SessionSnapshot } from "../../../packages/protocol/protocol.ts";
 import type { CompletionTracker } from "./completion.ts";
 import { herdrSocketPath } from "../herdr/client.ts";
 import { isNamedPipe, pipeIdentity } from "../herdr-core/pipe.ts";

@@ -1,5 +1,5 @@
 import { afterAll, afterEach, describe, expect, it, spyOn } from "bun:test";
-import type { HealthAuth } from "../../shared/protocol.ts";
+import type { HealthAuth } from "../../packages/protocol/protocol.ts";
 import { canSignOut, endSignIn } from "./signOut.ts";
 
 const in_ = (patch: Partial<HealthAuth>): HealthAuth => ({ required: false, authenticated: true, role: "drive", ...patch });

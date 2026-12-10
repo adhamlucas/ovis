@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../../shared/property.test-helpers.ts";
+import { fc } from "../../../packages/protocol/property.test-helpers.ts";
 import { commandInvocations, commandOutcome, CommandReservations, type CommandSend } from "./outcome.ts";
 import { paneCommands } from "./commands.ts";
 import { registry } from "../dialogs/registry.ts";

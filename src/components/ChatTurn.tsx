@@ -23,7 +23,7 @@ import { formatElapsed, taskResultMarkdown } from "../lib/omoTasks.ts";
 import { extractCommandExitCode, summarizeTaskBatch, workLogPreview } from "../lib/taskResultSummary.ts";
 import { shouldFoldUserMessage } from "../lib/userMessageFold.ts";
 import { outcomeChip, outcomeCommand, outcomeLabel, outcomeNote, outcomeResultText, type OutcomeState } from "../lib/outcomeChip.ts";
-import type { CommandOutcome, ConversationPart, ConversationTurn, OmoTaskResult } from "../../shared/protocol.ts";
+import type { CommandOutcome, ConversationPart, ConversationTurn, OmoTaskResult } from "../../packages/protocol/protocol.ts";
 import { TurnTime } from "./TurnTime.tsx";
 import { currentLocale, useT } from "../lib/i18n.ts";
 import { ImageGallery, ToolPathRootContext, turnWork, useUserImages, WorkBlockView } from "./ChatWork.tsx";

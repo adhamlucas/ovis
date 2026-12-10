@@ -1,5 +1,5 @@
-import type { AgentCatalogRow } from "../../shared/agent-catalog.ts";
-import { SUPPORTED_AGENT_KINDS } from "../../shared/supported-agents.ts";
+import type { AgentCatalogRow } from "../../packages/protocol/agent-catalog.ts";
+import { SUPPORTED_AGENT_KINDS } from "../../packages/protocol/supported-agents.ts";
 
 export function agentSections(rows: readonly AgentCatalogRow[]): { installed: AgentCatalogRow[]; available: AgentCatalogRow[] } {
   return {

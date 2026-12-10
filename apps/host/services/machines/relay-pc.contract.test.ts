@@ -3,18 +3,18 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
 import { startBunRelay } from "../../../../relay/bun.ts";
-import type { HerdrIdentity, Machine, MachineEvent, PcUpdateAll } from "../../../../shared/machines.ts";
-import type { SessionSnapshot } from "../../../../shared/protocol.ts";
+import type { HerdrIdentity, Machine, MachineEvent, PcUpdateAll } from "../../../../packages/protocol/machines.ts";
+import type { SessionSnapshot } from "../../../../packages/protocol/protocol.ts";
 import { createServer } from "../../index.ts";
 import { handleRequest } from "../../routes/dispatch.ts";
 import { bindTestPc, expectPcAddRefused, pcAddCases, type PcAddMode } from "../access/pc-add-policy.test-helpers.ts";
 import { RelayService } from "../../relay/service.ts";
 import { newRouteProbes, openRelayPcTunnel, RelayPcKey } from "./relay-pc.ts";
-import { decodeOffer } from "../../../../shared/relay-offer.ts";
-import type { RelayOffer } from "../../../../shared/relay-offer.ts";
+import { decodeOffer } from "../../../../packages/mux/relay-offer.ts";
+import type { RelayOffer } from "../../../../packages/mux/relay-offer.ts";
 import { bounded, deferred } from "../../relay/test-helpers.ts";
 import type { UpdateService } from "../updates/update-api.ts";
-import { noInstalledNotes, noUpdateNotes, unmanagedUpdateStatus, type UpdateStatus, INSTALL_ID } from "../../../../shared/update.ts";
+import { noInstalledNotes, noUpdateNotes, unmanagedUpdateStatus, type UpdateStatus, INSTALL_ID } from "../../../../packages/protocol/update.ts";
 
 const cleanup: (() => void | Promise<void>)[] = [];
 afterEach(async () => { for (const close of cleanup.splice(0).reverse()) await close(); });

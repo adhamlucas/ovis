@@ -1,4 +1,4 @@
-import { parseMarkdown, type InlineNode, type MarkdownBlock } from "../../shared/markdown.ts";
+import { parseMarkdown, type InlineNode, type MarkdownBlock } from "../../packages/protocol/markdown.ts";
 
 const MAX_ENTRIES = 128;
 const MAX_ENTRY_CHARS = 64_000;

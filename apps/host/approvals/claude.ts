@@ -17,7 +17,7 @@
 import { homedir } from "node:os";
 import { isAbsolute, join, relative } from "node:path";
 
-import { meetsMinVersion } from "../../../shared/agent-catalog.ts";
+import { meetsMinVersion } from "../../../packages/protocol/agent-catalog.ts";
 import { settingsFile } from "../agents/claude/claude-settings-file.ts";
 import { configuredStatusLine, shellQuote, type SettingSource } from "../agents/claude/statusline-install.ts";
 import type { ApprovalAdapter, ApprovalDecision, ApprovalRequest } from "./hub.ts";

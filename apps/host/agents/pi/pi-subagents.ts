@@ -2,7 +2,7 @@ import { closeSync, constants, fstatSync, lstatSync, openSync, readdirSync, read
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-import type { HerdrPane, OmoTask } from "../../../../shared/protocol.ts";
+import type { HerdrPane, OmoTask } from "../../../../packages/protocol/protocol.ts";
 import { paneProcessInfo } from "../../herdr/client.ts";
 import { processEnviron } from "../omo/omo.ts";
 import { isPiProcess, piTranscriptPath, piUnwrittenHeaderId, processArgv } from "./pi.ts";

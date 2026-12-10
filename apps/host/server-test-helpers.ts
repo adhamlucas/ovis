@@ -1,4 +1,4 @@
-import { withTempDir } from "../../shared/fs-test-helpers.ts";
+import { withTempDir } from "../../packages/protocol/fs-test-helpers.ts";
 import { createServer } from "./index.ts";
 
 type TestServer = ReturnType<typeof createServer>;

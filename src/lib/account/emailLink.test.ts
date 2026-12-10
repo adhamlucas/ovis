@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, spyOn } from "bun:test";
-import { FakeAccountService, METHOD_SETTLE_MS, WEB_REDIRECT } from "../../../shared/account-service-fake.ts";
+import { FakeAccountService, METHOD_SETTLE_MS, WEB_REDIRECT } from "../../../packages/mux/account-service-fake.ts";
 import { setup } from "../relay/accountController.methods.test-helpers.ts";
 import { openPage } from "../page.fixture.ts";
 import { startDeviceSignIn } from "./deviceSignIn.ts";

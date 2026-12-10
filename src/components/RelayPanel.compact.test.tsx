@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import { act, createElement } from "react";
 
-import { exportPublicKey, generateKeyPair } from "../../shared/relay-e2ee.ts";
-import { encodeOffer } from "../../shared/relay-offer.ts";
+import { exportPublicKey, generateKeyPair } from "../../packages/mux/relay-e2ee.ts";
+import { encodeOffer } from "../../packages/mux/relay-offer.ts";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 import { SettingsProvider } from "../lib/settings.ts";
 import { CompactRelay, RelayPairing } from "./RelayPanel.tsx";

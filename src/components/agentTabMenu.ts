@@ -1,5 +1,5 @@
 import { Bot, Folder, FolderInput, Pencil, X } from "lucide-react";
-import type { HerdrWorkspace } from "../../shared/protocol.ts";
+import type { HerdrWorkspace } from "../../packages/protocol/protocol.ts";
 import type { RowMenuItem } from "./RowMenu.tsx";
 
 /**

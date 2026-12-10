@@ -2,7 +2,7 @@ import { afterEach, expect, it, mock, setSystemTime, spyOn } from "bun:test";
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import type { HerdrPane, ServerMessage, SessionSnapshot } from "../../../shared/protocol.ts";
+import type { HerdrPane, ServerMessage, SessionSnapshot } from "../../../packages/protocol/protocol.ts";
 import * as claude from "../agents/claude/claude-store.ts";
 import * as client from "../herdr/client.ts";
 import * as opencode from "../panes/opencode-native.ts";
@@ -12,7 +12,7 @@ import * as processStart from "../platform/process-start.ts";
 import * as composer from "./composer.ts";
 import { connectionData, type Client } from "./connections.ts";
 import { createPendingDelivery } from "./pending.ts";
-import { withTempDir } from "../../../shared/fs-test-helpers.ts";
+import { withTempDir } from "../../../packages/protocol/fs-test-helpers.ts";
 
 afterEach(() => { mock.restore(); setSystemTime(); });
 

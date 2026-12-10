@@ -3,7 +3,7 @@ import { appendFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { ConversationPart } from "../../../../shared/protocol.ts";
+import type { ConversationPart } from "../../../../packages/protocol/protocol.ts";
 import { createClaudeTranscriptParser, forgetTranscriptState, parseClaudeTranscript, transcriptPage, transcriptToolOutput } from "../../panes/conversation.ts";
 
 // Recorded from OmO (senpi 2026.10, anthropic-subscription) driving Claude Code 2.1.295 through its SDK; only the

@@ -1,17 +1,17 @@
 // allow: SIZE_OK - One state-machine closure shares attempt ownership across connection, cancellation and admission handlers.
 import { createElement, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { encodeOffer, type RelayOffer } from "../../../shared/relay-offer.ts";
-import { AccountOpenUnsupportedError, RelayPcOfflineError, RelayUnreachableError } from "../../../shared/relay-channel.ts";
-import { hintedRelays } from "../../../shared/relay-regions.ts";
-import { MuxProtocolError, type PairApprover } from "../../../shared/relay-mux.ts";
+import { encodeOffer, type RelayOffer } from "../../../packages/mux/relay-offer.ts";
+import { AccountOpenUnsupportedError, RelayPcOfflineError, RelayUnreachableError } from "../../../packages/mux/relay-channel.ts";
+import { hintedRelays } from "../../../packages/protocol/relay-regions.ts";
+import { MuxProtocolError, type PairApprover } from "../../../packages/mux/relay-mux.ts";
 import { RelayShell } from "../../components/RelayShell.tsx";
 import { accountDevice, withAccountDevice } from "../account/accountDevice.ts";
 import { nextOpenStep, openRefusalOf } from "../account/openPc.ts";
 import { directoryProbeTargets, matchesDirectoryTarget, newPcs, type MyPc } from "../account/myPcs.ts";
 import { noteSession, SEEN_PCS_MAX } from "../account/seenPcs.ts";
 import { keepFinding, keptAbsence, keptOpenFailure } from "./keptPcFacts.ts";
-import { importPublicKey } from "../../../shared/relay-e2ee.ts";
+import { importPublicKey } from "../../../packages/mux/relay-e2ee.ts";
 import { sameSignIn, SignedOutError } from "../account/service.ts";
 import { indexedAccountStore, type AccountProvider, type AccountSession, type PendingPairing, type SignInKey } from "../account/store.ts";
 import { SIGN_IN_MS, signInReturn } from "../account/signin.ts";
@@ -29,8 +29,8 @@ import { enrollmentOf, indexedDeviceStore, indexedPendingPush, ServerIdentityCha
 import { holdWaitMs } from "./joinHold.ts";
 import { clearPcRemoved, markPcRemoved, pcRemoval, readRemovals } from "./removedPcs.ts";
 import { signInEntry, failureOf, forgedOffer, forgetsDevice, iosBrowserTab, keyMismatch, offerOf, pairsAgainWithoutKey, shellEntry, oldDashboardHash, markRemovedPc, offerDigest, openWayOf } from "./shellState.ts";
-import { LOCAL_MACHINE } from "../../../shared/machines.ts";
-import type { TelemetryOpenWay } from "../../../shared/telemetry.ts";
+import { LOCAL_MACHINE } from "../../../packages/protocol/machines.ts";
+import type { TelemetryOpenWay } from "../../../packages/protocol/telemetry.ts";
 import { usageCounters } from "../usageCounters.ts";
 import type { AccountView, Attempt, RelayShellMount, RelayShellState, SheetJoin } from "./shellState.ts";
 import { openRelayTransport, type RelayTransport } from "./transport.ts";

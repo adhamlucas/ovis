@@ -1,5 +1,5 @@
-import { askedQuestions } from "../../../shared/askQuestions.ts";
-import type { InteractivePrompt } from "../../../shared/protocol.ts";
+import { askedQuestions } from "../../../packages/protocol/askQuestions.ts";
+import type { InteractivePrompt } from "../../../packages/protocol/protocol.ts";
 import { paneTranscript } from "./conversation.ts";
 import { ConversationUnavailable } from "../agents/common/conversation-shared.ts";
 import { gjcMenuShown } from "../dialogs/fallback.ts";

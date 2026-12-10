@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { ApiError, PaneFindResponse } from "../../shared/protocol.ts";
+import type { ApiError, PaneFindResponse } from "../../packages/protocol/protocol.ts";
 import { createServer } from "./index.ts";
 import { HerdrError, herdrRpc, herdrSocketPath, paneRead, paneScroll, paneScrollInfo, workspaceClose, workspaceCreate } from "./herdr/client.ts";
 

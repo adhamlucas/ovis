@@ -4,7 +4,7 @@ import { OpenFileContext } from "../lib/filePaths.ts";
 import { resolveFromDocument } from "../lib/fileReader.ts";
 import type { Lines } from "../lib/highlight.ts";
 import { useT } from "../lib/i18n.ts";
-import type { MarkdownBlock } from "../../shared/markdown.ts";
+import type { MarkdownBlock } from "../../packages/protocol/markdown.ts";
 import { useSettings } from "../lib/settings.ts";
 import { markdownMathSelectionClipboardPayload } from "../lib/markdownClipboard.ts";
 import { CodeLines } from "./HighlightedCode.tsx";

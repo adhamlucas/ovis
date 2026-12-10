@@ -4,9 +4,9 @@ import { Bot, ChevronDown, ChevronRight, Ellipsis, Folder, FolderOpen, GitBranch
 
 import "./Sidebar.css";
 
-import type { AgentStatus, HerdrWorkspaceWorktree, PaneContext, PaneInfo, PlanSummary, SessionSnapshot, WorkspaceInfo } from "../../shared/protocol.ts";
-import { paneTitle } from "../../shared/notify-policy.ts";
-import { MAX_LABEL_CHARS } from "../../shared/labels.ts";
+import type { AgentStatus, HerdrWorkspaceWorktree, PaneContext, PaneInfo, PlanSummary, SessionSnapshot, WorkspaceInfo } from "../../packages/protocol/protocol.ts";
+import { paneTitle } from "../../packages/protocol/notify-policy.ts";
+import { MAX_LABEL_CHARS } from "../../packages/protocol/labels.ts";
 import { moveDestinations, renamesWorkspace } from "../lib/layoutTargets.ts";
 import { useAppLayout, useMachineApi, useMachineId, useReorderCoordinator } from "../lib/machineContext.tsx";
 import { PanePressContext } from "../lib/paneSubmitContext.ts";

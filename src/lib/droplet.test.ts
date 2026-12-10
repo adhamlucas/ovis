@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import { DROPLET_REPEAT_MS, FLICK_WINDOW_MS, LONG_TURN_MS, dropletAllows, endedTurn, flickVelocity, onDroplet, seedStatuses, showDroplet, trackTurn, type DropletNotice, type QueuedDroplet } from "./droplet.ts";
-import { shouldNotifyStatus } from "../../shared/notify-policy.ts";
-import { paneStorageId } from "../../shared/machines.ts";
-import type { AgentStatus } from "../../shared/protocol.ts";
+import { shouldNotifyStatus } from "../../packages/protocol/notify-policy.ts";
+import { paneStorageId } from "../../packages/protocol/machines.ts";
+import type { AgentStatus } from "../../packages/protocol/protocol.ts";
 
 const notice: DropletNotice = { machineId: "local", paneId: "p1", agent: "claude", title: "api", machine: null, kind: "blocked" };
 

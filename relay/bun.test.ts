@@ -2,9 +2,9 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { startBunRelay, type BunRelay } from "./bun.ts";
 import { RelayMeter } from "./meter.ts";
 import { passPolicy } from "./pass.ts";
-import { RELAY_PASS_HEADER, signRelayPass } from "../shared/relay-pass.ts";
+import { RELAY_PASS_HEADER, signRelayPass } from "../packages/protocol/relay-pass.ts";
 import { relayPassFromArgs } from "./bun-limits.ts";
-import { SERVER_PROOF_CLOSE, answerServerChallenge } from "../shared/relay-server-proof.ts";
+import { SERVER_PROOF_CLOSE, answerServerChallenge } from "../packages/crypto/relay-server-proof.ts";
 import { BUFFER_FRAMES, CLOSE, KEEPALIVE_PING, KEEPALIVE_PONG, MAX_CLIENTS, MAX_MESSAGE_BYTES, MAX_PENDING } from "./core.ts";
 import { Peer, answerChallenge, equalBytes, establish, newServer, openPair, openServer, randomServerId, relayUrls } from "./relay-test-client.ts";
 

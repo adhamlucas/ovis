@@ -1,4 +1,4 @@
-import type { HerdrPane } from "../../../../shared/protocol.ts";
+import type { HerdrPane } from "../../../../packages/protocol/protocol.ts";
 import { lstatSync, readFileSync, readdirSync, readlinkSync, realpathSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { ConversationUnavailable } from "../common/conversation-shared.ts";

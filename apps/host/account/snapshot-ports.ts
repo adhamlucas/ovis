@@ -1,4 +1,4 @@
-import type { AccountSnapshot } from "../../../shared/account-snapshot.ts";
+import type { AccountSnapshot } from "../../../packages/protocol/account-snapshot.ts";
 import type { DeviceStore } from "../services/access/devices.ts";
 import type { PcAccountState } from "./pc-binding.ts";
 import { SnapshotWriteRefused, type SnapshotPorts } from "./snapshot-read.ts";

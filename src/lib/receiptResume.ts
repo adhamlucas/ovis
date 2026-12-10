@@ -1,4 +1,4 @@
-import { RECEIPT_RESUME_ID } from "../../shared/receipt-resume.ts";
+import { RECEIPT_RESUME_ID } from "../../packages/protocol/receipt-resume.ts";
 
 /** Presentation-only correlation; never a credential, lease, or permission to send input. */
 const KEY = "ovis:pi-receipt-resume";

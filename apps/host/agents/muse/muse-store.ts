@@ -7,7 +7,7 @@
 import { accessSync, closeSync, constants, type Dir, fstatSync, opendirSync, openSync, readSync, statSync } from "node:fs";
 import { homedir, hostname } from "node:os";
 import { basename, isAbsolute, join } from "node:path";
-import type { HerdrPane } from "../../../../shared/protocol.ts";
+import type { HerdrPane } from "../../../../packages/protocol/protocol.ts";
 import { paneProcessInfo, type ProcessInfo } from "../../herdr/client.ts";
 import { processStartUpperBoundAsync } from "../../platform/process-start.ts";
 import { lruSet } from "../common/transcript-store.ts";

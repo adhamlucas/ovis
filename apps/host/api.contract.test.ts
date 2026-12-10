@@ -1,4 +1,4 @@
-import type { SystemReport } from "../../shared/system.ts";
+import type { SystemReport } from "../../packages/protocol/system.ts";
 import { describe, expect, it, beforeAll, afterAll, spyOn } from "bun:test";
 import { DEVICE_COOKIE_CLEARED } from "./services/access/auth.ts";
 import { Database } from "bun:sqlite";
@@ -7,23 +7,23 @@ import { createHash } from "node:crypto";
 import { hostname, tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { ConversationMonitor } from "./panes/conversation-monitor.ts";
-import { FakeAccountService } from "../../shared/account-service-fake.ts";
+import { FakeAccountService } from "../../packages/mux/account-service-fake.ts";
 import { pressInto, registerSnapshotPc } from "./account/listed-pc.test-helpers.ts";
 import { createServer } from "./index.ts";
 import { AgentDetector, catalogLocator } from "./panes/agent-catalog-detect.ts";
 import * as appModule from "./index.ts";
 import * as herdrClient from "./herdr/client.ts";
-import type { AgentKind, AgentStatus, ApiError, HealthAuth, IntegrationsResponse, LanExposure, PortalStatus, SecuritySummary, PushKey, RemoteAccess, SessionSnapshot, TabMoved, TabMovedToWorkspace, PaneFindResponse, PaneReadResult, UsageReport, WorkspaceCreated, WorktreeListing, WorktreeOpened, WorktreeRemoved } from "../../shared/protocol.ts";
-import { SUPPORTED_AGENT_KINDS } from "../../shared/supported-agents.ts";
+import type { AgentKind, AgentStatus, ApiError, HealthAuth, IntegrationsResponse, LanExposure, PortalStatus, SecuritySummary, PushKey, RemoteAccess, SessionSnapshot, TabMoved, TabMovedToWorkspace, PaneFindResponse, PaneReadResult, UsageReport, WorkspaceCreated, WorktreeListing, WorktreeOpened, WorktreeRemoved } from "../../packages/protocol/protocol.ts";
+import { SUPPORTED_AGENT_KINDS } from "../../packages/protocol/supported-agents.ts";
 import { HerdrUpdater } from "./services/updates/herdr-update.ts";
 import { PortalService } from "./services/access/portal.ts";
-import { noInstalledNotes, noUpdateNotes, readInstalledNotes, readUpdateNotes, unmanagedUpdateStatus, type HerdrUpdateStatus, type InstalledNotes, type UpdateNotes, type UpdateStatus } from "../../shared/update.ts";
+import { noInstalledNotes, noUpdateNotes, readInstalledNotes, readUpdateNotes, unmanagedUpdateStatus, type HerdrUpdateStatus, type InstalledNotes, type UpdateNotes, type UpdateStatus } from "../../packages/protocol/update.ts";
 import { connectUpdater } from "./services/updates/update-api.ts";
 import { USAGE_PROVIDERS, UsageService } from "./services/usage/usage.ts";
 import { VoiceService } from "./services/voice.ts";
 import { Telemetry } from "./services/telemetry.ts";
-import { telemetryHarnesses, type TelemetryActive, type TelemetryEvent, type TelemetryStatus } from "../../shared/telemetry.ts";
-import { NOTICE_VERSION } from "../../shared/telemetry-notice.ts";
+import { telemetryHarnesses, type TelemetryActive, type TelemetryEvent, type TelemetryStatus } from "../../packages/protocol/telemetry.ts";
+import { NOTICE_VERSION } from "../../packages/protocol/telemetry-notice.ts";
 import { DEFAULT_SETTINGS, telemetrySettingsSnapshot } from "../../src/lib/settings.ts";
 import { HerdrSocket } from "../../src/lib/ws.ts";
 import { HerdrError, herdrRpc, paneRead, paneSplit, ping, sessionSnapshot, subscribeEvents, tabCreate, workspaceCreate, workspaceClose } from "./herdr/client.ts";
@@ -34,15 +34,15 @@ import { handleMachineRequest } from "./routes/machine-api.ts";
 import type { MachineManager } from "./services/machines/machines.ts";
 import { TailnetIdentitySource } from "./services/access/tailscale.ts";
 import { forgetTranscriptState } from "./panes/conversation.ts";
-import type { RepoDiffFileList, RepoDiffFilePatch, RepoDiffRefs, SessionHistoryResponse, SessionResumeResponse } from "../../shared/protocol.ts";
+import type { RepoDiffFileList, RepoDiffFilePatch, RepoDiffRefs, SessionHistoryResponse, SessionResumeResponse } from "../../packages/protocol/protocol.ts";
 import { claudeProjectDir } from "./agents/claude/claude-store.ts";
 import { testShellEnv } from "../../scripts/test-shell.ts";
 import { PendingInputError, PendingInputs } from "./panes/pending-input.ts";
 import { loginPathProbe, ShellAgentLocator, type LoginPathProbe } from "./agents/common/shell-agent.ts";
 import { DeviceStore } from "./services/access/devices.ts";
-import type { HerdrCoreFacts, HerdrRuntimeFacts, MachineEvent, MachineSettings } from "../../shared/machines.ts";
+import type { HerdrCoreFacts, HerdrRuntimeFacts, MachineEvent, MachineSettings } from "../../packages/protocol/machines.ts";
 import type { RuntimeService, SwitchAnswer } from "./herdr-core/runtime-choice.ts";
-import { MAX_MUTED_PANES, type SharedPreferences } from "../../shared/preferences.ts";
+import { MAX_MUTED_PANES, type SharedPreferences } from "../../packages/protocol/preferences.ts";
 import { OmoStatus } from "./agents/omo/omo-status.ts";
 import { omoJobTasks } from "./agents/omo/omo-jobs.ts";
 import { ClaudeSubagentStatus } from "./agents/claude/claude-subagents.ts";
@@ -3588,7 +3588,7 @@ describe("WebSocket roles and status push", () => {
       const beforeWindow = globals.window;
       globals.window = globalThis;
       const hidden = new HerdrSocket(`ws://localhost:${server.port}/ws`);
-      const nextHidden = (matches: (message: import("../../shared/protocol.ts").ServerMessage) => boolean) =>
+      const nextHidden = (matches: (message: import("../../packages/protocol/protocol.ts").ServerMessage) => boolean) =>
         new Promise<void>((resolve, reject) => {
           const timeout = setTimeout(() => { off(); reject(new Error("hidden client did not answer")); }, 15_000);
           const off = hidden.on((message) => {
@@ -5749,7 +5749,7 @@ setInterval(() => {}, 1 << 30);
   }, 60_000);
 });
 
-// The shared preferences (shared/preferences.ts) over HTTP and the event stream: the muted panes
+// The shared preferences (packages/protocol/preferences.ts) over HTTP and the event stream: the muted panes
 // are always in the document, the first mute is a change of the empty list, a watching device
 // reads and cannot write, and two tabs' changes land as two revisions with both kept.
 const namedPreferences = (doc: SharedPreferences) => ({ ...doc, state_id: expect.stringMatching(/^[0-9a-f]{32}$/) });

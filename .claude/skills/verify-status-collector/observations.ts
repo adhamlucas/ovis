@@ -1,4 +1,4 @@
-import type { AgentStatus, HerdrPane } from "../../../shared/protocol.ts";
+import type { AgentStatus, HerdrPane } from "../../../packages/protocol/protocol.ts";
 import type { StatusCollectorHandlers } from "../../../apps/host/herdr-host/collector.ts";
 
 export type Rule = "COL-1" | "COL-2" | "COL-3" | "COL-4" | "COL-5";

@@ -12,9 +12,9 @@ const positions = new Map<string, ChatPosition>();
 let loaded = false;
 let saveTimer: number | null = null;
 
-import { searchPattern } from "../../shared/conversation-search.ts";
+import { searchPattern } from "../../packages/protocol/conversation-search.ts";
 
-export { conversationTurnAnchor as chatTurnAnchor } from "../../shared/conversation-search.ts";
+export { conversationTurnAnchor as chatTurnAnchor } from "../../packages/protocol/conversation-search.ts";
 
 const TEXT_NODE = 3;
 

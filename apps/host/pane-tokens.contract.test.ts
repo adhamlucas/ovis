@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { MachineEvent } from "../../shared/machines.ts";
+import type { MachineEvent } from "../../packages/protocol/machines.ts";
 import { herdrRpc, workspaceClose, workspaceCreate } from "./herdr/client.ts";
 import { createServer } from "./index.ts";
 import { authenticatedWebSocket } from "./platform/remote-websocket.ts";

@@ -78,7 +78,7 @@ for Ovis's code, with a link to the place that defines each one.
 | **Tab** | A herdr tab: one or more panes split inside one workspace, as herdr's prefix+c makes. Not a browser tab. | [Quick start](docs/guide.md#quick-start), [Features](docs/guide.md#features) |
 | **Workspace** | A herdr workspace: a project's group of tabs and their panes, one sidebar row each. | [Quick start](docs/guide.md#quick-start) |
 | **PC** | This computer or a remote one reached over SSH, each through its own herdr socket. The sidebar groups PC → workspace → pane, and drafts, held messages, recent panes and notifications name the PC together with the pane. | [Remote PCs](docs/remote-pcs.md), [Disconnects and updates](docs/remote-pcs.md#disconnects-and-updates) |
-| **Agent session** | An agent's own conversation: its ID and history in that agent's store. A resumable session-history row can reopen it; not every row carries resume data. Not a pane, a workspace or a herdr session. | `SessionHistoryRow` in [shared/session-history.ts](shared/session-history.ts), [How it works](docs/guide.md#how-it-works) |
+| **Agent session** | An agent's own conversation: its ID and history in that agent's store. A resumable session-history row can reopen it; not every row carries resume data. Not a pane, a workspace or a herdr session. | `SessionHistoryRow` in [packages/protocol/session-history.ts](packages/protocol/session-history.ts), [How it works](docs/guide.md#how-it-works) |
 
 A **browser tab** is the browser tab showing Ovis; it shows herdr tabs but is not one. A
 **herdr session** is a running herdr server, picked by its socket
@@ -90,7 +90,7 @@ the context does not make it clear. The dialog that makes a workspace is
 
 ## What a change needs
 
-- **HTTP or WebSocket contract:** change both sides through `shared/protocol.ts` and cover it with a
+- **HTTP or WebSocket contract:** change both sides through `packages/protocol/protocol.ts` and cover it with a
   contract test (`apps/host/api.contract.test.ts` for endpoints). A test that needs a live herdr is named
   `*.contract.test.ts`.
 - **Stored formats:** a change to the structure of a stored browser record or state-directory

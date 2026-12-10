@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Check } from "lucide-react";
 
-import type { MovePane, MovePlan, MoveStatus, MoveStopAllOffer, MoveStopping } from "../../shared/runtime-move.ts";
+import type { MovePane, MovePlan, MoveStatus, MoveStopAllOffer, MoveStopping } from "../../packages/protocol/runtime-move.ts";
 import type { Translate } from "../lib/i18n.ts";
 import { agentName, blockingPanes, moveReasonText, moveStepText, moveWhyText, paneAgent, paneTitle, tabPaneIds, verdictTag } from "../lib/runtimeMove.ts";
 

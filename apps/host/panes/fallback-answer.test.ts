@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { InteractivePrompt } from "../../../shared/protocol.ts";
+import type { InteractivePrompt } from "../../../packages/protocol/protocol.ts";
 import { agentPickerOwnsScreen } from "../dialogs/fallback.ts";
 import { handlePromptRequest, parseFallbackPrompt } from "./prompt.ts";
 import * as recordCards from "./record-cards.ts";

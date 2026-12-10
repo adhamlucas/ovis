@@ -6,7 +6,7 @@ import { join, resolve } from "node:path";
 
 import * as herdr from "../../herdr/client.ts";
 import { forgetOpencodeRead, forgetOpencodeState, OPENCODE_ROW_SIZE, opencodeConversation, opencodeDatabasePath, opencodeFreshSession, opencodeImage, opencodeReadKey, opencodeRecord, opencodeSessionId, opencodeSessionsTitled, opencodeToolOutput, opencodeTurns, pageStart, type OpencodeAnswer, type RowMeta } from "./opencode.ts";
-import type { ConversationPart, ConversationTurn } from "../../../../shared/protocol.ts";
+import type { ConversationPart, ConversationTurn } from "../../../../packages/protocol/protocol.ts";
 
 const root = mkdtempSync(join(tmpdir(), "herdr-opencode-store-"));
 const opened: Database[] = [];

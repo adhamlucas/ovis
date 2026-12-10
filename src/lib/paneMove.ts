@@ -5,7 +5,7 @@
  * text waits there for its Send or Discard, as it did before. What another browser keeps, and a
  * move made elsewhere (herdr's TUI), are not seen here.
  */
-import { paneStorageId } from "../../shared/machines.ts";
+import { paneStorageId } from "../../packages/protocol/machines.ts";
 import { moveCardText } from "./cardText.ts";
 import { moveChatPosition } from "./chatScrollMemory.ts";
 import { pendingMessages } from "./pendingMessages.ts";

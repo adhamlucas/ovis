@@ -1,4 +1,4 @@
-import type { TelemetryAction, TelemetryActionSource, TelemetryCounter } from "../../shared/telemetry.ts";
+import type { TelemetryAction, TelemetryActionSource, TelemetryCounter } from "../../packages/protocol/telemetry.ts";
 import type { AppActions } from "./actions.ts";
 import { actionsCan, actionUse, tally, usageCounters } from "./usageCounters.ts";
 

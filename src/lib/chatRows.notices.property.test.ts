@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import type { ConversationTurn } from "../../shared/protocol.ts";
-import { fc } from "../../shared/property.test-helpers.ts";
+import type { ConversationTurn } from "../../packages/protocol/protocol.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { createChatRowSlots, growChatRowSlots } from "./chatRows.ts";
 
 test("interleaving notices preserves every already-visible turn's row identity (#2545)", () => {

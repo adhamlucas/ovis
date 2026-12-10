@@ -9,8 +9,8 @@
  * or was aborted a rest after a failure. A cloud conversation keeps its messages on the server:
  * its status stays unknown.
  */
-import type { AgentStatus } from "../../../../shared/herdr-api.generated.ts";
-import type { HerdrPane } from "../../../../shared/protocol.ts";
+import type { AgentStatus } from "../../../../packages/protocol/herdr-api.generated.ts";
+import type { HerdrPane } from "../../../../packages/protocol/protocol.ts";
 import { LETTA_ASKING_TITLE, LETTA_BUSY_TITLE, titleStatus } from "../../../../server/agent-identity.ts";
 import { gjcTurnAfter } from "../gjc/gjc-status.ts";
 import { lettaMessagesPath, resolveLettaTranscript } from "./letta-store.ts";

@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from "bun:test";
 import { isValidElement, type ReactNode } from "react";
-import { ACCOUNT_FEATURE, MuxProtocolError, RELAY_PROTOCOL } from "../../../shared/relay-mux.ts";
-import { encodeOffer } from "../../../shared/relay-offer.ts";
-import { exportPublicKey, generateKeyPair } from "../../../shared/relay-e2ee.ts";
-import { deriveServerId } from "../../../shared/relay-server-proof.ts";
+import { ACCOUNT_FEATURE, MuxProtocolError, RELAY_PROTOCOL } from "../../../packages/mux/relay-mux.ts";
+import { encodeOffer } from "../../../packages/mux/relay-offer.ts";
+import { exportPublicKey, generateKeyPair } from "../../../packages/mux/relay-e2ee.ts";
+import { deriveServerId } from "../../../packages/crypto/relay-server-proof.ts";
 import { RelayShell, type RelayShellProps } from "../../components/RelayShell.tsx";
 import { relayFailureText } from "../../components/relayFailureText.ts";
 import { memoryAccountStore } from "../account/store.ts";

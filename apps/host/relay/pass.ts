@@ -8,9 +8,9 @@
 import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { importPublicKey, importSecretKey } from "../../../shared/relay-e2ee.ts";
-import { parseRelayPass, RELAY_PASS_LIFETIME_S, RELAY_PASS_SKEW_S } from "../../../shared/relay-pass.ts";
-import { answerServerChallenge } from "../../../shared/relay-server-proof.ts";
+import { importPublicKey, importSecretKey } from "../../../packages/mux/relay-e2ee.ts";
+import { parseRelayPass, RELAY_PASS_LIFETIME_S, RELAY_PASS_SKEW_S } from "../../../packages/protocol/relay-pass.ts";
+import { answerServerChallenge } from "../../../packages/crypto/relay-server-proof.ts";
 import { isJsonObject } from "../platform/http.ts";
 import { writePrivateState } from "../platform/private-state.ts";
 import type { RelayIdentity } from "./identity.ts";

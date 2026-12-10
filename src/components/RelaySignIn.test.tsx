@@ -2,11 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, jest, mock, spyOn } from "
 import { act } from "react";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 
-import { FakeAccountService } from "../../shared/account-service-fake.ts";
-import type { AccountMoveRequest, AccountMoveStatus, RelayStatus } from "../../shared/protocol.ts";
+import { FakeAccountService } from "../../packages/mux/account-service-fake.ts";
+import type { AccountMoveRequest, AccountMoveStatus, RelayStatus } from "../../packages/protocol/protocol.ts";
 import { MOVE_STATUS_MS } from "../lib/account/movePc.ts";
-import { exportPublicKey, generateKeyPair } from "../../shared/relay-e2ee.ts";
-import { deriveServerId } from "../../shared/relay-server-proof.ts";
+import { exportPublicKey, generateKeyPair } from "../../packages/mux/relay-e2ee.ts";
+import { deriveServerId } from "../../packages/crypto/relay-server-proof.ts";
 import { indexedAccountStore } from "../lib/account/store.ts";
 import { useLinkPageSignIn } from "../lib/account/useLinkPageSignIn.ts";
 import { handOverReturn } from "../lib/account/ownWindow.ts";

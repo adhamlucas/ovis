@@ -1,4 +1,4 @@
-import type { PluginActionRequest, PluginActionResult } from "../../shared/protocol.ts";
+import type { PluginActionRequest, PluginActionResult } from "../../packages/protocol/protocol.ts";
 
 export const PLUGIN_POLL_MS = 1_000;
 

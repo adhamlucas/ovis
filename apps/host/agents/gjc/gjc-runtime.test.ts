@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, utimesSync, 
 import { tmpdir } from "node:os";
 import { join, win32 } from "node:path";
 
-import { GJC_NATIVE_DIRECTORY, type GjcNativeBinding } from "../../../../shared/gjc-native.ts";
+import { GJC_NATIVE_DIRECTORY, type GjcNativeBinding } from "../../../../packages/protocol/gjc-native.ts";
 import { forgetGjcPane, forgetGjcState, gjcPidUnderShell, gjcSessionFile, gjcTranscriptForPane, isGjcProcess, recentProcessTable, storeRelative, terminalBreadcrumb } from "./gjc-runtime.ts";
 
 const tempDir = (prefix: string) => realpathSync(mkdtempSync(join(tmpdir(), prefix)));

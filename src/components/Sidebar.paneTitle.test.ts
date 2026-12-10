@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import type { PaneInfo } from "../../shared/protocol.ts";
+import type { PaneInfo } from "../../packages/protocol/protocol.ts";
 import { alertPaneTitle, displayPaneTitle, tabPaneTitle } from "./Sidebar.tsx";
 
 // a herdr-core shell whose program set no title: hc reports it as "", beside the folder it runs in (#3231)

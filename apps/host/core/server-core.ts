@@ -1,5 +1,5 @@
 import type { WebSocketHandler } from "bun";
-import type { PaneContext, SessionSnapshot } from "../../../shared/protocol.ts";
+import type { PaneContext, SessionSnapshot } from "../../../packages/protocol/protocol.ts";
 import type { DeviceStore } from "../services/access/devices.ts";
 import { ping, HerdrError } from "../herdr/client.ts";
 import { windowsControlBinary } from "../terminal/windows-control.ts";

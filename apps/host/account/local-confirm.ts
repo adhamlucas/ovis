@@ -14,7 +14,7 @@ import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { closeSync, fstatSync, readFileSync, rmSync, writeSync } from "node:fs";
 import { join } from "node:path";
-import { CONFIRM_MS } from "../../../shared/account-devices-api.ts";
+import { CONFIRM_MS } from "../../../packages/protocol/account-devices-api.ts";
 import { machineForwardingHeaders } from "../services/access/access.ts";
 import { writePrivateState } from "../platform/private-state.ts";
 

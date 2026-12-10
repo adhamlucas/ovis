@@ -9,7 +9,7 @@
  * for the server; a redirect is not followed (a 3xx is a refusal), and only an answer in the route's own shape counts as
  * done.
  */
-import { loopbackOrigin } from "../../shared/loopback-origin.ts";
+import { loopbackOrigin } from "../../packages/protocol/loopback-origin.ts";
 import type { WorktreeTarget } from "../model/effects.ts";
 import { SCREEN_DESKTOP_IDENTITY, SCREEN_DESKTOP_RECORD } from "../start.ts";
 
@@ -50,7 +50,7 @@ export function ovisServer(
       method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(CALL_MS), redirect: "manual", proxy: false,
     };
     if (record !== undefined) {
-      const { desktopCommandListener } = await import("../../shared/desktop-command-listener.ts");
+      const { desktopCommandListener } = await import("../../packages/protocol/desktop-command-listener.ts");
       const current = await desktopCommandListener(record);
       if (current === null || current.identity !== identity || `http://127.0.0.1:${current.port}` !== origin) {
         return { ok: false, code: "ovis_desktop_changed", message: "" };

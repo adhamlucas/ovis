@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { AGENT_CATALOG } from "../../../shared/agent-catalog.ts";
+import { AGENT_CATALOG } from "../../../packages/protocol/agent-catalog.ts";
 import { AgentDetector } from "./agent-catalog-detect.ts";
 import { AgentInstaller } from "./agent-catalog-install.ts";
 import * as herdr from "../herdr/client.ts";

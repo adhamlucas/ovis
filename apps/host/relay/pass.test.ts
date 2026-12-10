@@ -2,7 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { signRelayPass } from "../../../shared/relay-pass.ts";
+import { signRelayPass } from "../../../packages/protocol/relay-pass.ts";
 import { loadRelayIdentity } from "./identity.ts";
 import { RelayPassKeeper, retryAfterMs } from "./pass.ts";
 import { bounded, deferred, TestClock } from "./test-helpers.ts";

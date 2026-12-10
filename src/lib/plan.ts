@@ -1,4 +1,4 @@
-import type { PlanStep } from "../../shared/protocol.ts";
+import type { PlanStep } from "../../packages/protocol/protocol.ts";
 
 export function planWaves(steps: readonly PlanStep[]): PlanStep[][] {
   const byId = new Map(steps.map((step) => [step.id, step]));

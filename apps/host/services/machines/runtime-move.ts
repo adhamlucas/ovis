@@ -1,8 +1,8 @@
 import { statSync } from "node:fs";
-import type { PaneInfo, PaneLayoutSnapshot, PaneProcessInfo, SessionSnapshot } from "../../../../shared/herdr-api.generated.ts";
-import type { HerdrRuntimeFacts, RuntimeName } from "../../../../shared/machines.ts";
-import type { MoveNode, MovePane, MovePlan, MoveUnavailable, MoveVerdict, MoveWorkspace } from "../../../../shared/runtime-move.ts";
-import type { SessionHistoryAgent } from "../../../../shared/session-history.ts";
+import type { PaneInfo, PaneLayoutSnapshot, PaneProcessInfo, SessionSnapshot } from "../../../../packages/protocol/herdr-api.generated.ts";
+import type { HerdrRuntimeFacts, RuntimeName } from "../../../../packages/protocol/machines.ts";
+import type { MoveNode, MovePane, MovePlan, MoveUnavailable, MoveVerdict, MoveWorkspace } from "../../../../packages/protocol/runtime-move.ts";
+import type { SessionHistoryAgent } from "../../../../packages/protocol/session-history.ts";
 import { isSessionHistoryAgent, listSessions, type SessionHistoryOptions } from "../../panes/session-history.ts";
 
 export const RUNTIME_MOVE_PATH = "/api/runtime/move";

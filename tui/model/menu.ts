@@ -3,7 +3,7 @@
  * Enter or by a click. It opens by a click on the sidebar's menu button, or by the screen's own key after the prefix.
  */
 import type { KeyInput } from "./effects.ts";
-import type { HerdrAction } from "../../shared/herdr-keys.ts";
+import type { HerdrAction } from "../../packages/protocol/herdr-keys.ts";
 
 /** The menu's entries, in herdr's order: each runs its action. */
 export const MENU_ENTRIES = ["settings", "help", "reload_config", "detach"] as const satisfies readonly HerdrAction[];

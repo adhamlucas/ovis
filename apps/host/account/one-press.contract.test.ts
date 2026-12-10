@@ -9,14 +9,14 @@ import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rm
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { accountDeviceId, exportAccountKey, newRecordId, signAccountRecord } from "../../../shared/account-records.ts";
-import { channelBinding, importPublicKey } from "../../../shared/relay-e2ee.ts";
-import { fromBase64Url, pairCommitment, pairDigits, randomPairNonce, toBase64Url } from "../../../shared/relay-pair-sas.ts";
+import { accountDeviceId, exportAccountKey, newRecordId, signAccountRecord } from "../../../packages/crypto/account-records.ts";
+import { channelBinding, importPublicKey } from "../../../packages/mux/relay-e2ee.ts";
+import { fromBase64Url, pairCommitment, pairDigits, randomPairNonce, toBase64Url } from "../../../packages/crypto/relay-pair-sas.ts";
 import { handleRequest, type ServerContext } from "../routes/dispatch.ts";
 import { createServer } from "../index.ts";
 import { ask, firstPairingRead, linkRecord, memberRow, pairingPc, phone, provingDevice, sendLink, setUpFor, signedInWith, vouchFor, type Pc, type Phone } from "./pairing.test-helpers.ts";
 import { bounded, relayConnection, TestClock } from "../relay/test-helpers.ts";
-import { ACCOUNT_OPENS_ALL_FEATURE, FrameType, PAIR_INTENT_ACCOUNT, PAIR_SAS_FEATURE } from "../../../shared/relay-mux.ts";
+import { ACCOUNT_OPENS_ALL_FEATURE, FrameType, PAIR_INTENT_ACCOUNT, PAIR_SAS_FEATURE } from "../../../packages/mux/relay-mux.ts";
 import { privateStateFs } from "../platform/private-state.ts";
 import { pressOnce } from "./one-press.ts";
 
@@ -1454,7 +1454,7 @@ test("first-PC exemption: an account never used, signed in with Google whose two
 });
 
 // account#62: device keys count only once the account had a confirmed or admitted PC, since a person may sign in on the
-// phone first; the fake's own tests hold that they count from then on (shared/account-service-fake.test.ts)
+// phone first; the fake's own tests hold that they count from then on (packages/mux/account-service-fake.test.ts)
 test("first-PC exemption: an account whose only device key (revoked included) came before any PC adds its first PC in one press", async () => {
   const f = await pc();
   await setUpFor(f, "acct_phone_first");

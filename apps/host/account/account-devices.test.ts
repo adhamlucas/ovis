@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DeviceStore } from "../services/access/devices.ts";
 import { privateStateFs } from "../platform/private-state.ts";
-import { accountDeviceId } from "../../../shared/account-records.ts";
+import { accountDeviceId } from "../../../packages/crypto/account-records.ts";
 import { PcAccountState } from "./pc-binding.ts";
 import { migrateAccountState } from "./legacy-state.ts";
 import { ACCOUNT_DEVICES_FILE, AccountDeviceStore, type AccountRowPorts, accountRowsFor } from "./account-devices.ts";

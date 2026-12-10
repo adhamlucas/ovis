@@ -1,4 +1,4 @@
-import type { SessionSnapshot } from "../../../shared/protocol.ts";
+import type { SessionSnapshot } from "../../../packages/protocol/protocol.ts";
 
 const MAX_ENDED = 64;
 

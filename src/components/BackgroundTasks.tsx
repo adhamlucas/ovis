@@ -12,7 +12,7 @@ import { useT } from "../lib/i18n.ts";
 import { useLiveElapsedRef } from "../lib/liveClock.ts";
 import { useVisibleAnimation } from "../lib/visibleAnimation.ts";
 import { usePhoneSheetBack } from "../lib/sheetHistory.ts";
-import type { AgentStatus, OmoRun, OmoRunNode, OmoTask, PlanStep, PlanSummary } from "../../shared/protocol.ts";
+import type { AgentStatus, OmoRun, OmoRunNode, OmoTask, PlanStep, PlanSummary } from "../../packages/protocol/protocol.ts";
 
 const POLL_MS = 3000;
 

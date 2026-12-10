@@ -1,6 +1,6 @@
 import { posix } from "node:path";
 
-import type { FileInfo } from "../../../../shared/files.ts";
+import type { FileInfo } from "../../../../packages/protocol/files.ts";
 import { directoryListing } from "./directories.ts";
 import { byteRange, crossSiteFileRead, fileHeaders, kindFrom, mimeOf } from "./file-view.ts";
 import { badRequest, isJsonObject, jsonResponse } from "../../platform/http.ts";
@@ -144,7 +144,7 @@ async function run(hc: MachineHc, args: [op: "list" | "stat" | "read", path: str
 /** A path hc can pass to a program: none holds a NUL. */
 const passable = (path: string): boolean => !path.includes("\0");
 
-/** GET /api/workspace/directories there (shared/directories.ts), without making a folder. */
+/** GET /api/workspace/directories there (packages/protocol/directories.ts), without making a folder. */
 async function listFolder(hc: MachineHc, path: string, hidden: boolean, withFiles: boolean, base: string | null): Promise<Response> {
   const invalid = () => badRequest("invalid_cwd", "path must be a directory this user can read");
   if (!passable(path)) return invalid();

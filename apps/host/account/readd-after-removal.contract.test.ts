@@ -7,13 +7,13 @@ import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { accountDeviceId } from "../../../shared/account-records.ts";
-import { openRelayChannel, type RelayChannel } from "../../../shared/relay-channel.ts";
-import type { RelayDevice } from "../../../shared/relay-device.ts";
-import { channelBinding, importPublicKey } from "../../../shared/relay-e2ee.ts";
-import { ACCOUNT_FEATURE, ACCOUNT_LISTING_ERRORS, FrameType, PAIR_INTENT_ACCOUNT, PAIR_SAS_FEATURE } from "../../../shared/relay-mux.ts";
-import { decodeOffer } from "../../../shared/relay-offer.ts";
-import { fromBase64Url, pairCommitment, pairDigits, randomPairNonce, toBase64Url } from "../../../shared/relay-pair-sas.ts";
+import { accountDeviceId } from "../../../packages/crypto/account-records.ts";
+import { openRelayChannel, type RelayChannel } from "../../../packages/mux/relay-channel.ts";
+import type { RelayDevice } from "../../../packages/mux/relay-device.ts";
+import { channelBinding, importPublicKey } from "../../../packages/mux/relay-e2ee.ts";
+import { ACCOUNT_FEATURE, ACCOUNT_LISTING_ERRORS, FrameType, PAIR_INTENT_ACCOUNT, PAIR_SAS_FEATURE } from "../../../packages/mux/relay-mux.ts";
+import { decodeOffer } from "../../../packages/mux/relay-offer.ts";
+import { fromBase64Url, pairCommitment, pairDigits, randomPairNonce, toBase64Url } from "../../../packages/crypto/relay-pair-sas.ts";
 import { readDeviceRegistry } from "../services/access/devices.ts";
 import { createServer } from "../index.ts";
 import { DirectCarrier } from "../relay/direct.ts";
@@ -275,7 +275,7 @@ test("a device that pairs again with the PC's QR code takes the place of no row 
 });
 
 /**
- * The app's own channel code (shared/relay-channel.ts) signing in with the record it saved for the row `id`: the
+ * The app's own channel code (packages/mux/relay-channel.ts) signing in with the record it saved for the row `id`: the
  * channel and how the PC ended it, or the code the PC refused the sign-in with.
  */
 async function appSignIn(served: Served, id: string, key: Phone): Promise<{ channel: RelayChannel; ended: Promise<string> } | string> {

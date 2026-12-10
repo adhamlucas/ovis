@@ -9,10 +9,10 @@ import { ACCOUNT, pressInto } from "../../../apps/host/account/listed-pc.test-he
 import { RelayService } from "../../../apps/host/relay/service.ts";
 import { RelaySession } from "../../../apps/host/relay/session.ts";
 import { bounded, deferred, relayFixture, TestClock } from "../../../apps/host/relay/test-helpers.ts";
-import { accountDeviceId } from "../../../shared/account-records.ts";
-import { FakeAccountService, WEB_REDIRECT } from "../../../shared/account-service-fake.ts";
-import { decodeFrame, FrameType } from "../../../shared/relay-mux.ts";
-import type { TelemetryOpenWay } from "../../../shared/telemetry.ts";
+import { accountDeviceId } from "../../../packages/crypto/account-records.ts";
+import { FakeAccountService, WEB_REDIRECT } from "../../../packages/mux/account-service-fake.ts";
+import { decodeFrame, FrameType } from "../../../packages/mux/relay-mux.ts";
+import type { TelemetryOpenWay } from "../../../packages/protocol/telemetry.ts";
 import { RelayShell, type RelayShellProps } from "../../components/RelayShell.tsx";
 import { beginSignIn } from "../account/signin.ts";
 import { memoryAccountStore } from "../account/store.ts";

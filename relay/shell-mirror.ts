@@ -13,7 +13,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { SHELL_POLICY_FILES, shellPoliciesOf } from "../shared/web-policy.ts";
+import { SHELL_POLICY_FILES, shellPoliciesOf } from "../packages/protocol/web-policy.ts";
 
 export const APP = "https://app.ovis.sh";
 export const REPOSITORY = "ovis-sh/ovis";

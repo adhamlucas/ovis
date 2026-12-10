@@ -49,7 +49,7 @@ import { chromium, type Browser, type Locator, type Page } from "playwright-core
 import panes from "../site/demo/fixtures/panes.json";
 import { CHATS } from "../site/demo/fixtures.ts";
 import { KO } from "../src/lib/i18n.ko.ts";
-import type { ConversationTurn } from "../shared/protocol.ts";
+import type { ConversationTurn } from "../packages/protocol/protocol.ts";
 import { appFaces } from "./app-faces.ts";
 import { chromePath } from "./chrome-path.ts";
 import { moves, ringOwner, targetVerdict, walkFocus, type FocusStop, type Layout, type Rect, type RingRead } from "./design-gate-checks.ts";

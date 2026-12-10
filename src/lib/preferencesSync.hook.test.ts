@@ -6,7 +6,7 @@ import { act, createElement, type ReactElement } from "react";
 import { openPage, type Page } from "./page.fixture.ts";
 import { handlePreferencesRequest, PreferenceStore } from "../../apps/host/services/preferences.ts";
 const named = <T extends object>(doc: T) => ({ ...doc, state_id: expect.stringMatching(/^[0-9a-f]{32}$/) });
-import type { PreferencesPut, SharedPreferences } from "../../shared/preferences.ts";
+import type { PreferencesPut, SharedPreferences } from "../../packages/protocol/preferences.ts";
 import { DEFAULT_SETTINGS, SettingsProvider, sanitizeSettings, useSettings, type Settings } from "./settings.ts";
 import { currentSidebarPins, setSidebarPins } from "./sidebarPins.ts";
 import { currentPaneMutes, setPaneMutes } from "./paneMutes.ts";

@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { act, createElement } from "react";
 import { openPage, type Page } from "../lib/page.fixture.ts";
-import { FakeAccountService, PC_NEW_MS, WEB_REDIRECT } from "../../shared/account-service-fake.ts";
-import { generateKeyPair } from "../../shared/relay-e2ee.ts";
-import { deriveServerId } from "../../shared/relay-server-proof.ts";
+import { FakeAccountService, PC_NEW_MS, WEB_REDIRECT } from "../../packages/mux/account-service-fake.ts";
+import { generateKeyPair } from "../../packages/mux/relay-e2ee.ts";
+import { deriveServerId } from "../../packages/crypto/relay-server-proof.ts";
 import type { MyPc } from "../lib/account/myPcs.ts";
 import { AccountService } from "../lib/account/service.ts";
-import type { AccountOs } from "../../shared/account-asker.ts";
+import type { AccountOs } from "../../packages/protocol/account-asker.ts";
 import { beginSignIn, finishSignIn, signInReturn } from "../lib/account/signin.ts";
 import { memoryAccountStore, memoryLock, newKey, type AccountProvider, type AccountStore } from "../lib/account/store.ts";
 import { accountOpenablePcs } from "../lib/relay/pcPick.ts";

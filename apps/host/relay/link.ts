@@ -1,19 +1,19 @@
-import { importPublicKey, importSecretKey, openDaemonSecureChannel } from "../../../shared/relay-e2ee.ts";
-import type { Transport } from "../../../shared/relay-e2ee.ts";
-import type { MuxClock } from "../../../shared/relay-mux-engine.ts";
+import { importPublicKey, importSecretKey, openDaemonSecureChannel } from "../../../packages/mux/relay-e2ee.ts";
+import type { Transport } from "../../../packages/mux/relay-e2ee.ts";
+import type { MuxClock } from "../../../packages/mux/relay-mux-engine.ts";
 import type { RequestServices } from "../routes/dispatch.ts";
 import type { RelayIdentity } from "./identity.ts";
-import { PAIR_APPROVAL_MS } from "../../../shared/relay-pair-sas.ts";
+import { PAIR_APPROVAL_MS } from "../../../packages/crypto/relay-pair-sas.ts";
 import { RelaySession, relayClock } from "./session.ts";
 import type { RelaySocketHandlers } from "./virtual-socket.ts";
 import { appBuild } from "../services/updates/app-revision.ts";
 import { MIN_SUPPORTED_CLIENT_VERSION } from "./client-floor.ts";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { answerServerChallenge, PERMANENT_SERVER_PROOF_REFUSALS, SERVER_PROOF_CLOSE } from "../../../shared/relay-server-proof.ts";
-import { RELAY_PASS_CLOSE, RELAY_PASS_HEADER, parseRelayPass, relayPassAdmitsNewSessions } from "../../../shared/relay-pass.ts";
+import { answerServerChallenge, PERMANENT_SERVER_PROOF_REFUSALS, SERVER_PROOF_CLOSE } from "../../../packages/crypto/relay-server-proof.ts";
+import { RELAY_PASS_CLOSE, RELAY_PASS_HEADER, parseRelayPass, relayPassAdmitsNewSessions } from "../../../packages/protocol/relay-pass.ts";
 import { SignedInSessions } from "./admissions.ts";
-import type { RelayErrorCode } from "../../../shared/protocol.ts";
-import { startWakeDetector, type WakeDetector } from "../../../shared/relay-wake.ts";
+import type { RelayErrorCode } from "../../../packages/protocol/protocol.ts";
+import { startWakeDetector, type WakeDetector } from "../../../packages/mux/relay-wake.ts";
 
 export type LinkErrorCode = Extract<RelayErrorCode, "relay_unreachable" | "server_key_refused" | "pass_required">;
 

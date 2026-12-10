@@ -10,7 +10,7 @@
  * server still waits: several questions in one request (Codex's tabs), secret input, "None of the above" and its notes.
  */
 import { createHash } from "node:crypto";
-import type { PromptAnswer } from "../../../../shared/protocol.ts";
+import type { PromptAnswer } from "../../../../packages/protocol/protocol.ts";
 import { answerServedQuestion, servedAnswered, servedQuestions, servedWaitsOnNone } from "../../approvals/codex.ts";
 import type { CodexAsk } from "../../approvals/codex-status.ts";
 import type { ParsedPrompt } from "../../dialogs/shared.ts";

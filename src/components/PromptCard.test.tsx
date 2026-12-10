@@ -3,7 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { openPage } from "../lib/page.fixture.ts";
 
-import type { InteractivePrompt } from "../../shared/protocol.ts";
+import type { InteractivePrompt } from "../../packages/protocol/protocol.ts";
 import { translate } from "../lib/i18n.ts";
 import * as settingsModule from "../lib/settings.ts";
 import { SettingsProvider } from "../lib/settings.ts";

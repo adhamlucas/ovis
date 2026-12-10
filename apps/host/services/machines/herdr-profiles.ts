@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import type { SshTarget } from "../../../../shared/machines.ts";
+import type { SshTarget } from "../../../../packages/protocol/machines.ts";
 import { validateTarget } from "../access/machine-security.ts";
 
 /** Saved by the local herdr client; reading its catalog never connects to a host. */

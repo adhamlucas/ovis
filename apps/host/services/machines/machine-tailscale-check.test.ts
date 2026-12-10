@@ -2,7 +2,7 @@ import { afterEach, expect, it, spyOn } from "bun:test";
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Machine, MachineEvent } from "../../../../shared/machines.ts";
+import type { Machine, MachineEvent } from "../../../../packages/protocol/machines.ts";
 import type { CompletionTracker } from "../../panes/completion.ts";
 import { MachineManager } from "./machines.ts";
 import type { PushService } from "../notify/push.ts";

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { AgentTaskStatus, agyTasks, readTaskLine, taskCount, type SessionTasks, type TaskCount } from "./agent-tasks.ts";
-import type { HerdrPane } from "../../../shared/protocol.ts";
+import type { HerdrPane } from "../../../packages/protocol/protocol.ts";
 
 const T0 = Date.parse("2026-11-09T04:00:00Z");
 const iso = (minute: number): string => new Date(T0 + minute * 60_000).toISOString().replace(/\.000Z$/, "Z");

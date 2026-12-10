@@ -1,6 +1,6 @@
-import type { OmoTask } from "../../../shared/protocol.ts";
+import type { OmoTask } from "../../../packages/protocol/protocol.ts";
 import { readAgyTask, type AgyTaskState } from "../agents/agy/agy-task-ledger.ts";
-import { listOnlyAgent, type TaskAgent } from "../../../shared/task-agents.ts";
+import { listOnlyAgent, type TaskAgent } from "../../../packages/protocol/task-agents.ts";
 import { grokSnapshot, readRecordedTask, type RecordedTaskState } from "../agents/common/recorded-task-ledger.ts";
 
 export const START_SLACK_MS = 60_000;

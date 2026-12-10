@@ -1,4 +1,4 @@
-import type { RepoBranch, RepoBranches, RepoCommit, RepoCommitDetail, RepoLog } from "../../../../shared/protocol.ts";
+import type { RepoBranch, RepoBranches, RepoCommit, RepoCommitDetail, RepoLog } from "../../../../packages/protocol/protocol.ts";
 import { errorResponse, jsonResponse } from "../../platform/http.ts";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";

@@ -1,4 +1,4 @@
-import type { TelemetrySurface } from "../../shared/telemetry.ts";
+import type { TelemetrySurface } from "../../packages/protocol/telemetry.ts";
 import { isAppWindow } from "./install.ts";
 import { inAndroidApp, inMacApp, inNativeApp } from "./nativeApp.ts";
 
@@ -11,7 +11,7 @@ export interface SurfaceInput {
 }
 
 /**
- * The kind of screen this page runs on, for the daily anonymous usage counts (shared/telemetry.ts
+ * The kind of screen this page runs on, for the daily anonymous usage counts (packages/protocol/telemetry.ts
  * TELEMETRY_SURFACES). A phone or tablet is told by its user agent; an iPad that asks for desktop
  * pages names itself a Mac but has a touch screen.
  */

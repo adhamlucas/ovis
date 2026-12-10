@@ -10,11 +10,11 @@
  */
 import { afterEach, expect, test } from "bun:test";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { accountDeviceId, exportAccountKey } from "../../shared/account-records.ts";
-import { decodeOffer } from "../../shared/relay-offer.ts";
-import { channelBinding, importPublicKey } from "../../shared/relay-e2ee.ts";
-import { FrameType, PAIR_INTENT_ACCOUNT, PAIR_SAS_FEATURE, type MuxFrame } from "../../shared/relay-mux.ts";
-import { fromBase64Url, pairCommitment, pairDigits, randomPairNonce, toBase64Url } from "../../shared/relay-pair-sas.ts";
+import { accountDeviceId, exportAccountKey } from "../../packages/crypto/account-records.ts";
+import { decodeOffer } from "../../packages/mux/relay-offer.ts";
+import { channelBinding, importPublicKey } from "../../packages/mux/relay-e2ee.ts";
+import { FrameType, PAIR_INTENT_ACCOUNT, PAIR_SAS_FEATURE, type MuxFrame } from "../../packages/mux/relay-mux.ts";
+import { fromBase64Url, pairCommitment, pairDigits, randomPairNonce, toBase64Url } from "../../packages/crypto/relay-pair-sas.ts";
 import { PAIRING_LINK_MS } from "../host/services/access/devices.ts";
 import { ask, ended, linkRecord, pairingPc, phone, sendLink, signedInWith, vouchFor, type Pc, type Phone } from "../host/account/pairing.test-helpers.ts";
 import { bounded, deferred, relayConnection, TestClock } from "../host/relay/test-helpers.ts";

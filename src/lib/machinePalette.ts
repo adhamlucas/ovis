@@ -1,5 +1,5 @@
-import type { Machine } from "../../shared/machines.ts";
-import type { HerdrPane, WorkspaceInfo } from "../../shared/protocol.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
+import type { HerdrPane, WorkspaceInfo } from "../../packages/protocol/protocol.ts";
 import type { Translate } from "./i18n.ts";
 import type { KnownStatus } from "./status.ts";
 import { filterPanesByStatus, scorePanes, type PaletteStatusFilter } from "./paletteSearch.ts";

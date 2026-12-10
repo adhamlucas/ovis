@@ -1,4 +1,4 @@
-import { INSTALL_ID, noInstalledNotes, noUpdateNotes, readInstalledNotes, readUpdateNotes, REVISION, unmanagedUpdateStatus, updateIpcMessage, type InstalledNotes, type UpdateNotes, type UpdateRequest, type UpdateStatus } from "../../../../shared/update.ts";
+import { INSTALL_ID, noInstalledNotes, noUpdateNotes, readInstalledNotes, readUpdateNotes, REVISION, unmanagedUpdateStatus, updateIpcMessage, type InstalledNotes, type UpdateNotes, type UpdateRequest, type UpdateStatus } from "../../../../packages/protocol/update.ts";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { isJsonObject, jsonResponse, setRequestRoute } from "../../platform/http.ts";

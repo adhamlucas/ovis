@@ -1,4 +1,4 @@
-import type { AgentStatus } from "../../shared/protocol.ts";
+import type { AgentStatus } from "../../packages/protocol/protocol.ts";
 
 export interface BlankChat {
   loaded: boolean;

@@ -4,14 +4,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { backoffDelay, HerdrSocket, markTyped } from "./ws.ts";
 import { sendInOrder } from "./sendInOrder.ts";
 import { nativeTransport, setTransport, type WebSocketLike } from "./transport.ts";
-import type { ClientConnectionTrace, PendingMessage } from "../../shared/protocol.ts";
-import { OUTPUT_STALLED_CLOSE_CODE } from "../../shared/terminal-flow.ts";
+import type { ClientConnectionTrace, PendingMessage } from "../../packages/protocol/protocol.ts";
+import { OUTPUT_STALLED_CLOSE_CODE } from "../../packages/protocol/terminal-flow.ts";
 import { RECONNECT_GRACE_MS } from "./reconnectGrace.ts";
 import { pendingMessages } from "./pendingMessages.ts";
 import { useComposerSends } from "./useComposerSends.ts";
 import { useTypedKeys, type TypedKeysDeps } from "./useTypedKeys.ts";
 import { DOUBLE_ESCAPE_GAP_MS } from "./hermesStop.ts";
-import { MACHINE_ACTIONS } from "../../shared/machines.ts";
+import { MACHINE_ACTIONS } from "../../packages/protocol/machines.ts";
 
 class FakeSocket {
   static readonly CONNECTING = 0;

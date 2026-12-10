@@ -3,10 +3,10 @@ import type { Server, ServerWebSocket } from "bun";
 import { MachineRelay, RelayReceiptIds, RelayStallClock, upstreamCloseCode } from "./machine-relay.ts";
 import type { MachineManager } from "./machines.ts";
 import { OUTPUT_HARD_BYTES, OUTPUT_HIGH_BYTES, OUTPUT_STALL_MS } from "../../terminal/output-window.ts";
-import { OUTPUT_STALLED_CLOSE_CODE } from "../../../../shared/terminal-flow.ts";
+import { OUTPUT_STALLED_CLOSE_CODE } from "../../../../packages/protocol/terminal-flow.ts";
 import { agentRowTokens, snapshotWithoutHiddenTokens } from "../../herdr-host/herdr-sidebar.ts";
-import { RECEIPT_RESUME_ID } from "../../../../shared/receipt-resume.ts";
-import type { SessionSnapshot } from "../../../../shared/protocol.ts";
+import { RECEIPT_RESUME_ID } from "../../../../packages/protocol/receipt-resume.ts";
+import type { SessionSnapshot } from "../../../../packages/protocol/protocol.ts";
 
 function run(clock: RelayStallClock, buffered: (at: number) => number, from: number, until: number): number {
   for (let at = from; at <= until; at += 100) {

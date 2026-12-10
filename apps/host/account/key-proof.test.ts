@@ -4,8 +4,8 @@
  * only then, one KEY_PROVE, KEY_PENDING, and a row only when the screen approves that very key.
  */
 import { expect, test } from "bun:test";
-import { exportAccountKey } from "../../../shared/account-records.ts";
-import { pairFingerprint, signPairProof } from "../../../shared/pair-fingerprint.ts";
+import { exportAccountKey } from "../../../packages/crypto/account-records.ts";
+import { pairFingerprint, signPairProof } from "../../../packages/protocol/pair-fingerprint.ts";
 import { bounded } from "../relay/test-helpers.ts";
 import { askScreenForKey, KeyProofPairings, type RedeemSeams } from "./key-proof.ts";
 import { CONFIRM_MS, desktopOwnerChannel, LocalConfirms } from "./local-confirm.ts";

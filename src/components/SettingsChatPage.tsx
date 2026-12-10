@@ -10,7 +10,7 @@ import { FilesPanelRow } from "./FilesPanelRow.tsx";
 import { LinkBrowserRow } from "./LinkBrowserRow.tsx";
 import { SettingsBare, Segmented, SettingsFold, SettingsGroup, SettingsRow, SettingsSelect, Toggle, useTouchPhone } from "./SettingsControls.tsx";
 import { fetchVoiceStatus, saveVoiceConfig } from "../lib/api.ts";
-import type { VoiceStatus } from "../../shared/voice.ts";
+import type { VoiceStatus } from "../../packages/protocol/voice.ts";
 import { dictationLocale, VOICE_CONFIG_EVENT } from "../lib/voice.ts";
 import { useMediaQuery } from "../lib/useMediaQuery.ts";
 import { FILE_PANEL_DOCK_QUERY } from "../lib/filePanelWidth.ts";

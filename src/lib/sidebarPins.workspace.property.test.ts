@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { splitPinnedGroups } from "./sidebarPins.ts";
 
 test("pinning repository heads never adds implicit shortcuts for their worktrees (#1235)", () => {

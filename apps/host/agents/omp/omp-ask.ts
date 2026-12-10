@@ -1,6 +1,6 @@
-import { askedQuestions, type AskedQuestion } from "../../../../shared/askQuestions.ts";
-import type { InteractivePrompt } from "../../../../shared/protocol.ts";
-import { parseInline, parseMarkdown, shownText, type InlineNode, type MarkdownBlock } from "../../../../shared/markdown.ts";
+import { askedQuestions, type AskedQuestion } from "../../../../packages/protocol/askQuestions.ts";
+import type { InteractivePrompt } from "../../../../packages/protocol/protocol.ts";
+import { parseInline, parseMarkdown, shownText, type InlineNode, type MarkdownBlock } from "../../../../packages/protocol/markdown.ts";
 import { parsedByPublicPrompt, publicPrompt, type ParsedPrompt } from "../../dialogs/shared.ts";
 import { bindFormChoiceGroup, bindLegacyFormChoiceGroup, wrappedRowsMatch } from "../../dialogs/omp-form.ts";
 import type { OmoAsks } from "../omo/omo-ask.ts";
@@ -219,7 +219,7 @@ export function shows(screen: string, drawn: string | null, cut = false): boolea
 
 /**
  * `markdown` as omp draws it, when the card draws the same characters: the card's Markdown scanner
- * (shared/markdown.ts, the chat's) is not CommonMark. It takes `*.log and *.tmp` for emphasis and keeps
+ * (packages/protocol/markdown.ts, the chat's) is not CommonMark. It takes `*.log and *.tmp` for emphasis and keeps
  * a backslash before an escaped mark, so the card would show other words than omp, and an option could
  * read as another one. Where they part, null: the card stays as drawn.
  */

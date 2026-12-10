@@ -1,4 +1,4 @@
-import type { AgentRowTokens } from "../../shared/pane-tokens.ts";
+import type { AgentRowTokens } from "../../packages/protocol/pane-tokens.ts";
 
 /**
  * The `$name` tokens herdr's `[ui.sidebar.agents]` rows draw, as the server reads them from the

@@ -14,7 +14,7 @@ import * as letta from "./letta.ts";
 import { LettaScanCut, LettaUnavailable, lettaToolOutput, parseLettaTranscript } from "./letta.ts";
 import * as lettaStore from "./letta-store.ts";
 import { isLettaProcess, type LettaProcess, lettaBinding, paneLettaProcess, lettaInStartFolder, lettaLocalOwner, lettaLocalSettings, lettaRecordOwned, lettaOpenedSessions, lettaSessionOf, lettaTranscriptFor, lettaTranscriptHeld, lettaTranscriptPath, parseEnviron, resolveLettaTranscript } from "./letta-store.ts";
-import type { HerdrPane, SessionSnapshot } from "../../../../shared/protocol.ts";
+import type { HerdrPane, SessionSnapshot } from "../../../../packages/protocol/protocol.ts";
 
 // Recorded from letta-code 0.34.27 in an isolated herdr session (local backend, herdr's Letta
 // integration installed): two turns in the default conversation, then `/new` and two more.

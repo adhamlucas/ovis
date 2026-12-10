@@ -1,4 +1,4 @@
-import type { ServerMessage } from "../../../../shared/protocol.ts";
+import type { ServerMessage } from "../../../../packages/protocol/protocol.ts";
 
 /** Coalescing window for live conversation-delta WebSocket frames (~25 Hz). */
 export const CONVERSATION_DELTA_COALESCE_MS = 40;

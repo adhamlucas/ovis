@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, truncateSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type { UserFontList } from "../../../shared/user-fonts.ts";
+import type { UserFontList } from "../../../packages/protocol/user-fonts.ts";
 import { createServer } from "../index.ts";
 import { USER_FONT_MAX_BYTES } from "./user-fonts.ts";
 

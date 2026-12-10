@@ -1,7 +1,7 @@
 import { afterEach, expect, it, jest, spyOn } from "bun:test";
 import { act } from "react";
-import type { OwnJoinRequest, PendingKey, RemotePairingRequest } from "../shared/machines.ts";
-import type { DeviceRole } from "../shared/access.ts";
+import type { OwnJoinRequest, PendingKey, RemotePairingRequest } from "../packages/protocol/machines.ts";
+import type { DeviceRole } from "../packages/protocol/access.ts";
 import { App } from "./App.tsx";
 import { DEVICE_NOTICE_FEATURE, DeviceNoticeWire, NOTICE_SNAPSHOT } from "./lib/deviceNoticeWire.fixture.ts";
 import { GhosttyTerminal } from "./lib/ghostty/terminal.ts";

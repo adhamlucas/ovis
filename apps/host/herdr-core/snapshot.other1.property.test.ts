@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../../shared/property.test-helpers.ts";
+import { fc } from "../../../packages/protocol/property.test-helpers.ts";
 import { buildSnapshot, type HcTerminal } from "../../../server/herdr-core/snapshot.ts";
 
 test("a pane's fixed pixel extent leaves the rest of the tab to its weighted sibling (#4011)", () => {

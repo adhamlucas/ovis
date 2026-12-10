@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type MutableRefObject } from "react";
-import type { Machine } from "../../shared/machines.ts";
-import type { AgentStatus, HerdrPane, PaneInfo, SessionSnapshot } from "../../shared/protocol.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
+import type { AgentStatus, HerdrPane, PaneInfo, SessionSnapshot } from "../../packages/protocol/protocol.ts";
 import { rosterPanes } from "./dagPane.ts";
 import { knownStatus } from "./status.ts";
 import { nativeModalOver, useFocusTrap } from "./useFocusTrap.ts";

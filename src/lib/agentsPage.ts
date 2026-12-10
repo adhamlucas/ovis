@@ -1,5 +1,5 @@
-import type { AgentCatalogRow } from "../../shared/agent-catalog.ts";
-import type { AgentIntegration, MissingCommand, ProviderUsage, UsageProviderId } from "../../shared/protocol.ts";
+import type { AgentCatalogRow } from "../../packages/protocol/agent-catalog.ts";
+import type { AgentIntegration, MissingCommand, ProviderUsage, UsageProviderId } from "../../packages/protocol/protocol.ts";
 import { agentSections } from "./agentList.ts";
 import { isSignIn } from "./usage.ts";
 

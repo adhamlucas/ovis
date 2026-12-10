@@ -5,7 +5,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { isWindowPc, pcServerId, WINDOW_PC_GRACE_MS, type Machine } from "../../../shared/machines.ts";
+import { isWindowPc, pcServerId, WINDOW_PC_GRACE_MS, type Machine } from "../../../packages/protocol/machines.ts";
 import type { AccountTarget } from "../relay/pcPick.ts";
 import { PC_RECHECK_MS as RECHECK_MS, pcProbeWait, probeInSight } from "../relay/pcHub.ts";
 import type { RelayFailure } from "../relay/shellState.ts";

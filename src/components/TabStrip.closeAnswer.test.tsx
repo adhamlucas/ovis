@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, spyOn, type Mock } from "b
 import { act, createElement } from "react";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 
-import type { PaneInfo, SessionSnapshot, WorkspaceInfo } from "../../shared/protocol.ts";
+import type { PaneInfo, SessionSnapshot, WorkspaceInfo } from "../../packages/protocol/protocol.ts";
 import { AppLayoutContext, appLayoutOf } from "../lib/machineContext.tsx";
 import { SettingsProvider } from "../lib/settings.ts";
 import { TabStrip } from "./TabStrip.tsx";

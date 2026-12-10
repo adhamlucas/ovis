@@ -6,7 +6,7 @@
  * first ready turn through its pending path (apps/host/core/pending.ts). Either way the request is the
  * one send: nothing is typed by this page afterwards.
  */
-import type { CreateTabRequest, CreateWorkspaceRequest, WorkspaceCreated } from "../../shared/protocol.ts";
+import type { CreateTabRequest, CreateWorkspaceRequest, WorkspaceCreated } from "../../packages/protocol/protocol.ts";
 import type { LaunchModes } from "./agentLaunchMode.ts";
 import { firstPromptDelivery, launchAgent, launchCapabilities, launchChoiceFault } from "./agentLaunchMode.ts";
 

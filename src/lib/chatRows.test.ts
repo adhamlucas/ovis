@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import type { ConversationTurn } from "../../shared/protocol.ts";
+import type { ConversationTurn } from "../../packages/protocol/protocol.ts";
 import { answerBeforeWaitingCopy, appendChatRowSlots, continuesHistory, createChatRowSlots, growChatRowSlots, insertChatRowSlots, insertedTurns, prependChatRowSlots } from "./chatRows.ts";
 
 const scope = { machineId: "local", paneId: "pane-a", historyId: "history-a", incarnation: 0 };

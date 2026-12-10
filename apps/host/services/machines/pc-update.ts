@@ -1,5 +1,5 @@
-import type { PcUpdateOffer } from "../../../../shared/machines.ts";
-import { REVISION, type UpdateStatus, INSTALL_ID } from "../../../../shared/update.ts";
+import type { PcUpdateOffer } from "../../../../packages/protocol/machines.ts";
+import { REVISION, type UpdateStatus, INSTALL_ID } from "../../../../packages/protocol/update.ts";
 import { discard, readCappedJson, REMOTE_LIMITS } from "../../platform/remote-json.ts";
 
 

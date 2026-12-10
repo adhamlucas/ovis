@@ -1,5 +1,5 @@
-import type { OmoTask } from "../../../../shared/protocol.ts";
-import type { ListOnlyAgent } from "../../../../shared/task-agents.ts";
+import type { OmoTask } from "../../../../packages/protocol/protocol.ts";
+import type { ListOnlyAgent } from "../../../../packages/protocol/task-agents.ts";
 
 type Row = Record<string, unknown>;
 const object = (v: unknown): v is Row => typeof v === "object" && v !== null && !Array.isArray(v);

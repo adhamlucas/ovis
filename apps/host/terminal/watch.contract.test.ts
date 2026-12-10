@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { ServerMessage } from "../../../shared/protocol.ts";
+import type { ServerMessage } from "../../../packages/protocol/protocol.ts";
 import { ownProcesses } from "../../../scripts/own-processes.ts";
 import { herdrRpc, sessionSnapshot } from "../herdr/client.ts";
 import { createServer, type ServerInstance } from "../index.ts";

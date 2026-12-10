@@ -1,4 +1,4 @@
-import type { ConversationTurn } from "../../shared/protocol.ts";
+import type { ConversationTurn } from "../../packages/protocol/protocol.ts";
 
 const revisions = new WeakMap<ConversationTurn, string>();
 

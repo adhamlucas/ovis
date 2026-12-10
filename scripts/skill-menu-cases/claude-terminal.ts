@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import type { SlashCommand } from "../../shared/protocol.ts";
+import type { SlashCommand } from "../../packages/protocol/protocol.ts";
 import type { CaseRun } from "../skill-menu-case.ts";
 import { openLens } from "../header-lens.ts";
 

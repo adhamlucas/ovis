@@ -1,5 +1,5 @@
-import type { AgentCatalogRow, AgentTabStarted } from "../../shared/agent-catalog.ts";
-import { agentRuns } from "../../shared/agent-names.ts";
+import type { AgentCatalogRow, AgentTabStarted } from "../../packages/protocol/agent-catalog.ts";
+import { agentRuns } from "../../packages/protocol/agent-names.ts";
 
 /**
  * Where one agent's setup stands: its install runs in a terminal tab, Ovis reads

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import type { ConversationTurn } from "../../shared/protocol.ts";
+import type { ConversationTurn } from "../../packages/protocol/protocol.ts";
 import { MINIMAP_TICK_MIN_PX, minimapCurrent, minimapFits, minimapSlots, minimapSlotTarget, minimapSlotTurn, minimapStep, minimapTop, minimapTurns, minimapTurnSlot } from "./chatMinimap.ts";
 
 const user = (text: string): ConversationTurn => ({ role: "user", ts: null, parts: [{ kind: "text", text }] });

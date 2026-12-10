@@ -1,6 +1,6 @@
 import { stripVTControlCharacters } from "node:util";
 
-import type { UsageLoginPromptText } from "../../../../shared/usage-login.ts";
+import type { UsageLoginPromptText } from "../../../../packages/protocol/usage-login.ts";
 
 /**
  * A private login's PTY output as the text it shows: OSC sequences go whole (a hyperlink's hidden target

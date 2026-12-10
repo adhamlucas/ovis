@@ -1,4 +1,4 @@
-import { AccountDevicesApiError, parseRecoveryAction } from "../../../shared/account-devices-api.ts";
+import { AccountDevicesApiError, parseRecoveryAction } from "../../../packages/protocol/account-devices-api.ts";
 import type { DeviceStore } from "../services/access/devices.ts";
 import { forgetPageMedia } from "../services/files/file-view.ts";
 import { RelayIdentityError } from "../relay/identity.ts";

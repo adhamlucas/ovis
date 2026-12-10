@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import { MuxProtocolError } from "../../../../shared/relay-mux.ts";
+import { MuxProtocolError } from "../../../../packages/mux/relay-mux.ts";
 import { accountPcFailure } from "./machines.ts";
 import { RelayPcRefused } from "./relay-pc.ts";
 

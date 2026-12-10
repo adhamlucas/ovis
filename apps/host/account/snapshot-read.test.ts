@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { exportAccountKey, newRecordId, signSafetyRecord } from "../../../shared/account-records.ts";
-import type { AccountSnapshot, AccountSnapshotPage } from "../../../shared/account-snapshot.ts";
+import { exportAccountKey, newRecordId, signSafetyRecord } from "../../../packages/crypto/account-records.ts";
+import type { AccountSnapshot, AccountSnapshotPage } from "../../../packages/protocol/account-snapshot.ts";
 import { readSnapshot, type PageAnswer, type ReadScope, type SnapshotPorts } from "./snapshot-read.ts";
 
 async function key() {

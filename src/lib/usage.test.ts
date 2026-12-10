@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import type { ProviderUsage, UsageWindow } from "../../shared/protocol.ts";
+import type { ProviderUsage, UsageWindow } from "../../packages/protocol/protocol.ts";
 import { agedReport, canSignInAgain, composerUsage, creditsText, formatPercent, formatResetIn, glanceWindow, goneBy, heldReport, isCurrent, isSignIn, meterPercent, meterText, moveInOrder, orderProviders, planForPane, providerForAgent, recordedBy, recordedNote, rememberReadings, sharedReport, statusWindows, tightestWindow, usageName, windowLabel, type DeviceTime, type HeldReport } from "./usage.ts";
 
 const NOW = Date.parse("2026-09-29T12:00:00Z");

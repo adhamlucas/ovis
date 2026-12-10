@@ -12,9 +12,9 @@ import { HcConnection } from "../../../server/herdr-core/connection.ts";
 import * as coreRuntime from "../herdr-core/runtime.ts";
 import * as herdr from "../herdr/client.ts";
 import { HERDR_CORE, serveRuntime } from "../runtime/capabilities.ts";
-import type { ServerMessage } from "../../../shared/protocol.ts";
-import { LIMITS_V1 } from "../../../shared/relay-mux.ts";
-import { TERMINAL_ZSTD, TERMINAL_ZSTD_MIN_BYTES, zstdStream } from "../../../shared/terminal-zstd.ts";
+import type { ServerMessage } from "../../../packages/protocol/protocol.ts";
+import { LIMITS_V1 } from "../../../packages/mux/relay-mux.ts";
+import { TERMINAL_ZSTD, TERMINAL_ZSTD_MIN_BYTES, zstdStream } from "../../../packages/protocol/terminal-zstd.ts";
 
 let attachment: PaneAttachment;
 beforeEach(() => {

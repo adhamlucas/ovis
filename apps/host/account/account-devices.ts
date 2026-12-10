@@ -1,9 +1,9 @@
 /** The last complete account device list for one relay identity. */
 import { existsSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
-import { accountDeviceId } from "../../../shared/account-records.ts";
-import { accountLabel } from "../../../shared/account-asker.ts";
-import type { SnapshotDevice, UsedReport } from "../../../shared/account-snapshot.ts";
+import { accountDeviceId } from "../../../packages/crypto/account-records.ts";
+import { accountLabel } from "../../../packages/protocol/account-asker.ts";
+import type { SnapshotDevice, UsedReport } from "../../../packages/protocol/account-snapshot.ts";
 import { writePrivateState } from "../platform/private-state.ts";
 import { CLEARED, loadAccountDevices, type DevicesFile, type AccountRow, type AccountRowPorts, type AccountRowSource, type AccessAnswer, type DropReason, type ListCommit } from "./account-device-state.ts";
 export type { AccountRow, AccountRowPorts, AccountRowSource, AccessAnswer, DropReason, ListCommit } from "./account-device-state.ts";

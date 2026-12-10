@@ -3,9 +3,9 @@
  * "Records"). The device list stays the only authority: a record changes it only when its signer is
  * a drive member of this PC's account, and never lets a removed key back in.
  */
-import { AccountRecordError, ACCOUNT_RECORDS_MAX, parseAccountRecord, verifyAccountRecord, type AccountRecord, type LinkRecord } from "../../../shared/account-records.ts";
+import { AccountRecordError, ACCOUNT_RECORDS_MAX, parseAccountRecord, verifyAccountRecord, type AccountRecord, type LinkRecord } from "../../../packages/crypto/account-records.ts";
 import { ReplacementNeedsAppError, type DeviceStore, type LinkArrival } from "../services/access/devices.ts";
-import type { PairedDevice } from "../../../shared/protocol.ts";
+import type { PairedDevice } from "../../../packages/protocol/protocol.ts";
 import type { Vouch } from "./mailbox.ts";
 
 

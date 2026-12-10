@@ -17,7 +17,7 @@
 import { existsSync } from "node:fs";
 import { join, normalize, resolve } from "node:path";
 import type { RecordedContext, RecordedReading, RecordedSource, RecordedWindow } from "./usage-recorded.ts";
-import { RECORDED_STALE_AFTER_MS } from "../../../../shared/usage.ts";
+import { RECORDED_STALE_AFTER_MS } from "../../../../packages/protocol/usage.ts";
 import { AHEAD_MS, byLength, claudeLimit, EPOCH_MS_FROM, readStore, resetOf } from "./usage-recorded-pi.ts";
 
 const PREFIX = "usage_cache:report:anthropic:";

@@ -1,8 +1,8 @@
 /** The desktop adapter: sign only for this window's current key and keep each tunnel on its server. */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { isWindowPc, pcServerId, type Machine } from "../../../shared/machines.ts";
-import { sign } from "../../../shared/relay-device.ts";
-import { fromBase64Url } from "../../../shared/relay-pair-sas.ts";
+import { isWindowPc, pcServerId, type Machine } from "../../../packages/protocol/machines.ts";
+import { sign } from "../../../packages/mux/relay-device.ts";
+import { fromBase64Url } from "../../../packages/crypto/relay-pair-sas.ts";
 import { accountPcSigns, answerAccountPcSign, ApiError, closeAccountPc, openAccountPc, type AccountPcSignLine } from "../api.ts";
 import { ACCOUNT_READ_WAIT_MS, NO_ROSTER_MS, pcOpenSlots, pcRetryDelay, rosterUsable, windowCanOffer, type WindowOffer } from "../relay/pcHub.ts";
 import type { AccountTarget } from "../relay/pcPick.ts";

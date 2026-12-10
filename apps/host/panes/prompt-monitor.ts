@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import type { HerdrPane, SessionSnapshot } from "../../../shared/protocol.ts";
+import type { HerdrPane, SessionSnapshot } from "../../../packages/protocol/protocol.ts";
 
 const READ_INTERVAL_MS = 500;
 const FAILED_READS_END = 10;

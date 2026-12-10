@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
-import type { Machine } from "../../shared/machines.ts";
-import type { AgentStatus, HerdrPane } from "../../shared/protocol.ts";
-import type { SeenFinish, SeenPresentation } from "../../shared/seen.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
+import type { AgentStatus, HerdrPane } from "../../packages/protocol/protocol.ts";
+import type { SeenFinish, SeenPresentation } from "../../packages/protocol/seen.ts";
 import { liveSeqs, newSeqMemory, shownStatus, type SeenRecord, type SeqMemory } from "./sidebarOrder.ts";
 import { cleanSeen, loadSeen, saveSeen, seenKey, SEEN_LIMIT, subscribeSeen } from "./seenFinishes.ts";
 import { conversationFinishEvidence } from "./panePresentation.ts";

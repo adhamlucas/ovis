@@ -2,7 +2,7 @@ import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { exportAccountKey } from "../../../shared/account-records.ts";
+import { exportAccountKey } from "../../../packages/crypto/account-records.ts";
 import { DeviceStore } from "../services/access/devices.ts";
 import { relayConnection, relayDevice, relayFixture } from "../relay/test-helpers.ts";
 import { PcAccountState } from "./pc-binding.ts";

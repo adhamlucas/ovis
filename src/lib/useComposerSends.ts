@@ -4,11 +4,11 @@ import { answerFromText, answerRefusal, needsConfirmation, type TypedAnswer } fr
 import { composerDelivery, pendingActionUncertain, submitNote, submitNotTyped, submitRefusal, type DraftRefusal } from "./compose.ts";
 import type { PaneSubmitRetention } from "./paneSubmitRetention.ts";
 import { pendingMessages, UNCONFIRMED_SEND } from "./pendingMessages.ts";
-import { paneStorageId } from "../../shared/machines.ts";
-import { FALLBACK_ENTER_WITHHELD_MESSAGE } from "../../shared/submit-outcome.ts";
+import { paneStorageId } from "../../packages/protocol/machines.ts";
+import { FALLBACK_ENTER_WITHHELD_MESSAGE } from "../../packages/protocol/submit-outcome.ts";
 import { rememberWaitingSend, stampedBaseline, waitingBaseline, waitingKey } from "./sentWaiting.ts";
 import { composerDraftKey, composerDrafts } from "./composerDraft.ts";
-import type { AgentStatus, InteractivePrompt, PromptAnswer } from "../../shared/protocol.ts";
+import type { AgentStatus, InteractivePrompt, PromptAnswer } from "../../packages/protocol/protocol.ts";
 import type { HerdrSocket, SubmitDelivery, SubmitResult } from "./ws.ts";
 import { plainError } from "./paneTerminalShared.ts";
 import type { Translate } from "./i18n.ts";

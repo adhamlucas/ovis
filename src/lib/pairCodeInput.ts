@@ -1,6 +1,6 @@
 import type { CompositionEvent, InputEvent } from "react";
 
-import { typedPairCode } from "../../shared/relay-pair-code.ts";
+import { typedPairCode } from "../../packages/crypto/relay-pair-code.ts";
 
 function formatField(field: HTMLInputElement, deleting: boolean): void {
   const value = field.value;

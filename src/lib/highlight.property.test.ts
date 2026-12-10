@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { normalizeCode } from "./highlight.ts";
 
 test("Code selection normalizes line endings without dropping any terminal whitespace (#710)", () => {

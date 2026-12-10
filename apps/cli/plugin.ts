@@ -40,8 +40,8 @@ import { basename, delimiter, dirname, join, resolve, sep } from "node:path";
 
 // No application package (node_modules) is loaded with this file: `stop` and `status` must work in a checkout whose
 // install was cut off, so a server that runs from it can be stopped.
-import { DEFAULT_PORT } from "../../shared/protocol.ts";
-import type { RemoteAccess } from "../../shared/protocol.ts";
+import { DEFAULT_PORT } from "../../packages/protocol/protocol.ts";
+import type { RemoteAccess } from "../../packages/protocol/protocol.ts";
 import { canServe, FALLBACK_PORTS, freePort, originOf, savedPort, settledPort } from "./plugin-port.ts";
 import type { OwnJoin, WaitingDevice } from "./plugin-link.ts";
 import { activePluginScript, releaseCheckout } from "./plugin-runtime.ts";
@@ -81,7 +81,7 @@ if (process.env["OVIS_DESKTOP_COMMAND"] === "1" && early.kind !== "help" && earl
     process.exit(1);
   }
   const record = desktopCommandRecord(process.env);
-  const { desktopCommandListener } = await import("../../shared/desktop-command-listener.ts");
+  const { desktopCommandListener } = await import("../../packages/protocol/desktop-command-listener.ts");
   const listener = record ? await desktopCommandListener(record) : null;
   if (!record || listener === null || String(listener.port) !== process.env["PORT"]) {
     process.stderr.write("ovis: open the Ovis app first, then run this again\n");
@@ -334,7 +334,7 @@ async function qrDrawer(): Promise<(text: string) => string> {
 }
 
 async function pairingParts(): Promise<{ qr: (text: string) => string; decodeOffer: (url: string) => unknown }> {
-  const [qr, { decodeOffer }] = await Promise.all([qrDrawer(), import("../../shared/relay-offer.ts")]);
+  const [qr, { decodeOffer }] = await Promise.all([qrDrawer(), import("../../packages/mux/relay-offer.ts")]);
   return { qr, decodeOffer };
 }
 

@@ -10,7 +10,7 @@ import { MachineManager } from "./machines.ts";
 import type { PushService } from "../notify/push.ts";
 import { forwardSaysReady, refusalHint, SshConnection, sshClient, sshVerboseLine, stdioSocketForward, sweepSshDirs } from "./ssh.ts";
 import { posixHost, type HostInspection } from "./remote-host.ts";
-import { withTempDir } from "../../../../shared/fs-test-helpers.ts";
+import { withTempDir } from "../../../../packages/protocol/fs-test-helpers.ts";
 
 // The direct mode Windows uses (its OpenSSH has no connection sharing), run here against a
 // stand-in ssh. Windows itself runs it against real hosts; this sh stand-in needs a POSIX shell.

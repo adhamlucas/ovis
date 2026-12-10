@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import { foldedRequestsMatch, formatWorkDuration, runNames, splitTurn, todoGroups, turnSegments, visibleWorkParts, workBlockStartsOpen, workFailed, workStartsOpen, workSummary, type ToolPart } from "./workBlocks.ts";
-import type { ConversationPart, ConversationTurn } from "../../shared/protocol.ts";
+import type { ConversationPart, ConversationTurn } from "../../packages/protocol/protocol.ts";
 
 const tool = (name: string, summary = name): Extract<ConversationPart, { kind: "tool" }> => ({ kind: "tool", name, summary, input: "{}", output: "" });
 const text = (value: string): Extract<ConversationPart, { kind: "text" }> => ({ kind: "text", text: value });

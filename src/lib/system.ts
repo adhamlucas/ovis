@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import type { SystemReport } from "../../shared/system.ts";
-import { LOCAL_MACHINE } from "../../shared/machines.ts";
+import type { SystemReport } from "../../packages/protocol/system.ts";
+import { LOCAL_MACHINE } from "../../packages/protocol/machines.ts";
 import { ApiError, fetchSystem } from "./api.ts";
 import { usePageVisible } from "./visibility.ts";
 

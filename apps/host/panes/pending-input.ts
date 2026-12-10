@@ -1,5 +1,5 @@
-import type { AgentStatus, PendingMessage } from "../../../shared/protocol.ts";
-import { submitNotTyped } from "../../../shared/submit-outcome.ts";
+import type { AgentStatus, PendingMessage } from "../../../packages/protocol/protocol.ts";
+import { submitNotTyped } from "../../../packages/protocol/submit-outcome.ts";
 
 export interface PendingIdentity {
   agent: string | null;
@@ -209,7 +209,7 @@ export class PendingInputs<Owner, Lease> {
   }
 
   /** `held`: the message waits for an explicit send; `next` never offers it to automatic delivery. */
-  /** `agentOnly`: for an agent alone (shared/protocol.ts submit `agent_only`); the caller has seen an agent in `identity` */
+  /** `agentOnly`: for an agent alone (packages/protocol/protocol.ts submit `agent_only`); the caller has seen an agent in `identity` */
   /** `fault`: held from the start for this reason, told with the message's first listing */
   enqueue(owner: Owner, paneId: string, requestId: number, text: string, lease: Lease, identity: PendingIdentity, held = false, agentOnly = false, fault?: Fault): PendingRecord<Owner, Lease> {
     const previous = [...this.records.values()].find((item) => item.owner === owner && item.message.request_id === requestId);

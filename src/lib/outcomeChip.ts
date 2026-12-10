@@ -4,7 +4,7 @@
  * by send time; a later user turn matching the text takes the chip over and the row goes, so nothing
  * shows twice.
  */
-import type { CommandOutcome, ConversationTurn } from "../../shared/protocol.ts";
+import type { CommandOutcome, ConversationTurn } from "../../packages/protocol/protocol.ts";
 import { sameMessage } from "./compose.ts";
 import type { Translate } from "./i18n.ts";
 

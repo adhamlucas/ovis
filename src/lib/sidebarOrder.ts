@@ -1,7 +1,7 @@
-import type { AgentStatus, HerdrPane } from "../../shared/protocol.ts";
+import type { AgentStatus, HerdrPane } from "../../packages/protocol/protocol.ts";
 import { knownStatus, paneStatus } from "./status.ts";
 
-export { activityOrder, liveSeqs, newSeqMemory, stateSeqs, type SeqMemory } from "../../shared/attention.ts";
+export { activityOrder, liveSeqs, newSeqMemory, stateSeqs, type SeqMemory } from "../../packages/protocol/attention.ts";
 
 export type SeenRecord = Readonly<Record<string, number>>;
 

@@ -18,7 +18,7 @@ export interface ClipboardPayload {
 export function formatCopiedMath(tex: string, display: boolean): string {
   if (tex.trim() === "") return "";
   if (display) return tex.includes("\n") || /^\s|\s$/.test(tex) ? `$$\n${tex}\n$$` : `$$${tex}$$`;
-  // shared/markdown.ts reads `$…$` only around a body with no edge space, `$` or backtick and no closing backslash
+  // packages/protocol/markdown.ts reads `$…$` only around a body with no edge space, `$` or backtick and no closing backslash
   if (DOLLAR_BODY.test(tex)) return `$${tex}$`;
   return tex.includes("\\)") ? `$$${tex}$$` : `\\(${tex}\\)`;
 }

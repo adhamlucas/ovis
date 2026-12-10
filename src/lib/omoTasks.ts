@@ -1,4 +1,4 @@
-import type { OmoRun, OmoTask } from "../../shared/protocol.ts";
+import type { OmoRun, OmoTask } from "../../packages/protocol/protocol.ts";
 
 export function spanMs(startedAt: string | null, endedAt: string | null, running: boolean, now: number): number | null {
   const started = startedAt === null ? NaN : Date.parse(startedAt);

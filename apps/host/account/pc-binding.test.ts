@@ -3,13 +3,13 @@ import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { exportAccountKey, newRecordId, signAccountRecord } from "../../../shared/account-records.ts";
+import { exportAccountKey, newRecordId, signAccountRecord } from "../../../packages/crypto/account-records.ts";
 import { DeviceStore, type StoredDevice } from "../services/access/devices.ts";
 import { relayConnection, relayDevice, relayFixture } from "../relay/test-helpers.ts";
 import { ADMISSION_FILE } from "./admission-order.ts";
 import { bindingFs, PcAccountState, withFileLock } from "./pc-binding.ts";
 import { PendingRedemptions } from "./pending.ts";
-import { signPairProof } from "../../../shared/pair-fingerprint.ts";
+import { signPairProof } from "../../../packages/protocol/pair-fingerprint.ts";
 
 const SERVER_ID = "0123456789abcdef0123456789abcdef";
 const ACCOUNT = "acct_1";

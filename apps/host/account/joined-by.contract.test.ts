@@ -5,7 +5,7 @@
  */
 import { randomBytes } from "node:crypto";
 import { afterEach, expect, spyOn, test } from "bun:test";
-import { decodeOffer } from "../../../shared/relay-offer.ts";
+import { decodeOffer } from "../../../packages/mux/relay-offer.ts";
 import { DeviceStore } from "../services/access/devices.ts";
 import * as herdr from "../herdr/client.ts";
 import { TestClock } from "../relay/test-helpers.ts";

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../../shared/property.test-helpers.ts";
+import { fc } from "../../../packages/protocol/property.test-helpers.ts";
 import { wordAt } from "./selection.ts";
 import { testTerminal } from "./testTerminal.test-support.ts";
 

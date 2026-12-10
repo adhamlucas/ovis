@@ -1,9 +1,9 @@
-import type { RelayOffer } from "../../../shared/relay-offer.ts";
-import { getDevice as getSharedDevice, type RelayDevice, type RelayDeviceStore as SharedRelayDeviceStore } from "../../../shared/relay-device.ts";
+import type { RelayOffer } from "../../../packages/mux/relay-offer.ts";
+import { getDevice as getSharedDevice, type RelayDevice, type RelayDeviceStore as SharedRelayDeviceStore } from "../../../packages/mux/relay-device.ts";
 import type { PendingPush, PendingPushStore } from "../push.ts";
 
-export { base64url, ServerIdentityChangedError, sign } from "../../../shared/relay-device.ts";
-export type { RelayDevice } from "../../../shared/relay-device.ts";
+export { base64url, ServerIdentityChangedError, sign } from "../../../packages/mux/relay-device.ts";
+export type { RelayDevice } from "../../../packages/mux/relay-device.ts";
 
 export interface ObservedVersion { readonly version: string; readonly outdated: boolean }
 export type EnrollmentState = "pending" | "complete" | "failed";

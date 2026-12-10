@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import { act } from "react";
 
-import type { Machine } from "../../shared/machines.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
 import type { AppActions } from "../lib/actions.ts";
 import { translate } from "../lib/i18n.ts";
 import { openPage, type Page } from "../lib/page.fixture.ts";

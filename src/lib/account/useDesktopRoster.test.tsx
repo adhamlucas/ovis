@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, spyOn } from "bun:test";
 import { act } from "react";
 
-import { windowPcId, type Machine } from "../../../shared/machines.ts";
+import { windowPcId, type Machine } from "../../../packages/protocol/machines.ts";
 import { openPage, type Page } from "../page.fixture.ts";
 import { ACCOUNT_SIGN_OUT_EVENT } from "./service.ts";
 import { indexedAccountStore, type AccountSession } from "./store.ts";

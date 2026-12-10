@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
-import type { ConversationPart } from "../../shared/protocol.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
+import type { ConversationPart } from "../../packages/protocol/protocol.ts";
 import { runNames, turnSegments } from "./workBlocks.ts";
 
 test("Moving preceding prose into a work run preserves its fold identity (#2098)", () => {

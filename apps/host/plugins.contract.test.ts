@@ -6,7 +6,7 @@ import { createServer } from "./index.ts";
 import { herdrRpc, herdrSocketPath, pluginLogList, sessionSnapshot, workspaceClose, workspaceCreate, type WorkspaceCreateResult, type WorktreeOpenResult } from "./herdr/client.ts";
 import { disposableConfig } from "../../scripts/disposable-config.ts";
 import { MACHINE_PROXY_PATH } from "./routes/machine-api.ts";
-import type { ApiError, PluginActionResult, PluginActionsResponse } from "../../shared/protocol.ts";
+import type { ApiError, PluginActionResult, PluginActionsResponse } from "../../packages/protocol/protocol.ts";
 
 /**
  * herdr keeps linked plugins per user, not per session (`$XDG_CONFIG_HOME/herdr/plugins.json`), so

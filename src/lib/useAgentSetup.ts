@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 
-import type { AgentCatalogRow, AgentTabStarted } from "../../shared/agent-catalog.ts";
+import type { AgentCatalogRow, AgentTabStarted } from "../../packages/protocol/agent-catalog.ts";
 import { fetchAgentCatalog, startAgentInstall } from "./api.ts";
 import { setupStep, type SetupStep } from "./agentSetup.ts";
 

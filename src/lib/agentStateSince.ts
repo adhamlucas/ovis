@@ -22,8 +22,8 @@
  * background work puts on a row at rest (`background_wait`, apps/host/panes/background-wait.ts). A hold
  * that began and ended wholly out of sight leaves a kept stamp of that rest standing.
  */
-import type { Machine } from "../../shared/machines.ts";
-import type { AgentStatus, HerdrPane } from "../../shared/protocol.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
+import type { AgentStatus, HerdrPane } from "../../packages/protocol/protocol.ts";
 import { agentGroup, type AgentGroup } from "./agentRoster.ts";
 import { BLIND_MS } from "./agentStateWatch.ts";
 import { sidebarAgents, type SidebarAgent } from "./sidebarAgents.ts";

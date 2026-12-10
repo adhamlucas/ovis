@@ -2,7 +2,7 @@ import { afterEach, expect, it } from "bun:test";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { HerdrCoreFacts } from "../../../shared/machines.ts";
+import type { HerdrCoreFacts } from "../../../packages/protocol/machines.ts";
 import { chooseRuntime, runtimeLock, runtimeService, runtimeTraces } from "./runtime-choice.ts";
 import { readSavedRuntime, restoreRuntime, saveRuntime } from "./runtime-file.ts";
 

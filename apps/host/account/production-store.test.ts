@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { accountDeviceId, exportAccountKey, newRecordId, signSafetyRecord } from "../../../shared/account-records.ts";
+import { accountDeviceId, exportAccountKey, newRecordId, signSafetyRecord } from "../../../packages/crypto/account-records.ts";
 import type { DeviceStore } from "../services/access/devices.ts";
 import { rotateRelayIdentity } from "../relay/identity.ts";
 import { relayConnection, relayFixture } from "../relay/test-helpers.ts";

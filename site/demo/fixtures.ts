@@ -1,5 +1,5 @@
-import type { ConversationTurn, InteractivePrompt, SessionHistoryAgent, SessionHistoryRow, SlashCommand } from "../../shared/protocol.ts";
-import { AGENT_CATALOG, catalogRow, meetsMinVersion, type AgentCatalogResponse } from "../../shared/agent-catalog.ts";
+import type { ConversationTurn, InteractivePrompt, SessionHistoryAgent, SessionHistoryRow, SlashCommand } from "../../packages/protocol/protocol.ts";
+import { AGENT_CATALOG, catalogRow, meetsMinVersion, type AgentCatalogResponse } from "../../packages/protocol/agent-catalog.ts";
 
 export interface DemoSpec {
   key: string;
@@ -228,7 +228,7 @@ export const CHATS: Record<string, { turns: ConversationTurn[]; metadata: { mode
 };
 
 /**
- * Claude Code and Codex record each call's own id (shared/protocol.ts `call_id`); every call in
+ * Claude Code and Codex record each call's own id (packages/protocol/protocol.ts `call_id`); every call in
  * these chats was answered. Claude's unflagged tool_result makes it `ok`; Codex records no outcome,
  * so its answered calls carry no state. Other agents' chats carry neither.
  */

@@ -1,5 +1,5 @@
 import { stat } from "node:fs/promises";
-import type { HerdrPane, SessionSnapshot } from "../../../../shared/protocol.ts";
+import type { HerdrPane, SessionSnapshot } from "../../../../packages/protocol/protocol.ts";
 import type { CodexTurnEnd } from "./codex.ts";
 import type { paneTranscript } from "../../panes/conversation.ts";
 

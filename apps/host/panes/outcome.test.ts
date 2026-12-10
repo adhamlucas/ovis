@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { HerdrPane, PanePromptResponse, SlashCommand } from "../../../shared/protocol.ts";
+import type { HerdrPane, PanePromptResponse, SlashCommand } from "../../../packages/protocol/protocol.ts";
 import { commandInvocations, commandOutcome, CommandReservations, ownsCommandDialog, WINDOW_MS, type CommandSend } from "./outcome.ts";
 import { parsePrompt } from "../dialogs/live.ts";
 import { finishPrompt, type DialogReader } from "../dialogs/shared.ts";

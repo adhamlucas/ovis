@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { readFilePreviewText } from "./filePreviewText.ts";
 
 test("a chunked UTF-8 file preview returns exactly the whole characters within its byte budget (#785)", async () => {

@@ -8,9 +8,9 @@ import { TerminalCommandRow } from "./TerminalCommandRow.tsx";
 import { SettingsBare, SettingsGroup, SettingsQuery, SettingsRow, Toggle } from "./SettingsControls.tsx";
 import { useSettings } from "../lib/settings.ts";
 import type { UpdatesModel } from "../lib/updates.ts";
-import { LOCAL_MACHINE, type HerdrCoreFacts, type HerdrRuntimeFacts, type RuntimeName } from "../../shared/machines.ts";
+import { LOCAL_MACHINE, type HerdrCoreFacts, type HerdrRuntimeFacts, type RuntimeName } from "../../packages/protocol/machines.ts";
 import { switchRuntime, fetchBridgeHealth } from "../lib/api.ts";
-import type { PluginActions } from "../../shared/protocol.ts";
+import type { PluginActions } from "../../packages/protocol/protocol.ts";
 import { useMachineApi } from "../lib/machineContext.tsx";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { RuntimeMove } from "./RuntimeMove.tsx";
@@ -52,7 +52,7 @@ function PluginsGroup() {
 
 /**
  * the PC's terminal runtime (herdr TUI or the Herdr app's core) and its move: Settings → PCs. `restoreScreen`: this PC's
- * own core takes hc's restore_screen (shared/machines.ts HerdrIdentity), offered as a switch under it
+ * own core takes hc's restore_screen (packages/protocol/machines.ts HerdrIdentity), offered as a switch under it
  */
 export function RuntimeFacts({ title, version, runtime, core, facts: healthFacts, bootId, onServerRestarted, onOpenPane, restoreScreen = false }: { title?: string; version: string | null; runtime: "herdr" | "herdr-core" | null; core: HerdrCoreFacts | null; facts: HerdrRuntimeFacts | null; bootId: string | null; onServerRestarted?: () => void; onOpenPane: (machineId: string, paneId: string) => void; restoreScreen?: boolean }) {
   const t = useT();

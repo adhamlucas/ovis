@@ -1,6 +1,6 @@
 /**
- * The browser's loader for the libghostty-vt wrapper core (shared/ghostty/engine.ts): it fetches and
- * instantiates shared/ghostty/ghostty-vt.wasm (MIT; built by scripts/ghostty-vt/build.sh with the Kitty
+ * The browser's loader for the libghostty-vt wrapper core (packages/ghostty-wasm/engine.ts): it fetches and
+ * instantiates packages/ghostty-wasm/ghostty-vt.wasm (MIT; built by scripts/ghostty-vt/build.sh with the Kitty
  * graphics protocol turned on), and adds the browser's choices: graphemes laid out in xterm's cells, Kitty
  * images kept, the theme's 256-colour palette and pictures as ImageData.
  */
@@ -19,7 +19,7 @@ import {
   type Rgb,
   type ScreenPoint,
   type WrittenColor,
-} from "../../../shared/ghostty/engine.ts";
+} from "../../../packages/ghostty-wasm/engine.ts";
 
 export {
   STYLE_BOLD,
@@ -35,7 +35,7 @@ export {
   type GhosttyCursor,
   type GhosttyImage,
   type GhosttyRun,
-} from "../../../shared/ghostty/engine.ts";
+} from "../../../packages/ghostty-wasm/engine.ts";
 
 export interface GhosttyColors { foreground: string; background: string; cursor: string; ansi: readonly string[] }
 
@@ -77,7 +77,7 @@ function loadModule(): Promise<GhosttyModule> {
         if (memory) console.debug("[ghostty-vt]", UTF8_LOG.decode(new Uint8Array(memory.buffer, ptr, len)));
       },
     };
-    const wasmUrl = new URL("../../../shared/ghostty/ghostty-vt.wasm", import.meta.url);
+    const wasmUrl = new URL("../../../packages/ghostty-wasm/ghostty-vt.wasm", import.meta.url);
     const response = await fetch(wasmUrl);
     if (!response.ok) throw new Error(`ghostty-vt: ${wasmUrl.href} answered ${response.status}`);
     // Stream-compile when served with bare application/wasm (overlaps download & compilation and avoids an extra 1.1 MB copy);

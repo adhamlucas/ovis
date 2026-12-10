@@ -2,9 +2,9 @@ import { afterEach, describe, expect, it } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { PaneProcessInfo, SessionSnapshot } from "../../../../shared/herdr-api.generated.ts";
-import type { HerdrRuntimeFacts } from "../../../../shared/machines.ts";
-import type { MovePlanResponse } from "../../../../shared/runtime-move.ts";
+import type { PaneProcessInfo, SessionSnapshot } from "../../../../packages/protocol/herdr-api.generated.ts";
+import type { HerdrRuntimeFacts } from "../../../../packages/protocol/machines.ts";
+import type { MovePlanResponse } from "../../../../packages/protocol/runtime-move.ts";
 import { moveService, psProcessGroup, type MoveService, type PaneStopDeps } from "./runtime-move-service.ts";
 
 const facts: HerdrRuntimeFacts = { serving: "herdr", source: "detected", tui: { installed: true, running: true }, app_installed: false, switch_to: "herdr-core", locked: null };

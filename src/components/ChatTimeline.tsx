@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { LegendList, type LegendListRef } from "@legendapp/list/react";
 
-import type { ConversationTurn } from "../../shared/protocol.ts";
+import type { ConversationTurn } from "../../packages/protocol/protocol.ts";
 import { ChatRowMemoryContext, chatRowMemory, type ChatRowMemory } from "../lib/chatRowState.tsx";
 import { layoutScroll } from "../lib/layoutScroll.ts";
 import { dropPendingListScroll, listEndPadded, unpaddedScrollHeight } from "../lib/followScroll.ts";

@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, opendirSync, readlinkSync, realpathSync, sta
 import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { dlopen, FFIType } from "bun:ffi";
-import type { HerdrPane } from "../../../../shared/protocol.ts";
+import type { HerdrPane } from "../../../../packages/protocol/protocol.ts";
 import { paneProcessInfo } from "../../herdr/client.ts";
 import { recentProcessTable } from "../gjc/gjc-runtime.ts";
 import { descendantProcesses, forgetWindowsProcessTable, type ProcessRow } from "../../platform/windows-processes.ts";

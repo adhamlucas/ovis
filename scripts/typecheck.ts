@@ -15,7 +15,7 @@ const env = {
 
 // Build the vendor boundary first: importing it must not recheck upstream sources
 // with the application's noUncheckedIndexedAccess policy.
-const vendor = "shared/vendor/paseo-e2ee/tsconfig.json";
+const vendor = "packages/crypto/vendor/paseo-e2ee/tsconfig.json";
 if (existsSync(vendor)) {
   const child = Bun.spawn([process.execPath, "--bun", "tsc", "-p", vendor, "--emitDeclarationOnly"], {
     env, stdin: "inherit", stdout: "inherit", stderr: "inherit",

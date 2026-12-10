@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { homedir } from "node:os";
 import slugify from "@sindresorhus/slugify";
 
-import type { PaneProcessInfoProcess } from "../../../../shared/herdr-api.generated.ts";
+import type { PaneProcessInfoProcess } from "../../../../packages/protocol/herdr-api.generated.ts";
 import type { ToldSession } from "../../approvals/hub.ts";
 import { readProcessBirth } from "../../platform/process-owner.ts";
 import { processStartedAt } from "../../platform/process-start.ts";

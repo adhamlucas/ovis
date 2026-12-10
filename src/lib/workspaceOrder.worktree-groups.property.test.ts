@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { worktreeGroups } from "./workspaceOrder.ts";
 
 test("linked checkouts choose the nearest earlier head of their own repository (#1262)", () => {

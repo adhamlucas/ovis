@@ -1,4 +1,4 @@
-import type { PaneDirection } from "../../shared/protocol.ts";
+import type { PaneDirection } from "../../packages/protocol/protocol.ts";
 
 export type SplitSide = "left" | "right";
 export type SplitEdge = "left" | "right" | "top" | "bottom";

@@ -1,4 +1,4 @@
-import { AGENT_CHROME, codexThreadTitle, folderName, SHELL_PREFIX, shortPathTitle, stripPaneChrome } from "../../shared/pane-title.ts";
+import { AGENT_CHROME, codexThreadTitle, folderName, SHELL_PREFIX, shortPathTitle, stripPaneChrome } from "../../packages/protocol/pane-title.ts";
 
 export { codexThreadTitle, folderName, shortPathTitle, stripPaneChrome };
 

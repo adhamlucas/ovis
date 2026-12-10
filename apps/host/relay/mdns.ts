@@ -7,8 +7,8 @@
  * against the PC's pinned static key still proves identity.
  */
 import { createSocket, type Socket } from "node:dgram";
-import { SERVER_ID_PATTERN } from "../../../shared/relay-id.ts";
-import { MAX_DIRECT_CARRIERS } from "../../../shared/relay-mux.ts";
+import { SERVER_ID_PATTERN } from "../../../packages/protocol/relay-id.ts";
+import { MAX_DIRECT_CARRIERS } from "../../../packages/mux/relay-mux.ts";
 
 export const MDNS_MULTICAST_ADDR = "224.0.0.251";
 export const MDNS_PORT = 5353;

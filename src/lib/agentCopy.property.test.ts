@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { unwrapAgentRows } from "./agentCopy.ts";
 
 test("Copying a wrapped reply restores soft breaks but keeps transcript-authored newlines (#2575)", () => {

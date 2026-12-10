@@ -15,7 +15,7 @@
 import { createHash } from "node:crypto";
 import { lstatSync, copyFileSync, existsSync, mkdirSync, realpathSync, rmSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { MAX_PREFERENCES_BYTES, sharedPreferencesBody, type PreferencesChange } from "../../../shared/preferences.ts";
+import { MAX_PREFERENCES_BYTES, sharedPreferencesBody, type PreferencesChange } from "../../../packages/protocol/preferences.ts";
 import type { RowOrigin } from "../account/admission-order.ts";
 import { OWED_STRIPS_FILE, owesStrip, readDeviceRegistry, readOwedStrips, VOUCHED, withoutMembership, type DeviceRegistry, type OwedStrip, type StoredDevice } from "./access/devices.ts";
 import { preparePrivateState, publishPrivateState, writePrivateState } from "../platform/private-state.ts";

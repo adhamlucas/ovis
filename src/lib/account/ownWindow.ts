@@ -11,7 +11,7 @@
  */
 import { useEffect, useState } from "react";
 
-import type { BridgeHealth } from "../../../shared/machines.ts";
+import type { BridgeHealth } from "../../../packages/protocol/machines.ts";
 import { fetchBridgeHealth } from "../api.ts";
 import { reserveTab } from "../externalLink.ts";
 import { inMacApp, inNativeApp } from "../nativeApp.ts";

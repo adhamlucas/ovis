@@ -23,7 +23,7 @@ Which process owns an update, by how Ovis was started:
   installer, and the herdr plugin's compiled server keeps `herdr plugin update`.
 - **Desktop app**: electron-updater (`app/electron/src/updates.ts`), not the supervisor.
 
-`apps/host/services/updates/update-api.ts` serves `/api/updates*`, `shared/update.ts` defines the status contract,
+`apps/host/services/updates/update-api.ts` serves `/api/updates*`, `packages/protocol/update.ts` defines the status contract,
 `apps/host/services/updates/release-notes.ts` reads a release's notes, and `src/lib/updates.ts` with `UpdateControls.tsx`
 draws them in the client.
 

@@ -3,8 +3,8 @@ import { type BigIntStats, closeSync, constants, existsSync, fstatSync, lstatSyn
 import { homedir } from "node:os";
 import { basename, delimiter, dirname, isAbsolute, join, parse, type PlatformPath, relative as relativePath, resolve, sep } from "node:path";
 
-import type { FileInfo, FileKind } from "../../../../shared/protocol.ts";
-import { pagePolicy } from "../../../../shared/web-policy.ts";
+import type { FileInfo, FileKind } from "../../../../packages/protocol/protocol.ts";
+import { pagePolicy } from "../../../../packages/protocol/web-policy.ts";
 import { fileTask } from "../../platform/file-pool.ts";
 import type { OpenedFile, RenderedPage } from "./file-tasks.ts";
 import { filesNamed } from "./files.ts";

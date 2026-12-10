@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { FrameGate, inputRowState, readScreen, readScreenLines, readsInputRow, type InputRowState, type ScreenSnapshot } from "./inputRow.ts";
-import { drawsColour, screenFromAnsi, typedDraft } from "../../shared/input-row.ts";
+import { drawsColour, screenFromAnsi, typedDraft } from "../../packages/protocol/input-row.ts";
 import { SCREEN_AUTO_RETURN, watchReturn } from "./terminalPeek.ts";
 
 const FIXTURES = join(import.meta.dir, "fixtures-input-rows");
@@ -582,7 +582,7 @@ describe("recorded frame streams", () => {
   });
 });
 
-describe("the chat send's read of the same screens (shared/input-row.ts)", () => {
+describe("the chat send's read of the same screens (packages/protocol/input-row.ts)", () => {
   const agents = readdirSync(FIXTURES).filter((name) => !name.includes(".") && name !== "codex-0.167.0");
   const files = agents.flatMap((agent) => readdirSync(join(FIXTURES, agent)).filter((file) => file.endsWith(".ansi")).map((file) => [agent, file] as const));
   test.each(files)("%s %s", async (agent, file) => {
@@ -662,7 +662,7 @@ describe("the chat send's read of the same screens (shared/input-row.ts)", () =>
   test("loads and reads a screen where the runtime has no Intl.Segmenter (Safari 14, Firefox before 125)", async () => {
     const script = `delete Intl.Segmenter;
       const row = await import(${JSON.stringify(join(import.meta.dir, "inputRow.ts"))});
-      const shared = await import(${JSON.stringify(join(import.meta.dir, "../../shared/input-row.ts"))});
+      const shared = await import(${JSON.stringify(join(import.meta.dir, "../../packages/protocol/input-row.ts"))});
       console.log(typeof row.FrameGate, shared.screenFromAnsi("\\u276f typed").rows[0].text);`;
     const child = Bun.spawn([process.execPath, "-e", script], { env: process.env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
     const [out, err] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text()]);

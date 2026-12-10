@@ -1,8 +1,8 @@
-import type { AgentCatalogEntry, AgentCatalogRow } from "../../shared/agent-catalog.ts";
-import { inferDeviceKind, type SecuritySummary } from "../../shared/access.ts";
-import type { HealthAuth, PairedDevice, RelayStatus } from "../../shared/protocol.ts";
+import type { AgentCatalogEntry, AgentCatalogRow } from "../../packages/protocol/agent-catalog.ts";
+import { inferDeviceKind, type SecuritySummary } from "../../packages/protocol/access.ts";
+import type { HealthAuth, PairedDevice, RelayStatus } from "../../packages/protocol/protocol.ts";
 import type { SetupStep } from "./agentSetup.ts";
-import type { ProviderUsage } from "../../shared/usage.ts";
+import type { ProviderUsage } from "../../packages/protocol/usage.ts";
 import { isSignIn } from "./usage.ts";
 import type { NotificationState } from "./notifications.ts";
 import type { PushHealth } from "./pushHealth.ts";

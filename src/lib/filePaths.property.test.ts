@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { codeIsFilePath, splitFilePaths } from "./filePaths.ts";
 
 const cjk = fc.string({ unit: fc.constantFrom("한", "글", "字", "ね", "語", "路"), minLength: 1, maxLength: 8 });

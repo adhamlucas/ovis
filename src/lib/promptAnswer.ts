@@ -1,4 +1,4 @@
-import type { InteractivePrompt, PromptAnswer } from "../../shared/protocol.ts";
+import type { InteractivePrompt, PromptAnswer } from "../../packages/protocol/protocol.ts";
 import { CASE_FOLDING_DATA } from "./caseFolding.generated.ts";
 import { CONFUSABLES_DATA } from "./confusables.generated.ts";
 import { t } from "./i18n.ts";

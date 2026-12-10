@@ -1,5 +1,5 @@
 import { expect, it, mock, spyOn } from "bun:test";
-import { WEB_REDIRECT } from "../../../shared/account-service-fake.ts";
+import { WEB_REDIRECT } from "../../../packages/mux/account-service-fake.ts";
 import { openPage } from "../page.fixture.ts";
 import { SERVICE, setup } from "./accountController.methods.test-helpers.ts";
 

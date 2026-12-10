@@ -3,7 +3,7 @@ import { appendFileSync, chmodSync, closeSync, mkdirSync, mkdtempSync, openSync,
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type { AgentStatus, HerdrPane, SessionSnapshot } from "../../../../shared/protocol.ts";
+import type { AgentStatus, HerdrPane, SessionSnapshot } from "../../../../packages/protocol/protocol.ts";
 import { CompletionTracker, type OmoRest } from "../../panes/completion.ts";
 import { Finishes } from "../../panes/finishes.ts";
 import { createGjcStatus } from "../gjc/gjc-status.ts";

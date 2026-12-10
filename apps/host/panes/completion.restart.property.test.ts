@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { fc } from "../../../shared/property.test-helpers.ts";
+import { fc } from "../../../packages/protocol/property.test-helpers.ts";
 import { CompletionTracker } from "./completion.ts";
 
 test("a restart keeps recorded finishes but never promotes old work to a finish (commit 8131345c8c)", () => {

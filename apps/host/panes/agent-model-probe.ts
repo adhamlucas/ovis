@@ -1,6 +1,6 @@
 import { homedir } from "node:os";
 import type { ReadableStreamDefaultReader } from "node:stream/web";
-import type { AgentModelChoice, AgentModels, AgentModelsMissing } from "../../../shared/agent-models.ts";
+import type { AgentModelChoice, AgentModels, AgentModelsMissing } from "../../../packages/protocol/agent-models.ts";
 import { modelPage } from "../approvals/codex-models.ts";
 import { cliModelList, record, type CliModelList } from "./agent-model-cli.ts";
 import { hcMachine } from "../herdr-core/runtime.ts";

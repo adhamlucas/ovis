@@ -14,7 +14,7 @@
  */
 import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 
-import type { SessionSnapshot, WorkspaceInfo, WorktreeInventory } from "../../shared/protocol.ts";
+import type { SessionSnapshot, WorkspaceInfo, WorktreeInventory } from "../../packages/protocol/protocol.ts";
 import { ApiError, routeMissing } from "./api.ts";
 import { inventoryReads } from "./worktreeBranches.ts";
 

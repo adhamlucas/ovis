@@ -1,6 +1,6 @@
 import type { ILink, ILinkDecorations, ILinkProvider } from "./terminalSelection/types.ts";
-import { fileUriPath } from "../../shared/fileUri.ts";
-import { terminalPathMatches } from "../../shared/terminal-links.ts";
+import { fileUriPath } from "../../packages/protocol/fileUri.ts";
+import { terminalPathMatches } from "../../packages/protocol/terminal-links.ts";
 import { isWebLink } from "./externalLink.ts";
 import { isCodeName } from "./filePaths.ts";
 import type { ScreenRows } from "./terminalScreen.ts";

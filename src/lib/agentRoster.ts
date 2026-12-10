@@ -1,15 +1,15 @@
-import type { Machine } from "../../shared/machines.ts";
-import { isBackgroundRole, ROLE_TOKEN } from "../../shared/pane-tokens.ts";
-import { nestHelpers, sidebarAgents, type SidebarAgent } from "../../shared/agent-roster.ts";
-import type { AgentStatus } from "../../shared/protocol.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
+import { isBackgroundRole, ROLE_TOKEN } from "../../packages/protocol/pane-tokens.ts";
+import { nestHelpers, sidebarAgents, type SidebarAgent } from "../../packages/protocol/agent-roster.ts";
+import type { AgentStatus } from "../../packages/protocol/protocol.ts";
 import { activityOrder } from "./sidebarOrder.ts";
 import { knownStatus } from "./status.ts";
 import { sidebarPinKey, splitPinnedRows } from "./sidebarPins.ts";
-import { nestRows } from "../../shared/attention.ts";
+import { nestRows } from "../../packages/protocol/attention.ts";
 
-export { nestHelpers } from "../../shared/agent-roster.ts";
+export { nestHelpers } from "../../packages/protocol/agent-roster.ts";
 
-export { AGENT_GROUPS, agentGroup, groupAgentRows, type AgentGroup, type AgentGroupOptions } from "../../shared/attention.ts";
+export { AGENT_GROUPS, agentGroup, groupAgentRows, type AgentGroup, type AgentGroupOptions } from "../../packages/protocol/attention.ts";
 
 export interface AgentRow { machine: Machine; entry: SidebarAgent }
 

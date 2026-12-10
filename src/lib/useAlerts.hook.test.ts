@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from "bun:test";
 import { act, createElement } from "react";
 
-import type { AlertPrefs } from "../../shared/notify-policy.ts";
+import type { AlertPrefs } from "../../packages/protocol/notify-policy.ts";
 import * as i18n from "./i18n.ts";
 import { openPage, type Page } from "./page.fixture.ts";
 import { SettingsProvider, useSettings } from "./settings.ts";

@@ -14,7 +14,7 @@ import { PaneCachedContext, PaneWatchedContext, PanePresentedContext, PaneFollow
 import { NO_MODIFIER_LATCH, NO_STICKY_MODIFIERS, releaseLatched, type ModifierLatch, type StickyModifiers } from "../lib/keys.ts";
 import { EMPTY_DRAFT, draftIsEmpty, HELD_RECORD_VERSION, restoreDraft, type InputDraft } from "../lib/draft.ts";
 import { useReconnectGrace } from "../lib/reconnectGrace.ts";
-import { looksLikeKey } from "../../shared/secret-prompt.ts";
+import { looksLikeKey } from "../../packages/protocol/secret-prompt.ts";
 import { messageQueues } from "../lib/messageQueue.ts";
 import { pendingMessages } from "../lib/pendingMessages.ts";
 import { heldOpenAtFold, heldOpenOnFocus, heldRefocusDue, heldRowError, heldRowsFold, heldRowsHidden, heldToggleShown, SHORT_PHONE_QUERY } from "../lib/heldRows.ts";
@@ -32,8 +32,8 @@ import { appendQuote, formatTerminalQuote } from "../lib/terminalQuote.ts";
 import { canReadClipboardText, clipboardReadRefusal, copyText, readClipboardText } from "../lib/clipboard.ts";
 import { useMachineApi, useMachineId } from "../lib/machineContext.tsx";
 import { useSessionHistoryOffered } from "../lib/useSessionHistoryOffered.ts";
-import { paneStorageId } from "../../shared/machines.ts";
-import { labelledAgent } from "../../shared/supported-agents.ts";
+import { paneStorageId } from "../../packages/protocol/machines.ts";
+import { labelledAgent } from "../../packages/protocol/supported-agents.ts";
 import { KeyBar, LineKeysButton } from "./KeyBar.tsx";
 import { PaneFindContext } from "./PaneCanvas.tsx";
 import { TerminalInput, type TerminalInputHandle } from "./TerminalInput.tsx";
@@ -47,7 +47,7 @@ import { RenderBoundary } from "./RenderBoundary.tsx";
 import { Composer } from "./Composer.tsx";
 import { ComposerNotices, type ComposerNoticeRow } from "./ComposerNotices.tsx";
 import { PendingMessages } from "./PendingMessages.tsx";
-import type { AgentStatus, ClientRole, PlanSummary, ServerMessage } from "../../shared/protocol.ts";
+import type { AgentStatus, ClientRole, PlanSummary, ServerMessage } from "../../packages/protocol/protocol.ts";
 import { rememberUploadedImage } from "../lib/uploadedImages.ts";
 import type { PaneControls, PaneView } from "../lib/actions.ts";
 import { usePaneLane } from "../lib/chatLane.ts";
@@ -106,7 +106,7 @@ export interface PaneTerminalProps {
   agent?: string | null;
   agentStatus?: AgentStatus;
   agentSession?: string | null;
-  /** the session is only the one last seen on the pane's screen (shared/opencode-session.ts) */
+  /** the session is only the one last seen on the pane's screen (packages/protocol/opencode-session.ts) */
   agentSessionLastSeen?: boolean;
   backgroundTasks?: number;
   plan?: PlanSummary | null;

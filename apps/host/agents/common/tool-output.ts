@@ -1,4 +1,4 @@
-import type { ConversationPart } from "../../../../shared/protocol.ts";
+import type { ConversationPart } from "../../../../packages/protocol/protocol.ts";
 
 export const TOOL_OUTPUT_CHARS = 4000;
 

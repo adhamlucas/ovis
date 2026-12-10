@@ -8,7 +8,7 @@
 import { createHash } from "node:crypto";
 import { chmodSync, existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { REMOTE_BUNDLE_VERSION } from "../shared/machines.ts";
+import { REMOTE_BUNDLE_VERSION } from "../packages/protocol/machines.ts";
 import { architectures, runsHere } from "./pty-sidecar.ts";
 import { releaseAsset } from "./release-asset.ts";
 import { binaryName, stageServerArtifact } from "./server-artifact.ts";

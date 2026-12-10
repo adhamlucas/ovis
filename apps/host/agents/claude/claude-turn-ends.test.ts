@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { appendFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { withTempDir } from "../../../../shared/fs-test-helpers.ts";
+import { withTempDir } from "../../../../packages/protocol/fs-test-helpers.ts";
 import { ClaudeTurnEnds } from "./claude-turn-ends.ts";
 
 const line = (entry: object): string => `${JSON.stringify(entry)}\n`;

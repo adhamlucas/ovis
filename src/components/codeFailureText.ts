@@ -1,5 +1,5 @@
 import type { Translate } from "../lib/i18n.ts";
-import type { TypedCodeFailure } from "../../shared/relay-code-offer.ts";
+import type { TypedCodeFailure } from "../../packages/mux/relay-code-offer.ts";
 
 export type { TypedCodeFailure };
 

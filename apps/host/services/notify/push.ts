@@ -43,12 +43,12 @@
  * holds back alerts when they would go out (#751). If a question or finish is still
  * waiting five minutes after the status changed, it goes out even with a focused window (#4201).
  *
- * A pane on the shared mute list (`muted`, shared/preferences.ts `muted_panes`) gets no alert
+ * A pane on the shared mute list (`muted`, packages/protocol/preferences.ts `muted_panes`) gets no alert
  * on any device: none is scheduled for it, one already waiting is called off when the list
  * changes (`mutesChanged`), and the list is asked again right before a waiting one goes out.
  * Its status is tracked all the same, so an unmute tells only what changes after it.
  *
- * Each device also says which kinds of alert it wants (shared/notify-policy.ts AlertPrefs: a
+ * Each device also says which kinds of alert it wants (packages/protocol/notify-policy.ts AlertPrefs: a
  * question, a permission, a finish, an error) and which PCs it hears nothing of (`pcs_off`, by the
  * PC's name, which every server that device subscribes to knows its own PC by). The choice is made
  * here, not on the device: a web push the device received has to be shown (iOS takes the
@@ -62,8 +62,8 @@ import { hostname } from "node:os";
 import { dirname, join } from "node:path";
 import webpush from "web-push";
 
-import { paneStorageId } from "../../../../shared/machines.ts";
-import type { AgentStatus, DevicePairedEvent, HerdrPane, InteractivePrompt, PushAction, PushDeliveryFailure, PushPayload, PushSubscriptionStatus, TabInfo } from "../../../../shared/protocol.ts";
+import { paneStorageId } from "../../../../packages/protocol/machines.ts";
+import type { AgentStatus, DevicePairedEvent, HerdrPane, InteractivePrompt, PushAction, PushDeliveryFailure, PushPayload, PushSubscriptionStatus, TabInfo } from "../../../../packages/protocol/protocol.ts";
 import {
   type AlertKind,
   type AlertPrefs,
@@ -84,7 +84,7 @@ import {
   alertBodyIn,
   TERMINALS_LOST_NOTIFICATION_BODY,
   withWindowName,
-} from "../../../../shared/notify-policy.ts";
+} from "../../../../packages/protocol/notify-policy.ts";
 import { cleanLine, isDivider, parsedByPublicPrompt } from "../../dialogs/shared.ts";
 import { badRequest, jsonResponse, setRequestRoute } from "../../platform/http.ts";
 import { isLoopbackHost } from "../access/access.ts";
@@ -203,7 +203,7 @@ export interface PushService {
   devicePaired(event: DevicePairedEvent, origin?: readonly string[]): Promise<void>;
   /**
    * What a PC's roster holds, so an alert can name a pane before the change it carries: `tabs` are
-   * the windows those panes are in, whose own names the alerts add (shared/notify-policy.ts).
+   * the windows those panes are in, whose own names the alerts add (packages/protocol/notify-policy.ts).
    */
   seed(panes: readonly HerdrPane[], machineId?: string, machineName?: string, serverId?: string, options?: SeedOptions): void;
   resync(panes: readonly HerdrPane[], newer: ReadonlySet<string>, machineId?: string, reported?: ReadonlyMap<string, AgentStatus>): void;
@@ -681,7 +681,7 @@ export function createPushService(options: PushServiceOptions): PushService {
       urgency,
       contentEncoding: "aes128gcm",
     });
-    // which PC sent it, for the phone app's tap (shared/push.ts endpoint): a pane alert to the push
+    // which PC sent it, for the phone app's tap (packages/protocol/push.ts endpoint): a pane alert to the push
     // relay only, as a browser's worker knows its PC by its own scope
     const toRelay = message.pane_id !== null && RELAY_ENDPOINT_PATH.test(new URL(subscription.endpoint).pathname);
     const serverId = toRelay ? options.serverId?.() : undefined;

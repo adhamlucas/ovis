@@ -27,14 +27,14 @@ import { createHash } from "node:crypto";
 import { lstatSync, mkdtempSync, readlinkSync, realpathSync, rmSync, statSync, watch, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
-import { meetsMinVersion, parseVersion } from "../../../shared/agent-catalog.ts";
-import { terminalWire } from "../../../shared/agent-descriptions.ts";
-import type { PaneContext } from "../../../shared/protocol.ts";
+import { meetsMinVersion, parseVersion } from "../../../packages/protocol/agent-catalog.ts";
+import { terminalWire } from "../../../packages/protocol/agent-descriptions.ts";
+import type { PaneContext } from "../../../packages/protocol/protocol.ts";
 import { codexArgsAt } from "../agents/codex/codex-executable.ts";
 import { shellCommandLine } from "../agents/common/shell-agent.ts";
 import { askOf, tokenContext, type CodexAsk, type ServedStatus, type ServedThreadSettings } from "./codex-status.ts";
 import { modelPage, type CodexModel } from "./codex-models.ts";
-import type { PaneModelState } from "../../../shared/pane-model.ts";
+import type { PaneModelState } from "../../../packages/protocol/pane-model.ts";
 import type { ApprovalDecision, ApprovalHub, ApprovalRequest, ApprovalSource } from "./hub.ts";
 import { publishConversationDelta } from "../agents/common/conversation-delta.ts";
 

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, jest, spyOn } from "bun:te
 import { act, createElement } from "react";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 import type { GhosttyTerminal } from "../lib/ghostty/terminal.ts";
-import type { PaneScrollInfo } from "../../shared/protocol.ts";
+import type { PaneScrollInfo } from "../../packages/protocol/protocol.ts";
 import * as machineContext from "../lib/machineContext.tsx";
 import * as settingsModule from "../lib/settings.ts";
 import { SCROLL_POLL_BUSY_MS } from "../lib/terminalViewport.ts";

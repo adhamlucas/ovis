@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import type { CommandOutcome, ConversationTurn } from "../../shared/protocol.ts";
+import type { CommandOutcome, ConversationTurn } from "../../packages/protocol/protocol.ts";
 import { translate } from "./i18n.ts";
 import { afterMove, moveCommand, noteCatalogChanges, outcomeChip, outcomeCommand, outcomeLabel, outcomeNote, outcomeResultText, outcomeRows } from "./outcomeChip.ts";
 

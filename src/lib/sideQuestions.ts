@@ -1,4 +1,4 @@
-import type { SideQuestionAnswer } from "../../shared/protocol.ts";
+import type { SideQuestionAnswer } from "../../packages/protocol/protocol.ts";
 import { ApiError } from "./api.ts";
 
 /** One question of a side conversation and its answer. */

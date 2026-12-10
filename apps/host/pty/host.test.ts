@@ -6,7 +6,7 @@ import { basename, dirname, join } from "node:path";
 import { defaultRustSidecar, installedHostVouched, probeRustHost, resetPtyHostForTests, RUST_HOST_FIX, RUST_SIDECAR_BUILD, rustSidecar, rustSidecarPath } from "./host.ts";
 import { LEAVE_WITHIN_MS, PtySession, type PtySessionOptions } from "./session.ts";
 import { sidecarAvailable } from "./sidecar.ts";
-import { withTempDir } from "../../../shared/fs-test-helpers.ts";
+import { withTempDir } from "../../../packages/protocol/fs-test-helpers.ts";
 
 const RUST_HOST = rustSidecar();
 const built = RUST_HOST !== null;

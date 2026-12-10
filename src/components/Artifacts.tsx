@@ -9,7 +9,7 @@ import { useMachineApi, useMachineId } from "../lib/machineContext.tsx";
 import { useSettings } from "../lib/settings.ts";
 import { usePhoneSheetBack } from "../lib/sheetHistory.ts";
 import { ExternalLink } from "../lib/externalLink.ts";
-import type { AgentStatus, ClaudeArtifact } from "../../shared/protocol.ts";
+import type { AgentStatus, ClaudeArtifact } from "../../packages/protocol/protocol.ts";
 
 /**
  * The status line's chip for the pages a Claude Code session published with its Artifact tool

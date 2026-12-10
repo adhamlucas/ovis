@@ -2,7 +2,7 @@ import { mkdirSync, readdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, type PlatformPath, resolve, sep } from "node:path";
 
-import type { DirectoryListing } from "../../../../shared/protocol.ts";
+import type { DirectoryListing } from "../../../../packages/protocol/protocol.ts";
 import { otherHostsShare } from "../../platform/windows-share.ts";
 
 export const MAX_DIRECTORY_ENTRIES = 500;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import type { Machine } from "../../shared/machines.ts";
-import type { HerdrPane, SessionSnapshot } from "../../shared/protocol.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
+import type { HerdrPane, SessionSnapshot } from "../../packages/protocol/protocol.ts";
 import { ComposerDraftStore } from "./composerDraft.ts";
 import { DRAFT_TTL_MS, HELD_RECORD_VERSION } from "./draft.ts";
 import { PaneLifetimes, UNSENT_UNDO_WINDOW_MS, type UndoTimers } from "./paneLifetime.ts";

@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 import { createServer } from "../../index.ts";
 import { herdrRpc, paneRead, paneScroll, paneScrollInfo, subscribeEvents, workspaceClose, workspaceCreate } from "../../herdr/client.ts";
-import type { ConversationResponse } from "../../../../shared/protocol.ts";
+import type { ConversationResponse } from "../../../../packages/protocol/protocol.ts";
 
 // A terminal-started Codex with no reported session names its model through its live footer.
 const root = mkdtempSync(join(tmpdir(), "ovis-start-screen-contract-"));

@@ -21,12 +21,12 @@ import { closeSync, mkdtempSync, openSync, readdirSync, readSync, rmSync, statSy
 import { open, type FileHandle } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { delimiter, isAbsolute, join, resolve } from "node:path";
-import { AGENT_CATALOG, catalogPlatform, meetsMinVersion, parseVersion } from "../../../../shared/agent-catalog.ts";
+import { AGENT_CATALOG, catalogPlatform, meetsMinVersion, parseVersion } from "../../../../packages/protocol/agent-catalog.ts";
 import { AgentDetector, antigravityAuthMode, captureAgentCommand, catalogLocator, defaultLoginProbe } from "../../panes/agent-catalog-detect.ts";
 import { readStatusline, STALE_MS, type StatuslinePayload } from "../../agents/claude/statusline.ts";
 import { installStatusline, removeStatusline, StatuslineInstallError, statuslineInstallState, type StatuslineInstallState } from "../../agents/claude/statusline-install.ts";
-import type { ProviderUsage, UsageCredits, UsageFailure, UsageProblem, UsageProviderId, UsageReport, UsageResets, UsageWindow } from "../../../../shared/protocol.ts";
-import { knownUsageProviders } from "../../../../shared/usage.ts";
+import type { ProviderUsage, UsageCredits, UsageFailure, UsageProblem, UsageProviderId, UsageReport, UsageResets, UsageWindow } from "../../../../packages/protocol/protocol.ts";
+import { knownUsageProviders } from "../../../../packages/protocol/usage.ts";
 import { isJsonObject, jsonResponse } from "../../platform/http.ts";
 import { opencodeDatabasePath } from "../../agents/opencode/opencode.ts";
 import { kimiUsage } from "./usage-kimi.ts";
@@ -122,7 +122,7 @@ export interface UsageProvider {
   recorded?: readonly RecordedSource[];
 }
 
-/** A read that failed in a way the meter names (shared/usage.ts UsageFailure). */
+/** A read that failed in a way the meter names (packages/protocol/usage.ts UsageFailure). */
 export class UsageFailed extends Error {
   constructor(readonly failure: UsageFailure, message: string) {
     super(message);

@@ -12,7 +12,7 @@
  * (PaneTerminal's still-open notice): the next message would be typed into that screen.
  */
 
-import type { CommandOutcome, ConversationTurn } from "../../shared/protocol.ts";
+import type { CommandOutcome, ConversationTurn } from "../../packages/protocol/protocol.ts";
 import type { PaneView } from "./actions.ts";
 import type { InputRowState } from "./inputRow.ts";
 import type { SplitSlot } from "./split.ts";

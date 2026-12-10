@@ -9,8 +9,8 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createServer } from "../apps/host/index.ts";
 import { herdrRpc } from "../apps/host/herdr/client.ts";
-import type { Machine, MachineForwardResponse, SetupJob, SetupRequest } from "../shared/machines.ts";
-import type { ServerMessage, SessionSnapshot, WorkspaceCreated } from "../shared/protocol.ts";
+import type { Machine, MachineForwardResponse, SetupJob, SetupRequest } from "../packages/protocol/machines.ts";
+import type { ServerMessage, SessionSnapshot, WorkspaceCreated } from "../packages/protocol/protocol.ts";
 import { shellQuote } from "../apps/host/services/access/machine-security.ts";
 
 const root = mkdtempSync(join(tmpdir(), "herdr-ssh-qa-"));

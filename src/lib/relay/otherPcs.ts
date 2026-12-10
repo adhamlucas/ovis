@@ -11,7 +11,7 @@
  */
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
-import type { HerdrIdentity, Machine, MachineEvent } from "../../../shared/machines.ts";
+import type { HerdrIdentity, Machine, MachineEvent } from "../../../packages/protocol/machines.ts";
 import { ACCOUNT_PCS_CHANGED_EVENT } from "../account/myPcs.ts";
 import type { PcOpenReason } from "./pcPick.ts";
 import { ACCOUNT_SESSION_EVENT } from "../account/store.ts";

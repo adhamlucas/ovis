@@ -1,6 +1,6 @@
-import { isWssOrigin } from "../../../shared/relay-offer.ts";
+import { isWssOrigin } from "../../../packages/mux/relay-offer.ts";
 
-export { offerFromCode, TypedCodeError, type TypedCodeFailure, type TypedCodeOptions } from "../../../shared/relay-code-offer.ts";
+export { offerFromCode, TypedCodeError, type TypedCodeFailure, type TypedCodeOptions } from "../../../packages/mux/relay-code-offer.ts";
 
 /**
  * The relay this copy of the hosted shell looks typed codes up on, from `<meta name="ovis-relay">`

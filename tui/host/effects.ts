@@ -3,7 +3,7 @@
  * browser's size cap, and the bell. Only the focused pane's: the bell, a clipboard write, a title or a cursor shape of
  * any other pane leaves the host alone. Nothing here starts a clipboard helper; the host terminal does the copy.
  */
-import { MAX_OSC52_BYTES } from "../../shared/osc52.ts";
+import { MAX_OSC52_BYTES } from "../../packages/protocol/osc52.ts";
 import type { EngineEvents } from "../emulator/index.ts";
 
 type EngineEffect = Parameters<NonNullable<EngineEvents["onEffect"]>>[0];

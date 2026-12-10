@@ -5,7 +5,7 @@ name: Relay deploy
 on:
   push:
     branches: [main]
-    paths: ['relay/**', 'shared/relay-server-proof.ts', 'shared/relay-pass.ts']
+    paths: ['relay/**', 'packages/crypto/relay-server-proof.ts', 'packages/protocol/relay-pass.ts']
   workflow_dispatch:
 permissions:
   contents: read

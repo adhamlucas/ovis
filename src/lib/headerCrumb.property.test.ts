@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { headerCrumb } from "./headerCrumb.ts";
 
 test("a folder matching the PC is deduplicated only when the PC name is visible (#1227)", () => {

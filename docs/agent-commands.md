@@ -11,7 +11,7 @@ For what a user sees, read the [user guide](guide.md#features).
 Everything here rests on three rules. A change that breaks one of them is a bug, whatever it fixes.
 
 1. **The catalog describes forms, not just names.** Each row of `GET /api/pane/commands`
-   ([`SlashCommand`](../shared/protocol.ts)) says how each typed form behaves: bare, with a given
+   ([`SlashCommand`](../packages/protocol/protocol.ts)) says how each typed form behaves: bare, with a given
    subcommand, or with any other argument. A form needs nothing (`none`), opens a dialog a reader
    knows (`dialog`, naming the reader), or is not known (`unknown`). Terminal-only commands are
    omitted from the Chat catalog rather than listed as a separate terminal group.
@@ -93,7 +93,7 @@ suggestions only: typed, they still run.
 
 [`apps/host/panes/outcome.ts`](../apps/host/panes/outcome.ts) tracks each command sent from Chat per pane, found in
 the text by the per-agent syntax the composer uses
-([`shared/skill-syntax.ts`](../shared/skill-syntax.ts)). Recording an outcome never delays the
+([`packages/protocol/skill-syntax.ts`](../packages/protocol/skill-syntax.ts)). Recording an outcome never delays the
 send. Commands show a chip under their bubble ([`src/lib/outcomeChip.ts`](../src/lib/outcomeChip.ts)).
 
 `result-observed` takes one of these evidence kinds, each tied to this send and seen after it:
@@ -143,7 +143,7 @@ Ultracode switch adds `--settings '{"ultracode":true}'` when on and nothing when
 the same text goes as the path of a file holding it
 ([`claude-settings-file.ts`](../apps/host/agents/claude/claude-settings-file.ts)). A resumed session starts with the
 agent's resume flag alone. The bridge checks launch arguments by the dialog's rules in
-`shared/launch-rules.ts`.
+`packages/protocol/launch-rules.ts`.
 
 Codex takes a first message as its own argument after `--`. Every other agent gets it through the
 bridge's pending record (`first_message`), sent once when the agent is ready. Only the page that
@@ -165,7 +165,7 @@ To add a reader:
 2. Add the reader to `apps/host/dialogs/<agent>.ts`, with an interaction plan if it moves a cursor,
    or `kind: "result"` if it recognizes a finished result. Words the card gets from the bridge
    rather than from the screen go in as `own("…")`, with their English key in
-   `shared/card-text.ts` and translations in `src/lib/i18n/composer.*.ts`.
+   `packages/protocol/card-text.ts` and translations in `src/lib/i18n/composer.*.ts`.
 3. Switch the form to `dialog` with that reader's id.
 4. Test the reader against its fixtures in the agent's test file.
 
@@ -174,7 +174,7 @@ registry, reader tests, version pins and the no-process rule for sources.
 
 ## Adding an agent
 
-An agent added to `SUPPORTED_AGENT_KINDS` ([`shared/supported-agents.ts`](../shared/supported-agents.ts))
+An agent added to `SUPPORTED_AGENT_KINDS` ([`packages/protocol/supported-agents.ts`](../packages/protocol/supported-agents.ts))
 also gets a command source in `AGENT_SOURCES` when Chat lists its commands, its syntax in
-[`shared/skill-syntax.ts`](../shared/skill-syntax.ts), and a row in the
+[`packages/protocol/skill-syntax.ts`](../packages/protocol/skill-syntax.ts), and a row in the
 [Supported agents](guide.md#supported-agents) table.

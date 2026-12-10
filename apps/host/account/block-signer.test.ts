@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { exportAccountKey, newRecordId, signAccountRecord } from "../../../shared/account-records.ts";
+import { exportAccountKey, newRecordId, signAccountRecord } from "../../../packages/crypto/account-records.ts";
 import { DeviceStore } from "../services/access/devices.ts";
 import { loadRelayIdentity } from "../relay/identity.ts";
 import { AccountHolds } from "./holds.ts";

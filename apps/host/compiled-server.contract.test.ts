@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { version } from "../../package.json";
 import { binaryName, buildBinary } from "../../scripts/server-artifact.ts";
 import type { ServerPlatform } from "../../scripts/server-manifest.ts";
-import { REMOTE_BUNDLE_VERSION } from "../../shared/machines.ts";
+import { REMOTE_BUNDLE_VERSION } from "../../packages/protocol/machines.ts";
 
 const platform = `${process.platform === "win32" ? "windows" : process.platform}-${process.arch}` as ServerPlatform;
 const posix = process.platform !== "win32";

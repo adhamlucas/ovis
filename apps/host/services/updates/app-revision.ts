@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { version as packaged } from "../../../../package.json";
-import { REVISION } from "../../../../shared/update.ts";
+import { REVISION } from "../../../../packages/protocol/update.ts";
 import { stampedVersion } from "../../platform/build-version.ts";
 import { ASSETS } from "../../platform/entries.ts";
 import { readJsonSync } from "../../platform/fs-json.ts";

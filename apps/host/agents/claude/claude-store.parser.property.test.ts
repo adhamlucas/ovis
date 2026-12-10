@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../../../shared/property.test-helpers.ts";
+import { fc } from "../../../../packages/protocol/property.test-helpers.ts";
 import { claudeAttachArgs } from "./claude-store.ts";
 
 test("Claude attach reads a complete job id after its root options and their values (#1897)", () => {

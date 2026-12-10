@@ -4,8 +4,8 @@ import ts from "typescript-api";
 import { fail, read, repo } from "./source-scan.ts";
 
 export const pinsPath = ".claude/skills/verify-relay-mux/pins.json";
-const engine = "shared/relay-mux-engine.ts";
-const wire = "shared/relay-mux.ts";
+const engine = "packages/mux/relay-mux-engine.ts";
+const wire = "packages/mux/relay-mux.ts";
 
 // Declarations whose decisions the workload, wire accounting and action independence rely on.
 // Pin each decision group separately so drift points to what actually needs re-verification.

@@ -1,9 +1,9 @@
 import { expect, it, jest, spyOn } from "bun:test";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { act, createElement, useEffect } from "react";
-import { exportPublicKey, generateKeyPair } from "../../../shared/relay-e2ee.ts";
-import { deriveServerId } from "../../../shared/relay-server-proof.ts";
-import { RelayAdmissionTimeoutError } from "../../../shared/relay-channel.ts";
+import { exportPublicKey, generateKeyPair } from "../../../packages/mux/relay-e2ee.ts";
+import { deriveServerId } from "../../../packages/crypto/relay-server-proof.ts";
+import { RelayAdmissionTimeoutError } from "../../../packages/mux/relay-channel.ts";
 import { useShellPcs, type ShellPcsDeps } from "../../components/ShellPcs.tsx";
 import { readKeyPcs, useDesktopKeyPcs, type DesktopKeyPcs } from "../account/desktopPcs.ts";
 import { desktopSignedIn } from "../account/desktopSignedIn.test-helpers.ts";

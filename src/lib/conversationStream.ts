@@ -1,4 +1,4 @@
-import type { ConversationPart, ConversationTurn, ServerMessage } from "../../shared/protocol.ts";
+import type { ConversationPart, ConversationTurn, ServerMessage } from "../../packages/protocol/protocol.ts";
 import { endedOnAnswer } from "./workBlocks.ts";
 
 export type ConversationDeltaFrame = Extract<ServerMessage, { type: "conversation-delta" }>;

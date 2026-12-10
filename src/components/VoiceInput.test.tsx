@@ -4,7 +4,7 @@ import { openPage, type Page } from "../lib/page.fixture.ts";
 import { SettingsProvider, useSettings } from "../lib/settings.ts";
 import * as voiceLib from "../lib/voice.ts";
 import type { VoiceEngine, VoiceInput, VoiceState, VoiceText } from "../lib/voice.ts";
-import { VOICE_MAX_SECONDS } from "../../shared/voice.ts";
+import { VOICE_MAX_SECONDS } from "../../packages/protocol/voice.ts";
 import { MicButton, VoiceRecordingPill, useDictation, type Dictation } from "./VoiceInput.tsx";
 
 describe("MicButton", () => {

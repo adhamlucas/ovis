@@ -1,7 +1,7 @@
 import { signInIdOf } from "../account/service.ts";
 import type { PendingConsent, RelayDeviceStore, SavedDevice, ShellDeviceStore } from "./device.ts";
 import type { AccountStore, PairingHandoff, AccountSession } from "../account/store.ts";
-import type { RelayOffer } from "../../../shared/relay-offer.ts";
+import type { RelayOffer } from "../../../packages/mux/relay-offer.ts";
 import { offerDigest } from "./shellState.ts";
 import { setShellRoute, shellRoute } from "./shellRoute.ts";
 

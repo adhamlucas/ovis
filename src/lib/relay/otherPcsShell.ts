@@ -1,5 +1,5 @@
-import { LOCAL_MACHINE, MACHINE_ACTIONS_QUERY, type Machine } from "../../../shared/machines.ts";
-import type { TelemetryOpenWay } from "../../../shared/telemetry.ts";
+import { LOCAL_MACHINE, MACHINE_ACTIONS_QUERY, type Machine } from "../../../packages/protocol/machines.ts";
+import type { TelemetryOpenWay } from "../../../packages/protocol/telemetry.ts";
 import { usageCounters } from "../usageCounters.ts";
 import { collapsedKey } from "../../components/MachineHeader.tsx";
 import { accountDevice, withAccountDevice } from "../account/accountDevice.ts";

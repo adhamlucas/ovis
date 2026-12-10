@@ -7,7 +7,7 @@
  * Copy), 4 direct bindings, 5 prefix, 6 the focused pane. Text and keys reach a pane only at level 6.
  * At levels 3 to 5 a text run is taken one code point at a time and the rest runs the ladder again.
  */
-import type { HerdrAction } from "../../shared/herdr-keys.ts";
+import type { HerdrAction } from "../../packages/protocol/herdr-keys.ts";
 import type { InputEvent } from "../input/decode.ts";
 import { CATALOGUE_BY_ID } from "./catalogue.ts";
 import type { CopyAction } from "./copy-keys.ts";

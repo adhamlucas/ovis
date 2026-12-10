@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
-import type { ConversationPart } from "../../shared/protocol.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
+import type { ConversationPart } from "../../packages/protocol/protocol.ts";
 import { turnSegments } from "./workBlocks.ts";
 
 test("Flattening the chat's work and answer runs recovers the agent's original part order (#2060)", () => {

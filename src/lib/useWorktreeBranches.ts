@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { SessionSnapshot, WorktreeListing, WorktreeOpened } from "../../shared/protocol.ts";
+import type { SessionSnapshot, WorktreeListing, WorktreeOpened } from "../../packages/protocol/protocol.ts";
 import { ApiError, routeMissing } from "./api.ts";
 import { useMachineApi, useMachineId } from "./machineContext.tsx";
 import { publishBranches } from "./paneBranch.ts";

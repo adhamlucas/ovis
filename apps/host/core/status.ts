@@ -3,10 +3,10 @@ import type { SshCandidatesOptions } from "../services/machines/ssh-candidates.t
 import { createAlertWebhook } from "../services/notify/alert-webhook.ts";
 import { closeSync, openSync, readSync } from "node:fs";
 import { basename, join } from "node:path";
-import type { RelaySocket } from "../../../shared/relay-channel.ts";
-import type { AgentStatus, CoreStatusTime, HerdrPane, PaneContext, PlanSummary, ServerMessage, SessionSnapshot, TabInfo } from "../../../shared/protocol.ts";
-import { alertStatus, paneAlertsMuted, pushPaneTitle } from "../../../shared/notify-policy.ts";
-import { holdsTaskTurn, isTaskAgent } from "../../../shared/task-agents.ts";
+import type { RelaySocket } from "../../../packages/mux/relay-channel.ts";
+import type { AgentStatus, CoreStatusTime, HerdrPane, PaneContext, PlanSummary, ServerMessage, SessionSnapshot, TabInfo } from "../../../packages/protocol/protocol.ts";
+import { alertStatus, paneAlertsMuted, pushPaneTitle } from "../../../packages/protocol/notify-policy.ts";
+import { holdsTaskTurn, isTaskAgent } from "../../../packages/protocol/task-agents.ts";
 import { AgentTaskStatus } from "../panes/agent-tasks.ts";
 import { resolveAgentTasks } from "../panes/agent-task-session.ts";
 import { BackgroundWait } from "../panes/background-wait.ts";
@@ -51,13 +51,13 @@ import { OpenCodePromptState } from "../agents/opencode/opencode-prompt.ts";
 import { type AlertTiming, createPushService, defaultStateDir } from "../services/notify/push.ts";
 import { SessionPlans } from "../panes/session-plan.ts";
 import { readStatuslineContext } from "../agents/claude/statusline.ts";
-import { userHome } from "../../../server/user-home.ts";
+import { userHome } from "../../../packages/protocol/user-home.ts";
 import { notePaneFolders } from "../platform/windows-share.ts";
 import type { Telemetry, VisitPane } from "../services/telemetry.ts";
 import type { UsageLoginService } from "../services/usage/usage-login.ts";
 import type { UsageService } from "../services/usage/usage.ts";
 import { broadcastMessage, type Client } from "./connections.ts";
-import type { TelemetryIngress, TelemetrySurface } from "../../../shared/telemetry.ts";
+import type { TelemetryIngress, TelemetrySurface } from "../../../packages/protocol/telemetry.ts";
 
 const VISIT_READ_MS = 10 * 60_000;
 /** how long a pane whose session named no version waits before it is read again for the usage counts */

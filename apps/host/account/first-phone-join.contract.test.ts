@@ -6,10 +6,10 @@
  */
 import { afterEach, expect, test } from "bun:test";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { newRecordId } from "../../../shared/account-records.ts";
-import { channelBinding, importPublicKey } from "../../../shared/relay-e2ee.ts";
-import { FrameType, PAIR_INTENT_ACCOUNT, PAIR_SAS_FEATURE, type MuxFrame } from "../../../shared/relay-mux.ts";
-import { fromBase64Url, pairCommitment, pairDigits, randomPairNonce, toBase64Url } from "../../../shared/relay-pair-sas.ts";
+import { newRecordId } from "../../../packages/crypto/account-records.ts";
+import { channelBinding, importPublicKey } from "../../../packages/mux/relay-e2ee.ts";
+import { FrameType, PAIR_INTENT_ACCOUNT, PAIR_SAS_FEATURE, type MuxFrame } from "../../../packages/mux/relay-mux.ts";
+import { fromBase64Url, pairCommitment, pairDigits, randomPairNonce, toBase64Url } from "../../../packages/crypto/relay-pair-sas.ts";
 import { bounded, deferred, relayConnection } from "../relay/test-helpers.ts";
 import { firstPairingRead, memberRow, pairingPc, phone, vouchFor, type Pc, type Phone } from "./pairing.test-helpers.ts";
 

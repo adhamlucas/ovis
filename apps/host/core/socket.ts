@@ -1,15 +1,15 @@
 import type { WebSocketHandler } from "bun";
-import { ACCOUNT_OPENS_ALL_CAPABILITY, accountOpensAll, OVIS_ACCOUNT_OPENS_ALL } from "../../../shared/account-devices-api.ts";
+import { ACCOUNT_OPENS_ALL_CAPABILITY, accountOpensAll, OVIS_ACCOUNT_OPENS_ALL } from "../../../packages/protocol/account-devices-api.ts";
 import { refuseBlock } from "../account/block-receipt.ts";
-import type { ClientMessage, ClientRole, ServerFeature, SessionSnapshot } from "../../../shared/protocol.ts";
+import type { ClientMessage, ClientRole, ServerFeature, SessionSnapshot } from "../../../packages/protocol/protocol.ts";
 import { ConnectionDiagnostics } from "../platform/connection-diagnostics.ts";
 import { faultOf, HerdrError, type HerdrFailureView, LARGE_REPLY_BYTES } from "../herdr/client.ts";
 import { OUTPUT_HARD_BYTES } from "../terminal/output-window.ts";
 import { pasteDirectoryForAll } from "../services/files/paste.ts";
 import { type Client, connectionOf, presenceOf, relayClient, send, drainMachineEvents, setMachineEvents, type SocketData } from "./connections.ts";
 import { type AttachmentView, validGeometry } from "./terminals.ts";
-import type { TelemetryIngress, TelemetrySurface } from "../../../shared/telemetry.ts";
-import { knownMachineActions } from "../../../shared/machines.ts";
+import type { TelemetryIngress, TelemetrySurface } from "../../../packages/protocol/telemetry.ts";
+import { knownMachineActions } from "../../../packages/protocol/machines.ts";
 
 const SERVER_FEATURES: ServerFeature[] = ["submit", "pending-input", "pending-hold", "secret-input", "input-ready", "take-over", "watch", "conversation-watch", "ping", "terminal-insert", "agent-only", "input-receipt", "conversation-search", "conversation-watch-detached", "prompt-watch", "secret-prompts-2", "secret-prompts-3"];
 

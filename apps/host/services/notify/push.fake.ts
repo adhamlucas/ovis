@@ -1,4 +1,4 @@
-import type { PushPayload } from "../../../../shared/protocol.ts";
+import type { PushPayload } from "../../../../packages/protocol/protocol.ts";
 
 /**
  * Test support, never served: a push service on 127.0.0.1 that also plays the browser.

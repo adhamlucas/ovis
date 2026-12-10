@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../../../shared/property.test-helpers.ts";
+import { fc } from "../../../../packages/protocol/property.test-helpers.ts";
 import { parseOmpTranscript } from "./transcript-records.ts";
 
 test("an invisible wake-up never folds previously final answers into a new answer (#483)", () => {

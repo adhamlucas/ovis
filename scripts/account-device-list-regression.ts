@@ -10,8 +10,8 @@
  */
 import assert from "node:assert/strict";
 import type { Page } from "playwright-core";
-import { exportAccountKey } from "../shared/account-records.ts";
-import { FakeAccountService } from "../shared/account-service-fake.ts";
+import { exportAccountKey } from "../packages/crypto/account-records.ts";
+import { FakeAccountService } from "../packages/mux/account-service-fake.ts";
 import { saveEvidence } from "./browser-page.ts";
 import { withDemoBrowser } from "./demo-browser.ts";
 import { pressInSettings, sheetRisen } from "./settings-page.ts";

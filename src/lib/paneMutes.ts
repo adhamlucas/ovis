@@ -4,8 +4,8 @@
  * row offers a mute, and no empty list is ever made up and sent.
  */
 
-import type { Machine } from "../../shared/machines.ts";
-import { LOCAL_MACHINE, paneStorageId } from "../../shared/machines.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
+import { LOCAL_MACHINE, paneStorageId } from "../../packages/protocol/machines.ts";
 
 export const paneMuteKey = paneStorageId;
 

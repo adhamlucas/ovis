@@ -1,4 +1,4 @@
-import type { AgentStatus } from "../../../shared/protocol.ts";
+import type { AgentStatus } from "../../../packages/protocol/protocol.ts";
 
 /** How long a turn's end is still held once its work ended: Claude goes on with the notice in about 2 s. */
 export const WAIT_GRACE_MS = 60_000;
@@ -30,7 +30,7 @@ interface Pane {
  *
  * So a pane at rest whose turn's work runs, or ended less than WAIT_GRACE_MS ago, is waiting:
  * the sidebar says so in place of DONE, and the alerts take it for working (`alertStatus`,
- * shared/notify-policy.ts), so a turn that goes on is one turn, alerted once when it ends. Work
+ * packages/protocol/notify-policy.ts), so a turn that goes on is one turn, alerted once when it ends. Work
  * that ended before the turn did holds nothing. The limit starts again at each rest: a long run
  * of turns, each resumed by its CI run's, deploy's or suite's notice, reads DONE only once it
  * stops. A resting baseline starts no hold.

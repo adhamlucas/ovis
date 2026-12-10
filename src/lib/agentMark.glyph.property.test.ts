@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { fallbackInitial } from "./agentMark.ts";
 
 test("prefixes drawn from any Unicode private-use plane do not change a fallback initial (#817)", () => {

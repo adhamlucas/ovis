@@ -1,5 +1,5 @@
-import { pairFingerprint, signPairProof } from "../../../shared/pair-fingerprint.ts";
-import { FrameType, KEY_PROOF_FEATURE, type MuxFrame } from "../../../shared/relay-mux.ts";
+import { pairFingerprint, signPairProof } from "../../../packages/protocol/pair-fingerprint.ts";
+import { FrameType, KEY_PROOF_FEATURE, type MuxFrame } from "../../../packages/mux/relay-mux.ts";
 import { bounded, deferred, relayConnection } from "../relay/test-helpers.ts";
 import { pairingPc, phone, SERVER_ID, type Phone } from "./pairing.test-helpers.ts";
 import { PcAccountState } from "./pc-binding.ts";

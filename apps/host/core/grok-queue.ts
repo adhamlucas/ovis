@@ -4,8 +4,8 @@
  * here from the screens recorded in src/lib/fixtures-input-rows/grok-1.0.77 (README there).
  */
 import { stripVTControlCharacters } from "node:util";
-import { inputRowState, screenFromAnsi } from "../../../shared/input-row.ts";
-import { GROK_QUEUED_MESSAGE, GROK_SEND_NOW_UNCONFIRMED_MESSAGE, GROK_SEND_UNCONFIRMED_MESSAGE, grokQueuedBehindMessage } from "../../../shared/submit-outcome.ts";
+import { inputRowState, screenFromAnsi } from "../../../packages/protocol/input-row.ts";
+import { GROK_QUEUED_MESSAGE, GROK_SEND_NOW_UNCONFIRMED_MESSAGE, GROK_SEND_UNCONFIRMED_MESSAGE, grokQueuedBehindMessage } from "../../../packages/protocol/submit-outcome.ts";
 import { HerdrError } from "../herdr/client.ts";
 
 export type GrokQueue =

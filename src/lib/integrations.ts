@@ -1,4 +1,4 @@
-import type { AgentIntegration } from "../../shared/protocol.ts";
+import type { AgentIntegration } from "../../packages/protocol/protocol.ts";
 import { ApiError } from "./api.ts";
 
 export type IntegrationsOutcome =

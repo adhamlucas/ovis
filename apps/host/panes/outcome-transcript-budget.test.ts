@@ -6,7 +6,7 @@ import * as conversation from "./conversation.ts";
 import * as client from "../herdr/client.ts";
 import { commandInvocations } from "./outcome.ts";
 import { handlePromptRequest, noteSubmitted } from "./prompt.ts";
-import type { PanePromptResponse } from "../../../shared/protocol.ts";
+import type { PanePromptResponse } from "../../../packages/protocol/protocol.ts";
 
 const realStat = fs.statSync;
 const claudeAt = (path: string) => async () => {

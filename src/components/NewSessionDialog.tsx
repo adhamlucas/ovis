@@ -4,8 +4,8 @@ import { FolderOpen, X } from "lucide-react";
 
 import "./NewSessionDialog.css";
 
-import type { AgentKind, SlashCommand } from "../../shared/protocol.ts";
-import { MAX_LABEL_CHARS } from "../../shared/labels.ts";
+import type { AgentKind, SlashCommand } from "../../packages/protocol/protocol.ts";
+import { MAX_LABEL_CHARS } from "../../packages/protocol/labels.ts";
 import { ApiError } from "../lib/api.ts";
 import { AddAgentPanel } from "./AddAgentPanel.tsx";
 import { AgentPicker, rememberAgent, rememberedAgent } from "./AgentPicker.tsx";
@@ -26,7 +26,7 @@ import { MAX_COMPOSER_CHARS } from "../lib/compose.ts";
 import { createRequest, dialogLaunch, firstMessageOutcome, startNewSession } from "../lib/newSession.ts";
 import { useMachineSessions } from "../lib/machineSessionContext.tsx";
 import { composerDrafts } from "../lib/composerDraft.ts";
-import { paneStorageId } from "../../shared/machines.ts";
+import { paneStorageId } from "../../packages/protocol/machines.ts";
 import { inFlightGuard } from "../lib/sessionHistory.ts";
 import { userErrorMessage, type UserError } from "../lib/userError.ts";
 import { focusInOtherModal, nativeModalOver, useFocusTrap } from "../lib/useFocusTrap.ts";

@@ -14,7 +14,7 @@
  * `shell_pid` in the process table. A source with no CLAUDE_CONFIG_DIR exported is bound only where
  * the environment a new tab inherits exports none either (claude-store.ts herdrLaunchSource).
  */
-import type { SessionHistoryResponse, SessionResumeResponse, SessionSnapshot } from "../../../shared/protocol.ts";
+import type { SessionHistoryResponse, SessionResumeResponse, SessionSnapshot } from "../../../packages/protocol/protocol.ts";
 import { AmbiguousClaudeStore, claudeRecordOnlyIn, claudeStoreOf, herdrLaunchSource, hintedClaudeSource, isClaudeProcess, paneClaudeSource, processLaunchSource, windowsShellClaude, type ClaudeSource, type PaneProcess } from "../agents/claude/claude-store.ts";
 import { coreConnection } from "../herdr-core/runtime.ts";
 import { capabilities } from "../runtime/capabilities.ts";
@@ -24,7 +24,7 @@ import { herdrSocketPath, paneProcessInfo, sessionSnapshot, tabClose, tabCreate 
 import { badRequest, errorResponse, jsonResponse, readJsonObject } from "../platform/http.ts";
 import { isSessionHistoryAgent, listSessions, type SessionHistoryOptions } from "../panes/session-history.ts";
 import type { ProcessRow } from "../platform/windows-processes.ts";
-import { userHome } from "../../../server/user-home.ts";
+import { userHome } from "../../../packages/protocol/user-home.ts";
 import { PiMetadataBusy } from "../agents/pi/pi-session-metadata.ts";
 import { lockSessionResume, resumeSessionId } from "../panes/session-resume.ts";
 

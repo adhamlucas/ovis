@@ -1,4 +1,4 @@
-import type { Machine } from "../../shared/machines.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
 import { pcRow, type PcRow } from "../lib/relay/pcRow.ts";
 import { pcSession } from "../lib/relay/pcSession.ts";
 import { asksChoice } from "./FoundHerdrChoices.tsx";

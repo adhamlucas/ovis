@@ -1,8 +1,8 @@
-import { nonblank, type SidebarAgent } from "../../shared/agent-roster.ts";
-import type { TabInfo } from "../../shared/protocol.ts";
+import { nonblank, type SidebarAgent } from "../../packages/protocol/agent-roster.ts";
+import type { TabInfo } from "../../packages/protocol/protocol.ts";
 import { customTabLabel, tabLabel } from "./tabName.ts";
 
-export { sidebarAgents, type SidebarAgent } from "../../shared/agent-roster.ts";
+export { sidebarAgents, type SidebarAgent } from "../../packages/protocol/agent-roster.ts";
 
 export function paneMark(entry: SidebarAgent | undefined): string | null {
   if (!entry) return null;

@@ -1,7 +1,7 @@
-import type { ScreenCell, ScreenRow, ScreenSnapshot } from "../../shared/input-row.ts";
+import type { ScreenCell, ScreenRow, ScreenSnapshot } from "../../packages/protocol/input-row.ts";
 import type { ScreenCell as GridCell, ScreenRows } from "./terminalScreen.ts";
 
-export { inputRowState, readsInputRow, type InputRowRecognizer, type InputRowState, type ScreenCell, type ScreenRow, type ScreenSnapshot } from "../../shared/input-row.ts";
+export { inputRowState, readsInputRow, type InputRowRecognizer, type InputRowState, type ScreenCell, type ScreenRow, type ScreenSnapshot } from "../../packages/protocol/input-row.ts";
 
 export function readScreen(buffer: ScreenRows, cols: number, rows: number): ScreenSnapshot {
   const out: ScreenRow[] = [];

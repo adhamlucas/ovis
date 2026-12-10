@@ -1,5 +1,5 @@
 /** Account-specific refusal codes are negotiated; older clients still understand auth_failed. */
-import type { SessionError } from "../../../shared/relay-mux.ts";
+import type { SessionError } from "../../../packages/mux/relay-mux.ts";
 import type { AccessAnswer } from "./account-devices.ts";
 
 export interface SignInRefusal {

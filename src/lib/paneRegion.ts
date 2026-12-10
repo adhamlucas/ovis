@@ -1,4 +1,4 @@
-import type { PaneInfo, SessionSnapshot } from "../../shared/protocol.ts";
+import type { PaneInfo, SessionSnapshot } from "../../packages/protocol/protocol.ts";
 import type { Translate } from "./i18n.ts";
 import { tabLabel } from "./tabName.ts";
 

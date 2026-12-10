@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { formatBytes } from "./bridgeProgress.ts";
 
 test("a displayed size below ten MiB reconstructs the original within half a tenth of a MiB (#670)", () => {

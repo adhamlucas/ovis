@@ -1,4 +1,4 @@
-import type { PaneLayoutSnapshot } from "../../shared/protocol.ts";
+import type { PaneLayoutSnapshot } from "../../packages/protocol/protocol.ts";
 type PaneLayoutSplit = PaneLayoutSnapshot["splits"][number];
 
 export const SOLO_PANE_QUERY = "(max-width: 768px)";

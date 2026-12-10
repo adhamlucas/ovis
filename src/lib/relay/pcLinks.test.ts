@@ -1,14 +1,14 @@
 import { expect, it, jest, spyOn } from "bun:test";
 import { act, createElement } from "react";
-import { pcLinksDeviceKey, type PcLinks } from "../../../shared/pc-links.ts";
-import { windowPcId } from "../../../shared/machines.ts";
+import { pcLinksDeviceKey, type PcLinks } from "../../../packages/protocol/pc-links.ts";
+import { windowPcId } from "../../../packages/protocol/machines.ts";
 import { openPage } from "../page.fixture.ts";
 import { getTransport, setTransport } from "../transport.ts";
 import { usePcLinks } from "./pcLinks.ts";
 import { pcLinksAnswer } from "./pcLinksCache.ts";
 import { useReachedPcs } from "./pcLinksReach.ts";
-import { pcLinks } from "../../../shared/pc-links.ts";
-import type { Machine } from "../../../shared/machines.ts";
+import { pcLinks } from "../../../packages/protocol/pc-links.ts";
+import type { Machine } from "../../../packages/protocol/machines.ts";
 import { pcRow } from "./pcRow.ts";
 import { linkSession, pcSession } from "./pcSession.ts";
 

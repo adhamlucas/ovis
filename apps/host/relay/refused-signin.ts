@@ -1,4 +1,4 @@
-import type { MuxEngine } from "../../../shared/relay-mux-engine.ts";
+import type { MuxEngine } from "../../../packages/mux/relay-mux-engine.ts";
 import { SIGN_IN_WAIT_MS } from "../account/mailbox.ts";
 import type { RelaySessionOptions } from "./session.ts";
 

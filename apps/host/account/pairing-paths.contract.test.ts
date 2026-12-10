@@ -4,7 +4,7 @@
  * this PC's own access (docs/account.md, "Who may admit a device").
  */
 import { afterEach, expect, test } from "bun:test";
-import type { RelayDevice, RelayDeviceStore } from "../../../shared/relay-device.ts";
+import type { RelayDevice, RelayDeviceStore } from "../../../packages/mux/relay-device.ts";
 import { linkThisDevice, needsLink, pcAccountStatus } from "../../../src/lib/account/join.ts";
 import { handleRequest } from "../routes/dispatch.ts";
 import { ask, ended, linkRecord, memberRow, pair, pairingPc, phone, sendLink, SERVER_ID, setUpFor, signedInWith, vouchFor, type Link, type Pc } from "./pairing.test-helpers.ts";

@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type { HerdrPane } from "../../../../shared/protocol.ts";
+import type { HerdrPane } from "../../../../packages/protocol/protocol.ts";
 import * as herdr from "../../herdr/client.ts";
 import * as prompt from "../../panes/prompt.ts";
 import { commandInvocations, type CommandSend } from "../../panes/outcome.ts";

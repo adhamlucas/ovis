@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { appendFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pendingPiQuestionnaires } from "./pi-questionnaire.ts";
-import { withTempDir } from "../../../../shared/fs-test-helpers.ts";
+import { withTempDir } from "../../../../packages/protocol/fs-test-helpers.ts";
 
 const entry = (id: string, parentId: string | null, message: object) => ({ type: "message", id, parentId, message });
 const call = (id: string, parentId: string | null, toolId: string) => entry(id, parentId, {

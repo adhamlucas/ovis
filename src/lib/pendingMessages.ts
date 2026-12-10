@@ -1,4 +1,4 @@
-import type { PendingMessage, PendingRemoval } from "../../shared/protocol.ts";
+import type { PendingMessage, PendingRemoval } from "../../packages/protocol/protocol.ts";
 import { paneLifetimes, paneStateKey, type PaneLifetimes } from "./paneLifetime.ts";
 
 /**

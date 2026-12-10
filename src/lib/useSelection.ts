@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
-import { isWindowPc, paneStorageId, type Machine } from "../../shared/machines.ts";
+import { isWindowPc, paneStorageId, type Machine } from "../../packages/protocol/machines.ts";
 import { currentOtherPcs, otherPcServer } from "./relay/otherPcs.ts";
 import { fetchSession } from "./api.ts";
 import { fileFromLink, noteAfterSelection, resolveLink, type AppLink, type LinkNote } from "./deepLink.ts";

@@ -3,7 +3,7 @@ import { appendFileSync, mkdtempSync, rmSync, statSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type { HerdrPane, ServerMessage, SessionSnapshot } from "../../../shared/protocol.ts";
+import type { HerdrPane, ServerMessage, SessionSnapshot } from "../../../packages/protocol/protocol.ts";
 import * as claudeStore from "../agents/claude/claude-store.ts";
 import * as client from "../herdr/client.ts";
 import * as opencode from "../panes/opencode-native.ts";

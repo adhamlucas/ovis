@@ -4,9 +4,9 @@
  * KEY_PENDING, and a row only when this PC's screen approves that very key.
  */
 import { afterEach, expect, spyOn, test } from "bun:test";
-import { FrameType, KEY_PROOF_FEATURE } from "../../../shared/relay-mux.ts";
-import { KEY_APPROVAL_CAUSES } from "../../../shared/pair-fingerprint.ts";
-import { MuxEngine } from "../../../shared/relay-mux-engine.ts";
+import { FrameType, KEY_PROOF_FEATURE } from "../../../packages/mux/relay-mux.ts";
+import { KEY_APPROVAL_CAUSES } from "../../../packages/protocol/pair-fingerprint.ts";
+import { MuxEngine } from "../../../packages/mux/relay-mux-engine.ts";
 import { bounded, deferred, relayConnection, TestClock } from "../relay/test-helpers.ts";
 import { memberRow, pair, pairingPc, phone, setUpFor, vouchFor, type Pc } from "./pairing.test-helpers.ts";
 import { keyProofPc, provingDevice } from "./key-proof.test-helpers.ts";
@@ -68,7 +68,7 @@ test("T71: an app that does not offer the proof is refused with a code an app fr
   const link = await relayConnection(made);
   await link.hello();
   link.mux.sendSession({ type: FrameType.PAIR, flags: 0, stream_id: 0, payload: { code: await made.offerCode(), label: "Old app", public_key: device.spki } });
-  // unsupported_version is in every released decoder's list (shared/relay-mux.ts SESSION_ERRORS before key-proof-1)
+  // unsupported_version is in every released decoder's list (packages/mux/relay-mux.ts SESSION_ERRORS before key-proof-1)
   expect(await bounded(link.serverError)).toBe("unsupported_version");
 });
 

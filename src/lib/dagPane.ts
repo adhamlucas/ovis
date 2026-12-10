@@ -1,4 +1,4 @@
-import type { PaneInfo } from "../../shared/protocol.ts";
+import type { PaneInfo } from "../../packages/protocol/protocol.ts";
 import { knownStatus } from "./status.ts";
 
 /**

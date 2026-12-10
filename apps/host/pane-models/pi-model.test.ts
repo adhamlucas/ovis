@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { PiBridgeModelState } from "../../../shared/pi-ask-bridge.ts";
+import type { PiBridgeModelState } from "../../../packages/protocol/pi-ask-bridge.ts";
 import type { PiForegroundBridge } from "../agents/pi/pi.ts";
 import { ModelChangeFailed } from "./model-control.ts";
 import { piModelControl } from "./pi-model.ts";

@@ -3,7 +3,7 @@ import { closeSync, constants as fsConstants, fstatSync, mkdirSync, mkdtempSync,
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type { FileInfo, SlashCommand } from "../../../shared/protocol.ts";
+import type { FileInfo, SlashCommand } from "../../../packages/protocol/protocol.ts";
 import { commandScansSettled, scanPaneCommands, setCommandsWait, setUnclaimedLimits } from "../panes/commands.ts";
 import { FileBusyError, filePoolSize, fileTask, fileThreadsClosed, holdFilePool, setFilePoolOptions } from "./file-pool.ts";
 import type { FileTask, OpenedFile } from "../services/files/file-tasks.ts";

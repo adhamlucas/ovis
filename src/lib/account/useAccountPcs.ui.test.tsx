@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, jest, mock } from "bun:test";
 import { act, createElement } from "react";
 
 import { PagePcs, usePagePcs, type PageAccountRoster } from "../../components/PagePcs.tsx";
-import type { Machine } from "../../../shared/machines.ts";
+import type { Machine } from "../../../packages/protocol/machines.ts";
 import * as Api from "../api.ts";
 import { openPage, type Page } from "../page.fixture.ts";
 import { memoryAccountStore } from "./store.ts";

@@ -1,12 +1,12 @@
 import { describe, expect, it } from "bun:test";
 
-import type { PairedDevice } from "../../shared/access.ts";
-import type { Machine } from "../../shared/machines.ts";
-import type { RelayStatus } from "../../shared/protocol.ts";
-import { GLOBAL_RELAY, SEOUL_RELAY } from "../../shared/relay-regions.ts";
+import type { PairedDevice } from "../../packages/protocol/access.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
+import type { RelayStatus } from "../../packages/protocol/protocol.ts";
+import { GLOBAL_RELAY, SEOUL_RELAY } from "../../packages/protocol/relay-regions.ts";
 import { machineStatusDot } from "../components/machineStatusDot.ts";
 import { orbitCounts, orbitInventory } from "./orbitInventory.ts";
-import { pcLinksDeviceKey } from "../../shared/pc-links.ts";
+import { pcLinksDeviceKey } from "../../packages/protocol/pc-links.ts";
 import { pcWordText } from "../components/relayPcState.tsx";
 import { pcRow } from "./relay/pcRow.ts";
 import { pcSession } from "./relay/pcSession.ts";

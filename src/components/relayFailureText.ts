@@ -1,7 +1,7 @@
 import type { Translate } from "../lib/i18n.ts";
 import type { RelayFailure } from "../lib/relay/shellState.ts";
-import { CONFIRM_MS } from "../../shared/account-devices-api.ts";
-import { PAIR_APPROVAL_MS } from "../../shared/relay-pair-sas.ts";
+import { CONFIRM_MS } from "../../packages/protocol/account-devices-api.ts";
+import { PAIR_APPROVAL_MS } from "../../packages/crypto/relay-pair-sas.ts";
 
 import { pcRow } from "../lib/relay/pcRow.ts";
 import type { PcStatus } from "../lib/relay/pcStatus.ts";

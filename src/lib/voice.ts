@@ -21,7 +21,7 @@ import {
   type VoiceEvent,
   type VoiceMode,
   type VoiceStatus,
-} from "../../shared/voice.ts";
+} from "../../packages/protocol/voice.ts";
 
 export type VoiceState = "idle" | "starting" | "recording" | "transcribing";
 export type VoiceEngine = "server" | "browser";

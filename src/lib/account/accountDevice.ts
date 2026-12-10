@@ -3,8 +3,8 @@
  * accountDeviceId(server_id, sign-in key) on that PC, signed with the sign-in key and pinned to the PC's own key.
  * The key never moves: an account-joined row is not relinked, so the store refuses any change to it.
  */
-import { accountDeviceId } from "../../../shared/account-records.ts";
-import type { RelayOffer } from "../../../shared/relay-offer.ts";
+import { accountDeviceId } from "../../../packages/crypto/account-records.ts";
+import type { RelayOffer } from "../../../packages/mux/relay-offer.ts";
 import type { RelayDevice, RelayDeviceStore } from "../relay/device.ts";
 
 export function accountDevice(offer: RelayOffer, key: { readonly private_key: CryptoKey; readonly public_spki: string }): RelayDevice {

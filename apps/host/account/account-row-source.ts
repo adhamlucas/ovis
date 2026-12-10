@@ -1,6 +1,6 @@
 import { AccountDeviceStore } from "./account-devices.ts";
 import type { AccountRowPorts, AccountRowSource } from "./account-device-state.ts";
-import type { MuxClock } from "../../../shared/relay-mux-engine.ts";
+import type { MuxClock } from "../../../packages/mux/relay-mux-engine.ts";
 
 /**
  * The account rows of whichever relay identity this PC has now: the store is opened for that identity's server id on

@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { MAX_SEEN, MAX_SEEN_BYTES, mergeSeen, seenFinishBody, seenFinishKey, seenPresentationOf, type SeenFinish, type SeenPresentation } from "../../../../shared/seen.ts";
+import { MAX_SEEN, MAX_SEEN_BYTES, mergeSeen, seenFinishBody, seenFinishKey, seenPresentationOf, type SeenFinish, type SeenPresentation } from "../../../../packages/protocol/seen.ts";
 import { badRequest, jsonResponse } from "../../platform/http.ts";
 import { damagedCopy, readStateDocument } from "../../platform/state-document.ts";
 

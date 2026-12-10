@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { act, createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { openPage, type Page } from "../lib/page.fixture.ts";
-import type { RelayStatus } from "../../shared/protocol.ts";
+import type { RelayStatus } from "../../packages/protocol/protocol.ts";
 import { translate } from "../lib/i18n.ts";
 import { relayNoticeFromStatus, relayNoticeOf, useRelayNotice, type RelayNoticeInfo } from "../lib/relayNotice.ts";
 import { SettingsProvider } from "../lib/settings.ts";

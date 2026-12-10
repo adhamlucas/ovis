@@ -1,4 +1,4 @@
-import { UPDATE_STEPS, type UpdateStatus, type UpdateStep } from "../../shared/update.ts";
+import { UPDATE_STEPS, type UpdateStatus, type UpdateStep } from "../../packages/protocol/update.ts";
 import { t } from "./i18n.ts";
 
 export const STEPS: ReadonlyArray<{ step: UpdateStep; label: string }> = [

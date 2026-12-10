@@ -3,7 +3,7 @@ import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFile
 import { createServer, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { InteractivePrompt, PromptAnswer } from "../../../shared/protocol.ts";
+import type { InteractivePrompt, PromptAnswer } from "../../../packages/protocol/protocol.ts";
 import { handlePromptRequest, KeyRefused, type OmpLookups, OpenCodePromptState, parseInteractivePrompt, type PromptRequestOptions, shownPromptText } from "./prompt.ts";
 import { sessionSnapshot } from "../herdr/client.ts";
 

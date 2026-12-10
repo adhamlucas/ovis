@@ -1,10 +1,10 @@
-import type { CommandForm, HerdrPane, SlashCommand } from "../../../shared/protocol.ts";
+import type { CommandForm, HerdrPane, SlashCommand } from "../../../packages/protocol/protocol.ts";
 import { FileBusyError, fileTask } from "../platform/file-pool.ts";
 import type { FileTask } from "../services/files/file-tasks.ts";
 import { AGENT_SOURCES } from "../skills/index.ts";
 import type { AgentCommandSource, ProcessRoots } from "../skills/index.ts";
 import { ancestorsToRepoRoot } from "../skills/walk.ts";
-import { userHome } from "../../../server/user-home.ts";
+import { userHome } from "../../../packages/protocol/user-home.ts";
 
 const DESCRIPTIONS: Record<string, string> = {
   clear: "Clear the conversation", compact: "Compact conversation context", config: "Open configuration",

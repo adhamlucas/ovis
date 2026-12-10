@@ -1,5 +1,5 @@
-import type { WsStream } from "../../../shared/relay-mux-engine.ts";
-import { OUTPUT_STALLED_CLOSE_CODE } from "../../../shared/terminal-flow.ts";
+import type { WsStream } from "../../../packages/mux/relay-mux-engine.ts";
+import { OUTPUT_STALLED_CLOSE_CODE } from "../../../packages/protocol/terminal-flow.ts";
 import type { createCore, SocketData } from "../core/index.ts";
 import { LARGE_REPLY_BYTES } from "../herdr/client.ts";
 import { OUTPUT_HARD_BYTES, OUTPUT_LOW_BYTES } from "../terminal/output-window.ts";

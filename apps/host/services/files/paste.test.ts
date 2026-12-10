@@ -3,7 +3,7 @@ import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync,
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 
-import type { PaneInfo } from "../../../../shared/protocol.ts";
+import type { PaneInfo } from "../../../../packages/protocol/protocol.ts";
 import * as client from "../../herdr/client.ts";
 import { MAX_IMAGE_BYTES, PasteImageError, pasteDirectory, preparePasteDirectory, savePaneImage } from "./paste.ts";
 

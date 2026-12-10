@@ -2,10 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from "bun:te
 import { act } from "react";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 
-import { FakeAccountService } from "../../shared/account-service-fake.ts";
-import { exportPublicKey, generateKeyPair, importPublicKey } from "../../shared/relay-e2ee.ts";
-import { encodeOffer } from "../../shared/relay-offer.ts";
-import { deriveServerId } from "../../shared/relay-server-proof.ts";
+import { FakeAccountService } from "../../packages/mux/account-service-fake.ts";
+import { exportPublicKey, generateKeyPair, importPublicKey } from "../../packages/mux/relay-e2ee.ts";
+import { encodeOffer } from "../../packages/mux/relay-offer.ts";
+import { deriveServerId } from "../../packages/crypto/relay-server-proof.ts";
 import { AccountService } from "../lib/account/service.ts";
 import { indexedAccountStore, type AccountSession } from "../lib/account/store.ts";
 import { fakeIndexedDB } from "../lib/indexedDB.fake.ts";

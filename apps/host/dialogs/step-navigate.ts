@@ -1,4 +1,4 @@
-import type { PromptAnswer } from "../../../shared/protocol.ts";
+import type { PromptAnswer } from "../../../packages/protocol/protocol.ts";
 import type { ParsedPrompt } from "./shared.ts";
 
 /**

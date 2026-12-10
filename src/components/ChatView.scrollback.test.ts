@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { CommandOutcome } from "../../shared/protocol.ts";
+import type { CommandOutcome } from "../../packages/protocol/protocol.ts";
 import { SettingsProvider } from "../lib/settings.ts";
 import { toTranscriptMessages } from "../lib/transcript.ts";
 import { ChatFallback, sameChatState, sameJson } from "./ChatView.tsx";

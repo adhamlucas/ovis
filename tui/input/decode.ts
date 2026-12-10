@@ -4,7 +4,7 @@
  * (ECMA-48, xterm's control sequences, the kitty keyboard protocol); pure, with no state and no clock.
  * `framer.ts` cuts the bytes into sequences and stamps the events.
  *
- * A key is named the way the shared engine's key encoder takes it (`EngineKey` in shared/ghostty/engine.ts):
+ * A key is named the way the shared engine's key encoder takes it (`EngineKey` in packages/ghostty-wasm/engine.ts):
  * the physical key by its GhosttyKey name, the modifiers, the text it types and its character without
  * shift. When the key types text, shift is already in that text and is left out of `mods` (shift+a is
  * `A` with no shift), because the encoder writes a key with shift in its modifiers as a chord.

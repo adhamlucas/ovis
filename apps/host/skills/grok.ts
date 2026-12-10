@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve, sep } from "node:path";
 import type { AgentCommandSource } from "./index.ts";
 import { canonicalFile, description, environValue, readFrontmatter, walkSkills } from "./walk.ts";
-import type { SlashCommand } from "../../../shared/protocol.ts";
+import type { SlashCommand } from "../../../packages/protocol/protocol.ts";
 
 /**
  * Grok 1.0.62 catalog, based on the pinned xai-org/grok-build sources.

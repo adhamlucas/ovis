@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, jest, setSystemTime, spyOn } from "bun:test";
 import { act, createElement } from "react";
-import type { UsageRecorded, UsageReport } from "../../shared/protocol.ts";
+import type { UsageRecorded, UsageReport } from "../../packages/protocol/protocol.ts";
 import { openPage, type Page } from "./page.fixture.ts";
 import { isSignIn, setUsagePc, type ShownUsage, useUsage } from "./usage.ts";
 

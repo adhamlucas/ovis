@@ -4,8 +4,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 
-import type { Machine } from "../../shared/machines.ts";
-import type { SystemReport } from "../../shared/system.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
+import type { SystemReport } from "../../packages/protocol/system.ts";
 import { PANE_COVER_SELECTOR } from "../lib/panePresentation.ts";
 import { SettingsProvider } from "../lib/settings.ts";
 import { PcLoadStatus } from "./MachineStats.tsx";

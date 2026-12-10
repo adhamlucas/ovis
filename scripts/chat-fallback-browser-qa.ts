@@ -7,7 +7,7 @@ import { build as viteBuild } from "vite";
 import { CONTENT_SECURITY_POLICY } from "../apps/host/routes/static.ts";
 import { chromePath } from "./chrome-path.ts";
 import { parseClaudeTranscript } from "../apps/host/panes/conversation.ts";
-import type { ConversationTurn, InteractivePrompt } from "../shared/protocol.ts";
+import type { ConversationTurn, InteractivePrompt } from "../packages/protocol/protocol.ts";
 import type {} from "./chat-fallback-fixture.tsx";
 import { parseInteractivePrompt } from "../apps/host/panes/prompt.ts";
 import { parseOmpTranscript } from "../apps/host/agents/common/transcript-records.ts";

@@ -7,7 +7,7 @@
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import type { RemoteAccess, TailscaleAccess } from "../../../../shared/protocol.ts";
+import type { RemoteAccess, TailscaleAccess } from "../../../../packages/protocol/protocol.ts";
 import { addressesNode } from "./access.ts";
 
 const TIMEOUT_MS = 2500;

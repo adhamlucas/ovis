@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, spyOn, test, type Mock } from "bun:test";
-import { fc } from "../../../shared/property.test-helpers.ts";
+import { fc } from "../../../packages/protocol/property.test-helpers.ts";
 import * as client from "../herdr/client.ts";
 import { handlePaneRequest } from "./pane-routes.ts";
 

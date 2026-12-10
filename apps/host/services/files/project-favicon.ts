@@ -1,6 +1,6 @@
 import { join } from "node:path";
 
-import type { FileInfo } from "../../../../shared/protocol.ts";
+import type { FileInfo } from "../../../../packages/protocol/protocol.ts";
 import { findFile } from "./file-view.ts";
 
 /**

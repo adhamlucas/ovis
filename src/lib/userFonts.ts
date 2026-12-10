@@ -1,4 +1,4 @@
-import { USER_FONTS_PATH, type UserFont, type UserFontList } from "../../shared/user-fonts.ts";
+import { USER_FONTS_PATH, type UserFont, type UserFontList } from "../../packages/protocol/user-fonts.ts";
 import { apiFetch } from "./api-request-id.ts";
 import { faceArrived } from "./fontFaces.ts";
 import { sanitizeFontFamily } from "./fontFamily.ts";

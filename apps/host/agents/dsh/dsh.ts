@@ -2,7 +2,7 @@ import { constants } from "node:fs";
 import { createHash } from "node:crypto";
 import { readdir, readlink, realpath, open, stat, lstat } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import type { ConversationPart, ConversationTurn } from "../../../../shared/protocol.ts";
+import type { ConversationPart, ConversationTurn } from "../../../../packages/protocol/protocol.ts";
 import { ConversationNotStarted, ConversationUnavailable, paginateTurns, TRANSCRIPT_WINDOW_BYTES, type ConversationPage, type RecognizedConversation } from "../common/conversation-shared.ts";
 import { jobProcessesBelow } from "../../platform/foreground-job.ts";
 import { ompProcessMemory, processStartTicks } from "../omp/omp-process.ts";

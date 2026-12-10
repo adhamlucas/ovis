@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
-import type { ProviderUsage } from "../../shared/protocol.ts";
+import type { ProviderUsage } from "../../packages/protocol/protocol.ts";
 import { ApiError, removeUsageAccount, restoreUsageAccount } from "../lib/api.ts";
 import { useT } from "../lib/i18n.ts";
 import { PROVIDER_NAME, RECORDER_NAME, usageName } from "../lib/usage.ts";

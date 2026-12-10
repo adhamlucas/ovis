@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { normalize, posix } from "node:path";
 import { aclReader, harmlessGroups, trustRefusal } from "../herdr-core/discovery.ts";
 import { herdrAcceptsConnection } from "../herdr/client.ts";
-import type { FoundHerdrSession } from "../../../shared/machines.ts";
+import type { FoundHerdrSession } from "../../../packages/protocol/machines.ts";
 
 export interface HerdrDiscoveryHost {
   home: string;

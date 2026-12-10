@@ -1,4 +1,4 @@
-import type { SystemDisk, SystemReport } from "../../shared/system.ts";
+import type { SystemDisk, SystemReport } from "../../packages/protocol/system.ts";
 import type { Translate } from "./i18n.ts";
 
 export const SYSTEM_HIGH_PERCENT = 85;

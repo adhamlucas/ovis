@@ -1,7 +1,7 @@
 import { machineOnline } from "../lib/relay/pcSession.ts";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent } from "react";
-import type { Machine } from "../../shared/machines.ts";
-import type { SystemDisk, SystemReport } from "../../shared/system.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
+import type { SystemDisk, SystemReport } from "../../packages/protocol/system.ts";
 import { useT, type Translate } from "../lib/i18n.ts";
 import { pcLoadOn, useSettings } from "../lib/settings.ts";
 import { SettingsRow, Toggle } from "./SettingsControls.tsx";

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { applyHealthRead, machineHealth, type HealthBook } from "./healthPresentation.ts";
 
 test("health capabilities come from the newest successful poll regardless of failed replies and completion order (#1581)", () => {

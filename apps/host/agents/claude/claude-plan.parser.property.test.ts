@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fc } from "../../../../shared/property.test-helpers.ts";
+import { fc } from "../../../../packages/protocol/property.test-helpers.ts";
 import { claudePlanFile } from "./claude-plan.ts";
 
 test("Claude finds the current plan despite large newer records without a plan slug (#1198)", async () => {

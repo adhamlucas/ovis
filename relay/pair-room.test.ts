@@ -3,9 +3,9 @@ import { startBunRelay, type BunRelay } from "./bun.ts";
 import { IDLE_MS, KEEPALIVE_PING, KEEPALIVE_PONG } from "./core.ts";
 import { PAIR_CLOSE, PAIR_GUESTS_PER_ROOM, PAIR_MAX_FRAME, ATTEMPT_BYTES } from "./pair-room.ts";
 import { Peer, newServer, type TestServer } from "./relay-test-client.ts";
-import { PAIR_ATTEMPT_BYTES, PAIR_CLOSE as SHARED_PAIR_CLOSE } from "../shared/relay-pair-code.ts";
-import { PAIR_APPROVAL_MS } from "../shared/relay-pair-sas.ts";
-import { SERVER_KEY_MISMATCH, SERVER_PROOF_CLOSE, answerServerChallenge, type ProofRoute } from "../shared/relay-server-proof.ts";
+import { PAIR_ATTEMPT_BYTES, PAIR_CLOSE as SHARED_PAIR_CLOSE } from "../packages/crypto/relay-pair-code.ts";
+import { PAIR_APPROVAL_MS } from "../packages/crypto/relay-pair-sas.ts";
+import { SERVER_KEY_MISMATCH, SERVER_PROOF_CLOSE, answerServerChallenge, type ProofRoute } from "../packages/crypto/relay-server-proof.ts";
 
 let relay: BunRelay;
 let base: string;

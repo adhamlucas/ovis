@@ -121,8 +121,8 @@ describe("remote-bundles.yml", () => {
   };
 
   it("leaves out a pull request that changes only the server's unit tests or notes, which no bundle carries", () => {
-    for (const path of ["apps/host/store.test.ts", "apps/host/relay/service.test.ts", "apps/host/machine-api.contract.test.ts", "shared/protocol.test.ts", "apps/host/AGENTS.md"]) expect([path, triggers(path)]).toEqual([path, false]);
-    for (const path of ["apps/host/index.ts", "apps/host/relay/service.ts", "apps/host/services/machines/machine-profile.test-helpers.ts", "apps/host/fixtures/prompt.txt", "shared/protocol.ts", "apps/host/services/machines/windows-native.test.ts", "bun.lock", "scripts/ci-ssh-checks.sh", ".github/workflows/remote-bundles.yml"]) expect([path, triggers(path)]).toEqual([path, true]);
+    for (const path of ["apps/host/store.test.ts", "apps/host/relay/service.test.ts", "apps/host/machine-api.contract.test.ts", "packages/protocol/protocol.test.ts", "apps/host/AGENTS.md"]) expect([path, triggers(path)]).toEqual([path, false]);
+    for (const path of ["apps/host/index.ts", "apps/host/relay/service.ts", "apps/host/services/machines/machine-profile.test-helpers.ts", "apps/host/fixtures/prompt.txt", "packages/protocol/protocol.ts", "apps/host/services/machines/windows-native.test.ts", "bun.lock", "scripts/ci-ssh-checks.sh", ".github/workflows/remote-bundles.yml"]) expect([path, triggers(path)]).toEqual([path, true]);
   });
 });
 

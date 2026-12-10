@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { customTabLabel } from "./tabName.ts";
 
 test("a numeric label equal to the stable tab number becomes custom when its position changes (#723)", () => {

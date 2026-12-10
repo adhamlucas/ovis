@@ -6,7 +6,7 @@ import { DeviceStore } from "../access/devices.ts";
 import { createServer } from "../../index.ts";
 import { MACHINE_PROXY_PATH } from "../../routes/machine-api.ts";
 import { PullRequestError, mergePullRequest, pullRequestLog, pullRequestView } from "./pull-request.ts";
-import { PULL_REQUEST_LOG_LINES } from "../../../../shared/pull-request.ts";
+import { PULL_REQUEST_LOG_LINES } from "../../../../packages/protocol/pull-request.ts";
 
 type Answer = { stdout?: string; stderr?: string; code?: number; hold?: boolean };
 

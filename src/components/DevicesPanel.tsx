@@ -16,8 +16,8 @@ import { accountRowOf, refreshConnectedPcs, removableInAccount, revocableHere, u
 import { AccountServiceError } from "../lib/account/service.ts";
 import { methodName } from "../lib/portalAuth.ts";
 import { DEVICES_CHANGED_EVENT, PAIRING_CODE_EVENT } from "../lib/useRelay.ts";
-import type { HealthAuth, PairedDevice, PairingCode } from "../../shared/protocol.ts";
-import type { TailnetNodeView } from "../../shared/tailnet-nodes.ts";
+import type { HealthAuth, PairedDevice, PairingCode } from "../../packages/protocol/protocol.ts";
+import type { TailnetNodeView } from "../../packages/protocol/tailnet-nodes.ts";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { ConnectionLine } from "./ConnectionLine.tsx";
 import { SettingsRow } from "./SettingsControls.tsx";

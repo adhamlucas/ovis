@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { InstalledNotes, UpdateNotes, UpdateRequest, UpdateStatus } from "../../shared/update.ts";
+import type { InstalledNotes, UpdateNotes, UpdateRequest, UpdateStatus } from "../../packages/protocol/update.ts";
 import { ApiError, fetchInstalledNotes, fetchUpdateNotes, fetchUpdateStatus, requestUpdate } from "./api.ts";
 import { installedUpdate, notesOffer, notesRetryDelay, notesUnboundDelay, offeredNotes, reloadedPairs, reloadPair, reloadReason, rememberReload } from "./updateNotes.ts";
 import { usePageVisible } from "./visibility.ts";

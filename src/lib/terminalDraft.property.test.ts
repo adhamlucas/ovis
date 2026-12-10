@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { paneStorageId } from "../../shared/machines.ts";
-import { fc } from "../../shared/property.test-helpers.ts";
+import { paneStorageId } from "../../packages/protocol/machines.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { paneLifetimes } from "./paneLifetime.ts";
 import { readTerminalDraft, writeTerminalDraft } from "./terminalDraft.ts";
 

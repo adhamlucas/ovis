@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
-import type { ConversationTurn } from "../../shared/protocol.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
+import type { ConversationTurn } from "../../packages/protocol/protocol.ts";
 import * as waiting from "./sentWaiting.ts";
 
 const base = Date.UTC(2026, 9, 29, 10, 0, 2);

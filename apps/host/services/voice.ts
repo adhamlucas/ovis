@@ -1,5 +1,5 @@
 /**
- * Voice input (shared/voice.ts): the browser's clip goes to the user's own OpenAI key and the
+ * Voice input (packages/protocol/voice.ts): the browser's clip goes to the user's own OpenAI key and the
  * transcript streams back as NDJSON. The key is read here and sent upstream only: no answer,
  * log line or error message carries it.
  */
@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 import {
   VOICE_DEFAULTS, VOICE_FORM, VOICE_KEYWORD_MAX_CHARS, VOICE_KEYWORDS_MAX, VOICE_MAX_AUDIO_BYTES,
   type VoiceErrorCode, type VoiceEvent, type VoiceMode, type VoiceStatus,
-} from "../../../shared/voice.ts";
+} from "../../../packages/protocol/voice.ts";
 import { errorResponse, isJsonObject, jsonResponse, setRequestRoute } from "../platform/http.ts";
 
 const ENV_KEY = "OVIS_OPENAI_API_KEY";

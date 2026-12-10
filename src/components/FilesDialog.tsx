@@ -7,7 +7,7 @@ import { FileViewer, RepoDiffViewer } from "./lazySurfaces.ts";
 import { MarkdownDocuments } from "./MarkdownDocuments.tsx";
 import { PullRequestPanel } from "./PullRequestPanel.tsx";
 import { RepoChanges } from "./RepoChanges.tsx";
-import type { RepoDiffFile } from "../../shared/protocol.ts";
+import type { RepoDiffFile } from "../../packages/protocol/protocol.ts";
 import { useT } from "../lib/i18n.ts";
 import { useMachineId } from "../lib/machineContext.tsx";
 import { subscribeFilesFolder } from "../lib/paletteFolders.ts";

@@ -1,6 +1,6 @@
-import type { Machine, MachineEvent } from "../../shared/machines.ts";
-import type { MachineEventsFallback } from "../../shared/protocol.ts";
-import { CompactAgentsError, expandMachine, expandMachineEvent, type WireMachineEvent } from "../../shared/compact-agents.ts";
+import type { Machine, MachineEvent } from "../../packages/protocol/machines.ts";
+import type { MachineEventsFallback } from "../../packages/protocol/protocol.ts";
+import { CompactAgentsError, expandMachine, expandMachineEvent, type WireMachineEvent } from "../../packages/protocol/compact-agents.ts";
 import type { HerdrSocket } from "./ws.ts";
 import type { EventStreamHandlers } from "./eventStream.ts";
 import { RosterLedger, type RosterAnswer } from "./rosterLedger.ts";

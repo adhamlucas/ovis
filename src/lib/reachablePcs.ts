@@ -1,4 +1,4 @@
-import type { Machine } from "../../shared/machines.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
 import type { SshCandidate } from "./api.ts";
 
 /**

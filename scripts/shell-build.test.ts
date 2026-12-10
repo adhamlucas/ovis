@@ -3,9 +3,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pagePolicy } from "../apps/host/services/files/file-view.ts";
 import { CONTENT_SECURITY_POLICY, IMMUTABLE_CACHE, REVALIDATE, shellContentSecurityPolicy } from "../apps/host/routes/static.ts";
-import { REGIONAL_APPS } from "../shared/relay-regions.ts";
-import { RENDER_PATH } from "../shared/render-host.ts";
-import { SHELL_POLICY_FILES } from "../shared/web-policy.ts";
+import { REGIONAL_APPS } from "../packages/protocol/relay-regions.ts";
+import { RENDER_PATH } from "../packages/protocol/render-host.ts";
+import { SHELL_POLICY_FILES } from "../packages/protocol/web-policy.ts";
 import { injectBootstrap } from "./theme-bootstrap-build.ts";
 import { ANDROID_APP_FINGERPRINTS, APP_ID, IOS_APP_ID, MISSING_ASSET_PAGE, RENDER_DOCUMENT, SHELL_FILE_NAMES, SHELL_META, shellBuild, shellCaddyfile, shellFiles, shellHeaders, shellIndexHtml, shellManifest, shellRedirects } from "./shell-build.ts";
 

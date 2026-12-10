@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { appendFileSync, chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, realpathSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
 import { delimiter, join, posix, win32 } from "node:path";
-import { withoutInherited } from "../../../shared/desktop-process.ts";
+import { withoutInherited } from "../../../packages/protocol/desktop-process.ts";
 
 /**
  * The `ovis` command of the desktop app: the app's own command line (apps/cli/plugin.ts, compiled into its server as

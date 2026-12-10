@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { appendFileSync, chmodSync, readFileSync, writeFileSync } from "node:fs";
-import type { HerdrPane, PaneContext, PlanSummary } from "../../../shared/protocol.ts";
+import type { HerdrPane, PaneContext, PlanSummary } from "../../../packages/protocol/protocol.ts";
 import { transcriptPage } from "./conversation.ts";
 import { paneAfterStatus } from "../services/machines/machines.ts";
 import type { ServedStatus } from "../approvals/codex-status.ts";

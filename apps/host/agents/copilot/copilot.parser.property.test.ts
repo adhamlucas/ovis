@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../../../shared/property.test-helpers.ts";
+import { fc } from "../../../../packages/protocol/property.test-helpers.ts";
 import { parseCopilotTranscript } from "./copilot.ts";
 
 test("Copilot preserves the exact bytes of string tool arguments whether or not they are JSON (#2024)", () => {

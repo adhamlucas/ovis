@@ -1,12 +1,12 @@
 import { afterEach, expect, it, jest } from "bun:test";
-import { MAX_ATTACHMENT_BYTES } from "../../shared/attachments.ts";
-import { NOTICE_VERSION } from "../../shared/telemetry-notice.ts";
+import { MAX_ATTACHMENT_BYTES } from "../../packages/protocol/attachments.ts";
+import { NOTICE_VERSION } from "../../packages/protocol/telemetry-notice.ts";
 import { AttachmentTooLargeError, ApiError, cancelUsageLogin, changeTelemetry, errorFrom, fetchAgentCatalog, fetchAgentKinds, fetchPanePromptState, fetchTelemetry, movePaneBeside, addAddressPc, openAccountPc, requestRelay, swapPaneWith, uploadPaneImage, verifySourceBoot } from "./api.ts";
 import { chatReadDeadlineMs } from "./chatReadDeadline.ts";
 import { movingHerdrFocusOn } from "./followFocus.ts";
 import { setCurrentLanguage } from "./i18n.ts";
 import { DEFAULT_SETTINGS, telemetrySettingsSnapshot } from "./settings.ts";
-import { MACHINE_ACTIONS, MACHINE_ACTIONS_QUERY } from "../../shared/machines.ts";
+import { MACHINE_ACTIONS, MACHINE_ACTIONS_QUERY } from "../../packages/protocol/machines.ts";
 
 const realFetch = globalThis.fetch;
 it.each([

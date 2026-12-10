@@ -1,11 +1,11 @@
 import { expect, it } from "bun:test";
 import { createElement, isValidElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { exportPublicKey, generateKeyPair } from "../../../shared/relay-e2ee.ts";
-import { encodeOffer } from "../../../shared/relay-offer.ts";
-import { deriveServerId } from "../../../shared/relay-server-proof.ts";
-import { pairChallenge, pairFingerprint, verifyPairProof } from "../../../shared/pair-fingerprint.ts";
-import { encodeFrame, FrameType, KEY_PROOF_FEATURE } from "../../../shared/relay-mux.ts";
+import { exportPublicKey, generateKeyPair } from "../../../packages/mux/relay-e2ee.ts";
+import { encodeOffer } from "../../../packages/mux/relay-offer.ts";
+import { deriveServerId } from "../../../packages/crypto/relay-server-proof.ts";
+import { pairChallenge, pairFingerprint, verifyPairProof } from "../../../packages/protocol/pair-fingerprint.ts";
+import { encodeFrame, FrameType, KEY_PROOF_FEATURE } from "../../../packages/mux/relay-mux.ts";
 import { RelayShell, type RelayShellProps } from "../../components/RelayShell.tsx";
 import { memoryAccountStore } from "../account/store.ts";
 import { SettingsProvider } from "../settings.ts";

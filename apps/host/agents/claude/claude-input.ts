@@ -1,4 +1,4 @@
-import type { InteractivePrompt } from "../../../../shared/protocol.ts";
+import type { InteractivePrompt } from "../../../../packages/protocol/protocol.ts";
 import { ANSI_RE, SOLID_RULE_RE, normalizeText, parsedByPublicPrompt } from "../../dialogs/shared.ts";
 import { claudeRewindPanelBelow } from "../../dialogs/claude.ts";
 import { paneRead } from "../../herdr/client.ts";

@@ -4,7 +4,7 @@ import { ApiError, CONVERSATION_ANSWER_MAX_BYTES, CONVERSATION_ANSWERS_BYTES, CO
 import { ConversationRefresh } from "./conversationRefresh.ts";
 import { withChatReadDeadline } from "./chatReadDeadline.ts";
 import { forgetWaitingSends, settleWaitingSends, waitingBaseline, waitingKey } from "./sentWaiting.ts";
-import type { ConversationResponse } from "../../shared/protocol.ts";
+import type { ConversationResponse } from "../../packages/protocol/protocol.ts";
 
 const realFetch = globalThis.fetch;
 const globals = globalThis as unknown as { window?: unknown };

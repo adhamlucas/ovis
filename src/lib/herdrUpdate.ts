@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { HerdrUpdateStatus } from "../../shared/update.ts";
+import type { HerdrUpdateStatus } from "../../packages/protocol/update.ts";
 import { fetchHerdrUpdate, requestHerdrUpdate } from "./api.ts";
 import { usePageVisible } from "./visibility.ts";
 

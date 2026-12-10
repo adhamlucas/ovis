@@ -1,8 +1,8 @@
 import { expect, spyOn, test } from "bun:test";
 import { act } from "react";
 
-import { AGENT_CATALOG, catalogRow } from "../../shared/agent-catalog.ts";
-import type { AgentModels } from "../../shared/agent-models.ts";
+import { AGENT_CATALOG, catalogRow } from "../../packages/protocol/agent-catalog.ts";
+import type { AgentModels } from "../../packages/protocol/agent-models.ts";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 import { SettingsProvider } from "../lib/settings.ts";
 import { SETTINGS_STORAGE_KEY } from "../lib/themeBoot.ts";

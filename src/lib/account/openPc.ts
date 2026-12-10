@@ -3,8 +3,8 @@
  * sign-in waits on that PC's own hold; a key the PC does not list is tried once more, since the refusal starts the
  * PC's read, then the QR or digits path is offered; a refusal by the PC's final guard offers that path at once.
  */
-import type { HoldState } from "../../../shared/account-devices-api.ts";
-import { MuxProtocolError } from "../../../shared/relay-mux.ts";
+import type { HoldState } from "../../../packages/protocol/account-devices-api.ts";
+import { MuxProtocolError } from "../../../packages/mux/relay-mux.ts";
 
 export type OpenRefusal = { readonly code: "held"; readonly hold: HoldState } | { readonly code: "not_listed" | "admission" | "unavailable" };
 export type OpenStep = { readonly kind: "wait"; readonly hold?: HoldState } | { readonly kind: "retry" } | { readonly kind: "pair" };

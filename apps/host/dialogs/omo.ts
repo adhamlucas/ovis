@@ -1,5 +1,5 @@
 import type { DialogReader, ReaderContext } from "./registry.ts";
-import { type InteractivePrompt } from "../../../shared/protocol.ts";
+import { type InteractivePrompt } from "../../../packages/protocol/protocol.ts";
 import type { NativeSteps } from "./step-navigate.ts";
 import { dialogReader, menuPickerInteraction, onePerPass, plainLines, type AnswerStep, type CardWords, KEY, type OmoAsk, PI_MODEL_TAIL_RE, type ParsedPrompt, type PromptDraft, SOLID_RULE_RE, cleanLine, editorRowsMatch, englishOf, findLastIndex, finishPrompt, isDivider, own, joinWrapped, keySteps, navigationKeys, normalizeText, piModelRows, screenWidth, wrapped } from "./shared.ts";
 

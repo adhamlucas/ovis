@@ -1,7 +1,7 @@
 import { describe, expect, it, spyOn } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { DEVICE_CODE_TTL_S, FakeAccountService, WEB_REDIRECT } from "../../../shared/account-service-fake.ts";
+import { DEVICE_CODE_TTL_S, FakeAccountService, WEB_REDIRECT } from "../../../packages/mux/account-service-fake.ts";
 import { startDeviceSignIn, startLinkPageSignIn } from "./deviceSignIn.ts";
 import type { RelayDevice } from "../relay/device.ts";
 import { myPcs, OFFLINE_AFTER_MS } from "./myPcs.ts";
@@ -40,8 +40,8 @@ describe("signing in", () => {
     const { store, session } = await signIn(service);
     expect(session.account).toBe("acct_1");
     const client = new AccountService({ store, fetch: service.fetch });
-    const { generateKeyPair } = await import("../../../shared/relay-e2ee.ts");
-    const { deriveServerId } = await import("../../../shared/relay-server-proof.ts");
+    const { generateKeyPair } = await import("../../../packages/mux/relay-e2ee.ts");
+    const { deriveServerId } = await import("../../../packages/crypto/relay-server-proof.ts");
     const key = generateKeyPair().publicKey;
     const hex = Array.from(key, (byte) => byte.toString(16).padStart(2, "0")).join("");
     await client.putPc(deriveServerId(key), { label: "p620", public_key: hex, relay: "wss://relay.example" });
@@ -595,8 +595,8 @@ describe("My PCs", () => {
   });
 
   it("offers to compare digits with a listed PC only when its key is the one its id comes from", async () => {
-    const { deriveServerId } = await import("../../../shared/relay-server-proof.ts");
-    const { generateKeyPair } = await import("../../../shared/relay-e2ee.ts");
+    const { deriveServerId } = await import("../../../packages/crypto/relay-server-proof.ts");
+    const { generateKeyPair } = await import("../../../packages/mux/relay-e2ee.ts");
     const hex = (bytes: Uint8Array) => Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
     const real = generateKeyPair().publicKey;
     const other = generateKeyPair().publicKey;
@@ -609,8 +609,8 @@ describe("My PCs", () => {
 
   // change 8: the account key opens a PC first, a pairing saved here or not; the pairing stays its fallback
   it("gives a PC paired here the account's route for the account key, only when its key is the one its id comes from, and never a join card", async () => {
-    const { deriveServerId } = await import("../../../shared/relay-server-proof.ts");
-    const { generateKeyPair } = await import("../../../shared/relay-e2ee.ts");
+    const { deriveServerId } = await import("../../../packages/crypto/relay-server-proof.ts");
+    const { generateKeyPair } = await import("../../../packages/mux/relay-e2ee.ts");
     const hex = (bytes: Uint8Array) => Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
     const real = generateKeyPair().publicKey;
     const id = deriveServerId(real);

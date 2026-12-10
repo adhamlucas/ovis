@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { autoTabLabel } from "./tabName.ts";
 
 test("a numbered tab uses the agent's thread title even if an old label holds an attachment path (#2681)", () => {

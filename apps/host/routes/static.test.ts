@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { accountServiceUrl } from "../account/mailbox.ts";
-import { pagePolicy } from "../../../shared/web-policy.ts";
+import { pagePolicy } from "../../../packages/protocol/web-policy.ts";
 import { accountServiceOrigin, accountShell, appName, CONTENT_SECURITY_POLICY, contentSecurityPolicy, manifestBody, parseFrameAncestors, renameManifest, renameShell, requestOrigin, serveStatic, shellContentSecurityPolicy } from "./static.ts";
 
 // The sources Vite builds from: public/ is copied into dist/ as it is, and the meta survives the build.

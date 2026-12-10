@@ -40,7 +40,7 @@ function visualIndent(line: string): number {
 }
 
 /**
- * Matches `shared/markdown.ts`'s `parseMarkdown` code-fence openers strictly (3-backtick fences only):
+ * Matches `packages/protocol/markdown.ts`'s `parseMarkdown` code-fence openers strictly (3-backtick fences only):
  * - Top-level: 0-3 spaces before ``` (closes only on `^\s{0,3}```\s*$`).
  * - List-item: indented past 3 spaces and at least `listState.indent + 2` (closes on `^\s*```\s*$`).
  * Returns `"ambiguous"` for 4+-backtick fences, tilde fences, or backtick-containing info strings so

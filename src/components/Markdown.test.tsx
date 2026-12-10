@@ -3,8 +3,8 @@ import { act, createElement } from "react";
 
 import { openPage, type Page } from "../lib/page.fixture.ts";
 
-import { parseMarkdown } from "../../shared/markdown.ts";
-import * as markdown from "../../shared/markdown.ts";
+import { parseMarkdown } from "../../packages/protocol/markdown.ts";
+import * as markdown from "../../packages/protocol/markdown.ts";
 import * as markdownCache from "../lib/markdownCache.ts";
 import { SettingsProvider, useSettings } from "../lib/settings.ts";
 import * as svgFigure from "../lib/svgFigure.ts";

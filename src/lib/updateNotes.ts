@@ -1,4 +1,4 @@
-import type { InstalledNotes, ReleaseHighlights, ReleaseNote, SummaryLanguage, UpdateNotes, UpdateStatus } from "../../shared/update.ts";
+import type { InstalledNotes, ReleaseHighlights, ReleaseNote, SummaryLanguage, UpdateNotes, UpdateStatus } from "../../packages/protocol/update.ts";
 import { ApiError } from "./api.ts";
 
 export type ReloadReason = "updated" | "restart" | "incomplete";

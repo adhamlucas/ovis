@@ -6,7 +6,7 @@ import { codexQueuedPrompt } from "../agents/codex/codex-queue.ts";
 import { finishPrompt, publicPrompt } from "../dialogs/shared.ts";
 import * as service from "../agents/opencode/opencode-service.ts";
 import { OpenCodePromptState, parseInteractivePrompt, waitingCard, waitingKindOf } from "./prompt.ts";
-import type { HerdrPane, SessionSnapshot } from "../../../shared/protocol.ts";
+import type { HerdrPane, SessionSnapshot } from "../../../packages/protocol/protocol.ts";
 
 // screens drawn by the real programs on a herdr-core test core (todo 67): Claude Code 2.1.321, Codex 0.167.0
 const fixture = (name: string) => readFileSync(join(import.meta.dir, "../fixtures/herdr-core-cards", name), "utf8");

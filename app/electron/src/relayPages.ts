@@ -3,11 +3,11 @@
  * (src/lib/account/desktopPcs.ts, docs/account.md "The desktop app"): the same page code app.ovis.sh runs, on each PC's
  * page of this app's server (`/s/<id>/`). Its server's policy admits no relay, so this window's own session adds Ovis's
  * relays to `connect-src` of that server's pages, and `blob:` to `media-src` and `frame-src` for the files such a page
- * fetches over the relay (shared/web-policy.ts, SHELL_SOURCES). The server's header is left as it is for any browser, LAN
+ * fetches over the relay (packages/protocol/web-policy.ts, SHELL_SOURCES). The server's header is left as it is for any browser, LAN
  * device or Portal window, and a self-hosted relay is not added: only the relays named here.
  */
-import { SERVER_ID_PATTERN } from "../../../shared/relay-id.ts";
-import { GLOBAL_RELAY, REGIONAL_RELAYS } from "../../../shared/relay-regions.ts";
+import { SERVER_ID_PATTERN } from "../../../packages/protocol/relay-id.ts";
+import { GLOBAL_RELAY, REGIONAL_RELAYS } from "../../../packages/protocol/relay-regions.ts";
 
 /** Ovis's relays, and the one OVIS_RELAY_URL names (a staging app's), when it is a wss origin. */
 export function desktopRelays(env: Record<string, string | undefined>): string[] {

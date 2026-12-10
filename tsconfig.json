@@ -25,20 +25,15 @@
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "disableSourceOfProjectReferenceRedirect": true,
-    "resolveJsonModule": true,
-    "paths": {
-      "@shared/*": [
-        "./shared/*"
-      ]
-    }
+    "resolveJsonModule": true
   },
   "references": [
     {
-      "path": "./shared/vendor/paseo-e2ee"
+      "path": "./packages/crypto/vendor/paseo-e2ee"
     }
   ],
   "exclude": [
-    "shared/vendor/**",
+    "packages/crypto/vendor/**",
     "apps/host/package.json",
     "apps/host/integrations/cmd-chat.ts",
     "apps/host/integrations/cmd-session.ts",
@@ -75,8 +70,6 @@
     "server/herdr-core/worktrees.test.ts",
     "server/herdr-core/worktrees.ts",
     "apps/cli/main.ts",
-    "server/user-home.ts",
-    "shared",
     "packages",
     "telemetry",
     "push-relay",

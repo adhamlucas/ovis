@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { chromium, type Browser } from "playwright-core";
 import { createServer } from "../apps/host/index.ts";
 import { UsageService } from "../apps/host/services/usage/usage.ts";
-import type { RemoteAccess } from "../shared/protocol.ts";
+import type { RemoteAccess } from "../packages/protocol/protocol.ts";
 import { appContext } from "./app-context.ts";
 import { chromePath } from "./chrome-path.ts";
 import { openPhoneSettings } from "./relay-panel-regression.ts";

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../../shared/property.test-helpers.ts";
+import { fc } from "../../../packages/protocol/property.test-helpers.ts";
 import { AttachReverseVideo } from "./attach-output.ts";
 
 test("resolved default reverse video is restored across arbitrary attach reads without touching program colors (#5140)", () => {

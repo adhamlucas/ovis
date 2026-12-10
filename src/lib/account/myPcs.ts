@@ -6,7 +6,7 @@
 import type { RelayDevice } from "../relay/device.ts";
 import { enrollmentOf, type EnrollmentState } from "../relay/device.ts";
 import type { ProbeTarget } from "../relay/pcStatus.ts";
-import { exportPublicKey } from "../../../shared/relay-e2ee.ts";
+import { exportPublicKey } from "../../../packages/mux/relay-e2ee.ts";
 import { keyIdOf } from "../relay/shellState.ts";
 import { pcName } from "../pcNames.ts";
 import { pcRowRank } from "../relay/pcRow.ts";

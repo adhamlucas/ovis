@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { ServerMessage } from "../../shared/protocol.ts";
+import type { ServerMessage } from "../../packages/protocol/protocol.ts";
 import { MachineRelay } from "./services/machines/machine-relay.ts";
 import type { MachineManager } from "./services/machines/machines.ts";
 import { createServer, type ServerInstance } from "./index.ts";

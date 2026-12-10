@@ -4,7 +4,7 @@
  * answers, letting go of a drag copies nothing: copying that was turned off must not happen once.
  * Only an older server, which has no such route (404 not_found), stands for herdr's default (on).
  */
-import { HERDR_PREFIX_ACTIONS, type HerdrKeys } from "../../shared/herdr-keys.ts";
+import { HERDR_PREFIX_ACTIONS, type HerdrKeys } from "../../packages/protocol/herdr-keys.ts";
 import { apiFetch } from "./api-request-id.ts";
 
 let known: boolean | null = null;

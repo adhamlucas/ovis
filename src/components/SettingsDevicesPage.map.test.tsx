@@ -7,11 +7,11 @@
 import { afterEach, beforeAll, beforeEach, expect, it, spyOn } from "bun:test";
 import { act, useLayoutEffect } from "react";
 
-import type { HealthAuth, PairedDevice, SecuritySummary } from "../../shared/access.ts";
-import { windowPcId, type Machine } from "../../shared/machines.ts";
-import { base64url } from "../../shared/relay-device.ts";
-import { exportPublicKey, generateKeyPair } from "../../shared/relay-e2ee.ts";
-import { deriveServerId } from "../../shared/relay-server-proof.ts";
+import type { HealthAuth, PairedDevice, SecuritySummary } from "../../packages/protocol/access.ts";
+import { windowPcId, type Machine } from "../../packages/protocol/machines.ts";
+import { base64url } from "../../packages/mux/relay-device.ts";
+import { exportPublicKey, generateKeyPair } from "../../packages/mux/relay-e2ee.ts";
+import { deriveServerId } from "../../packages/crypto/relay-server-proof.ts";
 import { noteAccountRow } from "../lib/account/accountRowHint.ts";
 import { readKeyPcs, type DesktopKeyPcs } from "../lib/account/desktopPcs.ts";
 import { desktopSignedIn } from "../lib/account/desktopSignedIn.test-helpers.ts";

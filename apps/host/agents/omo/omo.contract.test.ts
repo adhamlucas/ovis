@@ -6,7 +6,7 @@ import { herdrRpc, sessionSnapshot, workspaceClose, workspaceCreate } from "../.
 import { labelOmoPanes, paneTranscript } from "../../panes/conversation.ts";
 import { isOmoProcess, omoPanes, omoSessionForPane, omoTranscriptForPane, omoTranscriptsOfCwd, type ProcessInfo } from "./omo.ts";
 import { createServer } from "../../index.ts";
-import type { ConversationResponse } from "../../../../shared/protocol.ts";
+import type { ConversationResponse } from "../../../../packages/protocol/protocol.ts";
 import { startShellAgent } from "../common/shell-agent.ts";
 import { processStartedAt } from "../../platform/process-start.ts";
 

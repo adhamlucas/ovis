@@ -3,8 +3,8 @@ import { act, createElement, useLayoutEffect, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 
-import type { Machine } from "../../shared/machines.ts";
-import type { ConversationTurn } from "../../shared/protocol.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
+import type { ConversationTurn } from "../../packages/protocol/protocol.ts";
 import { paneLifetimes } from "../lib/paneLifetime.ts";
 import { SettingsProvider } from "../lib/settings.ts";
 import { currentWaitingSends, forgetWaitingSends, observeWaitingClock, rememberWaitingSend, settleWaitingSends, WAITING_HINT_MS, WAITING_SEND_MS, waitingBaseline, waitingKey, type WaitingSend } from "../lib/sentWaiting.ts";

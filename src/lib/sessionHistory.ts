@@ -14,7 +14,7 @@
  * it there. A pane reporting the same id is that row's only when it is the source pane itself;
  * another may be on another store. A Claude row without a source offers no Resume.
  */
-import type { CreateTabRequest, HerdrPane, SessionHistoryAgent, SessionHistoryRow, SessionResumeRequest } from "../../shared/protocol.ts";
+import type { CreateTabRequest, HerdrPane, SessionHistoryAgent, SessionHistoryRow, SessionResumeRequest } from "../../packages/protocol/protocol.ts";
 import { formatChatTimestamp } from "./chatTimestamp.ts";
 import type { Translate } from "./i18n.ts";
 

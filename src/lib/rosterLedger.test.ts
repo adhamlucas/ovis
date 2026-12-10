@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
-import type { Machine } from "../../shared/machines.ts";
-import type { ServerMessage } from "../../shared/protocol.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
+import type { ServerMessage } from "../../packages/protocol/protocol.ts";
 import { RosterLedger } from "./rosterLedger.ts";
 
 const pc = (id: string, state: Machine["state"], agent_status = "idle"): Machine => ({

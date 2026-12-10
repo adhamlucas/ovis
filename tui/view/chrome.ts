@@ -11,7 +11,7 @@
  */
 
 import { defaultCheckoutPath } from "../../server/herdr-core/worktrees.ts";
-import { knownStatus, type KnownStatus } from "../../shared/attention.ts";
+import { knownStatus, type KnownStatus } from "../../packages/protocol/attention.ts";
 import type { PaneView } from "../core/pane.ts";
 import type { CoreView } from "../core/world.ts";
 import { STYLE_BOLD, type WrittenColor } from "../emulator/index.ts";

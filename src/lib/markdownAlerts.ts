@@ -1,4 +1,4 @@
-import type { InlineNode, MarkdownBlock } from "../../shared/markdown.ts";
+import type { InlineNode, MarkdownBlock } from "../../packages/protocol/markdown.ts";
 
 export type MarkdownAlertKind = "note" | "tip" | "important" | "warning" | "caution";
 

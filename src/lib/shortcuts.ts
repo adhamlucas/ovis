@@ -5,7 +5,7 @@ import { physicalKey } from "./keys.ts";
 import { inDesktopApp, inMacApp } from "./nativeApp.ts";
 
 import type { AppActions } from "./actions.ts";
-import type { TelemetryAction } from "../../shared/telemetry.ts";
+import type { TelemetryAction } from "../../packages/protocol/telemetry.ts";
 import { tally } from "./usageCounters.ts";
 import { closePickedAgents } from "./agentPicks.ts";
 

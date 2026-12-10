@@ -1,5 +1,5 @@
-import type { PaneFindMatch, PaneFindRequest, PaneFindResponse, PaneScrollInfo } from "../../shared/protocol.ts";
-import { displayWidth } from "../../shared/secret-prompt.ts";
+import type { PaneFindMatch, PaneFindRequest, PaneFindResponse, PaneScrollInfo } from "../../packages/protocol/protocol.ts";
+import { displayWidth } from "../../packages/protocol/secret-prompt.ts";
 
 const graphemes = typeof Intl.Segmenter === "function" ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
 interface Cell { text: string; from: number; to: number; width: number }

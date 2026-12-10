@@ -1,6 +1,6 @@
 /**
  * A few words of each agent pane's first message, shared with the other browsers of the server
- * (the `tab_labels` of shared/preferences.ts, through lib/preferencesSync.ts). A tab herdr still
+ * (the `tab_labels` of packages/protocol/preferences.ts, through lib/preferencesSync.ts). A tab herdr still
  * names by its number shows them (lib/tabName.ts autoTabLabel), so tabs of the same agent tell
  * apart (#2019). It is an Ovis display name only: herdr's tab label is never written, so herdr's
  * own tab row and its other clients keep theirs.
@@ -18,10 +18,10 @@
  * reading or watching a pane never writes the shared preferences.
  */
 
-import type { Machine } from "../../shared/machines.ts";
-import { paneStorageId } from "../../shared/machines.ts";
-import { capTabLabels, MAX_TAB_LABEL_LENGTH } from "../../shared/preferences.ts";
-import type { ConversationResponse, ConversationTurn, PaneInfo } from "../../shared/protocol.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
+import { paneStorageId } from "../../packages/protocol/machines.ts";
+import { capTabLabels, MAX_TAB_LABEL_LENGTH } from "../../packages/protocol/preferences.ts";
+import type { ConversationResponse, ConversationTurn, PaneInfo } from "../../packages/protocol/protocol.ts";
 import { folderPattern, pasteFolder } from "./pasteFolders.ts";
 
 export const SHORT_TAB_LABEL_COLUMNS = 24;

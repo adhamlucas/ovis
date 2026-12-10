@@ -2,7 +2,7 @@ import { Database } from "bun:sqlite";
 import { createHash, randomUUID } from "node:crypto";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import type { ConversationMetadata, ConversationPart, ConversationTurn } from "../../../../shared/protocol.ts";
+import type { ConversationMetadata, ConversationPart, ConversationTurn } from "../../../../packages/protocol/protocol.ts";
 import { devinPromptSkill, devinSessionSkills, devinToolSkill, devinUserText } from "../../skill-invocations/devin.ts";
 
 const MAX_NODES = 5000;

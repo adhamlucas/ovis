@@ -1,7 +1,7 @@
 import "./ConnectionLine.css";
 
-import type { DeviceRoute } from "../../shared/access.ts";
-import { SEOUL_RELAY } from "../../shared/relay-regions.ts";
+import type { DeviceRoute } from "../../packages/protocol/access.ts";
+import { SEOUL_RELAY } from "../../packages/protocol/relay-regions.ts";
 import { useT, type Translate } from "../lib/i18n.ts";
 import { StatusDot, type StatusDotState } from "./StatusDot.tsx";
 

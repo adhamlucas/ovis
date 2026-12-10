@@ -1,4 +1,4 @@
-import type { ConversationResponse, ConversationTurn } from "../../shared/protocol.ts";
+import type { ConversationResponse, ConversationTurn } from "../../packages/protocol/protocol.ts";
 import { chatTurnAnchor } from "./chatScrollMemory.ts";
 
 export interface ChatRowScope {

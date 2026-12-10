@@ -1,7 +1,7 @@
 import type { DialogReader } from "./registry.ts";
 import { pickerPlan } from "./interaction-plan.ts";
 import { parseClaudeModelSwitch } from "./claude-model-switch.ts";
-import { type InteractivePromptAnswer, type InteractivePromptStep } from "../../../shared/protocol.ts";
+import { type InteractivePromptAnswer, type InteractivePromptStep } from "../../../packages/protocol/protocol.ts";
 import { piActiveTab } from "./pi-ask-tabs.ts";
 import { ANSI_RE, onePerPass, type CardWords, KEY, NUMBERED_OPTION_RE, type NumberedRow, type ParsedPrompt, SELECTED_RE, SOLID_RULE_RE, cleanLine, editorRowsMatch, englishOf, findLastIndex, finishPrompt, own, isDivider, joinWrapped, keySteps, listNames, listRows, menuRows, navigationKeys, nearestQuestion, normalizeText, parseNumberedRows, screenWidth, sequentialRows, sliderKeys, wrapped } from "./shared.ts";
 

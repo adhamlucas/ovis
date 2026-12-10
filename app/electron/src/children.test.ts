@@ -4,8 +4,8 @@ import { createServer, type Server } from "node:net";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { readSaved } from "../../../shared/desktop-command-listener.ts";
-import { processStart, processStartSync, runProcess, windowsProcessQuery, withoutInherited } from "../../../shared/desktop-process.ts";
+import { readSaved } from "../../../packages/protocol/desktop-command-listener.ts";
+import { processStart, processStartSync, runProcess, windowsProcessQuery, withoutInherited } from "../../../packages/protocol/desktop-process.ts";
 import { RENAMED } from "../../../apps/host/platform/legacy-env.ts";
 import { choosePort, compareVersions, coreEnv, endLeftover, installCore, layout, openLog, portFree, processCommand, serverEnv, startCore, startServer, stopServer, writeSaved } from "./children.ts";
 

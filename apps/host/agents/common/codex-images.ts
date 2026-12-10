@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { closeSync, createReadStream, fstatSync, lstatSync, read, statSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
-import type { ConversationPart } from "../../../../shared/protocol.ts";
+import type { ConversationPart } from "../../../../packages/protocol/protocol.ts";
 import { type FileIdentity, openBound, readBound } from "./conversation-shared.ts";
 import { type Held, heldOpenPlatform, openHeldDirectory } from "../../platform/held-open.ts";
 

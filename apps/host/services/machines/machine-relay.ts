@@ -1,10 +1,10 @@
 import { createHmac, randomBytes } from "node:crypto";
-import { RECEIPT_RESUME_ID } from "../../../../shared/receipt-resume.ts";
+import { RECEIPT_RESUME_ID } from "../../../../packages/protocol/receipt-resume.ts";
 import { authenticatedWebSocket } from "../../platform/remote-websocket.ts";
 import { OUTPUT_HARD_BYTES, OUTPUT_HIGH_BYTES, OUTPUT_STALL_MS } from "../../terminal/output-window.ts";
-import { OUTPUT_STALLED_CLOSE_CODE } from "../../../../shared/terminal-flow.ts";
+import { OUTPUT_STALLED_CLOSE_CODE } from "../../../../packages/protocol/terminal-flow.ts";
 import type { MachineManager } from "./machines.ts";
-import type { ServerMessage, SessionSnapshot } from "../../../../shared/protocol.ts";
+import type { ServerMessage, SessionSnapshot } from "../../../../packages/protocol/protocol.ts";
 import { LARGE_REPLY_BYTES } from "../../herdr/client.ts";
 
 /** What a PC from before the built-in browser's removal says of the agents' browser tabs; no connection is told it. */

@@ -7,7 +7,7 @@
  * nearest in the opposite direction; right and down add the amount to the ratio, left and up
  * take it off; the amount is capped at 0.5 and the ratio held to 0.1..0.9.
  */
-import type { PaneDirection, PaneLayoutRect, PaneLayoutSnapshot } from "../../shared/protocol.ts";
+import type { PaneDirection, PaneLayoutRect, PaneLayoutSnapshot } from "../../packages/protocol/protocol.ts";
 
 type LayoutPane = PaneLayoutSnapshot["panes"][number];
 type SplitDirection = "right" | "down";

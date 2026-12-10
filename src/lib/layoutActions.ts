@@ -1,4 +1,4 @@
-import type { SessionSnapshot } from "../../shared/protocol.ts";
+import type { SessionSnapshot } from "../../packages/protocol/protocol.ts";
 import type { AppActions } from "./actions.ts";
 import { splitPane, zoomPane } from "./api.ts";
 import { zoomMode, type ZoomMode } from "./layoutMap.ts";

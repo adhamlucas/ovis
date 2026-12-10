@@ -1,5 +1,5 @@
 import { expect, spyOn, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { uploadPaneImage } from "./api.ts";
 
 test("the upload encodes still HEIF as JPEG regardless of brand order, leaving sequences untouched (#4611)", async () => {

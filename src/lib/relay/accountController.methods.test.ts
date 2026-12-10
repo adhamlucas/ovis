@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, setSystemTime } from "bun:test";
-import { LINK_TOKEN_TTL_S, WEB_REDIRECT } from "../../../shared/account-service-fake.ts";
+import { LINK_TOKEN_TTL_S, WEB_REDIRECT } from "../../../packages/mux/account-service-fake.ts";
 import { keepShellAccount, shellAccountActions } from "../account/hostedSignIn.ts";
 import { AccountService } from "../account/service.ts";
 import { beginSignIn, signInReturn } from "../account/signin.ts";

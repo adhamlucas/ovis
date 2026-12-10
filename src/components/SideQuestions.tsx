@@ -4,7 +4,7 @@ import { ArrowUp, ChevronRight, CornerDownRight, Ellipsis, LoaderCircle, X } fro
 import "./SideQuestions.css";
 
 import { Markdown } from "./Markdown.tsx";
-import { paneStorageId } from "../../shared/machines.ts";
+import { paneStorageId } from "../../packages/protocol/machines.ts";
 import { copyText } from "../lib/clipboard.ts";
 import { useT } from "../lib/i18n.ts";
 import { useMachineId } from "../lib/machineContext.tsx";

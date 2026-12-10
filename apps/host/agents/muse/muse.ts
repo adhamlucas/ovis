@@ -15,7 +15,7 @@
  */
 import { closeSync, readSync } from "node:fs";
 import { basename, dirname } from "node:path";
-import type { ConversationPart, ConversationTurn } from "../../../../shared/protocol.ts";
+import type { ConversationPart, ConversationTurn } from "../../../../packages/protocol/protocol.ts";
 import { openBound } from "../common/conversation-shared.ts";
 import { trimOutput } from "../common/tool-output.ts";
 import { toolSummary } from "../common/transcript-records.ts";

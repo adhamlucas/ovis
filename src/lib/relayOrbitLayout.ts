@@ -5,9 +5,9 @@ import { pcWordText } from "../components/relayPcState.tsx";
  * (https://github.com/goat-si/goat, MIT license), tailored to Ovis's hub-and-spoke
  * model (this PC at the center, with paired devices and remote PCs around it).
  */
-import type { PairedDevice } from "../../shared/access.ts";
-import type { Machine } from "../../shared/machines.ts";
-import type { RelayStatus } from "../../shared/protocol.ts";
+import type { PairedDevice } from "../../packages/protocol/access.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
+import type { RelayStatus } from "../../packages/protocol/protocol.ts";
 import { routeWords } from "../components/ConnectionLine.tsx";
 import { machineStatusDot } from "../components/machineStatusDot.ts";
 import { registeredDeviceLastUse, registeredDeviceName, type RegisteredDevice } from "./account/registeredDevices.ts";

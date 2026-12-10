@@ -21,7 +21,7 @@ import { type Held, undoHeld } from "../../tui/host/guard.ts";
 import { makeHold, readHold, SCREEN_HOLD } from "../../tui/host/hold.ts";
 import { EXIT_FAILED, parseArgs, SCREEN_DESKTOP_IDENTITY, SCREEN_DESKTOP_RECORD, SCREEN_FOLDER, SCREEN_SERVER, targetEnv } from "../../tui/start.ts";
 import { openLibc } from "../../tui/host/libc.ts";
-import { loopbackOrigin } from "../../shared/loopback-origin.ts";
+import { loopbackOrigin } from "../../packages/protocol/loopback-origin.ts";
 import { appOrigin } from "./plugin-port.ts";
 import { execWaiter } from "./plugin-tui-waiter.ts";
 import { discardTyped, macExecEnv } from "../../scripts/libc.ts";
@@ -320,7 +320,7 @@ async function launch(argv: readonly string[], parts: LaunchParts, mode: "bare" 
   let origin: string | null;
   if (parts.caller["OVIS_DESKTOP_COMMAND"] === "1") {
     const record = desktopCommandRecord(parts.caller);
-    const listener = record ? await (await import("../../shared/desktop-command-listener.ts")).desktopCommandListener(record) : null;
+    const listener = record ? await (await import("../../packages/protocol/desktop-command-listener.ts")).desktopCommandListener(record) : null;
     screenEnv[SCREEN_DESKTOP_RECORD] = record ?? "";
     if (listener !== null && String(listener.port) === parts.caller["PORT"]) {
       screenEnv[SCREEN_DESKTOP_IDENTITY] = listener.identity;

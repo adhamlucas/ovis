@@ -4,7 +4,7 @@ import * as fs from "node:fs";
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { HerdrPane } from "../../../../shared/protocol.ts";
+import type { HerdrPane } from "../../../../packages/protocol/protocol.ts";
 import { heldOmoProcess, heldRuntime, heldSessionIds, isOmoProcess, omoAgentDir, omoPanes, omoProcessIdentity, omoSessionFolder, omoCandidates, omoTranscriptsOfCwd, selectOmoTranscript, withOmoDescendants, type OmoRuntime, type ProcessInfo } from "./omo.ts";
 import * as client from "../../herdr/client.ts";
 import * as directory from "../../platform/directory-entries.ts";

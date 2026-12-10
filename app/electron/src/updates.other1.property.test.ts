@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../../shared/property.test-helpers.ts";
+import { fc } from "../../../packages/protocol/property.test-helpers.ts";
 import { checkFeeds, updatePlan } from "./updates.ts";
 
 test("built-in beta plans retain a stable fallback while an explicit feed stays exclusive (#4881)", () => {

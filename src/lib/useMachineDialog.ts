@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import type { Machine } from "../../shared/machines.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
 import type { AddPcPreset } from "./actions.ts";
 import { focusWorkspaceListToggle } from "./focus.ts";
 

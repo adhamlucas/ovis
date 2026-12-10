@@ -1,4 +1,4 @@
-import { patchFiles, patchText } from "../../shared/patch.ts";
+import { patchFiles, patchText } from "../../packages/protocol/patch.ts";
 
 export type ToolVerbKind = "read" | "edit" | "write" | "run";
 

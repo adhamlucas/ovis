@@ -1,12 +1,12 @@
 import { checkedHerdrSocket, type HerdrFailureView } from "../herdr/client.ts";
-import type { ClientMessage, ServerMessage } from "../../../shared/protocol.ts";
-import { RECEIPT_RESUME_ID } from "../../../shared/receipt-resume.ts";
+import type { ClientMessage, ServerMessage } from "../../../packages/protocol/protocol.ts";
+import { RECEIPT_RESUME_ID } from "../../../packages/protocol/receipt-resume.ts";
 import { ConversationMonitor } from "../panes/conversation-monitor.ts";
 import { CoreAttachSession } from "../herdr-core/attach-session.ts";
 import { type SightingFacts, sightingFacts } from "../terminal/input-guard.ts";
 import { OUTPUT_HARD_BYTES, OUTPUT_HIGH_BYTES, OUTPUT_LOW_BYTES, OUTPUT_STALL_MS, OutputWindow, ReplayBuffer, wireBytes } from "../terminal/output-window.ts";
 import { OutputZstd } from "../terminal/output-zstd.ts";
-import { offersZstd, TERMINAL_ZSTD_MIN_BYTES } from "../../../shared/terminal-zstd.ts";
+import { offersZstd, TERMINAL_ZSTD_MIN_BYTES } from "../../../packages/protocol/terminal-zstd.ts";
 import { backlog, broadcastMessage, type Client, connectionOf, send } from "./connections.ts";
 import { ATTACH_HELD_MESSAGE, ATTACH_READ_RACE_RE, ATTACH_RETRY_MAX_MS, ATTACH_RETRY_MS, createSpawnAttachment, type MirrorAttachment, type PaneAttachment, type PtyAttachment } from "./terminal-process.ts";
 import { WindowsControl } from "../terminal/windows-control.ts";

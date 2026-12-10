@@ -7,7 +7,7 @@
 import { useCallback, useContext, useEffect, useEffectEvent, useRef, useState } from "react";
 import { Check } from "lucide-react";
 
-import type { AccountLimits } from "../../shared/protocol.ts";
+import type { AccountLimits } from "../../packages/protocol/protocol.ts";
 import { PcNameForm } from "./PcNameForm.tsx";
 import { AddPcWaitOver, PcNameTaken, addInOnePress, closeAddWindow, keepAddPcWaiting, listedInAccount, listThisPc, onAddPcWaiting, pagePc, pcAnswers, readAddPcWaiting, reopenAddWindow, thisPcInNoAccount, thisPcMembership, type AddPcWaiting, type OnePress, type ListedPc } from "../lib/account/addThisPc.ts";
 import { deleteAccount, holdingSessionStore, installSignInAgain } from "../lib/account/deleteAccount.ts";

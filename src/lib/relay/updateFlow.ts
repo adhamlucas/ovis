@@ -1,5 +1,5 @@
-import { MIN_SERVER_VERSION, MuxProtocolError } from "../../../shared/relay-mux.ts";
-import type { UpdateStatus } from "../../../shared/update.ts";
+import { MIN_SERVER_VERSION, MuxProtocolError } from "../../../packages/mux/relay-mux.ts";
+import type { UpdateStatus } from "../../../packages/protocol/update.ts";
 import { fetchUpdateStatus, requestUpdate } from "../api.ts";
 import { appShell, type AppShell } from "../appShell.ts";
 import { requestFreshShell } from "../shellMode.ts";

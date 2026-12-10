@@ -1,6 +1,6 @@
-import type { ConversationPart } from "../../shared/protocol.ts";
-import { parseTodoAnswer, type TodoItem, type TodoStatus } from "../../shared/todos.ts";
-export { parseTodoAnswer, type TodoItem, type TodoStatus } from "../../shared/todos.ts";
+import type { ConversationPart } from "../../packages/protocol/protocol.ts";
+import { parseTodoAnswer, type TodoItem, type TodoStatus } from "../../packages/protocol/todos.ts";
+export { parseTodoAnswer, type TodoItem, type TodoStatus } from "../../packages/protocol/todos.ts";
 
 /**
  * The agent's todo tool calls, as the chat's work block shows them. Each agent keeps its

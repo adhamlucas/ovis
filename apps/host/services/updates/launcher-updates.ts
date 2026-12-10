@@ -10,8 +10,8 @@
  */
 import { readdirSync, realpathSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { DEFAULT_PORT } from "../../../../shared/protocol.ts";
-import { readUpdateIpcRequest } from "../../../../shared/update.ts";
+import { DEFAULT_PORT } from "../../../../packages/protocol/protocol.ts";
+import { readUpdateIpcRequest } from "../../../../packages/protocol/update.ts";
 import { installedBinaryUpdates } from "./binary-updates.ts";
 import { COMPILED, ROOT } from "../../platform/entries.ts";
 import { installMissingRustHost } from "./rust-host-install.ts";

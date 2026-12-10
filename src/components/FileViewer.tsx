@@ -14,11 +14,11 @@ import { TextFileView } from "./TextFileView.tsx";
 import { MarkdownImageContext } from "./Markdown.tsx";
 import { MarkdownOutline, OUTLINE_COLUMN_MIN_PX, useWideEnough } from "./MarkdownOutline.tsx";
 
-import type { FileInfo } from "../../shared/protocol.ts";
-import { MAX_EDITABLE_TEXT_BYTES } from "../../shared/files.ts";
+import type { FileInfo } from "../../packages/protocol/protocol.ts";
+import { MAX_EDITABLE_TEXT_BYTES } from "../../packages/protocol/files.ts";
 import { ApiError, errorFrom } from "../lib/api.ts";
 import { formatBytes } from "../lib/bridgeProgress.ts";
-import { LOCAL_MACHINE, paneStorageId } from "../../shared/machines.ts";
+import { LOCAL_MACHINE, paneStorageId } from "../../packages/protocol/machines.ts";
 import { useOpeningPaneLane } from "../lib/chatLane.ts";
 import { useMachineApi, useMachineId } from "../lib/machineContext.tsx";
 import { copyText, selectContents } from "../lib/clipboard.ts";
@@ -31,7 +31,7 @@ import { MAX_INLINE_IMAGE_BYTES, markdownImagePreview } from "../lib/markdownIma
 import { nativeModalOver, useFocusTrap } from "../lib/useFocusTrap.ts";
 import { useAppWindow } from "../lib/install.ts";
 import { fileFromResponse, FileSaveTooLargeError, fileSaveRoute, pcFile, SAVE_MAX_BYTES, saveInApp, shareFile } from "../lib/saveImage.ts";
-import type { MarkdownBlock } from "../../shared/markdown.ts";
+import type { MarkdownBlock } from "../../packages/protocol/markdown.ts";
 import { knownPreview, parsePreviewOffThread } from "../lib/markdownPreview.ts";
 import { outlineOf } from "../lib/markdownOutline.ts";
 import { hasPreview, type TextViewMode } from "../lib/textPreview.ts";

@@ -1,4 +1,4 @@
-import type { ConversationPart, GoalWaitSources } from "../../shared/protocol.ts";
+import type { ConversationPart, GoalWaitSources } from "../../packages/protocol/protocol.ts";
 
 /**
  * omo's goal (`create_goal` / `update_goal` / `get_goal`) as the chat shows it on the turn. Each

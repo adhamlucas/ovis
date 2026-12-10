@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
-import { AGENT_CATALOG, catalogRow, type AgentInstallState } from "../../shared/agent-catalog.ts";
-import type { AgentIntegration, ProviderUsage } from "../../shared/protocol.ts";
+import { AGENT_CATALOG, catalogRow, type AgentInstallState } from "../../packages/protocol/agent-catalog.ts";
+import type { AgentIntegration, ProviderUsage } from "../../packages/protocol/protocol.ts";
 import { agentsPage, signInState } from "./agentsPage.ts";
 
 const missing: AgentInstallState = { installed: false, binary: null, on_path: null, version: null, version_error: null, meets_min_version: null };

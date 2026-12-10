@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { SEEN_PCS_MAX, didFor, forgetSeenPc, howOf, noteAct, noteSession, readSeenPcs, seenInSession, withoutPc, type SeenPcs } from "./seenPcs.ts";
-import { generateKeyPair } from "../../../shared/relay-e2ee.ts";
-import { deriveServerId } from "../../../shared/relay-server-proof.ts";
+import { generateKeyPair } from "../../../packages/mux/relay-e2ee.ts";
+import { deriveServerId } from "../../../packages/crypto/relay-server-proof.ts";
 
 const A = "aa".repeat(32);
 const B = "bb".repeat(32);

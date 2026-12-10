@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it } from "bun:test";
 import { act, createElement, Profiler } from "react";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 
-import type { FileInfo } from "../../shared/protocol.ts";
+import type { FileInfo } from "../../packages/protocol/protocol.ts";
 import type { GalleryImage } from "../lib/imageViewer.ts";
 import { MachineContext } from "../lib/machineContext.tsx";
 import { MAX_INLINE_IMAGE_BYTES } from "../lib/markdownImages.ts";

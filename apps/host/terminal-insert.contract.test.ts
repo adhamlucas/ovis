@@ -6,7 +6,7 @@ import { createServer } from "./index.ts";
 import { herdrRpc } from "./herdr/client.ts";
 import * as herdr from "./herdr/client.ts";
 import { ConnectionDiagnostics } from "./platform/connection-diagnostics.ts";
-import { INSERT_MAX_UNITS } from "../../shared/terminal-insert.ts";
+import { INSERT_MAX_UNITS } from "../../packages/protocol/terminal-insert.ts";
 
 const root = mkdtempSync(join(tmpdir(), "herdr-web-ui-insert-"));
 let server: { port: number; stop: () => void };

@@ -7,7 +7,7 @@ import * as herdr from "../../herdr/client.ts";
 import { herdrRpc, sessionSnapshot, subscribeEvents, workspaceClose, workspaceCreate } from "../../herdr/client.ts";
 import { closeOpenCodeNative } from "../../panes/opencode-native.ts";
 import { forgetOpenCodeService, openCodeServiceOptions } from "./opencode-service.ts";
-import type { PanePromptResponse } from "../../../../shared/protocol.ts";
+import type { PanePromptResponse } from "../../../../packages/protocol/protocol.ts";
 
 const root = mkdtempSync(join(tmpdir(), "ovis-opencode-first-"));
 const standIn = join(root, "bin", "opencode");

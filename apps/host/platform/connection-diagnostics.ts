@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import type { DeviceRole } from "../../../shared/access.ts";
-import type { SessionError } from "../../../shared/relay-mux.ts";
+import type { DeviceRole } from "../../../packages/protocol/access.ts";
+import type { SessionError } from "../../../packages/mux/relay-mux.ts";
 import type { ClearReason } from "../account/pc-binding.ts";
 
 type AccessEvent =

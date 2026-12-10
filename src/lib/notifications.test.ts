@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import type { AgentStatus } from "../../shared/protocol.ts";
-import { paneStorageId } from "../../shared/machines.ts";
-import { alertKindAllowed, parseAlerts } from "../../shared/notify-policy.ts";
+import type { AgentStatus } from "../../packages/protocol/protocol.ts";
+import { paneStorageId } from "../../packages/protocol/machines.ts";
+import { alertKindAllowed, parseAlerts } from "../../packages/protocol/notify-policy.ts";
 import { alertPcAllowed, alertStatus, alertsAllow, dismissedAlertStatus, dismissPaneNotifications, paneAlertsMuted, shouldNotifyStatus, showPaneEndedNotification, showPaneStatusNotification } from "./notifications.ts";
 
 describe("alertStatus", () => {

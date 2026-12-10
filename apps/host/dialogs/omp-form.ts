@@ -1,6 +1,6 @@
-import type { AskedQuestion } from "../../../shared/askQuestions.ts";
+import type { AskedQuestion } from "../../../packages/protocol/askQuestions.ts";
 import type { DialogReader } from "./registry.ts";
-import type { InteractivePromptAnswer, InteractivePromptStep } from "../../../shared/protocol.ts";
+import type { InteractivePromptAnswer, InteractivePromptStep } from "../../../packages/protocol/protocol.ts";
 import { ANSI_RE, KEY, type AnswerStep, type CardWords, type OmpFormChoices, type OmpFormChoiceWindow, type ParsedPrompt, type PromptDraft, type PromptInternal, finishPrompt, findLastIndex, keySteps, navigationKeys, own } from "./shared.ts";
 import { formChoiceGroups } from "./omp-form-html.ts";
 

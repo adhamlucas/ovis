@@ -6,7 +6,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { AppUpdater } from "electron-updater";
-import { readUpdateChannel, type UpdateChannel } from "../../../shared/update.ts";
+import { readUpdateChannel, type UpdateChannel } from "../../../packages/protocol/update.ts";
 
 type Env = Record<string, string | undefined>;
 

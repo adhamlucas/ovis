@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { PanePromptResponse } from "../../../shared/protocol.ts";
+import type { PanePromptResponse } from "../../../packages/protocol/protocol.ts";
 import { socketAddress } from "../herdr/client.ts";
 import { handlePromptRequest, noteSubmitted, prepareCommandSend } from "../panes/prompt.ts";
 import { paneCommands } from "../panes/commands.ts";

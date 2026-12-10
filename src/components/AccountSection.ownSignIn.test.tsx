@@ -2,10 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from "bun:te
 import { act } from "react";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 
-import { FakeAccountService } from "../../shared/account-service-fake.ts";
-import { exportPublicKey, generateKeyPair, importPublicKey } from "../../shared/relay-e2ee.ts";
-import { encodeOffer } from "../../shared/relay-offer.ts";
-import { deriveServerId } from "../../shared/relay-server-proof.ts";
+import { FakeAccountService } from "../../packages/mux/account-service-fake.ts";
+import { exportPublicKey, generateKeyPair, importPublicKey } from "../../packages/mux/relay-e2ee.ts";
+import { encodeOffer } from "../../packages/mux/relay-offer.ts";
+import { deriveServerId } from "../../packages/crypto/relay-server-proof.ts";
 import { handOverReturn } from "../lib/account/ownWindow.ts";
 import { indexedAccountStore } from "../lib/account/store.ts";
 import { fakeIndexedDB } from "../lib/indexedDB.fake.ts";
@@ -14,7 +14,7 @@ import { nativeTransport, setTransport } from "../lib/transport.ts";
 import { AccountSection } from "./AccountSection.tsx";
 import { RelayTab } from "./ConnectPhoneDialog.tsx";
 import type { RelayState } from "../lib/useRelay.ts";
-import type { RelayStatus } from "../../shared/protocol.ts";
+import type { RelayStatus } from "../../packages/protocol/protocol.ts";
 
 // The PC's own window in a browser on the PC signs in at the provider and back (lib/account/ownWindow.ts).
 const SERVICE = "https://account.ovis.example";

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, type RefObject } from "react";
-import type { AgentStatus, HerdrPane, ServerMessage } from "../../shared/protocol.ts";
-import { type AlertPrefs, paneWindowName, withWindowName } from "../../shared/notify-policy.ts";
-import { paneStorageId, pcAlertKey, type Machine } from "../../shared/machines.ts";
+import type { AgentStatus, HerdrPane, ServerMessage } from "../../packages/protocol/protocol.ts";
+import { type AlertPrefs, paneWindowName, withWindowName } from "../../packages/protocol/notify-policy.ts";
+import { paneStorageId, pcAlertKey, type Machine } from "../../packages/protocol/machines.ts";
 import { keyedAlertPcs, readAlertFilters, updateAlertFilters } from "./alertFilters.ts";
 import { alertPaneTitle } from "../components/Sidebar.tsx";
 import type { Settings } from "./settings.ts";

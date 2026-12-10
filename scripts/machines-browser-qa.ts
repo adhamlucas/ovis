@@ -3,7 +3,7 @@ import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFile
 import { join } from "node:path";
 import { chromium } from "playwright-core";
 import { herdrRpc } from "../apps/host/herdr/client.ts";
-import { paneStorageId } from "../shared/machines.ts";
+import { paneStorageId } from "../packages/protocol/machines.ts";
 import { openPcMenu, pcHeaderOf } from "./pc-menu.ts";
 import { openSettingsPage } from "./settings-page.ts";
 import { chromePath } from "./chrome-path.ts";

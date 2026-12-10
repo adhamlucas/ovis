@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { REMOTE_BUNDLE_VERSION } from "../../../../shared/machines.ts";
+import { REMOTE_BUNDLE_VERSION } from "../../../../packages/protocol/machines.ts";
 import { bundleFile, bundleManifestSource } from "./remote-bundle.ts";
 import { RemoteResponseTooLarge } from "../../platform/remote-json.ts";
 

@@ -4,7 +4,7 @@ import { openPage, type Page } from "../lib/page.fixture.ts";
 import { act } from "react";
 
 import { FileViewer } from "./FileViewer.tsx";
-import type { FileInfo } from "../../shared/files.ts";
+import type { FileInfo } from "../../packages/protocol/files.ts";
 import { PREVIEW_BUDGET_MS } from "../lib/markdownPreview.ts";
 import { relayResourceUrl } from "../lib/relay/resources.ts";
 import { SAVE_MAX_BYTES, SAVE_PLUGIN } from "../lib/saveImage.ts";

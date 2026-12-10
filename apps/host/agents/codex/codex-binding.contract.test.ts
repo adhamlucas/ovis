@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "../../index.ts";
 import { herdrRpc, paneRead, workspaceClose, workspaceCreate } from "../../herdr/client.ts";
-import type { ConversationResponse } from "../../../../shared/protocol.ts";
+import type { ConversationResponse } from "../../../../packages/protocol/protocol.ts";
 import rolloutHeaders from "../../fixtures/codex-rollout-headers.json";
 
 const root = mkdtempSync(join(tmpdir(), "ovis-codex-binding-"));

@@ -18,7 +18,7 @@
  * A live handoff keeps every pane and its processes; open terminals attach again (index.ts).
  * Windows has no live handoff: its herdr updates through an installer, and the app offers nothing.
  */
-import type { HerdrUpdateStatus } from "../../../../shared/update.ts";
+import type { HerdrUpdateStatus } from "../../../../packages/protocol/update.ts";
 import { herdrSocketPath } from "../../herdr/client.ts";
 import { capabilities } from "../../runtime/capabilities.ts";
 import { jsonResponse } from "../../platform/http.ts";

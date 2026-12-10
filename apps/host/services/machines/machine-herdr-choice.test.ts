@@ -2,7 +2,7 @@ import { expect, it, spyOn } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { BRIDGE_PROTOCOL, REMOTE_BUNDLE_VERSION, type SetupJob, type SshTarget } from "../../../../shared/machines.ts";
+import { BRIDGE_PROTOCOL, REMOTE_BUNDLE_VERSION, type SetupJob, type SshTarget } from "../../../../packages/protocol/machines.ts";
 import { CompletionTracker } from "../../panes/completion.ts";
 import { MachineManager } from "./machines.ts";
 import type { PushService } from "../notify/push.ts";

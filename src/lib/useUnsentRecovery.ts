@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
-import { paneStorageId } from "../../shared/machines.ts";
-import type { HerdrPane } from "../../shared/protocol.ts";
+import { paneStorageId } from "../../packages/protocol/machines.ts";
+import type { HerdrPane } from "../../packages/protocol/protocol.ts";
 import type { PaneView } from "./actions.ts";
 import { composerDrafts } from "./composerDraft.ts";
 import { paneLifetimes } from "./paneLifetime.ts";

@@ -3,8 +3,8 @@ import { join } from "node:path";
 import { entryCommand, ROOT } from "../platform/entries.ts";
 import type { HcConnection } from "../../../server/herdr-core/connection.ts";
 import { hcBin } from "./runtime.ts";
-import { logoutWarning } from "../../../shared/logout-warning.ts";
-import type { LogoutWarning } from "../../../shared/protocol.ts";
+import { logoutWarning } from "../../../packages/protocol/logout-warning.ts";
+import type { LogoutWarning } from "../../../packages/protocol/protocol.ts";
 
 /**
  * Another machine this PC's core reaches (`hc machine add`), as machine.list tells it. A temporary

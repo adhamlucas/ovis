@@ -1,4 +1,4 @@
-import { PAIR_APPROVAL_MS } from "../../../shared/relay-pair-sas.ts";
+import { PAIR_APPROVAL_MS } from "../../../packages/crypto/relay-pair-sas.ts";
 import { callNative, hasNativeMethod, PUSH_PLUGIN } from "../nativeApp.ts";
 import { onNotificationsGranted, refreshNotificationState } from "../notifications.ts";
 import type { AccountService } from "./service.ts";

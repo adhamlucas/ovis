@@ -1,4 +1,4 @@
-import { looksLikeKey } from "../../shared/secret-prompt.ts";
+import { looksLikeKey } from "../../packages/protocol/secret-prompt.ts";
 import { paneLifetimes, paneStateKey } from "./paneLifetime.ts";
 
 const listeners = new Set<() => void>();

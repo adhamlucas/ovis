@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { paneStorageId, type Machine } from "../../shared/machines.ts";
+import { paneStorageId, type Machine } from "../../packages/protocol/machines.ts";
 import { ComposerDraftStore, SEND_LEASE_MS } from "./composerDraft.ts";
 import { ReplyCommentStore } from "./replyComments.ts";
 import { PaneLifetimes, paneLifetimes } from "./paneLifetime.ts";

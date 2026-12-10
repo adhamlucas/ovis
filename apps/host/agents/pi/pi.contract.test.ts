@@ -7,7 +7,7 @@ import { createServer } from "../../index.ts";
 import { FILE_POLICY } from "../../services/files/file-view.ts";
 import { forgetPiModels } from "./pi-models.ts";
 import { herdrRpc, sessionSnapshot, workspaceClose, workspaceCreate } from "../../herdr/client.ts";
-import type { ConversationResponse } from "../../../../shared/protocol.ts";
+import type { ConversationResponse } from "../../../../packages/protocol/protocol.ts";
 
 const root = mkdtempSync(join(tmpdir(), "ovis-pi-contract-"));
 const sessionDir = join(root, ".pi", "agent", "sessions");

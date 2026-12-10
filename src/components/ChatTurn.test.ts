@@ -6,7 +6,7 @@ import { openPage, type Page } from "../lib/page.fixture.ts";
 import * as clipboard from "../lib/clipboard.ts";
 import * as diff from "../lib/diff.ts";
 
-import type { ConversationPart, ConversationTurn } from "../../shared/protocol.ts";
+import type { ConversationPart, ConversationTurn } from "../../packages/protocol/protocol.ts";
 import { ChatRowMemoryContext, type ChatRowMemory } from "../lib/chatRowState.tsx";
 import { SettingsProvider } from "../lib/settings.ts";
 import { VISIBLE_ANIMATION_VAR } from "../lib/visibleAnimation.ts";

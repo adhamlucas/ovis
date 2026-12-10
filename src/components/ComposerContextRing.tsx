@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import type { PaneContext } from "../../shared/protocol.ts";
+import type { PaneContext } from "../../packages/protocol/protocol.ts";
 import { contextLeftPercent, formatTokens } from "../lib/compose.ts";
 import { modalOpen } from "../lib/focus.ts";
 import { useT } from "../lib/i18n.ts";

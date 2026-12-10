@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import { act, createElement } from "react";
-import type { HerdrPane } from "../../shared/protocol.ts";
+import type { HerdrPane } from "../../packages/protocol/protocol.ts";
 import * as api from "./api.ts";
 import { openPage, type Page } from "./page.fixture.ts";
 import { DEFAULT_SETTINGS, type Settings } from "./settings.ts";

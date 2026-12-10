@@ -1,5 +1,5 @@
-import type { Machine, MachineState } from "../../../shared/machines.ts";
-import { NO_ROSTER_MS, retryingAfterFailure, sshAway } from "../../../shared/ssh-failure.ts";
+import type { Machine, MachineState } from "../../../packages/protocol/machines.ts";
+import { NO_ROSTER_MS, retryingAfterFailure, sshAway } from "../../../packages/protocol/ssh-failure.ts";
 import { otherPcServer } from "./otherPcs.ts";
 import type { KeptPcLink } from "./pcLinksCache.ts";
 

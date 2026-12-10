@@ -74,17 +74,17 @@ describe("licences", () => {
 
     it("refuses a vendored copy of an exception", () => {
       const tree = clean();
-      tree.tracked.push("shared/vendor/web-push/index.js");
+      tree.tracked.push("packages/crypto/vendor/web-push/index.js");
       expect(licenceProblems(tree, policy)).toEqual([
-        "shared/vendor/web-push/index.js sits in a folder named after web-push, which looks like a vendored copy of an exception under MPL-2.0: Ovis uses it only as installed, unmodified.",
+        "packages/crypto/vendor/web-push/index.js sits in a folder named after web-push, which looks like a vendored copy of an exception under MPL-2.0: Ovis uses it only as installed, unmodified.",
       ]);
     });
 
     it("refuses a vendored copy of an exception's platform package", () => {
       const tree = clean();
-      tree.tracked.push("shared/vendor/lightningcss-linux-x64-gnu/index.js");
+      tree.tracked.push("packages/crypto/vendor/lightningcss-linux-x64-gnu/index.js");
       expect(licenceProblems(tree, policy)).toEqual([
-        "shared/vendor/lightningcss-linux-x64-gnu/index.js sits in a folder named after lightningcss, which looks like a vendored copy of an exception under MPL-2.0: Ovis uses it only as installed, unmodified.",
+        "packages/crypto/vendor/lightningcss-linux-x64-gnu/index.js sits in a folder named after lightningcss, which looks like a vendored copy of an exception under MPL-2.0: Ovis uses it only as installed, unmodified.",
       ]);
     });
 

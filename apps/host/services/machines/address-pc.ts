@@ -7,7 +7,7 @@
  * endpoint (its roster, status socket, API routes and terminals) runs unchanged.
  *
  * Nothing of this server's own callers crosses to that PC: requests and answers pass only the relay's header allowlists
- * (shared/relay-mux.ts), so no cookie, Authorization or forwarding header goes either way, and the device token is
+ * (packages/mux/relay-mux.ts), so no cookie, Authorization or forwarding header goes either way, and the device token is
  * read from its 0600 file only into the forward's upstream requests.
  */
 import { randomBytes, timingSafeEqual } from "node:crypto";
@@ -15,9 +15,9 @@ import { lookup } from "node:dns/promises";
 import { readFileSync, unlinkSync } from "node:fs";
 import { BlockList, isIP } from "node:net";
 
-import type { AddressPcFailure } from "../../../../shared/machines.ts";
-import { MAX_LARGE_WS_MESSAGE_BYTES, REQUEST_HEADERS, RESPONSE_HEADERS } from "../../../../shared/relay-mux.ts";
-import { OUTPUT_STALLED_CLOSE_CODE } from "../../../../shared/terminal-flow.ts";
+import type { AddressPcFailure } from "../../../../packages/protocol/machines.ts";
+import { MAX_LARGE_WS_MESSAGE_BYTES, REQUEST_HEADERS, RESPONSE_HEADERS } from "../../../../packages/mux/relay-mux.ts";
+import { OUTPUT_STALLED_CLOSE_CODE } from "../../../../packages/protocol/terminal-flow.ts";
 import { OUTPUT_HARD_BYTES } from "../../terminal/output-window.ts";
 import { writePrivateState } from "../../platform/private-state.ts";
 import { readCappedJson, REMOTE_LIMITS } from "../../platform/remote-json.ts";

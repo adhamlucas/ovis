@@ -1,8 +1,8 @@
 import { constants, fstatSync, openSync, readSync, realpathSync } from "node:fs";
 import { sep } from "node:path";
 
-import type { MarkdownDocument } from "../../../../shared/files.ts";
-import type { FileInfo, OmoTask, SlashCommand } from "../../../../shared/protocol.ts";
+import type { MarkdownDocument } from "../../../../packages/protocol/files.ts";
+import type { FileInfo, OmoTask, SlashCommand } from "../../../../packages/protocol/protocol.ts";
 import { agyCatalogRows, agyPendingSteps, type AgyCatalogRows } from "../../agents/agy/agy.ts";
 import type { AgyPendingStep } from "../../dialogs/agy-record.ts";
 import type { HermesMessage } from "../../dialogs/hermes-record.ts";
@@ -17,7 +17,7 @@ import type { ProcessRoots } from "../../skills/index.ts";
 import { byteRange, describeWithin, fileInfo, openAuthorized, pageFileHooks, pageWithLocalFiles, pathsByName, release, STREAM_CHUNK_BYTES, type PageMedia, type PageMediaGrant } from "./file-view.ts";
 import { readMarkdownDocuments, walkFiles } from "./files.ts";
 import { readEditableText, TextEditRefused } from "./file-edit.ts";
-import type { EditableText } from "../../../../shared/files.ts";
+import type { EditableText } from "../../../../packages/protocol/files.ts";
 
 /**
  * How long a Claude task list reads on, from when a thread takes it, before it answers with what it

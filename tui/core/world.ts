@@ -9,11 +9,11 @@
 import type { CoreChange } from "../../server/herdr-core/core-model.ts";
 import { type LayoutNode, OVIS_LAYOUT_DOC } from "../../server/herdr-core/layout-doc.ts";
 import { buildSnapshot, coreHost, type FirstTurn, type HcTerminal, isRecord, keptLayout, LAYOUT_DOC } from "../../server/herdr-core/snapshot.ts";
-import { nestHelpers, sidebarAgents } from "../../shared/agent-roster.ts";
-import { type AgentGroup, groupAgentRows, knownStatus, type KnownStatus, rollupStatus } from "../../shared/attention.ts";
-import type { AgentStatus, PaneLayoutSnapshot } from "../../shared/herdr-api.generated.ts";
-import { folderName } from "../../shared/pane-title.ts";
-import { worktreeGroups } from "../../shared/worktree-groups.ts";
+import { nestHelpers, sidebarAgents } from "../../packages/protocol/agent-roster.ts";
+import { type AgentGroup, groupAgentRows, knownStatus, type KnownStatus, rollupStatus } from "../../packages/protocol/attention.ts";
+import type { AgentStatus, PaneLayoutSnapshot } from "../../packages/protocol/herdr-api.generated.ts";
+import { folderName } from "../../packages/protocol/pane-title.ts";
+import { worktreeGroups } from "../../packages/protocol/worktree-groups.ts";
 import { branchOf } from "./git-head.ts";
 import { TERMINAL_LIST_RETRY_MS } from "../model/deadlines.ts";
 import type { World } from "../model/focus.ts";
@@ -35,7 +35,7 @@ interface PaneSummary {
   readonly parentId?: string;
 }
 
-/** One row of the agent lists (the sidebar's Agents section, the full-screen list), ordered by shared/attention.ts. */
+/** One row of the agent lists (the sidebar's Agents section, the full-screen list), ordered by packages/protocol/attention.ts. */
 interface AgentRowView {
   readonly paneId: string;
   readonly name: string;
@@ -59,7 +59,7 @@ interface WorkspaceRowView {
   readonly branch: string | null;
 }
 
-/** A top-level workspace in the sidebar and the linked worktree workspaces grouped under it (shared/worktree-groups.ts). */
+/** A top-level workspace in the sidebar and the linked worktree workspaces grouped under it (packages/protocol/worktree-groups.ts). */
 /** `collapsed`: its worktree workspaces are folded in the sidebar (the layout document's) */
 interface WorkspaceGroupView extends WorkspaceRowView { readonly children: readonly WorkspaceRowView[]; readonly collapsed: boolean }
 
@@ -110,7 +110,7 @@ export function jumpOrder(rows: readonly Pick<AgentRowView, "paneId" | "status">
 function buildAgents(snapshot: ReturnType<typeof buildSnapshot>, panes: ReadonlyMap<string, PaneSummary>, seqs: ReadonlyMap<string, number>): AgentRowView[] {
   const workspaces = new Map(snapshot.workspaces.map((workspace) => [workspace.workspace_id, workspace.label]));
   const workspaceOf = new Map(snapshot.panes.map((pane) => [pane.pane_id, workspaces.get(pane.workspace_id) ?? ""]));
-  // the browser's rows (shared/agent-roster.ts), read from the snapshot as the screen shows it: with the agent and the
+  // the browser's rows (packages/protocol/agent-roster.ts), read from the snapshot as the screen shows it: with the agent and the
   // state the core model told since the last read
   const shown = {
     ...snapshot,

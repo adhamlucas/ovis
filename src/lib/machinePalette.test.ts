@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import type { Machine } from "../../shared/machines.ts";
-import type { HerdrPane, SessionSnapshot, WorkspaceInfo } from "../../shared/protocol.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
+import type { HerdrPane, SessionSnapshot, WorkspaceInfo } from "../../packages/protocol/protocol.ts";
 import { translate } from "./i18n.ts";
 import { availableTarget, groupMachinePanes, loadRecentTargets, rankMachinePanes, recentTargets, rememberTarget, targetKey, RECENT_KEY, RECENT_SHOWN } from "./machinePalette.ts";
 

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../../../shared/property.test-helpers.ts";
+import { fc } from "../../../../packages/protocol/property.test-helpers.ts";
 import { parseAgyTranscript } from "./agy.ts";
 
 test("contiguous agy results attach in order to exactly the planner's calls (#4468)", () => {

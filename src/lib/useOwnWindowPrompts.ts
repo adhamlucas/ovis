@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
-import type { PendingKey, RelayPairingRequest } from "../../shared/machines.ts";
+import type { PendingKey, RelayPairingRequest } from "../../packages/protocol/machines.ts";
 import { useOwnJoins } from "../components/OwnJoins.tsx";
 import { firstJoinPrompts, pendingKeyPrompts, tailnetPrompts, type PromptPairing } from "../components/RelayPairingPrompt.tsx";
 import { GONE_CHECK_MS, moveFromGoneAccount, resumePcMove } from "./account/movePc.ts";

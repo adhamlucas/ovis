@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { HEAD_BYTES, listSessions } from "./session-history.ts";
-import { withTempDir } from "../../../shared/fs-test-helpers.ts";
+import { withTempDir } from "../../../packages/protocol/fs-test-helpers.ts";
 
 function codexFixture() {
   const home = mkdtempSync(join(tmpdir(), "ovis-codex-resume-"));

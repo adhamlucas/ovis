@@ -5,8 +5,8 @@ import { ArrowLeft, ArrowRight, Bot, ChevronDown, Ellipsis, Folder, FolderInput,
 import { flushSync } from "react-dom";
 import "./TabStrip.css";
 
-import type { HerdrPane, HerdrTab, PaneInfo, SessionSnapshot, WorkspaceInfo } from "../../shared/protocol.ts";
-import { MAX_LABEL_CHARS } from "../../shared/labels.ts";
+import type { HerdrPane, HerdrTab, PaneInfo, SessionSnapshot, WorkspaceInfo } from "../../packages/protocol/protocol.ts";
+import { MAX_LABEL_CHARS } from "../../packages/protocol/labels.ts";
 import { ApiError, routeMissing } from "../lib/api.ts";
 import { useFacesArrived } from "../lib/fontFaces.ts";
 import { focusWorkspaceListToggle } from "../lib/focus.ts";

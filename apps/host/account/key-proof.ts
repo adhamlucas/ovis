@@ -5,8 +5,8 @@
  * fingerprint. Only then is a row written, through Track A's admission (admitConfirmed), which sets the row's origin
  * from where the approval came. Every other ending gives the held use back.
  */
-import type { DeviceKind } from "../../../shared/access.ts";
-import type { KeyApprovalEnd } from "../../../shared/pair-fingerprint.ts";
+import type { DeviceKind } from "../../../packages/protocol/access.ts";
+import type { KeyApprovalEnd } from "../../../packages/protocol/pair-fingerprint.ts";
 import type { DeviceMatch } from "../services/access/devices.ts";
 import type { LocalConfirms } from "./local-confirm.ts";
 import type { PendingRedemption, PendingRedemptions, PendingVia } from "./pending.ts";

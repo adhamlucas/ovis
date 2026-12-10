@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import "../src/styles.css";
 import { ChatView } from "../src/components/ChatView.tsx";
 import { SettingsProvider } from "../src/lib/settings.ts";
-import type { AgentStatus, ConversationMetadata } from "../shared/protocol.ts";
+import type { AgentStatus, ConversationMetadata } from "../packages/protocol/protocol.ts";
 declare global { interface Window { chatFallbackQA: {
   pane: (pane: string) => void; refresh: () => void; agent: (agent: string | null) => void; status: (status: AgentStatus | undefined) => void;
   metadata: (pane: string) => ConversationMetadata | null | undefined;

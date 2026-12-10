@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, it, jest, spyOn } from "bun:test";
 import { act, useSyncExternalStore } from "react";
-import type { Machine } from "../../shared/machines.ts";
-import type { RelayDevice } from "../../shared/relay-device.ts";
-import { exportPublicKey, generateKeyPair } from "../../shared/relay-e2ee.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
+import type { RelayDevice } from "../../packages/mux/relay-device.ts";
+import { exportPublicKey, generateKeyPair } from "../../packages/mux/relay-e2ee.ts";
 import type { AppActions } from "../lib/actions.ts";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 import { indexedDeviceStore } from "../lib/relay/device.ts";

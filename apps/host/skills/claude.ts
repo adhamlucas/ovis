@@ -6,7 +6,7 @@ import {
   ancestorsToRepoRoot, createWalkBudget, customCommands, environValue, formMap, plainObject, walkSkills,
 } from "./walk.ts";
 import type { WalkBudget } from "./walk.ts";
-import type { CommandForm, SlashCommand } from "../../../shared/protocol.ts";
+import type { CommandForm, SlashCommand } from "../../../packages/protocol/protocol.ts";
 
 /**
  * Claude Code 2.1.301, names from the commands reference (https://code.claude.com/docs/en/commands):

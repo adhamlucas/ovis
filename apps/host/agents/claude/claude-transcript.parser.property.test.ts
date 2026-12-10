@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../../../shared/property.test-helpers.ts";
+import { fc } from "../../../../packages/protocol/property.test-helpers.ts";
 import { parseClaudeTranscript } from "./claude-transcript.ts";
 
 test("a Claude subagent hand-back cannot attach to a card across the next turn boundary (#3667)", () => {

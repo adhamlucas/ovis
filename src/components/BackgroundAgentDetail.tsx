@@ -10,7 +10,7 @@ import { useMachineApi } from "../lib/machineContext.tsx";
 import { usePhoneSheetBack } from "../lib/sheetHistory.ts";
 import { useSheetSwipe } from "../lib/sheets.ts";
 import { nativeModalOver, useFocusTrap } from "../lib/useFocusTrap.ts";
-import type { OmoTask, PaneBackgroundAgentDetail } from "../../shared/protocol.ts";
+import type { OmoTask, PaneBackgroundAgentDetail } from "../../packages/protocol/protocol.ts";
 
 type Failure = "update" | "unsupported" | "missing" | "changed" | "offline" | "unavailable" | "error";
 

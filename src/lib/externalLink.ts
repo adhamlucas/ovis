@@ -10,7 +10,7 @@
  */
 import { createElement, type AnchorHTMLAttributes, type MouseEvent, type ReactElement, type Ref } from "react";
 
-import { isWebLink } from "../../shared/terminal-links.ts";
+import { isWebLink } from "../../packages/protocol/terminal-links.ts";
 import { inMacApp, inNativeApp } from "./nativeApp.ts";
 import { safariAddress } from "./safariLinks.ts";
 

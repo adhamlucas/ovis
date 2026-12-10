@@ -2,7 +2,7 @@ import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
 import type { AgentCommandContext, AgentCommandSource } from "./index.ts";
 import { ancestorsToRepoRoot, environValue, piTemplates, plainObject, readFrontmatter, walkSkills } from "./walk.ts";
-import type { SlashCommand } from "../../../shared/protocol.ts";
+import type { SlashCommand } from "../../../packages/protocol/protocol.ts";
 
 // Docs-based, pi 0.87.1: upstream pi is not installed here, so what pi loads is built from its
 // docs (skills.md, prompt-templates.md, settings.md, security.md), not read off a running pi.

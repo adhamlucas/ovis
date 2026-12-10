@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import type { AgentStatus, HerdrPane, SessionSnapshot } from "../../shared/protocol.ts";
+import type { AgentStatus, HerdrPane, SessionSnapshot } from "../../packages/protocol/protocol.ts";
 import machines from "../../site/demo/fixtures/machines.json";
 import { activityOrder, isSeenDone, liveSeqs, newSeqMemory, shownStatus, stateSeqs } from "./sidebarOrder.ts";
 import { DEFAULT_SETTINGS, sanitizeSettings } from "./settings.ts";

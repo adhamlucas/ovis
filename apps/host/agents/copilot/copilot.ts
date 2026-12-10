@@ -1,4 +1,4 @@
-import type { ConversationPart, ConversationTurn } from "../../../../shared/protocol.ts";
+import type { ConversationPart, ConversationTurn } from "../../../../packages/protocol/protocol.ts";
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { closeSync, readSync } from "node:fs";
 import { imageType, inlineImageType, MAX_IMAGE_BYTES } from "../common/codex-images.ts";

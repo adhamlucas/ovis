@@ -1,8 +1,8 @@
 import { afterEach, expect, test } from "bun:test";
-import { FakeAccountService } from "../../../shared/account-service-fake.ts";
-import { channelBinding } from "../../../shared/relay-e2ee.ts";
-import { FrameType, PAIR_INTENT_PC, PAIR_SAS_FEATURE } from "../../../shared/relay-mux.ts";
-import { fromBase64Url, pairCommitment, pairDigits, randomPairNonce, toBase64Url } from "../../../shared/relay-pair-sas.ts";
+import { FakeAccountService } from "../../../packages/mux/account-service-fake.ts";
+import { channelBinding } from "../../../packages/mux/relay-e2ee.ts";
+import { FrameType, PAIR_INTENT_PC, PAIR_SAS_FEATURE } from "../../../packages/mux/relay-mux.ts";
+import { fromBase64Url, pairCommitment, pairDigits, randomPairNonce, toBase64Url } from "../../../packages/crypto/relay-pair-sas.ts";
 import { ask, phone, type Link } from "../account/pairing.test-helpers.ts";
 import { registerSnapshotPc } from "../account/listed-pc.test-helpers.ts";
 import { bounded, deferred, relayAccountFixture, relayConnection, relayFixture } from "./test-helpers.ts";

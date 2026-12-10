@@ -1,6 +1,6 @@
 import { afterEach, expect, it, mock, spyOn } from "bun:test";
 import { readFileSync } from "node:fs";
-import { FALLBACK_ENTER_WITHHELD_MESSAGE } from "../../../shared/submit-outcome.ts";
+import { FALLBACK_ENTER_WITHHELD_MESSAGE } from "../../../packages/protocol/submit-outcome.ts";
 import * as client from "../herdr/client.ts";
 import { createSubmitText } from "./composer.ts";
 

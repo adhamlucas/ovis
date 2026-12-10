@@ -8,8 +8,8 @@
 import type { BunFile } from "bun";
 import { existsSync } from "node:fs";
 import { join, normalize } from "node:path";
-import { accountServiceOrigin, CSP_DIRECTIVES, DEFAULT_ACCOUNT_SERVICE, IMMUTABLE_CACHE, pagePolicy, parseFrameAncestors, REVALIDATE, shellContentSecurityPolicy } from "../../../shared/web-policy.ts";
-import { RENDER_HOST_HTML, RENDER_HOST_PATH } from "../../../shared/render-host.ts";
+import { accountServiceOrigin, CSP_DIRECTIVES, DEFAULT_ACCOUNT_SERVICE, IMMUTABLE_CACHE, pagePolicy, parseFrameAncestors, REVALIDATE, shellContentSecurityPolicy } from "../../../packages/protocol/web-policy.ts";
+import { RENDER_HOST_HTML, RENDER_HOST_PATH } from "../../../packages/protocol/render-host.ts";
 import { ASSETS } from "../platform/entries.ts";
 
 export { accountServiceOrigin, DEFAULT_ACCOUNT_SERVICE, IMMUTABLE_CACHE, parseFrameAncestors, REVALIDATE, shellContentSecurityPolicy };

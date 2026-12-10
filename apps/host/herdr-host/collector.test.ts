@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from "bun:test";
-import type { HerdrPane } from "../../../shared/protocol.ts";
+import type { HerdrPane } from "../../../packages/protocol/protocol.ts";
 import { HerdrError, type EventFrame } from "../herdr/client.ts";
 import { parseFocusFrame, parseStatusFrame, parseStructureFrame, startStatusCollector, type StatusCollectorDeps, type StatusCollectorHandlers } from "./collector.ts";
 

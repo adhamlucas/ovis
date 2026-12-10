@@ -69,7 +69,9 @@ const root = resolve(import.meta.dir, "..");
 export function sourceTrees(cwd = root): { server: string; shared: string } | { error: string } {
   // untranslated (LC_ALL=C): git's "not a git repository" and its distrust are told by its words
   const git = (...args: string[]) => Bun.spawnSync(["git", ...args], { cwd, env: { ...process.env, LC_ALL: "C" }, stdout: "pipe", stderr: "pipe", timeout: 10_000, killSignal: "SIGKILL" });
-  const folders = ["apps/cli", "apps/host", "server", "shared"];
+  const serverFolders = ["apps/cli", "apps/host", "server"];
+  const sharedFolders = ["packages/crypto", "packages/ghostty-wasm", "packages/mux", "packages/protocol"];
+  const folders = [...serverFolders, ...sharedFolders];
   let status: ReturnType<typeof git>;
   try {
     status = git("status", "--porcelain", "--untracked-files=all", "--", ...folders);
@@ -86,13 +88,16 @@ export function sourceTrees(cwd = root): { server: string; shared: string } | { 
   }
   if (status.stdout.toString().trim() !== "") return { error: "Server or shared sources have changes that are not committed, so the binaries would not be built from HEAD's sources" };
   const trees = git("rev-parse", ...folders.map((dir) => `HEAD:./${dir}`));
-  const [cli, host, legacy, shared] = trees.stdout.toString().trim().split("\n");
-  if (trees.exitCode !== 0 || !cli || !host || !legacy || !shared || ![cli, host, legacy, shared].every((id) => /^[0-9a-f]{40}$/.test(id))) {
+  const ids = trees.stdout.toString().trim().split("\n");
+  if (trees.exitCode !== 0 || ids.length !== folders.length || !ids.every((id) => /^[0-9a-f]{40}$/.test(id))) {
     return { error: "The checkout does not contain all the server and shared source trees" };
   }
-  // A Git tree containing these three subtrees in name order. Compute its ID without writing into the install's .git.
-  const tree = Buffer.concat(([["cli", cli], ["host", host], ["server", legacy]] as const).flatMap(([name, id]) => [Buffer.from(`40000 ${name}\0`), Buffer.from(id, "hex")]));
-  return { server: createHash("sha1").update(`tree ${tree.length}\0`).update(tree).digest("hex"), shared };
+  // Git's tree encoding, in name order. Do not write objects into the install's .git.
+  const logicalTree = (members: string[], hashes: string[]): string => {
+    const tree = Buffer.concat(members.flatMap((folder, i) => [Buffer.from(`40000 ${folder.split("/").at(-1)}\0`), Buffer.from(hashes[i]!, "hex")]));
+    return createHash("sha1").update(`tree ${tree.length}\0`).update(tree).digest("hex");
+  };
+  return { server: logicalTree(serverFolders, ids.slice(0, serverFolders.length)), shared: logicalTree(sharedFolders, ids.slice(serverFolders.length)) };
 }
 
 /** Writes the manifest and the sums for the five binaries and the client archive in `dir`, and drops a signature an earlier manifest had. */

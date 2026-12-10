@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, spyOn } from "bun:test";
-import { CLAUDE_FOLDED_DRAFT_MESSAGE } from "../../shared/submit-outcome.ts";
+import { CLAUDE_FOLDED_DRAFT_MESSAGE } from "../../packages/protocol/submit-outcome.ts";
 import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, watch, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";

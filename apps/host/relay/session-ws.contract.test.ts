@@ -1,9 +1,9 @@
 import { afterEach, expect, it, spyOn } from "bun:test";
 import { createHash } from "node:crypto";
 import type { ServerWebSocket } from "bun";
-import type { ClientMessage, ServerMessage } from "../../../shared/protocol.ts";
-import { RECEIPT_RESUME_ID } from "../../../shared/receipt-resume.ts";
-import { decodeFrame, FrameType, LARGE_WS_MESSAGES, LIMITS_V1 } from "../../../shared/relay-mux.ts";
+import type { ClientMessage, ServerMessage } from "../../../packages/protocol/protocol.ts";
+import { RECEIPT_RESUME_ID } from "../../../packages/protocol/receipt-resume.ts";
+import { decodeFrame, FrameType, LARGE_WS_MESSAGES, LIMITS_V1 } from "../../../packages/mux/relay-mux.ts";
 import type { createCore } from "../core/index.ts";
 import { handleRequest } from "../routes/dispatch.ts";
 import * as herdr from "../herdr/client.ts";

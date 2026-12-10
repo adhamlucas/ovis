@@ -1,10 +1,10 @@
-import type { DeviceRoute } from "../../../shared/access.ts";
-import { probePc } from "../../../shared/relay-channel.ts";
-import type { PcProbe, RelaySocket } from "../../../shared/relay-channel.ts";
-import type { RelayDevice } from "../../../shared/relay-device.ts";
-import type { RelayOffer } from "../../../shared/relay-offer.ts";
-import { isTailnetCarrier } from "../../../shared/relay-mux.ts";
-import { relayCandidates } from "../../../shared/relay-regions.ts";
+import type { DeviceRoute } from "../../../packages/protocol/access.ts";
+import { probePc } from "../../../packages/mux/relay-channel.ts";
+import type { PcProbe, RelaySocket } from "../../../packages/mux/relay-channel.ts";
+import type { RelayDevice } from "../../../packages/mux/relay-device.ts";
+import type { RelayOffer } from "../../../packages/mux/relay-offer.ts";
+import { isTailnetCarrier } from "../../../packages/mux/relay-mux.ts";
+import { relayCandidates } from "../../../packages/protocol/relay-regions.ts";
 import { keyIdOf } from "./shellState.ts";
 
 export type PcStatus =

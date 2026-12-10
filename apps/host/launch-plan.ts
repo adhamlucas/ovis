@@ -13,7 +13,7 @@
  */
 import { mkdirSync, realpathSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import { DEFAULT_PORT } from "../../shared/protocol.ts";
+import { DEFAULT_PORT } from "../../packages/protocol/protocol.ts";
 import { installedHome } from "./services/updates/binary-updates.ts";
 import { stampedRevision } from "./platform/build-version.ts";
 import { COMPILED, ENTRIES, ROOT } from "./platform/entries.ts";

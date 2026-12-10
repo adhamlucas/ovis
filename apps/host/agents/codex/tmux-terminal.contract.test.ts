@@ -8,7 +8,7 @@ import { herdrRpc, paneProcessInfo, workspaceClose, workspaceCreate } from "../.
 import { shellQuote } from "../../services/access/machine-security.ts";
 import { processTable, tmuxCodexProcess } from "./tmux-terminal.ts";
 import { testTmuxOwnAppServers } from "./tmux-own-server.test-helpers.ts";
-import type { ConversationResponse } from "../../../../shared/protocol.ts";
+import type { ConversationResponse } from "../../../../packages/protocol/protocol.ts";
 
 // A real private tmux client in the test herdr, a stand-in executable, and synthetic native files.
 const linux = process.platform === "linux";

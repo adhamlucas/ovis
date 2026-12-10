@@ -1,4 +1,4 @@
-import type { OmoTaskResult } from "../../shared/protocol.ts";
+import type { OmoTaskResult } from "../../packages/protocol/protocol.ts";
 
 export interface TaskBatchSummary {
   readonly completed: number;

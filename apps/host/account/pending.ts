@@ -5,12 +5,12 @@
  * approves that one key by its fingerprint, declines it, or it runs out. A restart ends them all.
  */
 import { randomBytes } from "node:crypto";
-import type { DeviceKind } from "../../../shared/access.ts";
-import type { PendingKey } from "../../../shared/machines.ts";
-import { PENDING_MS, pairChallenge, pairFingerprint, verifyPairProof } from "../../../shared/pair-fingerprint.ts";
-import type { KeyApprovalEnd } from "../../../shared/pair-fingerprint.ts";
+import type { DeviceKind } from "../../../packages/protocol/access.ts";
+import type { PendingKey } from "../../../packages/protocol/machines.ts";
+import { PENDING_MS, pairChallenge, pairFingerprint, verifyPairProof } from "../../../packages/protocol/pair-fingerprint.ts";
+import type { KeyApprovalEnd } from "../../../packages/protocol/pair-fingerprint.ts";
 
-export { PENDING_MS } from "../../../shared/pair-fingerprint.ts";
+export { PENDING_MS } from "../../../packages/protocol/pair-fingerprint.ts";
 export const PENDING_PER_CODE = 5;
 export const PENDING_TOTAL = 8;
 

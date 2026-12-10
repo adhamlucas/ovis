@@ -8,7 +8,7 @@ import { defaultPiSessionDir, piExtensionCommands, piForegroundBridge, piPaneAge
 import { piAgentDir } from "./pi-models.ts";
 import { transcriptPage, piTranscriptImage } from "../../panes/conversation.ts";
 import { turnStarts } from "../../panes/transcript-turns.ts";
-import type { ConversationTurn } from "../../../../shared/protocol.ts";
+import type { ConversationTurn } from "../../../../packages/protocol/protocol.ts";
 
 const root = mkdtempSync(join(tmpdir(), "herdr-pi-store-"));
 const store = join(root, "sessions");

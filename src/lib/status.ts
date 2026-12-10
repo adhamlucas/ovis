@@ -1,7 +1,7 @@
-import type { AgentStatus } from "../../shared/protocol.ts";
-import { knownStatus, type KnownStatus } from "../../shared/attention.ts";
+import type { AgentStatus } from "../../packages/protocol/protocol.ts";
+import { knownStatus, type KnownStatus } from "../../packages/protocol/attention.ts";
 
-export { knownStatus, rollupStatus, type KnownStatus } from "../../shared/attention.ts";
+export { knownStatus, rollupStatus, type KnownStatus } from "../../packages/protocol/attention.ts";
 
 export const STATUS_WORD: Readonly<Record<KnownStatus, string>> = {
   idle: "Ready",

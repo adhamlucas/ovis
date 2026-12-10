@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, realpathSync, rmSync, statSync } from "node:
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type { PaneContext } from "../../../shared/protocol.ts";
+import type { PaneContext } from "../../../packages/protocol/protocol.ts";
 import type { ConversationDeltaEvent } from "../agents/common/conversation-delta.ts";
 import { parsedByPublicPrompt } from "../dialogs/shared.ts";
 import { parseInteractivePrompt } from "../panes/prompt.ts";

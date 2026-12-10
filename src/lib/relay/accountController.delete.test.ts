@@ -3,9 +3,9 @@ import { createShellTestPage } from "./shell.test.tsx";
 import { afterEach, beforeEach, describe, expect, it, jest } from "bun:test";
 import type { ReactElement } from "react";
 
-import { FakeAccountService } from "../../../shared/account-service-fake.ts";
-import { exportPublicKey, generateKeyPair, importPublicKey } from "../../../shared/relay-e2ee.ts";
-import { deriveServerId } from "../../../shared/relay-server-proof.ts";
+import { FakeAccountService } from "../../../packages/mux/account-service-fake.ts";
+import { exportPublicKey, generateKeyPair, importPublicKey } from "../../../packages/mux/relay-e2ee.ts";
+import { deriveServerId } from "../../../packages/crypto/relay-server-proof.ts";
 import { RelayShell, type RelayShellProps } from "../../components/RelayShell.tsx";
 import { AccountService } from "../account/service.ts";
 import { signInKey, trySignInKey } from "../account/signInKey.ts";

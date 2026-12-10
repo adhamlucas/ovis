@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { paneStorageId } from "../../shared/machines.ts";
+import { paneStorageId } from "../../packages/protocol/machines.ts";
 import { catchTypeAhead, takeTypeAhead, typeAheadKey } from "./typeAhead.ts";
 import { markTyped } from "./ws.ts";
 

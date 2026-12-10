@@ -1,5 +1,5 @@
-import type { ConversationMetadata, PlanStep } from "../../../shared/protocol.ts";
-import { parseTodoAnswer, type TodoStatus } from "../../../shared/todos.ts";
+import type { ConversationMetadata, PlanStep } from "../../../packages/protocol/protocol.ts";
+import { parseTodoAnswer, type TodoStatus } from "../../../packages/protocol/todos.ts";
 import { plain, readLines, remember } from "../agents/claude/claude-subagents.ts";
 import { withoutPictureBytes } from "../agents/claude/claude-transcript.ts";
 import { contextOf, parseConversationMetadata } from "./conversation-metadata.ts";

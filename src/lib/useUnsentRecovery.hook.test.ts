@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it } from "bun:test";
 import { act, createElement } from "react";
-import type { Machine } from "../../shared/machines.ts";
-import type { HerdrPane } from "../../shared/protocol.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
+import type { HerdrPane } from "../../packages/protocol/protocol.ts";
 import { composerDrafts } from "./composerDraft.ts";
 import { openPage, type Page } from "./page.fixture.ts";
 import { paneLifetimes } from "./paneLifetime.ts";

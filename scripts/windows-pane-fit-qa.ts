@@ -17,7 +17,7 @@ import { chromium, type Page } from "playwright-core";
 import { chromePath } from "./chrome-path.ts";
 import { shownRow } from "./shown-rows.ts";
 import { checkWindowsFitDemotion } from "./windows-fit-demotion.ts";
-import type { ClientMessage, ServerMessage } from "../shared/protocol.ts";
+import type { ClientMessage, ServerMessage } from "../packages/protocol/protocol.ts";
 
 /** Run only with a disposable named daemon and private state; never discover a user's default socket. */
 const name = process.env["HERDR_TEST_SESSION"], root = process.env["XDG_CONFIG_HOME"];

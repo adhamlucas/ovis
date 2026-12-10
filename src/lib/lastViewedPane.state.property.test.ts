@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { viewedPanes } from "./lastViewedPane.ts";
 
 test("after a reload each PC, tab and workspace opens its own last viewed pane (#1150)", () => {

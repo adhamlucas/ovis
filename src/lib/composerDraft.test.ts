@@ -5,7 +5,7 @@ import { ComposerDraftStore, composerDrafts, SEND_LEASE_MS, storageEventDraft } 
 import { PendingMessageStore, pendingMessages } from "./pendingMessages.ts";
 import { paneLifetimes } from "./paneLifetime.ts";
 import { useComposerSends, type ComposerSendsDeps } from "./useComposerSends.ts";
-import type { ServerMessage } from "../../shared/protocol.ts";
+import type { ServerMessage } from "../../packages/protocol/protocol.ts";
 import type { HerdrSocket, SubmitResult } from "./ws.ts";
 import { PendingInputs } from "../../apps/host/panes/pending-input.ts";
 function fixture() {

@@ -1,7 +1,7 @@
 /**
  * Each ask is bounded too, so one request that never settles cannot hold the deadline off.
  */
-import type { RuntimeName } from "../../shared/machines.ts";
+import type { RuntimeName } from "../../packages/protocol/machines.ts";
 
 export interface FollowRestartOptions {
   from: string | null;

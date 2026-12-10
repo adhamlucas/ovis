@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, mock, spyOn } from "bun:test";
-import { CLAUDE_FOLDED_DRAFT_MESSAGE } from "../../../shared/submit-outcome.ts";
+import { CLAUDE_FOLDED_DRAFT_MESSAGE } from "../../../packages/protocol/submit-outcome.ts";
 import { appendFileSync, chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, watch, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
@@ -7,7 +7,7 @@ import { createServer, TYPED_SETTLE_MS } from "../index.ts";
 import * as herdrClient from "../herdr/client.ts";
 import { herdrRpc, paneRead, paneScrollInfo, sessionSnapshot } from "../herdr/client.ts";
 import { noteSubmitted, parseInteractivePrompt } from "./prompt.ts";
-import type { PendingMessage, ServerMessage } from "../../../shared/protocol.ts";
+import type { PendingMessage, ServerMessage } from "../../../packages/protocol/protocol.ts";
 import * as processStart from "../platform/process-start.ts";
 import * as pendingInput from "./pending-input.ts";
 import { OmoStatus } from "../agents/omo/omo-status.ts";

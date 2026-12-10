@@ -7,7 +7,7 @@
  * The dispatcher in index.ts runs the access gate first: a watching device cannot reach these.
  */
 import { homedir } from "node:os";
-import { AGENT_CATALOG, catalogPlatform, commandProblems, type AgentCatalogEntry, type AgentTabStarted, type CatalogPlatform } from "../../../shared/agent-catalog.ts";
+import { AGENT_CATALOG, catalogPlatform, commandProblems, type AgentCatalogEntry, type AgentTabStarted, type CatalogPlatform } from "../../../packages/protocol/agent-catalog.ts";
 import type { AgentDetector } from "./agent-catalog-detect.ts";
 import { hcMachine } from "../herdr-core/runtime.ts";
 import { paneProcessInfo, paneSendKeys, paneSendText, sessionSnapshot, tabClose, tabCreate, workspaceCreate } from "../herdr/client.ts";

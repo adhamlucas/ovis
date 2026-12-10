@@ -1,5 +1,5 @@
-import type { HerdrPane } from "../../../../shared/protocol.ts";
-import { labelledAgent } from "../../../../shared/supported-agents.ts";
+import type { HerdrPane } from "../../../../packages/protocol/protocol.ts";
+import { labelledAgent } from "../../../../packages/protocol/supported-agents.ts";
 import { storeAgentVersion, type VersionSource } from "./agent-version.ts";
 import { type NativeTranscript, paneProcessRoots } from "../../panes/conversation.ts";
 import { HerdrError, paneGet } from "../../herdr/client.ts";

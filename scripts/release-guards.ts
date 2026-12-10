@@ -15,9 +15,9 @@ import { SUMMARIES_FILE } from "../apps/host/services/updates/release-notes.ts";
 import { discard, readCappedJson, REMOTE_LIMITS, RemoteResponseInvalid, RemoteResponseTooLarge } from "../apps/host/platform/remote-json.ts";
 
 const root = resolve(import.meta.dir, "..");
-const MACHINES = "shared/machines.ts";
+const MACHINES = "packages/protocol/machines.ts";
 
-export const BUNDLE_PATHSPECS = ["apps/host", "apps/cli", "server", "shared", "patches", "bun.lock", "scripts/build-remote-bundle.ts", "scripts/server-artifact.ts", "scripts/install-gjc-integration.ts", "scripts/install-pi-integration.ts", "scripts/pty-sidecar.ts", "crates/pty-sidecar"];
+export const BUNDLE_PATHSPECS = ["apps/host", "apps/cli", "server", "packages/protocol", "packages/crypto", "packages/mux", "packages/ghostty-wasm", "patches", "bun.lock", "scripts/build-remote-bundle.ts", "scripts/server-artifact.ts", "scripts/install-gjc-integration.ts", "scripts/install-pi-integration.ts", "scripts/pty-sidecar.ts", "crates/pty-sidecar"];
 export const bundleInput = (path: string): boolean => BUNDLE_PATHSPECS.some((spec) => path === spec || path.startsWith(`${spec}/`))
   && !path.endsWith(".test.ts") && !path.endsWith(".md") && !path.startsWith("apps/host/fixtures/");
 export const BUNDLE_WORKFLOW = ".github/workflows/remote-bundles.yml";
@@ -118,7 +118,7 @@ export async function publishedProblems(version: number, get: Get = fetch): Prom
   return unreachable.length > 0 ? [`remote-v${version} is not published: ${unreachable.join("; ")}. ${wait}`] : [];
 }
 
-export const WORKER_SOURCES = ["telemetry/worker.ts", "shared/telemetry.ts"];
+export const WORKER_SOURCES = ["telemetry/worker.ts", "packages/protocol/telemetry.ts"];
 export const DEPLOYED_FILE = "telemetry/deployed.json";
 /**
  * A relative import's folders say where a file sits, not what the Worker runs, so it counts as `./<file name>`:

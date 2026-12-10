@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { withTempDir } from "../shared/fs-test-helpers.ts";
+import { withTempDir } from "../packages/protocol/fs-test-helpers.ts";
 import { findBrowserChecks } from "./browser-checks.ts";
 
 it("selects live account browser checks for a moved host route, and recognizes retained hc sources", () => {

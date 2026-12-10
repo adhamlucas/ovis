@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import type { UsageReport } from "../../shared/protocol.ts";
-import { fc } from "../../shared/property.test-helpers.ts";
+import type { UsageReport } from "../../packages/protocol/protocol.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { heldReport, rememberReadings, sharedReport } from "./usage.ts";
 
 test("shared account readings are ordered by age, regardless of either PC's clock skew (#4997)", () => {

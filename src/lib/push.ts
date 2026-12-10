@@ -1,4 +1,4 @@
-import type { AlertPrefs } from "../../shared/notify-policy.ts";
+import type { AlertPrefs } from "../../packages/protocol/notify-policy.ts";
 import { ApiError, fetchPushKey, registerPushSubscription, sendTestPush, unregisterPushSubscription } from "./api.ts";
 import { callNative, hasNativePlugin, inDesktopApp, PUSH_PLUGIN } from "./nativeApp.ts";
 import { notificationState } from "./notifications.ts";

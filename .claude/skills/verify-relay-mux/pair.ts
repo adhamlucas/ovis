@@ -1,5 +1,5 @@
-import type { MuxClock, MuxEngine } from "../../../shared/relay-mux-engine.ts";
-import { decodeFrame, FrameType } from "../../../shared/relay-mux.ts";
+import type { MuxClock, MuxEngine } from "../../../packages/mux/relay-mux-engine.ts";
+import { decodeFrame, FrameType } from "../../../packages/mux/relay-mux.ts";
 import { Application, peer, type Scenario, type Side, sides, type Step } from "./application.ts";
 import { Violation, WireAccount } from "./oracle.ts";
 

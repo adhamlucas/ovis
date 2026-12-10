@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { join } from "node:path";
-import type { SshTarget } from "../../../../shared/machines.ts";
-import type { SessionSnapshot } from "../../../../shared/protocol.ts";
+import type { SshTarget } from "../../../../packages/protocol/machines.ts";
+import type { SessionSnapshot } from "../../../../packages/protocol/protocol.ts";
 import { writePrivateState } from "../../platform/private-state.ts";
 import { holdsDocument, readStateDocument, setAsideDamaged } from "../../platform/state-document.ts";
 import { validateTarget } from "../access/machine-security.ts";

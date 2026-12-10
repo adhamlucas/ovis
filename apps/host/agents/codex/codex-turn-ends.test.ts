@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import { appendFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { HerdrPane, SessionSnapshot } from "../../../../shared/protocol.ts";
-import { withTempDir } from "../../../../shared/fs-test-helpers.ts";
+import type { HerdrPane, SessionSnapshot } from "../../../../packages/protocol/protocol.ts";
+import { withTempDir } from "../../../../packages/protocol/fs-test-helpers.ts";
 import type { CodexTurnEnd } from "./codex.ts";
 import { CodexTurnEnds, type CodexTurnEndsDeps } from "./codex-turn-ends.ts";
 

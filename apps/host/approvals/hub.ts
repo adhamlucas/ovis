@@ -30,7 +30,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { chmodSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { createServer, type Server, type Socket } from "node:net";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
-import type { PaneContext } from "../../../shared/protocol.ts";
+import type { PaneContext } from "../../../packages/protocol/protocol.ts";
 import { settingsFile } from "../agents/claude/claude-settings-file.ts";
 import type { ConversationDeltaEvent } from "../agents/common/conversation-delta.ts";
 import { readStateDocument, writeStateDocument } from "../platform/state-document.ts";

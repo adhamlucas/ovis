@@ -1,7 +1,7 @@
-import { ACCOUNT_FEATURE } from "../../../shared/relay-mux.ts";
-import { importPublicKey } from "../../../shared/relay-e2ee.ts";
-import { newRecordId } from "../../../shared/account-records.ts";
-import type { RelayOffer } from "../../../shared/relay-offer.ts";
+import { ACCOUNT_FEATURE } from "../../../packages/mux/relay-mux.ts";
+import { importPublicKey } from "../../../packages/mux/relay-e2ee.ts";
+import { newRecordId } from "../../../packages/crypto/account-records.ts";
+import type { RelayOffer } from "../../../packages/mux/relay-offer.ts";
 import { dropKnownPcs, keepKnownPcs, knownPcs } from "../account/knownPcs.ts";
 import { myPcs } from "../account/myPcs.ts";
 import { trySignInKey } from "../account/signInKey.ts";

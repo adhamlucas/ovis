@@ -3,7 +3,7 @@ import * as conversation from "../../panes/conversation.ts";
 import * as herdr from "../../herdr/client.ts";
 import * as control from "./omo-control.ts";
 import { sendCommandAsData } from "../../panes/command-data-send.ts";
-import type { HerdrPane } from "../../../../shared/protocol.ts";
+import type { HerdrPane } from "../../../../packages/protocol/protocol.ts";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

@@ -15,7 +15,7 @@ import * as herdr from "../../herdr/client.ts";
 import * as omo from "../omo/omo.ts";
 import * as processStart from "../../platform/process-start.ts";
 import * as processOwner from "../../platform/process-owner.ts";
-import type { HerdrPane, SessionSnapshot } from "../../../../shared/protocol.ts";
+import type { HerdrPane, SessionSnapshot } from "../../../../packages/protocol/protocol.ts";
 
 const session = "12aa83d8-48bc-41f2-a498-7055c5c44a01";
 const other = "12aa83d8-48bc-41f2-a498-7055c5c44a02";

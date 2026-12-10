@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from "bun:test";
 import { act, createElement, StrictMode, type ReactNode } from "react";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 
-import type { RelayPairingRequest } from "../../shared/protocol.ts";
+import type { RelayPairingRequest } from "../../packages/protocol/protocol.ts";
 import { translate } from "../lib/i18n.ts";
 import { SettingsProvider } from "../lib/settings.ts";
 import { useFocusTrap } from "../lib/useFocusTrap.ts";
@@ -136,7 +136,7 @@ describe("the PC's prompt for a device waiting for approval", () => {
   });
 
   it("keeps the whole sentence whatever the asking device calls itself", async () => {
-    // the label is the other device's to choose (shared/relay-mux.ts pairLabel limits its length only)
+    // the label is the other device's to choose (packages/mux/relay-mux.ts pairLabel limits its length only)
     for (const label of ["Hako's iPhone\u0000", "\u0000", "{digits}", "a {digits} b {name} c", "$& $1 $`"]) {
       const [prompt] = prompts(await show([request({ local_only: true, label })]));
       const drawn = sentence(prompt!);

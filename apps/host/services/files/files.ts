@@ -2,7 +2,7 @@ import { readdirSync, statSync } from "node:fs";
 import { realpath } from "node:fs/promises";
 import { join, relative, resolve, sep } from "node:path";
 
-import type { MarkdownDocument, PaneDocuments } from "../../../../shared/files.ts";
+import type { MarkdownDocument, PaneDocuments } from "../../../../packages/protocol/files.ts";
 import { fileTask } from "../../platform/file-pool.ts";
 import { gitEnvironment } from "../../../../server/herdr-core/worktrees.ts";
 

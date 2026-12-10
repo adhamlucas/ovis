@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { LOCAL_MACHINE } from "../../shared/machines.ts";
+import { LOCAL_MACHINE } from "../../packages/protocol/machines.ts";
 import { openPresentation, type FilePresentation } from "./filePresentation.ts";
 import { sheetStep } from "./historyKeys.ts";
 import { backUnderCurrentEntry } from "./historyNavigation.ts";

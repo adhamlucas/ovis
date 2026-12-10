@@ -3,7 +3,7 @@
  * hold the computer awake on a count nobody can confirm.
  */
 import { renameSync, rmSync, writeFileSync } from "node:fs";
-import type { HerdrPane } from "../../../shared/protocol.ts";
+import type { HerdrPane } from "../../../packages/protocol/protocol.ts";
 
 export const DESKTOP_ACTIVITY_FILE = "desktop-activity.json";
 

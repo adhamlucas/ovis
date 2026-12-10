@@ -1,5 +1,5 @@
-import type { AgentSessionInfo, PaneInfo } from "../../../shared/herdr-api.generated.ts";
-import type { SessionHistoryAgent } from "../../../shared/protocol.ts";
+import type { AgentSessionInfo, PaneInfo } from "../../../packages/protocol/herdr-api.generated.ts";
+import type { SessionHistoryAgent } from "../../../packages/protocol/protocol.ts";
 import { coreConnection, hcMachine } from "../herdr-core/runtime.ts";
 import { capabilities } from "../runtime/capabilities.ts";
 

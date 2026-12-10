@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { ProviderUsage } from "../../shared/protocol.ts";
-import type { UsageLoginProvider, UsageLoginRequest } from "../../shared/usage-login.ts";
+import type { ProviderUsage } from "../../packages/protocol/protocol.ts";
+import type { UsageLoginProvider, UsageLoginRequest } from "../../packages/protocol/usage-login.ts";
 import { fetchUsageLoginAccounts, startUsageLogin } from "../lib/api.ts";
 import { useT } from "../lib/i18n.ts";
 import { usageName } from "../lib/usage.ts";

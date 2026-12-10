@@ -18,7 +18,7 @@
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { RecordedContext, RecordedReading, RecordedSource, RecordedWindow } from "./usage-recorded.ts";
-import { RECORDED_STALE_AFTER_MS } from "../../../../shared/usage.ts";
+import { RECORDED_STALE_AFTER_MS } from "../../../../packages/protocol/usage.ts";
 import { AHEAD_MS, byLength, claudeLimit, readStore, resetOf } from "./usage-recorded-pi.ts";
 
 const DAY_MS = 86_400_000;

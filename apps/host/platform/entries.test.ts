@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { assetsRoot, COMPILED, ENTRIES, entryCommand, ROOT, serverRoot, threadEntry, type EntryName } from "./entries.ts";
 import { launcherAction } from "../herdr-host/windows-herdr-start.ts";
-import { withTempDir } from "../../../shared/fs-test-helpers.ts";
+import { withTempDir } from "../../../packages/protocol/fs-test-helpers.ts";
 
 const root = join(import.meta.dir, "../../..");
 

@@ -1,10 +1,10 @@
 import { shellRoute } from "./shellRoute.ts";
 import { afterEach, beforeEach, describe, expect, it, setSystemTime, spyOn } from "bun:test";
 import type { ReactElement } from "react";
-import { FakeAccountService, WEB_REDIRECT } from "../../../shared/account-service-fake.ts";
-import { exportPublicKey, generateKeyPair } from "../../../shared/relay-e2ee.ts";
-import { decodeOffer, encodeOffer, type RelayOffer } from "../../../shared/relay-offer.ts";
-import { deriveServerId } from "../../../shared/relay-server-proof.ts";
+import { FakeAccountService, WEB_REDIRECT } from "../../../packages/mux/account-service-fake.ts";
+import { exportPublicKey, generateKeyPair } from "../../../packages/mux/relay-e2ee.ts";
+import { decodeOffer, encodeOffer, type RelayOffer } from "../../../packages/mux/relay-offer.ts";
+import { deriveServerId } from "../../../packages/crypto/relay-server-proof.ts";
 import { RelayShell, type RelayShellProps } from "../../components/RelayShell.tsx";
 import { beginSignIn, finishSignIn, SIGN_IN_MS, signInReturn } from "../account/signin.ts";
 import { memoryAccountStore, type AccountStore } from "../account/store.ts";

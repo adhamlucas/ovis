@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
 
-import { AGENT_CATALOG, catalogRow, type AgentCatalogRow, type AgentInstallState } from "../../shared/agent-catalog.ts";
-import type { SecuritySummary } from "../../shared/access.ts";
-import type { HealthAuth, RelayStatus } from "../../shared/protocol.ts";
-import type { ProviderUsage } from "../../shared/usage.ts";
+import { AGENT_CATALOG, catalogRow, type AgentCatalogRow, type AgentInstallState } from "../../packages/protocol/agent-catalog.ts";
+import type { SecuritySummary } from "../../packages/protocol/access.ts";
+import type { HealthAuth, RelayStatus } from "../../packages/protocol/protocol.ts";
+import type { ProviderUsage } from "../../packages/protocol/usage.ts";
 import { onSetupGuideRequest, openSetupGuide } from "./setupGuide.ts";
 import { agentRows, alertsFailed, alertsHere, alertsSurfaces, type AlertsFacts, type AlertsHere, autoOpen, CHECK_SETTLE_MS, checkList, checkStatus, foundAgents, guideStep, INSTALL_GIVE_UP_MS, installedHere, isPhoneDevice, openInFolder, otherDevice, pairedSince, phoneBoxMode, phoneBoxOpensFirst, phoneBoxStays, phoneWay, preferredAgent, relayOnlyPc, GUIDE_STORAGE_KEY, readGuide, readSignedIn, relayStep, REOPENED, saveGuide, settleDelay, setupLeft, setupView, signedInAgents, tileState, turnsUsageOn, FIRST_RUN, type FreshFacts, type PcCheck } from "./setupGuideFlow.ts";
 

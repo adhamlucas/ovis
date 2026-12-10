@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PtySession } from "../../apps/host/pty/session.ts";
-import { GhosttyEngine, GhosttyModule } from "../../shared/ghostty/engine.ts";
+import { GhosttyEngine, GhosttyModule } from "../../packages/ghostty-wasm/engine.ts";
 
 /**
  * Runs a command on a real pseudo-terminal for tests, through apps/host/pty/session.ts on the Rust PTY
@@ -48,7 +48,7 @@ export interface PtyRun {
   stop(): Promise<void>;
 }
 
-const WASM = join(import.meta.dir, "..", "..", "shared", "ghostty", "ghostty-vt.wasm");
+const WASM = join(import.meta.dir, "../../packages/ghostty-wasm/ghostty-vt.wasm");
 
 /** Capture the last visible alternate screen, before restoring the caller's original screen. */
 export function screenOutput(output: string): string {

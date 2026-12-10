@@ -2,8 +2,8 @@ import { afterEach, beforeEach, expect, it, jest, spyOn } from "bun:test";
 import { act, createElement } from "react";
 import { openPage, type Page } from "./page.fixture.ts";
 
-import type { RelayPairingRequest } from "../../shared/machines.ts";
-import { TAILNET_NODE_ROUTES } from "../../shared/tailnet-nodes.ts";
+import type { RelayPairingRequest } from "../../packages/protocol/machines.ts";
+import { TAILNET_NODE_ROUTES } from "../../packages/protocol/tailnet-nodes.ts";
 import { ADDED_POLL_MS } from "../components/AccountSection.tsx";
 import { useOwnJoins } from "../components/OwnJoins.tsx";
 import type { PromptPairing } from "../components/RelayPairingPrompt.tsx";

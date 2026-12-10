@@ -1,21 +1,21 @@
 import { apiFetch } from "./api-request-id.ts";
-import { CompactAgentsError, expandMachine, type WireMachine } from "../../shared/compact-agents.ts";
-import { parsePreferencesConflict, type PreferencesConflict, type PreferencesPut, type SharedPreferences } from "../../shared/preferences.ts";
-import type { AlertWebhookSave, AlertWebhookView } from "../../shared/alert-webhook.ts";
-import type { SeenFinish, SeenPresentation } from "../../shared/seen.ts";
-import type { AgentCatalogResponse, AgentTabStarted } from "../../shared/agent-catalog.ts";
-import { AGENT_MODELS_MISSING_CODES, AGENT_MODELS_PATH, type AgentModels, type AgentModelsMissing } from "../../shared/agent-models.ts";
-import type { ConversationSearchResponse } from "../../shared/conversation-search.ts";
+import { CompactAgentsError, expandMachine, type WireMachine } from "../../packages/protocol/compact-agents.ts";
+import { parsePreferencesConflict, type PreferencesConflict, type PreferencesPut, type SharedPreferences } from "../../packages/protocol/preferences.ts";
+import type { AlertWebhookSave, AlertWebhookView } from "../../packages/protocol/alert-webhook.ts";
+import type { SeenFinish, SeenPresentation } from "../../packages/protocol/seen.ts";
+import type { AgentCatalogResponse, AgentTabStarted } from "../../packages/protocol/agent-catalog.ts";
+import { AGENT_MODELS_MISSING_CODES, AGENT_MODELS_PATH, type AgentModels, type AgentModelsMissing } from "../../packages/protocol/agent-models.ts";
+import type { ConversationSearchResponse } from "../../packages/protocol/conversation-search.ts";
 import { resumeConnectionTraces } from "./connectionTrace.ts";
-import type { PullRequestCheckLog, PullRequestMergeRequest, PullRequestView } from "../../shared/pull-request.ts";
-import type { SystemReport } from "../../shared/system.ts";
-import type { PaneModelChange, PaneModelChanged, PaneModelState } from "../../shared/pane-model.ts";
-import type { MovePlanResponse, MoveStartRequest, MoveStopAllOffer, MoveStopAllRequest, MoveStopRequest } from "../../shared/runtime-move.ts";
-import type { EditableText, PaneDocuments, TextSaved, TextSaveRequest } from "../../shared/files.ts";
+import type { PullRequestCheckLog, PullRequestMergeRequest, PullRequestView } from "../../packages/protocol/pull-request.ts";
+import type { SystemReport } from "../../packages/protocol/system.ts";
+import type { PaneModelChange, PaneModelChanged, PaneModelState } from "../../packages/protocol/pane-model.ts";
+import type { MovePlanResponse, MoveStartRequest, MoveStopAllOffer, MoveStopAllRequest, MoveStopRequest } from "../../packages/protocol/runtime-move.ts";
+import type { EditableText, PaneDocuments, TextSaved, TextSaveRequest } from "../../packages/protocol/files.ts";
 import { parseSystemReport } from "./systemReport.ts";
-import { TAILNET_NODE_ROUTES, type TailnetNodesAnswer } from "../../shared/tailnet-nodes.ts";
+import { TAILNET_NODE_ROUTES, type TailnetNodesAnswer } from "../../packages/protocol/tailnet-nodes.ts";
 import { otherPcServer } from "./relay/otherPcs.ts";
-import { LOCAL_MACHINE, MACHINE_ACTIONS, MACHINE_ACTIONS_QUERY, machinePath, type OwnJoinRequest, type BridgeHealth, type HerdrCoreFacts, type HerdrIdentity, type HerdrRuntimeFacts, type Machine, type MachineRoster, type PcInstallJob, type PcInstallRequest, type PendingKey, type RuntimeName, type SetupAction, type SetupJob, type SetupRequest } from "../../shared/machines.ts";
+import { LOCAL_MACHINE, MACHINE_ACTIONS, MACHINE_ACTIONS_QUERY, machinePath, type OwnJoinRequest, type BridgeHealth, type HerdrCoreFacts, type HerdrIdentity, type HerdrRuntimeFacts, type Machine, type MachineRoster, type PcInstallJob, type PcInstallRequest, type PendingKey, type RuntimeName, type SetupAction, type SetupJob, type SetupRequest } from "../../packages/protocol/machines.ts";
 import type {
   WorkspaceMoved,
   HerdrPane,
@@ -103,20 +103,20 @@ import type {
   WorktreeOpened,
   WorktreeRemoved,
   ZoomPaneRequest,
-} from "../../shared/protocol.ts";
-import { SUPPORTED_AGENT_KINDS } from "../../shared/supported-agents.ts";
-import type { PaneScrollInfo } from "../../shared/herdr-api.generated.ts";
-import { readInstalledNotes, readUpdateNotes, type HerdrUpdateStatus, type InstalledNotes, type UpdateNotes, type UpdateRequest, type UpdateStatus } from "../../shared/update.ts";
-import type { AlertPrefs } from "../../shared/notify-policy.ts";
-import type { TelemetryChange, TelemetryStatus } from "../../shared/telemetry.ts";
-import type { VoiceConfigUpdate, VoiceStatus } from "../../shared/voice.ts";
-import { MAX_ATTACHMENT_BYTES } from "../../shared/attachments.ts";
+} from "../../packages/protocol/protocol.ts";
+import { SUPPORTED_AGENT_KINDS } from "../../packages/protocol/supported-agents.ts";
+import type { PaneScrollInfo } from "../../packages/protocol/herdr-api.generated.ts";
+import { readInstalledNotes, readUpdateNotes, type HerdrUpdateStatus, type InstalledNotes, type UpdateNotes, type UpdateRequest, type UpdateStatus } from "../../packages/protocol/update.ts";
+import type { AlertPrefs } from "../../packages/protocol/notify-policy.ts";
+import type { TelemetryChange, TelemetryStatus } from "../../packages/protocol/telemetry.ts";
+import type { VoiceConfigUpdate, VoiceStatus } from "../../packages/protocol/voice.ts";
+import { MAX_ATTACHMENT_BYTES } from "../../packages/protocol/attachments.ts";
 import { uploadableImage } from "./composerImageMime.ts";
 import { t } from "./i18n.ts";
 import { chatReadDeadlineMs, withChatReadDeadline } from "./chatReadDeadline.ts";
 import { movingHerdrFocus } from "./followFocus.ts";
 import { observeWaitingClock, waitingKey } from "./sentWaiting.ts";
-import type { UsageAccountRemoval, UsageLoginAccounts, UsageLoginCode, UsageLoginFollowed, UsageLoginPrompt, UsageLoginProvider, UsageLoginRequest, UsageLoginStarted } from "../../shared/usage-login.ts";
+import type { UsageAccountRemoval, UsageLoginAccounts, UsageLoginCode, UsageLoginFollowed, UsageLoginPrompt, UsageLoginProvider, UsageLoginRequest, UsageLoginStarted } from "../../packages/protocol/usage-login.ts";
 import { PROVIDER_NAME } from "./usage-provider-names.ts";
 
 const USAGE_PROVIDERS_QUERY = `providers=${Object.keys(PROVIDER_NAME).join(",")}`;
@@ -1314,7 +1314,7 @@ export async function mergePullRequest(target: PullRequestTarget, merge: Pick<Pu
   await sendJson(machinePath(machineId, "workspace/pr/merge"), "POST", { ...(target.paneId ? { pane_id: target.paneId } : {}), ...(target.directory ? { directory: target.directory } : {}), ...merge } satisfies PullRequestMergeRequest);
 }
 
-export type { CreateTabRequest, CreateWorkspaceRequest } from "../../shared/protocol.ts";
+export type { CreateTabRequest, CreateWorkspaceRequest } from "../../packages/protocol/protocol.ts";
 
 /**
  * POST /api/workspace/create: a new herdr workspace (and an agent started in its root
@@ -1548,7 +1548,7 @@ export async function fetchMachines(signal?: AbortSignal, full = false): Promise
 }
 /**
  * GET /api/machines?verify_source_boot: the roster, and the boot id of the server behind `machineId`
- * proved during this very request (shared/protocol.ts). Null when the server proves nothing: a
+ * proved during this very request (packages/protocol/protocol.ts). Null when the server proves nothing: a
  * refusal, or an older server that ignored the query.
  */
 export async function verifySourceBoot(machineId: string, signal: AbortSignal): Promise<{ machines: Machine[]; boot_id: string } | null> {

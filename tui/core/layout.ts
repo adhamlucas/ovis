@@ -20,7 +20,7 @@ import { checkoutHolding, factsOf, gitDirIdentity, type Repository, WORKTREE_LAB
 import type { CheckoutRow } from "../model/overlays.ts";
 import { checkoutTop, repositoryFiles } from "./git-head.ts";
 import type { OvisServer } from "./ovis-server.ts";
-import { suggestWorktreeBranch } from "../../shared/worktree-name.ts";
+import { suggestWorktreeBranch } from "../../packages/protocol/worktree-name.ts";
 import { errorCode } from "../crash.ts";
 import type { RunEffect, Seen, WorktreeTarget } from "../model/effects.ts";
 import type { Target } from "../model/focus.ts";

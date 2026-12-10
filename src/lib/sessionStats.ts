@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { ConversationTurn } from "../../shared/protocol.ts";
+import type { ConversationTurn } from "../../packages/protocol/protocol.ts";
 import { formatBytes } from "./bridgeProgress.ts";
 import { formatGoalTime, turnGoal, type GoalState, type GoalStatus } from "./goals.ts";
 import { t } from "./i18n.ts";

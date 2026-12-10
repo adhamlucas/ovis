@@ -2,7 +2,7 @@ import { createShellTestPage } from "./shell.test.tsx";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import type { ReactElement } from "react";
 
-import { FakeAccountService } from "../../../shared/account-service-fake.ts";
+import { FakeAccountService } from "../../../packages/mux/account-service-fake.ts";
 import { RelayShell, type RelayShellProps } from "../../components/RelayShell.tsx";
 import { memoryAccountStore } from "../account/store.ts";
 import type { ShellDeviceStore } from "./device.ts";

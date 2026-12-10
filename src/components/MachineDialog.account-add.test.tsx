@@ -6,10 +6,10 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
 import { act, createElement } from "react";
 import { openPage } from "../lib/page.fixture.ts";
-import type { AccountAddTarget, SetupJob, SetupRequest } from "../../shared/machines.ts";
-import { exportPublicKey, generateKeyPair } from "../../shared/relay-e2ee.ts";
+import type { AccountAddTarget, SetupJob, SetupRequest } from "../../packages/protocol/machines.ts";
+import { exportPublicKey, generateKeyPair } from "../../packages/mux/relay-e2ee.ts";
 import type { AddPcPreset } from "../lib/actions.ts";
-import { deriveServerId } from "../../shared/relay-server-proof.ts";
+import { deriveServerId } from "../../packages/crypto/relay-server-proof.ts";
 import { AccountService, AccountServiceError } from "../lib/account/service.ts";
 import type { AccountSession } from "../lib/account/store.ts";
 import * as i18n from "../lib/i18n.ts";

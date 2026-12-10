@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { legacyEditText } from "../../../../shared/edit-output.ts";
-import type { ConversationPart, ConversationTurn, SkillActivity } from "../../../../shared/protocol.ts";
+import { legacyEditText } from "../../../../packages/protocol/edit-output.ts";
+import type { ConversationPart, ConversationTurn, SkillActivity } from "../../../../packages/protocol/protocol.ts";
 import { inlineImageType } from "../common/codex-images.ts";
 import { skillDocument } from "../common/skill-activity.ts";
 import { grokPromptSkill } from "../../skill-invocations/grok.ts";

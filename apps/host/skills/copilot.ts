@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
-import type { SlashCommand } from "../../../shared/protocol.ts";
+import type { SlashCommand } from "../../../packages/protocol/protocol.ts";
 import type { AgentCommandSource } from "./index.ts";
 import {
   createWalkBudget, environValue, isDirectory, readJsoncObject, stringList, walkSkills,

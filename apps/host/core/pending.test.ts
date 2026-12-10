@@ -3,7 +3,7 @@ import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "n
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type { ServerMessage, SessionSnapshot } from "../../../shared/protocol.ts";
+import type { ServerMessage, SessionSnapshot } from "../../../packages/protocol/protocol.ts";
 import * as claudeStore from "../agents/claude/claude-store.ts";
 import * as herdr from "../herdr/client.ts";
 import * as pi from "../agents/pi/pi.ts";

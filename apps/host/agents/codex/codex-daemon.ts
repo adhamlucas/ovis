@@ -3,7 +3,7 @@ import { constants } from "node:fs";
 import { lstat, open, readlink, realpath } from "node:fs/promises";
 import { isAbsolute, join, resolve } from "node:path";
 
-import type { SlashCommand } from "../../../../shared/protocol.ts";
+import type { SlashCommand } from "../../../../packages/protocol/protocol.ts";
 import { registerCatalogSource } from "../common/catalog-sources.ts";
 import type { CatalogSource } from "../common/catalog-sources.ts";
 import { defaultCodexHome, paneCodexProcess } from "./codex.ts";

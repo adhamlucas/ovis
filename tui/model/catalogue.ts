@@ -1,9 +1,9 @@
 /**
- * Every one of herdr's 52 actions (shared/herdr-keys.ts), built or left as a parity difference with
+ * Every one of herdr's 52 actions (packages/protocol/herdr-keys.ts), built or left as a parity difference with
  * its reason. `built`: the reducer gives its effect as data. A bound action that is not built shows
  * one notice naming it.
  */
-import type { HerdrAction } from "../../shared/herdr-keys.ts";
+import type { HerdrAction } from "../../packages/protocol/herdr-keys.ts";
 
 export type CatalogueEntry =
   | { readonly id: HerdrAction; readonly status: "built" }

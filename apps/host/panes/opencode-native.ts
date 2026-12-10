@@ -6,7 +6,7 @@
  * /compact, the compaction it asked for), and the permission and question form
  * events that tell a prompt watch to read the pane's requests and forms again.
  */
-import type { HerdrPane, SlashCommand } from "../../../shared/protocol.ts";
+import type { HerdrPane, SlashCommand } from "../../../packages/protocol/protocol.ts";
 import { resolveAgent, typingRoots } from "../agents/common/pane-context.ts";
 import { paneProcessRoots } from "./conversation.ts";
 import { CATALOG_SOURCE_BUDGET_MS, registerCatalogSource } from "../agents/common/catalog-sources.ts";

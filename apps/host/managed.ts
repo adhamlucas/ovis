@@ -6,7 +6,7 @@ import "./platform/adopt-legacy-env.ts";
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { DEFAULT_PORT } from "../../shared/protocol.ts";
+import { DEFAULT_PORT } from "../../packages/protocol/protocol.ts";
 import { entryCommand, ROOT } from "./platform/entries.ts";
 import { HANDOVER_EXIT, releaseIn, updateStateDir } from "./platform/update-state.ts";
 

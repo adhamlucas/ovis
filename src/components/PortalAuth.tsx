@@ -4,8 +4,8 @@ import { X } from "lucide-react";
 import "./PhonePanel.css";
 import "./PortalPanel.css";
 
-import { PORTAL_AUTH_PROBLEMS, PORTAL_OIDC_SECRET_VARIABLE } from "../../shared/portal.ts";
-import type { PortalAuth, PortalSignIn, PortalStatus } from "../../shared/protocol.ts";
+import { PORTAL_AUTH_PROBLEMS, PORTAL_OIDC_SECRET_VARIABLE } from "../../packages/protocol/portal.ts";
+import type { PortalAuth, PortalSignIn, PortalStatus } from "../../packages/protocol/protocol.ts";
 import { copyText } from "../lib/clipboard.ts";
 import { useT } from "../lib/i18n.ts";
 import { GOOGLE_ISSUER, methodName, redirectAddress, withEntry, type AuthDraft } from "../lib/portalAuth.ts";

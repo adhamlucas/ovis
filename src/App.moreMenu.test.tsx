@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, jest, spyOn } from "bun:test";
 import { act } from "react";
 
-import type { SessionSnapshot } from "../shared/protocol.ts";
+import type { SessionSnapshot } from "../packages/protocol/protocol.ts";
 import { App } from "./App.tsx";
 import * as desktopPcs from "./lib/account/desktopPcs.ts";
 import { desktopSignedIn } from "./lib/account/desktopSignedIn.test-helpers.ts";

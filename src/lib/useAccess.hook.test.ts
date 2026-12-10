@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
 import { act, createElement } from "react";
-import type { BridgeHealth } from "../../shared/machines.ts";
-import type { SecuritySummary } from "../../shared/protocol.ts";
+import type { BridgeHealth } from "../../packages/protocol/machines.ts";
+import type { SecuritySummary } from "../../packages/protocol/protocol.ts";
 import { openPage, type Page } from "./page.fixture.ts";
 import { useAccessState } from "./useAccess.ts";
 

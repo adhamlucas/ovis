@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import type { HerdrPane, SessionSnapshot, TabInfo, WorkspaceInfo } from "../../shared/protocol.ts";
+import type { HerdrPane, SessionSnapshot, TabInfo, WorkspaceInfo } from "../../packages/protocol/protocol.ts";
 import { translate, type Translate } from "./i18n.ts";
 import { filterSuggestions, paneLabels, sidebarFilter } from "./sidebarFilter.ts";
 

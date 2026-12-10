@@ -90,7 +90,7 @@ export const ofRoles = (roles: readonly string[], pattern: string, table: Roles 
 
 /**
  * The one path among a role's folders that holds `path` (a file or a folder), wherever the role's folders sit: a file
- * named by the place it lives in, as shared/protocol.ts becomes packages/protocol/protocol.ts. None, or two, throws.
+ * named by the place it lives in, as packages/protocol/protocol.ts becomes packages/protocol/protocol.ts. None, or two, throws.
  */
 export function within(role: string, path: string, table: Roles = ROLES, root: string = repo): string {
   const found = folders(role, table).map((folder) => `${folder}/${path}`).filter((candidate) => existsSync(join(root, candidate)));

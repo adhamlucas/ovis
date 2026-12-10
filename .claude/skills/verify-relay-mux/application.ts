@@ -1,4 +1,4 @@
-import type { HttpStream, MuxEngine, WsStream } from "../../../shared/relay-mux-engine.ts";
+import type { HttpStream, MuxEngine, WsStream } from "../../../packages/mux/relay-mux-engine.ts";
 import { Violation } from "./oracle.ts";
 
 export type Scenario = "http" | "ws" | "mixed" | "stop" | "reset" | "timeout" | "pressure" | "credit" | "ws-window";

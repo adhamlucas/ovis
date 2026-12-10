@@ -9,10 +9,10 @@ import { requestFault } from "../platform/http.ts";
 import { agentStartArgs } from "../agents/claude/claude-settings-file.ts";
 import type { ApprovalHub } from "../approvals/hub.ts";
 import type { CodexServers } from "../approvals/codex.ts";
-import { DSH_EFFORTS, launchArgsFault } from "../../../shared/launch-rules.ts";
+import { DSH_EFFORTS, launchArgsFault } from "../../../packages/protocol/launch-rules.ts";
 import { hcMachine } from "../herdr-core/runtime.ts";
 import { capabilities } from "../runtime/capabilities.ts";
-import { userHome } from "../../../server/user-home.ts";
+import { userHome } from "../../../packages/protocol/user-home.ts";
 import { beginPersonResume, markLocalAgentLaunch, storedSessionOfLaunch, type ResumeLock } from "./session-resume.ts";
 
 export type AgentPayload = { kind?: unknown; name?: unknown; args?: unknown };

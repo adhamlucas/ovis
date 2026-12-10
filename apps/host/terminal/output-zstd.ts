@@ -12,11 +12,11 @@ interface Engine {
 }
 
 /**
- * One attachment stream's zstd context (shared/terminal-zstd.ts has the app's end). Each frame is flushed, so it decodes
+ * One attachment stream's zstd context (packages/protocol/terminal-zstd.ts has the app's end). Each frame is flushed, so it decodes
  * on arrival and later frames still refer back to it. node:zlib has no synchronous call that keeps a context between
  * frames (its sync path closes the engine after one chunk), and an asynchronous one would let a later frame (an exit, a
  * geometry) overtake the output it follows: the engine's own handle is written synchronously instead
- * (shared/terminal-zstd.test.ts fails if a Bun upgrade moves it).
+ * (packages/protocol/terminal-zstd.test.ts fails if a Bun upgrade moves it).
  */
 export class OutputZstd {
   private readonly engine: ZstdCompress;

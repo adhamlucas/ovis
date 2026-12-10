@@ -1,5 +1,5 @@
-import type { HerdrPane } from "../../../shared/protocol.ts";
-import type { TaskAgent } from "../../../shared/task-agents.ts";
+import type { HerdrPane } from "../../../packages/protocol/protocol.ts";
+import type { TaskAgent } from "../../../packages/protocol/task-agents.ts";
 import { resolveAgyStore } from "../agents/agy/agy-store.ts";
 import { resolveGrokSession } from "../agents/grok/grok-store.ts";
 import { resolveKimiTasks } from "../agents/kimi/kimi.ts";

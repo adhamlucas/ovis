@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { OwnJoinRequest } from "../../shared/machines.ts";
+import type { OwnJoinRequest } from "../../packages/protocol/machines.ts";
 import { ApiError, fetchOwnJoins } from "../lib/api.ts";
 import type { MachineSessionRegistry } from "../lib/machineSession.ts";
 import { ADDED_POLL_MS } from "./AccountSection.tsx";

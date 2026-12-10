@@ -10,10 +10,10 @@ import { lookup } from "node:dns/promises";
 import { BlockList, isIP } from "node:net";
 
 import { HTTPS_PORTS, tailscaleBinary } from "../access/tailscale.ts";
-import { SERVER_ID_PATTERN } from "../../../../shared/relay-id.ts";
-import { TargetAccountPcError } from "../../../../shared/relay-channel.ts";
-import { isWssOrigin } from "../../../../shared/relay-offer.ts";
-import { GLOBAL_RELAY, REGIONAL_RELAYS } from "../../../../shared/relay-regions.ts";
+import { SERVER_ID_PATTERN } from "../../../../packages/protocol/relay-id.ts";
+import { TargetAccountPcError } from "../../../../packages/mux/relay-channel.ts";
+import { isWssOrigin } from "../../../../packages/mux/relay-offer.ts";
+import { GLOBAL_RELAY, REGIONAL_RELAYS } from "../../../../packages/protocol/relay-regions.ts";
 
 const PROBE_MS = 2500;
 /** an address the list found stays addable this long */

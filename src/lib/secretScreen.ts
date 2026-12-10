@@ -1,4 +1,4 @@
-import { promptHasCursor, secretPrompt } from "../../shared/secret-prompt.ts";
+import { promptHasCursor, secretPrompt } from "../../packages/protocol/secret-prompt.ts";
 import { screenRows } from "./terminalScreen.ts";
 
 /**
@@ -28,7 +28,7 @@ function printedPast(lines: readonly string[], prompt: string, columns: number):
 }
 
 /**
- * The masked prompt a terminal's screen shows now, if any (shared/secret-prompt.ts), read off its screen for
+ * The masked prompt a terminal's screen shows now, if any (packages/protocol/secret-prompt.ts), read off its screen for
  * `pane`. `cursorKnown`: whether the screen's cursor is the program's (an attached pane). A mirrored pane's
  * repaints carry none, so its prompt counts while it is the last text; so does one not known to be attached.
  *

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-import type { AgentStatus, SessionSnapshot } from "../../../shared/protocol.ts";
+import type { AgentStatus, SessionSnapshot } from "../../../packages/protocol/protocol.ts";
 import { finishHerdrIdentity } from "./finishes.ts";
 import { writeStateDocument } from "../platform/state-document.ts";
 

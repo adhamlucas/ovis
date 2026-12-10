@@ -1,4 +1,4 @@
-import type { OmoTask, OmoTaskResult } from "../../../../shared/protocol.ts";
+import type { OmoTask, OmoTaskResult } from "../../../../packages/protocol/protocol.ts";
 
 type Row = Record<string, unknown>;
 const row = (value: unknown): Row | null => typeof value === "object" && value !== null && !Array.isArray(value) ? value as Row : null;

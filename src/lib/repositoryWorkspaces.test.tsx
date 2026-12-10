@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { act, StrictMode } from "react";
 import { openPage, type Page } from "./page.fixture.ts";
 
-import type { SessionSnapshot, WorkspaceInfo, WorktreeInventory, WorktreeListing } from "../../shared/protocol.ts";
+import type { SessionSnapshot, WorkspaceInfo, WorktreeInventory, WorktreeListing } from "../../packages/protocol/protocol.ts";
 import { ApiError } from "./api.ts";
 import { useRepositoryWorkspaces, worktreesStartHere } from "./repositoryWorkspaces.ts";
 

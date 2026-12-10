@@ -9,7 +9,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { readHerdrConfig } from "./config-file.ts";
 import { sameSocket } from "./test-session.ts";
-import { userHome } from "../user-home.ts";
+import { userHome } from "../../packages/protocol/user-home.ts";
 
 type Env = Record<string, string | undefined>;
 

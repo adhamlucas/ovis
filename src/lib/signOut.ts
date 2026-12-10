@@ -1,4 +1,4 @@
-import type { HealthAuth } from "../../shared/protocol.ts";
+import type { HealthAuth } from "../../packages/protocol/protocol.ts";
 import { fetchBridgeHealth, signOut, signOutOfPortal } from "./api.ts";
 
 /**

@@ -1,7 +1,7 @@
 import { expect, spyOn, test } from "bun:test";
 import { act } from "react";
 
-import type { ProviderUsage } from "../../shared/protocol.ts";
+import type { ProviderUsage } from "../../packages/protocol/protocol.ts";
 import { openPage } from "../lib/page.fixture.ts";
 import { SettingsProvider } from "../lib/settings.ts";
 import { SETTINGS_STORAGE_KEY } from "../lib/themeBoot.ts";

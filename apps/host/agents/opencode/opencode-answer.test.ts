@@ -4,7 +4,7 @@ import { createServer, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type { HerdrPane, InteractivePrompt, PromptAnswer } from "../../../../shared/protocol.ts";
+import type { HerdrPane, InteractivePrompt, PromptAnswer } from "../../../../packages/protocol/protocol.ts";
 import { handlePromptRequest, OpenCodePromptState, promptWaitEnded, shownPromptText } from "../../panes/prompt.ts";
 import * as service from "./opencode-service.ts";
 import type { OpenCodeFormInfo } from "./opencode-service.ts";

@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readlinkSync, realpathSync, rmSync, symlinkSync
 import * as fs from "node:fs";
 import { tmpdir, userInfo } from "node:os";
 import { join } from "node:path";
-import type { HerdrPane, SessionSnapshot } from "../../../../shared/protocol.ts";
+import type { HerdrPane, SessionSnapshot } from "../../../../packages/protocol/protocol.ts";
 
 import { forgetTranscriptState, paneConversation } from "../../panes/conversation.ts";
 import * as herdr from "../../herdr/client.ts";

@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import type { AccountMoveAborted, AccountMoveAnswer, AccountMoveRequest, AccountMoveStatus } from "../../../shared/protocol.ts";
+import type { AccountMoveAborted, AccountMoveAnswer, AccountMoveRequest, AccountMoveStatus } from "../../../packages/protocol/protocol.ts";
 import { logAccess } from "../platform/connection-diagnostics.ts";
 import type { DeviceStore } from "../services/access/devices.ts";
 import type { RelayIdentity } from "../relay/identity.ts";

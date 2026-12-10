@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { AGENT_CATALOG, catalogRow, type AgentInstallState } from "../../shared/agent-catalog.ts";
+import { AGENT_CATALOG, catalogRow, type AgentInstallState } from "../../packages/protocol/agent-catalog.ts";
 import { setupStep, type SetupStep } from "./agentSetup.ts";
 
 const tab = { pane_id: "w1:p2", workspace_id: "w1", command: "curl -fsSL https://claude.ai/install.sh | bash", shell: "posix" as const };

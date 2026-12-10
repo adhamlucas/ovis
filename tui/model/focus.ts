@@ -25,7 +25,7 @@ export interface WorkspaceNode {
   readonly group?: { readonly collapsed: boolean };
 }
 /**
- * `agents`: the panes that run an agent, in the sidebar's order (shared/attention.ts); `waiting`: those that need the
+ * `agents`: the panes that run an agent, in the sidebar's order (packages/protocol/attention.ts); `waiting`: those that need the
  * user, in the order the jump to the next one takes them (tui/core/world.ts `jumpOrder`). None when not told.
  */
 export interface World { readonly workspaces: readonly WorkspaceNode[]; readonly agents?: readonly string[]; readonly waiting?: readonly string[] }

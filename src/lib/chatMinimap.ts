@@ -1,4 +1,4 @@
-import type { ConversationTurn } from "../../shared/protocol.ts";
+import type { ConversationTurn } from "../../packages/protocol/protocol.ts";
 
 export const MINIMAP_MIN_TURNS = 4;
 export const MINIMAP_GUTTER_PX = 32;

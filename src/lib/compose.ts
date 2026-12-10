@@ -8,15 +8,15 @@
  *   line, and the trailing CR runs the last one.
  */
 
-import { withoutTrailingBreaks } from "../../shared/launch-rules.ts";
-import type { AgentStatus, ConversationTurn, SlashCommand } from "../../shared/protocol.ts";
-import { skillSyntax } from "../../shared/skill-syntax.ts";
+import { withoutTrailingBreaks } from "../../packages/protocol/launch-rules.ts";
+import type { AgentStatus, ConversationTurn, SlashCommand } from "../../packages/protocol/protocol.ts";
+import { skillSyntax } from "../../packages/protocol/skill-syntax.ts";
 import { knownStatus, STATUS_WORD } from "./status.ts";
 import { t, type Vars } from "./i18n.ts";
 import type { ActiveTrigger } from "./mentions.ts";
 import { bracketTextForPaste, withoutPasteMarkers } from "./terminalInput/clipboard.ts";
-import { AGENT_INPUT_DRAFT_MESSAGE, CLAUDE_FOLDED_DRAFT_MESSAGE, GROK_QUEUED_MESSAGE, GROK_SEND_UNCONFIRMED_MESSAGE, grokQueuedAhead, NO_AGENT_MESSAGE, submitNotTyped } from "../../shared/submit-outcome.ts";
-export { submitNotTyped } from "../../shared/submit-outcome.ts";
+import { AGENT_INPUT_DRAFT_MESSAGE, CLAUDE_FOLDED_DRAFT_MESSAGE, GROK_QUEUED_MESSAGE, GROK_SEND_UNCONFIRMED_MESSAGE, grokQueuedAhead, NO_AGENT_MESSAGE, submitNotTyped } from "../../packages/protocol/submit-outcome.ts";
+export { submitNotTyped } from "../../packages/protocol/submit-outcome.ts";
 
 /** This cap keeps one composer message inside a single WS frame. */
 export const MAX_COMPOSER_CHARS = 20_000;
@@ -162,7 +162,7 @@ export function submitNote(code: string, message: string, agent?: string | null)
   return t("Not sent: {message}", { message });
 }
 
-export { imageMention } from "../../shared/attachments.ts";
+export { imageMention } from "../../packages/protocol/attachments.ts";
 
 const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 /** `index`, or the start of the character it falls inside: an emoji's two halves, or a letter and its accent, stay together */

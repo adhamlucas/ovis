@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { TERMINAL_HISTORY_LINES } from "../../../shared/terminal-flow.ts";
+import { TERMINAL_HISTORY_LINES } from "../../../packages/protocol/terminal-flow.ts";
 import { CoreAttachSession } from "./attach-session.ts";
 import { encodeFrame, FRAME_AUTOMATIC_INPUT, FRAME_CLOSE, FRAME_CREDIT, FRAME_DATA, FRAME_FACTS, FRAME_FOCUS, FRAME_RESIZE, type Frame, HcConnection, type HcTransport, makeFrameReader } from "../../../server/herdr-core/connection.ts";
 

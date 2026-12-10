@@ -1,7 +1,7 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { Bell, BellOff, FolderInput, FolderOutput, Lock, LockOpen, Pin, PinOff } from "lucide-react";
-import type { Machine } from "../../shared/machines.ts";
-import { sidebarAgents } from "../../shared/agent-roster.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
+import { sidebarAgents } from "../../packages/protocol/agent-roster.ts";
 import { splitBackgroundRows, type AgentRow } from "../lib/agentRoster.ts";
 import { useHiddenMachines } from "../lib/hiddenMachines.ts";
 import { useT } from "../lib/i18n.ts";

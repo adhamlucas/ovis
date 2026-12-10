@@ -13,10 +13,10 @@ import { startFakePushService } from "./services/notify/push.fake.ts";
 import { createServer } from "./index.ts";
 import { withTestServer } from "./server-test-helpers.ts";
 import { loadRelayIdentity } from "./relay/identity.ts";
-import { FakeAccountService } from "../../shared/account-service-fake.ts";
+import { FakeAccountService } from "../../packages/mux/account-service-fake.ts";
 import { pressInto, registerSnapshotPc } from "./account/listed-pc.test-helpers.ts";
 import { workspaceCreate, workspaceClose } from "./herdr/client.ts";
-import type { DevicePairedEvent, DevicesRevokedAll, MachineEvent, ServerMessage } from "../../shared/protocol.ts";
+import type { DevicePairedEvent, DevicesRevokedAll, MachineEvent, ServerMessage } from "../../packages/protocol/protocol.ts";
 
 const guard = { "x-herdr-machine": "1", "content-type": "application/json" };
 

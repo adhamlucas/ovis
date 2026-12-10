@@ -33,10 +33,10 @@ import qrcode from "qrcode-generator";
 
 import { isLoopbackHost } from "../host/services/access/access.ts";
 import { fleetPreview } from "../host/platform/preview.ts";
-import { accountOsOfPlatform, type AccountOs } from "../../shared/account-asker.ts";
-import { decodeOffer } from "../../shared/relay-offer.ts";
-import { DEFAULT_ACCOUNT_SERVICE } from "../../shared/web-policy.ts";
-import { importPublicKey } from "../../shared/relay-e2ee.ts";
+import { accountOsOfPlatform, type AccountOs } from "../../packages/protocol/account-asker.ts";
+import { decodeOffer } from "../../packages/mux/relay-offer.ts";
+import { DEFAULT_ACCOUNT_SERVICE } from "../../packages/protocol/web-policy.ts";
+import { importPublicKey } from "../../packages/mux/relay-e2ee.ts";
 import { startDeviceSignIn, startLinkPageSignIn } from "../../src/lib/account/deviceSignIn.ts";
 import { NEW_PC_MS } from "../../src/lib/account/myPcs.ts";
 import { ownPcProof } from "../../src/lib/account/pcProof.ts";

@@ -3,8 +3,8 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync,
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { accountDeviceId } from "../../../shared/account-records.ts";
-import { importPublicKey } from "../../../shared/relay-e2ee.ts";
+import { accountDeviceId } from "../../../packages/crypto/account-records.ts";
+import { importPublicKey } from "../../../packages/mux/relay-e2ee.ts";
 import { createServer } from "../index.ts";
 import { privateStateFs } from "../platform/private-state.ts";
 import { bounded, relayConnection } from "../relay/test-helpers.ts";

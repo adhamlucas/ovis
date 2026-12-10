@@ -4,7 +4,7 @@ import { ArrowUp, Eye, EyeOff, FolderPlus, House } from "lucide-react";
 import "./DirectoryBrowser.css";
 import { FileGlyph } from "./FileGlyph.tsx";
 
-import type { DirectoryListing } from "../../shared/protocol.ts";
+import type { DirectoryListing } from "../../packages/protocol/protocol.ts";
 import { ApiError } from "../lib/api.ts";
 import { formatBytes } from "../lib/bridgeProgress.ts";
 import { useMachineApi, useMachineId } from "../lib/machineContext.tsx";

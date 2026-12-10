@@ -1,5 +1,5 @@
 import { describe, expect, it, spyOn } from "bun:test";
-import type { PendingMessage } from "../../shared/protocol.ts";
+import type { PendingMessage } from "../../packages/protocol/protocol.ts";
 import { PendingMessageStore, frameRemovals, MAX_DISMISSED_PENDING_IDS } from "./pendingMessages.ts";
 
 const storage = () => {

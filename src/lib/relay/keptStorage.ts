@@ -1,4 +1,4 @@
-import { KEPT_COOKIE, KEPT_PATH } from "../../../shared/web-policy.ts";
+import { KEPT_COOKIE, KEPT_PATH } from "../../../packages/protocol/web-policy.ts";
 
 /**
  * What the hosted shell remembers of itself in a browser that may clear its storage. A Safari tab deletes all a page's

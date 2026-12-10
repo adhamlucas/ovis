@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from "bun:test";
 import { act, createElement } from "react";
-import { AGENT_CATALOG, catalogRow } from "../../shared/agent-catalog.ts";
-import type { PairedDevice } from "../../shared/protocol.ts";
+import { AGENT_CATALOG, catalogRow } from "../../packages/protocol/agent-catalog.ts";
+import type { PairedDevice } from "../../packages/protocol/protocol.ts";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 import { resetPushHealth } from "../lib/pushHealth.ts";
 import { SettingsProvider } from "../lib/settings.ts";

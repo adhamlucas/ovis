@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { FakeAccountService } from "../../../shared/account-service-fake.ts";
-import { newRecordId, signAccountRecord } from "../../../shared/account-records.ts";
-import { PAIR_APPROVAL_MS } from "../../../shared/relay-pair-sas.ts";
-import { generateKeyPair } from "../../../shared/relay-e2ee.ts";
-import { deriveServerId } from "../../../shared/relay-server-proof.ts";
+import { FakeAccountService } from "../../../packages/mux/account-service-fake.ts";
+import { newRecordId, signAccountRecord } from "../../../packages/crypto/account-records.ts";
+import { PAIR_APPROVAL_MS } from "../../../packages/crypto/relay-pair-sas.ts";
+import { generateKeyPair } from "../../../packages/mux/relay-e2ee.ts";
+import { deriveServerId } from "../../../packages/crypto/relay-server-proof.ts";
 import { answerAccountRing, syncAccountDoorbell } from "./doorbell.ts";
 import { AccountService, sameSignIn } from "./service.ts";
 import { memoryAccountStore, memoryLock, newKey, type AccountStore } from "./store.ts";

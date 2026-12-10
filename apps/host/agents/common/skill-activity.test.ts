@@ -12,7 +12,7 @@ import { parseGrokTranscript } from "../grok/grok.ts";
 import { parseAgyTranscript } from "../agy/agy.ts";
 import { devinConversation, forgetDevinState } from "../devin/devin.ts";
 import { turnSkills } from "../../../../src/lib/skillActivity.ts";
-import type { ConversationTurn, SkillActivity } from "../../../../shared/protocol.ts";
+import type { ConversationTurn, SkillActivity } from "../../../../packages/protocol/protocol.ts";
 import { splitTurn, workFailed, workSummary } from "../../../../src/lib/workBlocks.ts";
 
 const lines = (rows: unknown[]) => rows.map((row) => JSON.stringify(row)).join("\n") + "\n";

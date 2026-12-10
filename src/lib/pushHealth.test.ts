@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 
-import type { PushDeliveryFailure, PushSubscriptionStatus } from "../../shared/protocol.ts";
+import type { PushDeliveryFailure, PushSubscriptionStatus } from "../../packages/protocol/protocol.ts";
 import { classifyPushHealth, dismissPushNotice, failureIsNewer, readPushHealth, refreshPushHealth, resetPushHealth, runPushAction, type PushHealthInput } from "./pushHealth.ts";
 import { refreshNotificationState } from "./notifications.ts";
 import { ensurePushSubscription, registeredPushEndpoint } from "./push.ts";

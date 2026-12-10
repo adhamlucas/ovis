@@ -9,7 +9,7 @@ import { MachineContext } from "../lib/machineContext.tsx";
 import { useT } from "../lib/i18n.ts";
 import { readerFromSearch, readerHref, resolveFromDocument, type ReaderTarget } from "../lib/fileReader.ts";
 import { pageSearch } from "../lib/pageQuery.ts";
-import type { AccessRefusal } from "../../shared/protocol.ts";
+import type { AccessRefusal } from "../../packages/protocol/protocol.ts";
 
 const close = (): void => {};
 

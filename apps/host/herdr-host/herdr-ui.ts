@@ -1,5 +1,5 @@
-import { resolveHerdrKeys } from "../../../shared/herdr-keys.ts";
-import type { HerdrUiConfig } from "../../../shared/protocol.ts";
+import { resolveHerdrKeys } from "../../../packages/protocol/herdr-keys.ts";
+import type { HerdrUiConfig } from "../../../packages/protocol/protocol.ts";
 import { herdrConfigPath, readHerdrConfig } from "../../../server/herdr-core/config-file.ts";
 
 /**

@@ -10,7 +10,7 @@ import { grokImage, grokToolOutput, grokProjection, GrokUnavailable, parseGrokTr
 import { darwinProcess } from "../claude/claude-store.ts";
 import { grokActiveSession, grokHeldSessionsFromLsof, grokHeldTranscript, grokHomeFromEnvironment, grokLsofEvidence, grokOwnerPid, grokTranscriptPath, isGrokExecutable, resolveGrokStore } from "./grok-store.ts";
 import * as herdr from "../../herdr/client.ts";
-import type { ConversationPart, HerdrPane } from "../../../../shared/protocol.ts";
+import type { ConversationPart, HerdrPane } from "../../../../packages/protocol/protocol.ts";
 
 const session = "fictional-session";
 const event = (update: object, extension = false) => JSON.stringify({ timestamp: 1700000000, method: extension ? "_x.ai/session/update" : "session/update", params: { sessionId: session, update } }) + "\n";

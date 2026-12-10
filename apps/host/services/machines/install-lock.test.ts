@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { REMOTE_BUNDLE_VERSION } from "../../../../shared/machines.ts";
+import { REMOTE_BUNDLE_VERSION } from "../../../../packages/protocol/machines.ts";
 import { INSTALL_UPLOAD_TIMEOUT_S, installLockOwner, posixHost, POSIX_INSTALL_LOCK, POSIX_INSTALL_RELEASE, windowsHost, WINDOWS_INSTALL_LOCK, WINDOWS_INSTALL_RELEASE, withWindowsInstallAttempt } from "./remote-host.ts";
 import type { SshConnection } from "./ssh.ts";
 

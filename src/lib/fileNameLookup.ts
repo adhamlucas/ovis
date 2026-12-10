@@ -1,6 +1,6 @@
 import { createContext, useMemo } from "react";
 
-import { LOCAL_MACHINE } from "../../shared/machines.ts";
+import { LOCAL_MACHINE } from "../../packages/protocol/machines.ts";
 import { ApiError } from "./api.ts";
 import { fileLineTarget } from "./filePaths.ts";
 import { useMachineApi, useMachineId } from "./machineContext.tsx";

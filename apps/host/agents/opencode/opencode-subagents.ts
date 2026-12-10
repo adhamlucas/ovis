@@ -27,8 +27,8 @@
  */
 import type { Database } from "bun:sqlite";
 
-import type { HerdrPane, PaneBackgroundAgentDetail } from "../../../../shared/protocol.ts";
-import type { OmoTask } from "../../../../shared/tasks.ts";
+import type { HerdrPane, PaneBackgroundAgentDetail } from "../../../../packages/protocol/protocol.ts";
+import type { OmoTask } from "../../../../packages/protocol/tasks.ts";
 import { DETAIL_LIMITS, fitDetail, type DetailRefusal } from "../claude/claude-subagents.ts";
 import { opencodeSessionId, sessionView, supportedRowSize, withStore } from "./opencode.ts";
 

@@ -1,5 +1,5 @@
-import type { Machine } from "../../shared/machines.ts";
-import type { ConversationResponse, ConversationTurn } from "../../shared/protocol.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
+import type { ConversationResponse, ConversationTurn } from "../../packages/protocol/protocol.ts";
 import { composerMessage } from "./compose.ts";
 import { paneLifetimes } from "./paneLifetime.ts";
 import type { timingPaint } from "./deviceTimings.ts";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { MuxProtocolError } from "../../../shared/relay-mux.ts";
+import { MuxProtocolError } from "../../../packages/mux/relay-mux.ts";
 import { nextOpenStep, openRefusalOf } from "./openPc.ts";
 
 describe("opening a PC with the account's sign-in", () => {

@@ -20,7 +20,7 @@ import {
   type OpenCodeEvent,
   type OpenCodeServiceConfig,
 } from "./opencode-service.ts";
-import { withTempDir } from "../../../../shared/fs-test-helpers.ts";
+import { withTempDir } from "../../../../packages/protocol/fs-test-helpers.ts";
 
 async function withService(handler: (request: Request) => Response | Promise<Response>, run: (config: OpenCodeServiceConfig) => Promise<void>): Promise<void> {
   const service = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: handler });

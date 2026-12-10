@@ -13,7 +13,7 @@
 import { readFile, stat, statfs } from "node:fs/promises";
 import { cpus, freemem, homedir, loadavg, platform as osPlatform, totalmem, uptime } from "node:os";
 import { parse as parsePath, resolve } from "node:path";
-import type { SystemDisk, SystemReport } from "../../../shared/system.ts";
+import type { SystemDisk, SystemReport } from "../../../packages/protocol/system.ts";
 import { jsonResponse } from "../platform/http.ts";
 
 export const FRESH_MS = 1500;

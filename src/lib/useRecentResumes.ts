@@ -4,7 +4,7 @@
  * reported the new pane's session offers Open (the new pane) and not a second Resume.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { HerdrPane } from "../../shared/protocol.ts";
+import type { HerdrPane } from "../../packages/protocol/protocol.ts";
 import { observeRecentResume, recentResumeEnded, type RecentResume } from "./sessionHistory.ts";
 
 interface RosteredMachine { id: string; snapshot?: { panes: readonly HerdrPane[] } | null }

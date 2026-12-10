@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import { act } from "react";
-import type { HerdrPane, SessionSnapshot } from "../../shared/protocol.ts";
-import type { Machine } from "../../shared/machines.ts";
-import { OUTPUT_STALLED_CLOSE_CODE } from "../../shared/terminal-flow.ts";
+import type { HerdrPane, SessionSnapshot } from "../../packages/protocol/protocol.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
+import { OUTPUT_STALLED_CLOSE_CODE } from "../../packages/protocol/terminal-flow.ts";
 import { AppLayoutContext, appLayoutOf } from "../lib/machineContext.tsx";
 import { MachineSessionRegistry } from "../lib/machineSession.ts";
 import { MachineSessionsProvider } from "../lib/machineSessionContext.tsx";

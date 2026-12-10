@@ -1,4 +1,4 @@
-import type { PairedDevice } from "../../../../shared/protocol.ts";
+import type { PairedDevice } from "../../../../packages/protocol/protocol.ts";
 import type { Access } from "./access.ts";
 import type { DeviceConnections, DeviceStore } from "./devices.ts";
 

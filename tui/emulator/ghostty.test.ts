@@ -1,12 +1,12 @@
 import { describe, expect, it, spyOn } from "bun:test";
 import { join } from "node:path";
 
-import type { GhosttyExports, GhosttyModule } from "../../shared/ghostty/engine.ts";
-import { TERMINAL_HISTORY_LINES } from "../../shared/terminal-flow.ts";
+import type { GhosttyExports, GhosttyModule } from "../../packages/ghostty-wasm/engine.ts";
+import { TERMINAL_HISTORY_LINES } from "../../packages/protocol/terminal-flow.ts";
 import { createEmulatorLoader, MAX_COLS, MAX_ROWS } from "./ghostty.ts";
 import type { Emulator, EmulatorResult } from "./index.ts";
 
-const wasmPath = join(import.meta.dir, "../../shared/ghostty/ghostty-vt.wasm");
+const wasmPath = join(import.meta.dir, "../../packages/ghostty-wasm/ghostty-vt.wasm");
 const bytesOf = (value: string): Uint8Array => new TextEncoder().encode(value);
 const text = (bytes: Uint8Array): string => new TextDecoder().decode(bytes);
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import type { SessionSnapshot } from "../../shared/protocol.ts";
+import type { SessionSnapshot } from "../../packages/protocol/protocol.ts";
 import { resolveLink, type AppLink } from "./deepLink.ts";
 import { linkLanding, linkTarget, machineGone, machineMissing, notificationLanding, notificationTargetFromSearch, notificationTargets, notificationViewForPane, sameLink, SELECT_PANE_EVENT, type NotificationTarget } from "./notificationTarget.ts";
 

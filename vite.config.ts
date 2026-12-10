@@ -6,7 +6,7 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { taggedVersion } from "./shared/update.ts";
+import { taggedVersion } from "./packages/protocol/update.ts";
 
 
 let revision: string | null = null;
@@ -61,7 +61,4 @@ export default defineConfig(async ({ mode }) => ({
     // module shared with a lazy surface (SettingsControls) otherwise lands in a common chunk whose stylesheet the page
     // links before index-*.css, and styles.css then wins every tie it lost before
     rolldownOptions: { output: { codeSplitting: { groups: [{ name: "index", tags: ["$initial" as const] }] } } } },
-  resolve: { alias: [
-    { find: "@shared", replacement: new URL("./shared", import.meta.url).pathname },
-  ] },
 }));

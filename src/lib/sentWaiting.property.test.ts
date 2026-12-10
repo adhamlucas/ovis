@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import type { ConversationTurn } from "../../shared/protocol.ts";
-import { fc } from "../../shared/property.test-helpers.ts";
+import type { ConversationTurn } from "../../packages/protocol/protocol.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { currentWaitingSends, forgetWaitingSends, rememberWaitingSend, settleWaitingSends } from "./sentWaiting.ts";
 
 test("on the first read, the final matching whole-second turn settles its send throughout that second (#2365)", () => {

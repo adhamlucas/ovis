@@ -1,4 +1,4 @@
-import type { SetupProgress } from "../../shared/machines.ts";
+import type { SetupProgress } from "../../packages/protocol/machines.ts";
 import { t } from "./i18n.ts";
 
 export const STAGES: ReadonlyArray<{ stage: SetupProgress["stage"]; label: string }> = [

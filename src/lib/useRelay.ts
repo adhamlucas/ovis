@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { PairingCode, RelayStatus } from "../../shared/protocol.ts";
+import type { PairingCode, RelayStatus } from "../../packages/protocol/protocol.ts";
 import { ApiError, fetchRelay, requestRelay, requestRelayDirect } from "./api.ts";
 import { shellMode } from "./shellMode.ts";
 import { usePageVisible } from "./visibility.ts";

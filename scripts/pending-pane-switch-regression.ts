@@ -8,7 +8,7 @@ import { chromium, type Browser, type WebSocket as BrowserSocket, type WebSocket
 import { createServer } from "../apps/host/index.ts";
 import { UsageService } from "../apps/host/services/usage/usage.ts";
 import { herdrRpc, paneSplit, tabCreate, tabRename, workspaceClose, workspaceCreate } from "../apps/host/herdr/client.ts";
-import type { ClientMessage, PendingMessage, ServerMessage } from "../shared/protocol.ts";
+import type { ClientMessage, PendingMessage, ServerMessage } from "../packages/protocol/protocol.ts";
 import { openSettingsPage } from "./settings-page.ts";
 import { chromePath } from "./chrome-path.ts";
 

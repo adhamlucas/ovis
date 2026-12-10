@@ -4,7 +4,7 @@
  * A left-hand pane therefore shrinks on `left`, a right-hand one grows on it, and a pane
  * between two others grows on either; such a pane is narrowed by resizing its neighbour.
  */
-import type { PaneDirection, PaneLayoutRect, PaneLayoutSnapshot } from "../../shared/protocol.ts";
+import type { PaneDirection, PaneLayoutRect, PaneLayoutSnapshot } from "../../packages/protocol/protocol.ts";
 
 export interface LayoutCell {
   paneId: string;

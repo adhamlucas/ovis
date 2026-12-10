@@ -5,7 +5,7 @@
  * and every wait is for the event its line names, bounded.
  */
 import { afterEach, expect, setSystemTime, test } from "bun:test";
-import { decodeOffer } from "../../../shared/relay-offer.ts";
+import { decodeOffer } from "../../../packages/mux/relay-offer.ts";
 import { PAIRING_LINK_MS } from "../services/access/devices.ts";
 import { bounded, TestClock } from "../relay/test-helpers.ts";
 import { VOUCH_READ_GAP_MS, VOUCH_READ_MS } from "./mailbox.ts";

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { readUpdateChannel, type UpdateChannel } from "../../shared/update.ts";
+import { readUpdateChannel, type UpdateChannel } from "../../packages/protocol/update.ts";
 
 export interface DesktopUpdate {
   readonly version: string;

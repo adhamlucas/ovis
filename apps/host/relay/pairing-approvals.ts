@@ -1,6 +1,6 @@
 import { randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { existsSync, readFileSync, rmSync, truncateSync } from "node:fs";
-import type { OwnJoinRequest, PairingIntent, RelayPairingRequest, RemotePairingRequest } from "../../../shared/machines.ts";
+import type { OwnJoinRequest, PairingIntent, RelayPairingRequest, RemotePairingRequest } from "../../../packages/protocol/machines.ts";
 import type { DeviceMatch } from "../services/access/devices.ts";
 import { writePrivateState } from "../platform/private-state.ts";
 

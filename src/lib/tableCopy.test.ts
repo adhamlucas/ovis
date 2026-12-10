@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { parseMarkdown, type InlineNode } from "../../shared/markdown.ts";
+import { parseMarkdown, type InlineNode } from "../../packages/protocol/markdown.ts";
 import { parsePreviewMarkdown } from "./markdownCommonmark.ts";
 import { tableToCsv, tableToMarkdown } from "./tableCopy.ts";
 

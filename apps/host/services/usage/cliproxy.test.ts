@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, setSystemTime } from "bun:
 import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { CLIProxyLogin } from "../../../../shared/protocol.ts";
+import type { CLIProxyLogin } from "../../../../packages/protocol/protocol.ts";
 import { requiresAuth } from "../access/auth.ts";
 import { CLIProxyService } from "./cliproxy.ts";
 import { startFakeCLIProxy } from "./cliproxy.fake.ts";

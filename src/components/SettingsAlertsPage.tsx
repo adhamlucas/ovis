@@ -4,7 +4,7 @@ import { Bell, Monitor, Volume2 } from "lucide-react";
 import { useSettings } from "../lib/settings.ts";
 import { useT } from "../lib/i18n.ts";
 import { ChipToggles, SettingsBare, SettingsGroup, SettingsRow, Toggle } from "./SettingsControls.tsx";
-import { pcAlertKey, type Machine } from "../../shared/machines.ts";
+import { pcAlertKey, type Machine } from "../../packages/protocol/machines.ts";
 import { alertFiltersChanged, updateAlertFilters, useAlertFilters } from "../lib/alertFilters.ts";
 import { alertMeWhenChips } from "./AlertChips.tsx";
 import type { PushActionResult } from "../lib/pushHealth.ts";

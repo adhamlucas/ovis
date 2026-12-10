@@ -2,7 +2,7 @@ import { afterEach, expect, it, mock, spyOn } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import type { HerdrPane } from "../../../shared/protocol.ts";
+import type { HerdrPane } from "../../../packages/protocol/protocol.ts";
 import * as conversation from "../panes/conversation.ts";
 import * as herdr from "../herdr/client.ts";
 import * as native from "../panes/opencode-native.ts";

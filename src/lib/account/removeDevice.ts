@@ -4,9 +4,9 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { newRecordId, signSafetyRecord } from "../../../shared/account-records.ts";
-import { drivenHere, LOCAL_MACHINE, machinePath } from "../../../shared/machines.ts";
-import type { PairedDevice } from "../../../shared/protocol.ts";
+import { newRecordId, signSafetyRecord } from "../../../packages/crypto/account-records.ts";
+import { drivenHere, LOCAL_MACHINE, machinePath } from "../../../packages/protocol/machines.ts";
+import type { PairedDevice } from "../../../packages/protocol/protocol.ts";
 import { fetchMachines } from "../api.ts";
 import { apiFetch } from "../api-request-id.ts";
 import { shellAccountActions } from "./hostedSignIn.ts";

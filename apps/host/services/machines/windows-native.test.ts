@@ -23,7 +23,7 @@ import { bridgeRegistry } from "./bridge.ts";
 import type { SshConnection } from "./ssh.ts";
 import { psQuote } from "../../platform/powershell.ts";
 import { powershellNativeArgs, shellCommandLine } from "../../agents/common/shell-agent.ts";
-import { REMOTE_BUNDLE_VERSION } from "../../../../shared/machines.ts";
+import { REMOTE_BUNDLE_VERSION } from "../../../../packages/protocol/machines.ts";
 import { isAgyProcessName, windowsHolders } from "../../agents/agy/agy-store.ts";
 import { ancestorsToRepoRoot } from "../../skills/walk.ts";
 import { startInteractiveWindowsHerdr } from "../../herdr-host/windows-herdr-start.ts";

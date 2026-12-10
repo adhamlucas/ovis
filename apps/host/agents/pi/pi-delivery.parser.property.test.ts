@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { appendFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fc } from "../../../../shared/property.test-helpers.ts";
+import { fc } from "../../../../packages/protocol/property.test-helpers.ts";
 import { capturePiDeliveryAnchorAttempt, matchPiDeliveries, piRecordText, type PiDeliveryAnchor } from "./pi-delivery.ts";
 
 const stamp = Date.UTC(2026, 9, 24);

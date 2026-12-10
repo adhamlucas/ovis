@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, spyOn } from "bun:test";
-import type { ClientConnectionTrace } from "../../shared/protocol.ts";
+import type { ClientConnectionTrace } from "../../packages/protocol/protocol.ts";
 import { ConnectionTrace, resumeConnectionTraces } from "./connectionTrace.ts";
 import { nativeTransport, setTransport, type Transport } from "./transport.ts";
 

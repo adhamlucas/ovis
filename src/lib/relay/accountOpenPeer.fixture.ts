@@ -1,7 +1,7 @@
-import type { RelaySocket } from "../../../shared/relay-channel.ts";
-import type { HoldState } from "../../../shared/account-devices-api.ts";
-import { generateKeyPair, openDaemonSecureChannel, type Transport } from "../../../shared/relay-e2ee.ts";
-import { decodeFrame, encodeFrame, FrameType, LIMITS_V1, MuxProtocolError, RELAY_PROTOCOL, type MuxFrame } from "../../../shared/relay-mux.ts";
+import type { RelaySocket } from "../../../packages/mux/relay-channel.ts";
+import type { HoldState } from "../../../packages/protocol/account-devices-api.ts";
+import { generateKeyPair, openDaemonSecureChannel, type Transport } from "../../../packages/mux/relay-e2ee.ts";
+import { decodeFrame, encodeFrame, FrameType, LIMITS_V1, MuxProtocolError, RELAY_PROTOCOL, type MuxFrame } from "../../../packages/mux/relay-mux.ts";
 
 export function accountOpenRefusalFrame(code: "held" | "not_listed" | "admission" | "auth_revoked" | "account_unreachable" | "account_readd_required", message: string, hold?: HoldState): Uint8Array {
   const payload = { code, message, ...(hold === undefined ? {} : { hold }) };

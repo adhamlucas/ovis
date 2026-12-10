@@ -1,4 +1,4 @@
-import { SERVER_ID_PATTERN } from "../../shared/relay-id.ts";
+import { SERVER_ID_PATTERN } from "../../packages/protocol/relay-id.ts";
 
 export type ShellMode = "relay" | null;
 

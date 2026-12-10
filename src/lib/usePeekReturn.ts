@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { GhosttyTerminal } from "./ghostty/terminal.ts";
-import type { AgentStatus } from "../../shared/protocol.ts";
+import type { AgentStatus } from "../../packages/protocol/protocol.ts";
 import type { InputRowState, FrameGate } from "./inputRow.ts";
 import { modalOpen } from "./focus.ts";
 import { returnBlocked, watchReturn, type PeekRequest, type TerminalPeek } from "./terminalPeek.ts";

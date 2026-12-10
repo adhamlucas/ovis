@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildRevision, buildVersion } from "../apps/host/services/updates/app-revision.ts";
-import { taggedVersion } from "../shared/update.ts";
+import { taggedVersion } from "../packages/protocol/update.ts";
 import { parseWorkflow, root, runScript, scriptProblems, stepList, type Job, type Step, type Workflow } from "./shell-workflow-rules.ts";
 
 const loadBeta = (): Workflow => parseWorkflow(join(root, ".github/workflows/beta.yml"));

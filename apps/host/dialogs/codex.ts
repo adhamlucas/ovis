@@ -1,5 +1,5 @@
 import type { DialogReader } from "./registry.ts";
-import { type InteractivePrompt } from "../../../shared/protocol.ts";
+import { type InteractivePrompt } from "../../../packages/protocol/protocol.ts";
 import { dialogReader, plainLines, stepsPickerInteraction, type AnswerStep, KEY, NUMBERED_OPTION_RE, type ParsedPrompt, cleanLine, findLastIndex, finishPrompt, isDivider, own, keySteps, listNames, listRows, menuRows, navigationKeys, nearestQuestion, normalizeText, parseNumberedRows, sequentialRows, wrapped } from "./shared.ts";
 
 // the last of several questions submits them all

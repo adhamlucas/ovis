@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { claudeApprovals } from "../apps/host/approvals/claude.ts";
 import { ApprovalHub } from "../apps/host/approvals/hub.ts";
 import { ROOT } from "../apps/host/platform/entries.ts";
-import { withTempDir } from "../shared/fs-test-helpers.ts";
+import { withTempDir } from "../packages/protocol/fs-test-helpers.ts";
 
 it("relays a decision using the absolute hook command saved before the host move", async () => {
   await withTempDir("old-hook-", async (dir) => {

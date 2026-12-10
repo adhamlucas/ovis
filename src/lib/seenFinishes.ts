@@ -1,4 +1,4 @@
-import type { SeenFinish } from "../../shared/seen.ts";
+import type { SeenFinish } from "../../packages/protocol/seen.ts";
 import type { SeenRecord } from "./sidebarOrder.ts";
 
 export const SEEN_PREFIX = "ovis:finish:";

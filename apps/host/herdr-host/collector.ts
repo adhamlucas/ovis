@@ -1,4 +1,4 @@
-import type { AgentStatus, CoreStatusTime, HerdrPane, TabInfo } from "../../../shared/protocol.ts";
+import type { AgentStatus, CoreStatusTime, HerdrPane, TabInfo } from "../../../packages/protocol/protocol.ts";
 import { focusFromMove, HerdrError, sessionSnapshot, subscribeEvents, type EventFrame, type Subscription } from "../herdr/client.ts";
 
 /**
@@ -66,7 +66,7 @@ export interface StatusCollectorHandlers {
    * `askedAt`: when it was asked for (`Date.now()`).
    * `created`: the status each pane this snapshot reads first began with, from its creation frame, for web push alone
    * (the panes' baseline is this snapshot's, as for any pane)
-   * `tabs`: the windows those panes are in, whose names web push adds to an alert (shared/notify-policy.ts)
+   * `tabs`: the windows those panes are in, whose names web push adds to an alert (packages/protocol/notify-policy.ts)
    */
   onBaseline: (panes: readonly HerdrPane[], newer: ReadonlySet<string>, askedAt: number, created: ReadonlyMap<string, AgentStatus>, tabs: readonly TabInfo[]) => void;
   onResync?: (panes: readonly HerdrPane[], newer: ReadonlySet<string>, askedAt: number) => void;

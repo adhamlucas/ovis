@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "../../index.ts";
 import { PcAccountState } from "../../account/pc-binding.ts";
-import { FakeAccountService } from "../../../../shared/account-service-fake.ts";
+import { FakeAccountService } from "../../../../packages/mux/account-service-fake.ts";
 import { ACCOUNT, registerSnapshotPc } from "../../account/listed-pc.test-helpers.ts";
 
 const root = mkdtempSync(join(tmpdir(), "address-https-"));

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { shortTabLabel } from "./tabLabels.ts";
 
 const word = fc.string({ unit: fc.constantFrom("a", "B", "c", "d", "e", "f"), minLength: 2, maxLength: 5 });

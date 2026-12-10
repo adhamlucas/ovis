@@ -8,7 +8,7 @@ import { updateStateDir } from "../../platform/update-state.ts";
 import { spawnSync } from "node:child_process";
 import { symlinkSync } from "node:fs";
 import { herdrSocketPath } from "../../herdr/client.ts";
-import { latestTag, taggedVersion, type UpdateCommand } from "../../../../shared/update.ts";
+import { latestTag, taggedVersion, type UpdateCommand } from "../../../../packages/protocol/update.ts";
 
 let directory: string, upstream: string, root: string, stateDir: string;
 let updater: Updater;
@@ -697,7 +697,7 @@ describe("managed source updates with real Git repositories and builds", () => {
     await release("beta nine", "beta/v0.2.1-beta.9");
     await release("rc", "v0.2.1-rc.1");
     // a build that stamps its version as vite.config.ts does: the tag's at HEAD, in dist/build.json
-    writeFileSync(join(upstream, "build-fixture.ts"), `import { taggedVersion } from ${JSON.stringify(join(import.meta.dir, "../../../../shared/update.ts"))};
+    writeFileSync(join(upstream, "build-fixture.ts"), `import { taggedVersion } from ${JSON.stringify(join(import.meta.dir, "../../../../packages/protocol/update.ts"))};
       const tags = Bun.spawnSync(["git", "tag", "--points-at", "HEAD"]).stdout.toString().split("\\n");
       await Bun.write("dist/build.json", JSON.stringify({ version: taggedVersion(tags) }));`);
     await git(upstream, "commit", "-qam", "beta ten");

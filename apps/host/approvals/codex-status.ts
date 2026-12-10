@@ -9,7 +9,7 @@
  * not seen, and is read as the schema has it. Codex 0.171.0 gives its models no `update_plan` tool, so
  * `turn/plan/updated` never came and is not read; nor is `thread/name/updated`, which nothing in Ovis shows.
  */
-import type { PaneContext } from "../../../shared/protocol.ts";
+import type { PaneContext } from "../../../packages/protocol/protocol.ts";
 
 type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value);

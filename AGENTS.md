@@ -2,7 +2,7 @@
 
 Browser UI for the herdr terminal multiplexer: a React 19 + libghostty client (`src/`), a Bun
 backend (`apps/host/`) that bridges herdr's unix-socket API, and the wire contract both import
-(`shared/`). herdr owns every pty, scrollback and agent state; this app is only a bridge.
+(`packages/protocol/`). herdr owns every pty, scrollback and agent state; this app is only a bridge.
 
 ## Machines
 

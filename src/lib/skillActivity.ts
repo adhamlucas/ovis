@@ -1,4 +1,4 @@
-import type { ConversationPart, SkillActivity } from "../../shared/protocol.ts";
+import type { ConversationPart, SkillActivity } from "../../packages/protocol/protocol.ts";
 
 export function turnSkills(parts: readonly ConversationPart[]): SkillActivity[] {
   const skills = new Map<string, SkillActivity>();

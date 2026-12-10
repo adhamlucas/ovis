@@ -1,8 +1,8 @@
 import { afterEach, expect, it, jest } from "bun:test";
-import { openRelayChannelWithFallback, pingRelays, raceRelays, RelayPcOfflineError, RelayRefusedError, RelayUnreachableError } from "../../../shared/relay-channel.ts";
-import type { RelayChannel, RelayChannelOptions } from "../../../shared/relay-channel.ts";
-import { MuxProtocolError } from "../../../shared/relay-mux.ts";
-import { GLOBAL_RELAY, SEOUL_RELAY } from "../../../shared/relay-regions.ts";
+import { openRelayChannelWithFallback, pingRelays, raceRelays, RelayPcOfflineError, RelayRefusedError, RelayUnreachableError } from "../../../packages/mux/relay-channel.ts";
+import type { RelayChannel, RelayChannelOptions } from "../../../packages/mux/relay-channel.ts";
+import { MuxProtocolError } from "../../../packages/mux/relay-mux.ts";
+import { GLOBAL_RELAY, SEOUL_RELAY } from "../../../packages/protocol/relay-regions.ts";
 import { PING, relayStubs } from "./relayRace.fixture.ts";
 
 afterEach(() => { jest.useRealTimers(); });

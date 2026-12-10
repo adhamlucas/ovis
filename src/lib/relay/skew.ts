@@ -1,4 +1,4 @@
-import { MIN_SERVER_VERSION, RELAY_PROTOCOL } from "../../../shared/relay-mux.ts";
+import { MIN_SERVER_VERSION, RELAY_PROTOCOL } from "../../../packages/mux/relay-mux.ts";
 
 export type RelaySkew = "ok" | "protocol-mismatch" | "pc-outdated" | "server-newer" | "app-outdated";
 

@@ -2,10 +2,10 @@ import { machineOnline, machineSessionEnded } from "../lib/relay/pcSession.ts";
 import { useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowDownAZ, ArrowDownUp, ArrowDownZA, BellOff, ChevronDown, ChevronRight, Clock, ClockArrowDown, ClockArrowUp, Ellipsis, Hourglass, Layers, Lock, Pin, Rows3, Terminal, X } from "lucide-react";
 
-import type { Machine } from "../../shared/machines.ts";
-import { paneStorageId } from "../../shared/machines.ts";
-import { paneTokenValues } from "../../shared/pane-tokens.ts";
-import type { AgentStatus, HerdrPane, HerdrWorkspace, PaneContext, PlanSummary, TabInfo } from "../../shared/protocol.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
+import { paneStorageId } from "../../packages/protocol/machines.ts";
+import { paneTokenValues } from "../../packages/protocol/pane-tokens.ts";
+import type { AgentStatus, HerdrPane, HerdrWorkspace, PaneContext, PlanSummary, TabInfo } from "../../packages/protocol/protocol.ts";
 import { currentAgentRowTokens, subscribeAgentRowTokens } from "../lib/agentRowTokens.ts";
 import { useT } from "../lib/i18n.ts";
 import { useAnnouncedText } from "../lib/useAnnouncedText.ts";

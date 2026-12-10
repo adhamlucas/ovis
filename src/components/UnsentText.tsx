@@ -11,8 +11,8 @@ import { createPortal } from "react-dom";
 
 import "./UnsentText.css";
 
-import type { Machine } from "../../shared/machines.ts";
-import type { HerdrPane } from "../../shared/protocol.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
+import type { HerdrPane } from "../../packages/protocol/protocol.ts";
 import { copyText } from "../lib/clipboard.ts";
 import { useT } from "../lib/i18n.ts";
 import { paneLifetimes, type UnsentText } from "../lib/paneLifetime.ts";

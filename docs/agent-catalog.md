@@ -1,10 +1,10 @@
 # Agent install catalog
 
-[`shared/agent-catalog.ts`](../shared/agent-catalog.ts) lists every agent Ovis can install, with the
+[`packages/protocol/agent-catalog.ts`](../packages/protocol/agent-catalog.ts) lists every agent Ovis can install, with the
 vendor's own install command per platform; its header and types say what each entry holds.
 `GET /api/agent-catalog` answers it for the PC that is asked, with what is installed there.
 `providers=<comma-separated usage provider IDs>` on that route and on the usage routes names the
-providers the client knows (`shared/usage.ts`). The usage routes leave the others out; the catalog
+providers the client knows (`packages/protocol/usage.ts`). The usage routes leave the others out; the catalog
 still lists every agent and sets `sign_in.provider` to `null` on one whose provider is not named.
 
 A version is read only from what the version flag prints on stdout when it succeeds. A flag that
@@ -17,7 +17,7 @@ fails, does not start or hangs (`version_error`) marks an agent that is there bu
   read from in `sources`. A command from a blog, a gist or a mirror never goes in, even when it
   works: no check can tell it apart.
 - **Only the vendor's own addresses and packages**, and every command byte for byte in
-  `APPROVED_COMMANDS`. `commandProblems()` checks this, and `shared/agent-catalog.test.ts` holds
+  `APPROVED_COMMANDS`. `commandProblems()` checks this, and `packages/protocol/agent-catalog.test.ts` holds
   every entry to it. A changed or new command is changed in that list too, after reading the
   vendor's page.
 - **What goes wrong, in plain words.** A failure on a clean PC goes in that command's
@@ -37,7 +37,7 @@ Vendors change their install commands. When one changes, or every few releases:
      afterwards.
    - Windows: the Windows VM (`ssh winvm`), lease it, run in its desktop session, then
      `winvm reset`.
-3. `bun test shared/agent-catalog.test.ts apps/host/panes/agent-catalog-detect.test.ts apps/host/routes/agent-catalog-routes.test.ts`.
+3. `bun test packages/protocol/agent-catalog.test.ts apps/host/panes/agent-catalog-detect.test.ts apps/host/routes/agent-catalog-routes.test.ts`.
 
 ## Detection
 

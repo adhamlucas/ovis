@@ -5,7 +5,7 @@ import { closeSync, fstatSync, openSync, read as readFd, readSync, realpathSync,
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import type { ConversationPart, ConversationTurn } from "../../../../shared/protocol.ts";
+import type { ConversationPart, ConversationTurn } from "../../../../packages/protocol/protocol.ts";
 import { readAgyTask, type AgyTaskState } from "./agy-task-ledger.ts";
 import { imageType, MAX_IMAGE_BYTES } from "../common/codex-images.ts";
 import { ConversationReadPending } from "../common/conversation-shared.ts";

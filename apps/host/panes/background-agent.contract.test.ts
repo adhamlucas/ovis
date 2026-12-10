@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, it } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { ApiError, OmoActivity, PaneBackgroundAgentDetail, ServerMessage } from "../../../shared/protocol.ts";
+import type { ApiError, OmoActivity, PaneBackgroundAgentDetail, ServerMessage } from "../../../packages/protocol/protocol.ts";
 import type { BackgroundAgentDeps } from "./background-agent.ts";
 import { claudeProjectDir } from "../agents/claude/claude-store.ts";
 import { backgroundAgentDetail, forgetSubagents } from "../agents/claude/claude-subagents.ts";

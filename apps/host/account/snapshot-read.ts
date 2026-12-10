@@ -1,4 +1,4 @@
-import { AccountSnapshotError, assembleSnapshot, parseSnapshotPage, SNAPSHOT_GONE, type AccountSnapshot, type AccountSnapshotPage } from "../../../shared/account-snapshot.ts";
+import { AccountSnapshotError, assembleSnapshot, parseSnapshotPage, SNAPSHOT_GONE, type AccountSnapshot, type AccountSnapshotPage } from "../../../packages/protocol/account-snapshot.ts";
 
 /** One page of the snapshot as the service sent it. */
 export type PageAnswer = { readonly page: unknown } | { readonly snapshot_gone: true };

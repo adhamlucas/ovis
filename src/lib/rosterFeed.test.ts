@@ -1,5 +1,5 @@
 import { beforeEach, expect, it } from "bun:test";
-import { MACHINE_ACTIONS_QUERY, type Machine } from "../../shared/machines.ts";
+import { MACHINE_ACTIONS_QUERY, type Machine } from "../../packages/protocol/machines.ts";
 import type { EventSourceLike } from "./transport.ts";
 import { keepStreamOrReads } from "./rosterFeed.ts";
 

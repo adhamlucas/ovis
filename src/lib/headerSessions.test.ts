@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import type { HerdrPane } from "../../shared/protocol.ts";
+import type { HerdrPane } from "../../packages/protocol/protocol.ts";
 import { nextWaitingTarget, pageTitle, sessionCounts, sessionCountsAcross, setIconBadge } from "./headerSessions.ts";
 import { paneStatus } from "./status.ts";
 

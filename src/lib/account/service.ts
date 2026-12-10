@@ -3,16 +3,16 @@
  * directory of the account's PCs, and the tokens a sign-in gives. Answers are parsed here, at the
  * edge; a token is never logged or put in an error's text.
  */
-import { accountLabel, accountOsOf, deviceOs, type AccountAsker, type AccountOs } from "../../../shared/account-asker.ts";
-import { signAllow } from "../../../shared/account-allow.ts";
-import { isAccountKeyEncoding } from "../../../shared/account-records.ts";
-import type { AccountLimits } from "../../../shared/protocol.ts";
+import { accountLabel, accountOsOf, deviceOs, type AccountAsker, type AccountOs } from "../../../packages/protocol/account-asker.ts";
+import { signAllow } from "../../../packages/protocol/account-allow.ts";
+import { isAccountKeyEncoding } from "../../../packages/crypto/account-records.ts";
+import type { AccountLimits } from "../../../packages/protocol/protocol.ts";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
-import { isIsoTime, newRecordId, pcAddSigningBytes, registerSigningBytes, type AccountRecord, type BlockRecord, type RemoveRecord, type PcAddPurpose } from "../../../shared/account-records.ts";
-import { isWssOrigin } from "../../../shared/relay-offer.ts";
-import { toBase64Url } from "../../../shared/relay-pair-sas.ts";
-import { GLOBAL_APP } from "../../../shared/relay-regions.ts";
+import { isIsoTime, newRecordId, pcAddSigningBytes, registerSigningBytes, type AccountRecord, type BlockRecord, type RemoveRecord, type PcAddPurpose } from "../../../packages/crypto/account-records.ts";
+import { isWssOrigin } from "../../../packages/mux/relay-offer.ts";
+import { toBase64Url } from "../../../packages/crypto/relay-pair-sas.ts";
+import { GLOBAL_APP } from "../../../packages/protocol/relay-regions.ts";
 import { identityAnswer, type AccountIdentityList } from "./identityAnswers.ts";
 import { registeredDevices } from "./registeredDevices.ts";
 import type { PcProofFields } from "./pcProof.ts";

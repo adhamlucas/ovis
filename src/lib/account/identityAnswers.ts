@@ -1,4 +1,4 @@
-import { isIsoTime } from "../../../shared/account-records.ts";
+import { isIsoTime } from "../../../packages/crypto/account-records.ts";
 import { ACCOUNT_PROVIDERS, type AccountProvider } from "./store.ts";
 
 /**

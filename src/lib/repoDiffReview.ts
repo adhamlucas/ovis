@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { RepoDiffFile } from "../../shared/protocol.ts";
+import type { RepoDiffFile } from "../../packages/protocol/protocol.ts";
 import type { RepoComparison } from "./repoDiff.ts";
 
 const VIEWED_STORAGE_KEY = "ovis:diff-viewed:v1";

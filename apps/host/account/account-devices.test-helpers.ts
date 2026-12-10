@@ -2,8 +2,8 @@
  * Test support for account-joined rows: real P-256 keys under short names, so a test reads "k-1" while the store
  * and its file see a key every parser accepts.
  */
-import { exportAccountKey } from "../../../shared/account-records.ts";
-import type { AdmissionOrigin } from "../../../shared/account-snapshot.ts";
+import { exportAccountKey } from "../../../packages/crypto/account-records.ts";
+import type { AdmissionOrigin } from "../../../packages/protocol/account-snapshot.ts";
 import type { ListCommit } from "./account-devices.ts";
 
 export const SERVER = "0123456789abcdef0123456789abcdef";

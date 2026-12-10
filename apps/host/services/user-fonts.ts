@@ -1,6 +1,6 @@
 /**
  * GET /api/fonts and GET /api/fonts/<file>: the font files the user put in the state folder's
- * `fonts/` (shared/user-fonts.ts). Access is decided before this point, as for every /api route.
+ * `fonts/` (packages/protocol/user-fonts.ts). Access is decided before this point, as for every /api route.
  * Only what the list shows is served: a regular file (no link, which could name any file this user
  * may read) with a font's extension, a plain name and at most USER_FONT_MAX_BYTES.
  */
@@ -9,7 +9,7 @@ import { constants } from "node:fs";
 import { lstat, open, readdir } from "node:fs/promises";
 import { extname, join } from "node:path";
 
-import { USER_FONTS_PATH, type UserFont, type UserFontList } from "../../../shared/user-fonts.ts";
+import { USER_FONTS_PATH, type UserFont, type UserFontList } from "../../../packages/protocol/user-fonts.ts";
 import { errorResponse, jsonResponse, setRequestRoute } from "../platform/http.ts";
 
 /** A CJK font as woff2 is a few MB, as ttf about 20: past this a phone would wait on every font change. */

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { withComposerFitDemo, type ComposerScrollGeometry } from "./composer-fit-harness.ts";
 import { openSettingsPage } from "./settings-page.ts";
 import { MAX_COMPOSER_CHARS } from "../src/lib/compose.ts";
-import { MAX_ATTACHMENT_BYTES } from "../shared/attachments.ts";
+import { MAX_ATTACHMENT_BYTES } from "../packages/protocol/attachments.ts";
 import { openLens } from "./header-lens.ts";
 
 await withComposerFitDemo(async ({ app, browser, withCard }) => {

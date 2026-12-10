@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../../shared/property.test-helpers.ts";
+import { fc } from "../../../packages/protocol/property.test-helpers.ts";
 import { PendingInputs } from "./pending-input.ts";
 
 test("a queue holds its follow-ups when the agent disappears after starting a turn (#4978)", () => {

@@ -2,7 +2,7 @@ import { afterEach, expect, it, spyOn, setSystemTime } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Machine, PcInstallJob, RemoteOvis, SshTarget } from "../../../../shared/machines.ts";
+import type { Machine, PcInstallJob, RemoteOvis, SshTarget } from "../../../../packages/protocol/machines.ts";
 import type { CompletionTracker } from "../../panes/completion.ts";
 import { appBuild } from "../updates/app-revision.ts";
 import { handleMachineRequest } from "../../routes/machine-api.ts";

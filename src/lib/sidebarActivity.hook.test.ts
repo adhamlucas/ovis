@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, jest, spyOn } from "bun:test";
 import { act, createElement, type ReactNode } from "react";
 import { openPage, type Page } from "./page.fixture.ts";
-import type { Machine } from "../../shared/machines.ts";
-import type { AgentStatus, HerdrPane } from "../../shared/protocol.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
+import type { AgentStatus, HerdrPane } from "../../packages/protocol/protocol.ts";
 import machinesFixture from "../../site/demo/fixtures/machines.json";
 import { type PanePresence, useSidebarActivityState, type SidebarActivity } from "./sidebarActivity.tsx";
 import { loadSeen, receiveSeen, saveSeen, seenKey, SEEN_LIMIT } from "./seenFinishes.ts";
-import type { SeenFinish, SeenPresentation } from "../../shared/seen.ts";
+import type { SeenFinish, SeenPresentation } from "../../packages/protocol/seen.ts";
 import { conversationFinishEvidence } from "./panePresentation.ts";
 import { shareSeen } from "./api.ts";
 

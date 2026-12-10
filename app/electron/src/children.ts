@@ -4,10 +4,10 @@ import { chmodSync, copyFileSync, cpSync, createWriteStream, existsSync, mkdirSy
 import { createServer } from "node:net";
 import { homedir } from "node:os";
 import { basename, dirname, join, posix } from "node:path";
-import type { Saved } from "../../../shared/desktop-command-listener.ts";
-import { WINDOW_SECRET_ENV } from "../../../shared/machines.ts";
+import type { Saved } from "../../../packages/protocol/desktop-command-listener.ts";
+import { WINDOW_SECRET_ENV } from "../../../packages/protocol/machines.ts";
 import { RENAMED } from "../../../apps/host/platform/legacy-env.ts";
-import { isFile, processStart, runProcess, windowsProcessQuery, withoutInherited } from "../../../shared/desktop-process.ts";
+import { isFile, processStart, runProcess, windowsProcessQuery, withoutInherited } from "../../../packages/protocol/desktop-process.ts";
 
 type Env = Record<string, string | undefined>;
 

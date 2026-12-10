@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, it, spyOn } from "bun:test";
 import { act } from "react";
 
-import type { Machine } from "../shared/machines.ts";
-import type { SessionSnapshot } from "../shared/protocol.ts";
+import type { Machine } from "../packages/protocol/machines.ts";
+import type { SessionSnapshot } from "../packages/protocol/protocol.ts";
 import { App } from "./App.tsx";
 import { indexedAccountStore } from "./lib/account/store.ts";
 import { DeviceNoticeWire, NOTICE_SNAPSHOT } from "./lib/deviceNoticeWire.fixture.ts";

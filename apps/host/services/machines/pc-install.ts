@@ -1,9 +1,9 @@
 import { createHash, randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { version } from "../../../../package.json";
-import type { PcInstallFailure, PcInstallJob, SshTarget } from "../../../../shared/machines.ts";
+import type { PcInstallFailure, PcInstallJob, SshTarget } from "../../../../packages/protocol/machines.ts";
 import type { BridgeDescriptor } from "./bridge.ts";
-import { DEFAULT_PORT } from "../../../../shared/protocol.ts";
+import { DEFAULT_PORT } from "../../../../packages/protocol/protocol.ts";
 import { shellQuote } from "../access/machine-security.ts";
 import { parseBirth, type ProcessBirth } from "../../platform/process-owner.ts";
 import { posixHost, REMOTE_PATH } from "./remote-host.ts";

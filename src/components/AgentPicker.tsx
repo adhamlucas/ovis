@@ -1,7 +1,7 @@
 import { forwardRef, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { ChevronDown, Plus, Terminal } from "lucide-react";
 
-import type { AgentKind } from "../../shared/protocol.ts";
+import type { AgentKind } from "../../packages/protocol/protocol.ts";
 import { usePhoneSheetBack } from "../lib/sheetHistory.ts";
 import { nativeModalOver } from "../lib/useFocusTrap.ts";
 import { AgentMark } from "./AgentMark.tsx";

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
-import { MAX_PREFERENCES_BYTES, nextTabLabels, normalizeThemeChange, preferencesConflict, preferencesPutBody, sharedPreferencesBody, type PreferencesChange, type SharedPreferences } from "../../../shared/preferences.ts";
+import { MAX_PREFERENCES_BYTES, nextTabLabels, normalizeThemeChange, preferencesConflict, preferencesPutBody, sharedPreferencesBody, type PreferencesChange, type SharedPreferences } from "../../../packages/protocol/preferences.ts";
 import { badRequest, isJsonObject, jsonResponse } from "../platform/http.ts";
 import { damagedCopy, readStateDocument, writeStateDocument } from "../platform/state-document.ts";
 

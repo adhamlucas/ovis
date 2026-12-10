@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import type { PortalAuth } from "../../shared/protocol.ts";
+import type { PortalAuth } from "../../packages/protocol/protocol.ts";
 import { SettingsProvider } from "../lib/settings.ts";
 import { PortalInvite } from "./PortalInvite.tsx";
 

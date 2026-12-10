@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type { AgentStatus, HerdrPane } from "../../../../shared/protocol.ts";
+import type { AgentStatus, HerdrPane } from "../../../../packages/protocol/protocol.ts";
 import { createAlertWebhook, handleAlertWebhookRequest, type AlertWebhook } from "./alert-webhook.ts";
 import { createPushService } from "./push.ts";
 

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import type { HerdrPane } from "../../shared/protocol.ts";
-import { fc } from "../../shared/property.test-helpers.ts";
+import type { HerdrPane } from "../../packages/protocol/protocol.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { recentResumeEnded, type RecentResume } from "./sessionHistory.ts";
 
 test("a listed pane without a session keeps a pending resume through agent startup (#1497)", () => {

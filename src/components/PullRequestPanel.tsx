@@ -5,8 +5,8 @@ import "./PullRequestPanel.css";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { Skeleton } from "./Skeleton.tsx";
 
-import { LOCAL_MACHINE, paneStorageId } from "../../shared/machines.ts";
-import type { PullRequestCheck, PullRequestCheckState, PullRequestThread, PullRequestView } from "../../shared/pull-request.ts";
+import { LOCAL_MACHINE, paneStorageId } from "../../packages/protocol/machines.ts";
+import type { PullRequestCheck, PullRequestCheckState, PullRequestThread, PullRequestView } from "../../packages/protocol/pull-request.ts";
 import { blockIntoComposer } from "../lib/chatQuote.ts";
 import { useLocale, useT } from "../lib/i18n.ts";
 import { useMachineApi, useMachineId } from "../lib/machineContext.tsx";

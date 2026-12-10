@@ -1,5 +1,5 @@
-import { askedQuestions } from "../../../../shared/askQuestions.ts";
-import type { ConversationPart, ConversationTurn, GoalWaitSources, OmoTaskResult } from "../../../../shared/protocol.ts";
+import { askedQuestions } from "../../../../packages/protocol/askQuestions.ts";
+import type { ConversationPart, ConversationTurn, GoalWaitSources, OmoTaskResult } from "../../../../packages/protocol/protocol.ts";
 import type { SubagentDetail, TaskNotification } from "../claude/claude-subagents.ts";
 import { skillInvocationPrompt, skillPromptMessage } from "./skill-activity.ts";
 import { trimOutput } from "./tool-output.ts";

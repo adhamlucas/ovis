@@ -10,8 +10,8 @@ import { X } from "lucide-react";
 
 import "./RuntimeMove.css";
 
-import type { MovePane, MovePlanResponse, MoveStopAllOffer } from "../../shared/runtime-move.ts";
-import { LOCAL_MACHINE } from "../../shared/machines.ts";
+import type { MovePane, MovePlanResponse, MoveStopAllOffer } from "../../packages/protocol/runtime-move.ts";
+import { LOCAL_MACHINE } from "../../packages/protocol/machines.ts";
 import { ApiError, cancelMove, confirmStopAll, fetchBridgeHealth, fetchMovePlan, installHerdrCore, prepareStopAll, startMove, stopMovePane } from "../lib/api.ts";
 import { useT } from "../lib/i18n.ts";
 import { paneLifetimes } from "../lib/paneLifetime.ts";

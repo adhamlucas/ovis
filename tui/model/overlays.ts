@@ -3,7 +3,7 @@
  * input it owns. The reducer keeps one stack and gives every key, text, paste and click to its top.
  * A new overlay is one entry here and one variant of `Overlay`.
  */
-import { parseHerdrBinding } from "../../shared/herdr-keys.ts";
+import { parseHerdrBinding } from "../../packages/protocol/herdr-keys.ts";
 import { TEXT_FIELD_MAX_CODE_POINTS, TEXT_FIELD_MAX_GRAPHEMES } from "./deadlines.ts";
 import type { KeyInput, OverlayChoice, PasteInput, RunEffect, Seen, TextInput, WorktreeTarget } from "./effects.ts";
 import type { Target } from "./focus.ts";

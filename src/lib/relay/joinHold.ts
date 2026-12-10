@@ -1,4 +1,4 @@
-import type { HoldState } from "../../../shared/account-devices-api.ts";
+import type { HoldState } from "../../../packages/protocol/account-devices-api.ts";
 
 /** Milliseconds left of the join hold; null for a hold with no deadline (catching up, frozen, or a join hold not yet published). */
 export function holdWaitMs(hold: HoldState | undefined, now: number): number | null {

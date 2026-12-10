@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { finalStep, wheelSteps } from "./wheelSteps.ts";
 
 test("any sampling of a monotone finger drag reports the same rounded travel in wheel steps (#963)", () => {

@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { newRecordId } from "../../../shared/account-records.ts";
+import { newRecordId } from "../../../packages/crypto/account-records.ts";
 import { DeviceStore, readDeviceRegistry, type StoredDevice } from "../services/access/devices.ts";
 import { ADMISSION_FILE } from "./admission-order.ts";
 import { deviceStoreRows } from "./device-store-rows.ts";

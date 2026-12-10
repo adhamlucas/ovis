@@ -3,7 +3,7 @@
  * Oh My Pi and Claude Code on herdr, and the shell-started agents this server finds (shell-agent.ts).
  * The dispatcher in index.ts runs the access gate first.
  */
-import type { AgentKind } from "../../../shared/agents.ts";
+import type { AgentKind } from "../../../packages/protocol/agents.ts";
 import { agentManifests } from "../herdr/client.ts";
 import { hcMachine } from "../herdr-core/runtime.ts";
 import { capabilities } from "../runtime/capabilities.ts";

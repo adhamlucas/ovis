@@ -1,4 +1,4 @@
-import type { DevicePairedEvent } from "../../shared/protocol.ts";
+import type { DevicePairedEvent } from "../../packages/protocol/protocol.ts";
 
 export const PAIRED_NOTICE_LIMIT = 3;
 /** The joins a watching window hid for itself: it may not mark one seen on the PC (POST /api/devices/joins/seen). */

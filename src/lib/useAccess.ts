@@ -1,6 +1,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { AccessRefusal, HealthAuth, SecuritySummary } from "../../shared/protocol.ts";
+import type { AccessRefusal, HealthAuth, SecuritySummary } from "../../packages/protocol/protocol.ts";
 import { fetchBridgeHealth, pairDevice } from "./api.ts";
 import { thisDeviceKind, thisDeviceLabel, takePairCode } from "./phone.ts";
 import { canSignOut as authEndsHere } from "./signOut.ts";

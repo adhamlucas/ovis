@@ -4,7 +4,7 @@
  * efforts it supports, the one it starts on (`defaultReasoningEffort`) marked. Models Codex hides from its own picker
  * (`hidden`) are left out, as its TUI's /model does.
  */
-import type { PaneModelChoice, PaneModelEffort } from "../../../shared/pane-model.ts";
+import type { PaneModelChoice, PaneModelEffort } from "../../../packages/protocol/pane-model.ts";
 
 export interface CodexModel extends PaneModelChoice { efforts: PaneModelEffort[] }
 

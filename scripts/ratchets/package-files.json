@@ -20,6 +20,6 @@
     "server/herdr-core/worktrees.ts"
   ],
   "packages/protocol": [
-    "server/user-home.ts"
+    "packages/protocol/user-home.ts"
   ]
 }

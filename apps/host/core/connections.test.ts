@@ -1,18 +1,18 @@
 import { expect, it, jest } from "bun:test";
-import { OUTPUT_STALLED_CLOSE_CODE } from "../../../shared/terminal-flow.ts";
+import { OUTPUT_STALLED_CLOSE_CODE } from "../../../packages/protocol/terminal-flow.ts";
 import { DeviceStore } from "../services/access/devices.ts";
 import type { MachineRelay } from "../services/machines/machine-relay.ts";
 import { LARGE_REPLY_BYTES } from "../herdr/client.ts";
 import { OUTPUT_HARD_BYTES, OUTPUT_HIGH_BYTES, OUTPUT_JOIN_BYTES_PER_SECOND, OUTPUT_LOW_BYTES, OUTPUT_STALL_MS } from "../terminal/output-window.ts";
 import type { PendingInputs } from "../panes/pending-input.ts";
 import type { MachineEventDocument } from "../services/machines/machine-events.ts";
-import type { ServerMessage } from "../../../shared/protocol.ts";
-import type { SharedPreferences } from "../../../shared/preferences.ts";
-import type { AgentInfo, HerdrPane, SessionSnapshot } from "../../../shared/protocol.ts";
-import { expandMachineEvent, UNASKED_ROSTER_WIRE, type WireMachineEvent } from "../../../shared/compact-agents.ts";
-import type { MachineEvent } from "../../../shared/machines.ts";
+import type { ServerMessage } from "../../../packages/protocol/protocol.ts";
+import type { SharedPreferences } from "../../../packages/protocol/preferences.ts";
+import type { AgentInfo, HerdrPane, SessionSnapshot } from "../../../packages/protocol/protocol.ts";
+import { expandMachineEvent, UNASKED_ROSTER_WIRE, type WireMachineEvent } from "../../../packages/protocol/compact-agents.ts";
+import type { MachineEvent } from "../../../packages/protocol/machines.ts";
 import { backlog, type Client, connectionData, connectionOf, createConnections, drainMachineEvents, send, setMachineEvents } from "./connections.ts";
-import { withTempDir } from "../../../shared/fs-test-helpers.ts";
+import { withTempDir } from "../../../packages/protocol/fs-test-helpers.ts";
 
 const COMPACT = { ...UNASKED_ROSTER_WIRE, compact: true };
 

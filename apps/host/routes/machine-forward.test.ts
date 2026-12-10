@@ -2,7 +2,7 @@ import { expect, it, spyOn } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Machine } from "../../../shared/machines.ts";
+import type { Machine } from "../../../packages/protocol/machines.ts";
 import type { CompletionTracker } from "../panes/completion.ts";
 import { handleMachineRequest } from "./machine-api.ts";
 import { MachineManager } from "../services/machines/machines.ts";

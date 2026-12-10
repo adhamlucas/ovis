@@ -1,6 +1,6 @@
 import { bytesToHex } from "@noble/hashes/utils.js";
-import type { AccountMoveAnswer, AccountMoveRequest, AccountMoveStatus } from "../../../shared/protocol.ts";
-import { importPublicKey } from "../../../shared/relay-e2ee.ts";
+import type { AccountMoveAnswer, AccountMoveRequest, AccountMoveStatus } from "../../../packages/protocol/protocol.ts";
+import { importPublicKey } from "../../../packages/mux/relay-e2ee.ts";
 import { apiFetch } from "../api-request-id.ts";
 import { pcAccountStatus } from "./join.ts";
 import { ownPcProof } from "./pcProof.ts";

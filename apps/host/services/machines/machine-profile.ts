@@ -6,8 +6,8 @@
 import { closeSync, constants, type Dirent, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmdirSync, rmSync, statSync } from "node:fs";
 import { homedir, hostname } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
-import { LOCAL_MACHINE, type Machine, type MachineRoster } from "../../../../shared/machines.ts";
-import type { SessionSnapshot } from "../../../../shared/protocol.ts";
+import { LOCAL_MACHINE, type Machine, type MachineRoster } from "../../../../packages/protocol/machines.ts";
+import type { SessionSnapshot } from "../../../../packages/protocol/protocol.ts";
 import { trustRefusal } from "../../herdr-core/discovery.ts";
 import { discoverPinnableHerdrSessions, heldHerdrSocketStatus, type HerdrSocketPlace, pinnedHerdrSocketStatus, profileGroups, validHerdrSocket } from "../../herdr-host/herdr-discovery.ts";
 import { checkHerdrSockets, HerdrError, herdrSocketPath, ping } from "../../herdr/client.ts";

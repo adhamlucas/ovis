@@ -5,10 +5,10 @@ import { processFile, registryFile, variant, type Mutation } from "./mutants.ts"
 import * as connections from "../../../apps/host/core/connections.ts";
 import * as flow from "../../../apps/host/terminal/output-window.ts";
 import * as compression from "../../../apps/host/terminal/output-zstd.ts";
-import * as negotiation from "../../../shared/terminal-zstd.ts";
+import * as negotiation from "../../../packages/protocol/terminal-zstd.ts";
 import * as output from "../../../apps/host/terminal/attach-output.ts";
 import * as core from "../../../apps/host/herdr-core/attach-session.ts";
-import * as receipts from "../../../shared/receipt-resume.ts";
+import * as receipts from "../../../packages/protocol/receipt-resume.ts";
 import type { createTerminalRegistry } from "../../../apps/host/core/terminals.ts";
 
 /** The only clock seen by the three loaded modules. Equal deadlines follow registration order. */
@@ -48,8 +48,8 @@ export function compile(mutation?: Mutation) {
     // by repository path: what each loaded module's specifier names from its own folder
     const imports: Record<string, object> = {
       "apps/host/core/connections.ts": connections, "apps/host/terminal/output-window.ts": flow, "apps/host/terminal/attach-output.ts": output,
-      "apps/host/terminal/output-zstd.ts": compression, "shared/terminal-zstd.ts": negotiation,
-      "apps/host/herdr-core/attach-session.ts": core, "shared/receipt-resume.ts": receipts,
+      "apps/host/terminal/output-zstd.ts": compression, "packages/protocol/terminal-zstd.ts": negotiation,
+      "apps/host/herdr-core/attach-session.ts": core, "packages/protocol/receipt-resume.ts": receipts,
       "apps/host/terminal/input-guard.ts": {}, "apps/host/terminal/mirror.ts": {}, "apps/host/terminal/windows-control.ts": {},
       "apps/host/panes/conversation-monitor.ts": { ConversationMonitor: class { unwatch() {} } },
       ...edges,

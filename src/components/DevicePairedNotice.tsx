@@ -2,7 +2,7 @@ import { Smartphone, SmartphoneNfc, X } from "lucide-react";
 
 import "./DevicePairedNotice.css";
 
-import type { DevicePairedEvent, DeviceRemovedEvent } from "../../shared/protocol.ts";
+import type { DevicePairedEvent, DeviceRemovedEvent } from "../../packages/protocol/protocol.ts";
 import { currentLocale, useT } from "../lib/i18n.ts";
 
 /**

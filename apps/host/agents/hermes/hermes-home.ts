@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
-import { userHome } from "../../../../server/user-home.ts";
+import { userHome } from "../../../../packages/protocol/user-home.ts";
 
 /**
  * Where Hermes keeps its data when HERMES_HOME is unset, as the pinned 0.21.5 decides it (upstream

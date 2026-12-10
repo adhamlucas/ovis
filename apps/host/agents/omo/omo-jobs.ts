@@ -1,4 +1,4 @@
-import type { OmoTask } from "../../../../shared/protocol.ts";
+import type { OmoTask } from "../../../../packages/protocol/protocol.ts";
 import { DETACHED, notificationText } from "./omo-detached.ts";
 
 /**

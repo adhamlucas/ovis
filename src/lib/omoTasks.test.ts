@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { OmoRun, OmoTask } from "../../shared/protocol.ts";
+import type { OmoRun, OmoTask } from "../../packages/protocol/protocol.ts";
 import { clockOffsetMs, endedSummary, formatElapsed, runGoing, spanMs, taskCallItems, taskResultMarkdown } from "./omoTasks.ts";
 
 const task = (over: Partial<OmoTask>): OmoTask => ({ id: "st_1", title: "t", category: null, model: null, status: "running", started_at: "2026-10-02T05:00:00Z", ended_at: null, turns: null, tool_calls: null, tokens: null, ...over });

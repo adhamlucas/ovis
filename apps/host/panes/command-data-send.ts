@@ -4,7 +4,7 @@
  * is typed as before. Once a request may have reached the agent, the command is never typed as well. A Codex on the
  * server Ovis started for it also takes a plain message at rest this way (sendCodexTextAsData).
  */
-import type { HerdrPane, SlashCommand } from "../../../shared/protocol.ts";
+import type { HerdrPane, SlashCommand } from "../../../packages/protocol/protocol.ts";
 import { servedPlan, servedStatus, servedTurn, servesCommands } from "../approvals/codex.ts";
 import { paneProcessRoots } from "./conversation.ts";
 import { HerdrError, paneGet } from "../herdr/client.ts";

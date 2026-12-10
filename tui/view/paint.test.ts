@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { GhosttyEngine, GhosttyModule } from "../../shared/ghostty/engine.ts";
+import { GhosttyEngine, GhosttyModule } from "../../packages/ghostty-wasm/engine.ts";
 import type { LayoutNode } from "../../server/herdr-core/layout-doc.ts";
 import { createEmulator } from "../emulator/ghostty.ts";
 import { type Emulator, type EngineEvents, STYLE_INVERSE, type WrittenColor } from "../emulator/index.ts";
@@ -450,7 +450,7 @@ describe("the frame painter", () => {
     expect(unplaced(frames[1]!.bytes)).toEqual([]);
 
     // The browser's width profile also lands each cell and the cursor at the model's coordinates.
-    const wasm = Bun.file(new URL("../../shared/ghostty/ghostty-vt.wasm", import.meta.url));
+    const wasm = Bun.file(new URL("../../packages/ghostty-wasm/ghostty-vt.wasm", import.meta.url));
     const { instance } = await WebAssembly.instantiate(await wasm.arrayBuffer());
     const term = new GhosttyEngine(new GhosttyModule(instance), W, H, { widths: "xterm", images: false });
     term.setMode(2027, true);

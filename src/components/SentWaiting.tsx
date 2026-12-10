@@ -1,7 +1,7 @@
 import { useContext, useEffect, useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { CircleAlert, Clock, X } from "lucide-react";
 
-import type { ConversationPart } from "../../shared/protocol.ts";
+import type { ConversationPart } from "../../packages/protocol/protocol.ts";
 import { agentDisplayLabel } from "../lib/compose.ts";
 import { useT } from "../lib/i18n.ts";
 import { agentName } from "../lib/runtimeMove.ts";

@@ -1,6 +1,6 @@
 import { expect, it, spyOn } from "bun:test";
 import { act } from "react";
-import type { Machine } from "../../shared/machines.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
 import * as Api from "../lib/api.ts";
 import type { MyPc } from "../lib/account/myPcs.ts";
 import type { DesktopKeyPcs } from "../lib/account/desktopPcs.ts";

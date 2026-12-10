@@ -22,7 +22,7 @@
  * protocol to, for what one extension file does here. Measured on omp 18.14.0 and 19.2.1 (19.2.0 moved the extensions'
  * rendering to its own UI library; `ui.approve`, its prompt and the events this uses stayed as they were).
  */
-import { meetsMinVersion } from "../../../shared/agent-catalog.ts";
+import { meetsMinVersion } from "../../../packages/protocol/agent-catalog.ts";
 import type { ApprovalDecision } from "./hub.ts";
 import { contextUsage, extensionApprovals } from "./extension.ts";
 

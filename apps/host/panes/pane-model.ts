@@ -1,9 +1,9 @@
 /**
- * GET and POST /api/pane/model (shared/pane-model.ts): the composer's model switch, for the panes whose agent Ovis can
+ * GET and POST /api/pane/model (packages/protocol/pane-model.ts): the composer's model switch, for the panes whose agent Ovis can
  * ask and tell as data (pane-models/: ModelControl). A change names one of the choices the agent listed just before,
  * and the answer is what the agent reports right after: nothing here guesses a value.
  */
-import { changeApplied, type PaneModelChange } from "../../../shared/pane-model.ts";
+import { changeApplied, type PaneModelChange } from "../../../packages/protocol/pane-model.ts";
 import { ModelChangeFailed, type ModelControl } from "../pane-models/model-control.ts";
 import { terminalModelControl } from "../pane-models/terminal-model.ts";
 import { badRequest, conflictResponse, errorResponse, jsonResponse, readJsonObject, setRequestRoute } from "../platform/http.ts";

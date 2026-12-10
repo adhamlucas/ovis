@@ -1,5 +1,5 @@
-import type { Machine } from "../../shared/machines.ts";
-import type { ServerMessage } from "../../shared/protocol.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
+import type { ServerMessage } from "../../packages/protocol/protocol.ts";
 import { machineWithPaneStatus } from "./snapshot.ts";
 
 type PaneStatus = Extract<ServerMessage, { type: "pane-status" }>;

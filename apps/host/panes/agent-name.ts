@@ -1,8 +1,8 @@
-import { AGENT_NAME_MAX_LENGTH as MAX_LENGTH } from "../../../shared/agent-name.ts";
+import { AGENT_NAME_MAX_LENGTH as MAX_LENGTH } from "../../../packages/protocol/agent-name.ts";
 
 /**
  * herdr's agent.start takes a name no other agent in the session holds (it answers
- * `agent_name_taken` otherwise), and a name follows the rule in shared/agent-name.ts
+ * `agent_name_taken` otherwise), and a name follows the rule in packages/protocol/agent-name.ts
  * (`invalid_agent_name`).
  */
 

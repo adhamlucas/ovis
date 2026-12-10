@@ -1,5 +1,5 @@
-import type { ConversationPart, ConversationTurn } from "../../shared/protocol.ts";
-import { matchPart, searchPattern } from "../../shared/conversation-search.ts";
+import type { ConversationPart, ConversationTurn } from "../../packages/protocol/protocol.ts";
+import { matchPart, searchPattern } from "../../packages/protocol/conversation-search.ts";
 import { turnSkills } from "./skillActivity.ts";
 import { isTodoTool, todoSnapshot, type TodoItem } from "./todos.ts";
 import { t } from "./i18n.ts";
@@ -161,7 +161,7 @@ export function endedOnAnswer(turn: ConversationTurn): boolean {
 }
 
 /**
- * `state` is the transcript's own word for it (shared/protocol.ts):
+ * `state` is the transcript's own word for it (packages/protocol/protocol.ts):
  * `unknown` when it records none (Codex after its output, other agents, older servers).
  */
 export interface TodoAttempt {

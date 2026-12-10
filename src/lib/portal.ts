@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { PortalAuth, PortalStatus } from "../../shared/protocol.ts";
+import type { PortalAuth, PortalStatus } from "../../packages/protocol/protocol.ts";
 import { fetchPortal, requestPortal } from "./api.ts";
 import { usePageVisible } from "./visibility.ts";
 

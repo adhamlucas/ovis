@@ -9,7 +9,7 @@ import * as herdr from "../../herdr/client.ts";
 import * as processStart from "../../platform/process-start.ts";
 import { museModel, musePrompt, museResult, museToolOutput, MuseUnavailable, parseMuseTranscript } from "./muse.ts";
 import { isMuseExecutable, museSessionLive, parseMuseLock, resolveMuseBinding, resolveMuseSession, sessionBinding } from "./muse-store.ts";
-import type { ConversationPart, HerdrPane, SessionSnapshot } from "../../../../shared/protocol.ts";
+import type { ConversationPart, HerdrPane, SessionSnapshot } from "../../../../packages/protocol/protocol.ts";
 
 type Tool = Extract<ConversationPart, { kind: "tool" }>;
 const fixture = readFileSync(join(import.meta.dir, "../../fixtures/muse/session.jsonl"), "utf8");

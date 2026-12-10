@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { parseMarkdown, type InlineNode, type MarkdownBlock } from "../../shared/markdown.ts";
+import { parseMarkdown, type InlineNode, type MarkdownBlock } from "../../packages/protocol/markdown.ts";
 
 const text = (nodes: InlineNode[]): string => nodes.map((node) => node.type === "text" || node.type === "code" || node.type === "math" ? node.value
   : node.type === "image" ? `[img ${node.alt}]` : text(node.children)).join("");

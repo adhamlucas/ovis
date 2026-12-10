@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../../shared/property.test-helpers.ts";
+import { fc } from "../../../packages/protocol/property.test-helpers.ts";
 import { freeAgentName } from "./agent-name.ts";
 
 test("agent naming finds the first available suffix without exceeding the protocol's name limit (#328)", () => {

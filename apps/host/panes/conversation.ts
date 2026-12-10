@@ -37,8 +37,8 @@ import { isDshProcess, jobDsh, resolveDshTranscript, dshConversation, dshToolOut
 import { isKiroChatProcess, resolveKiroTranscript, kiroConversation, kiroToolOutput, type KiroTranscript } from "../agents/kiro/kiro.ts";
 import { authorizedTranscript } from "../agents/common/transcript-store.ts";
 
-import type { ConversationMetadata, ConversationTurn, HerdrPane, SessionSnapshot } from "../../../shared/protocol.ts";
-import { OPENCODE_LAST_SEEN_SOURCE } from "../../../shared/opencode-session.ts";
+import type { ConversationMetadata, ConversationTurn, HerdrPane, SessionSnapshot } from "../../../packages/protocol/protocol.ts";
+import { OPENCODE_LAST_SEEN_SOURCE } from "../../../packages/protocol/opencode-session.ts";
 import { agentGet, herdrSocketPath, paneProcessInfo, paneRead, paneScrollInfo, sessionSnapshot, type ProcessInfo } from "../herdr/client.ts";
 import { resolveAgent } from "../agents/common/pane-context.ts";
 import { followServedThread, servedStatus } from "../approvals/codex.ts";
@@ -96,7 +96,7 @@ import { commandTranscriptRecords, PI_EVIDENCE_TYPES, type CommandTranscriptReco
 import { type ClaudeBranch, claudeForks, followClaudeBranch, type PromptChain, turnStarts } from "./transcript-turns.ts";
 import { copilotSetAside } from "../agents/copilot/copilot.ts";
 import { DevinLockMissing, devinLockProof, devinSessionForPane, isDevinProcess, type DevinLockProof } from "../agents/devin/devin-session.ts";
-import { userHome } from "../../../server/user-home.ts";
+import { userHome } from "../../../packages/protocol/user-home.ts";
 
 export { isOmoProcess } from "../agents/omo/omo.ts";
 export { devinSessionForPane, isDevinProcess } from "../agents/devin/devin-session.ts";

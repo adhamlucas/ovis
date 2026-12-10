@@ -4,7 +4,7 @@ import * as fs from "node:fs";
 import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import type { ConversationPart } from "../../../../shared/protocol.ts";
+import type { ConversationPart } from "../../../../packages/protocol/protocol.ts";
 import { aroundBlobOpenForTests, blobPlatformForTests, ompBlobAnchor, ompBlobPicture } from "../common/codex-images.ts";
 import { betweenAuthorizationForTests, forgetTranscriptState, ompAuthorizedTranscript, ompTranscriptImage, transcriptPage } from "../../panes/conversation.ts";
 import { spawnSync } from "node:child_process";

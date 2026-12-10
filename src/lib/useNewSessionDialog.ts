@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { SessionHistoryAgent } from "../../shared/protocol.ts";
-import type { Machine } from "../../shared/machines.ts";
+import type { SessionHistoryAgent } from "../../packages/protocol/protocol.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
 import type { NewTabTarget } from "../components/NewSessionDialog.tsx";
 import type { WorktreeRequest } from "../components/WorktreeDialog.tsx";
 import type { CreateDraft } from "./deepLink.ts";

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { HIGHLIGHT_LIMIT, HIGHLIGHTS_PER_GROUP, RELEASES_LIMIT, SUMMARY_GROUPS, SUMMARY_LANGUAGES } from "../../../../shared/update.ts";
+import { HIGHLIGHT_LIMIT, HIGHLIGHTS_PER_GROUP, RELEASES_LIMIT, SUMMARY_GROUPS, SUMMARY_LANGUAGES } from "../../../../packages/protocol/update.ts";
 import { compareVersions, NOTES_BUDGET, releaseNotes, releaseSummaries, SUMMARIES_FILE } from "./release-notes.ts";
 
 const CHANGELOG = `# Changelog

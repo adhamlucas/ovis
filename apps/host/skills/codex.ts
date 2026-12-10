@@ -1,6 +1,6 @@
 import { lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { basename, dirname, join, relative, sep, win32 } from "node:path";
-import type { CommandForm, SlashCommand } from "../../../shared/protocol.ts";
+import type { CommandForm, SlashCommand } from "../../../packages/protocol/protocol.ts";
 import type { AgentCommandSource } from "./index.ts";
 import { ancestorsToRepoRoot, canonicalFile as canonical, environRecord, environValue, MAX_WALK_FOLDERS, piTemplates, plainObject, readFrontmatter, readSkillText } from "./walk.ts";
 

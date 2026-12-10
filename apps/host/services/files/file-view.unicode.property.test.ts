@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fc } from "../../../../shared/property.test-helpers.ts";
+import { fc } from "../../../../packages/protocol/property.test-helpers.ts";
 import { pathsByName } from "./file-view.ts";
 
 const name = fc.string({ unit: fc.constantFrom("é", "Å", "ñ", "ö", "한"), minLength: 1, maxLength: 8 });

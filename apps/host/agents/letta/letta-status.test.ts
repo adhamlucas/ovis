@@ -1,12 +1,12 @@
 import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { HerdrPane } from "../../../../shared/protocol.ts";
+import type { HerdrPane } from "../../../../packages/protocol/protocol.ts";
 import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { createLettaStatus, lettaMessagesFile, lettaPanes, lettaRefreshKey, lettaTitleStatus, lettaTurnAfter } from "./letta-status.ts";
 import { noTurn } from "../omo/omo-status.ts";
-import { withTempDir } from "../../../../shared/fs-test-helpers.ts";
+import { withTempDir } from "../../../../packages/protocol/fs-test-helpers.ts";
 
 // One turn of letta-code 0.34.44's local backend (old-desktop, 2026-11-08): the prompt, a Bash call, its result, the answer
 const turn = readFileSync(join(import.meta.dir, "../../fixtures/letta/messages-turn-0.34.44.jsonl"), "utf8").trim().split("\n");

@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { MovePlan } from "../../../../shared/runtime-move.ts";
+import type { MovePlan } from "../../../../packages/protocol/runtime-move.ts";
 import { readJournal, runMove, settleJournal, type MoveDestination, type MoveSource } from "./runtime-move-run.ts";
 
 const root = mkdtempSync(join(tmpdir(), "ovis-runtime-move-run-"));

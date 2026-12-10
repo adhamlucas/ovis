@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { closeSync, constants, fstatSync, openSync } from "node:fs";
 
-import type { ConversationMetadata, ConversationResponse, ConversationTurn } from "../../../../shared/protocol.ts";
+import type { ConversationMetadata, ConversationResponse, ConversationTurn } from "../../../../packages/protocol/protocol.ts";
 
 /**
  * A transcript is read a page at a time, the newest page re-read on every append

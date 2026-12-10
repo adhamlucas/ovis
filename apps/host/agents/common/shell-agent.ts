@@ -21,9 +21,9 @@ import { isGjcProcess } from "../gjc/gjc-runtime.ts";
 import { isOmoProcess, omoProcessIdentity } from "../omo/omo.ts";
 import { psQuote } from "../../platform/powershell.ts";
 import { descendantArgv, windowsProcessTable } from "../../platform/windows-processes.ts";
-import { userHome } from "../../../../server/user-home.ts";
+import { userHome } from "../../../../packages/protocol/user-home.ts";
 import { COMPILED } from "../../platform/entries.ts";
-import { AGENT_CATALOG } from "../../../../shared/agent-catalog.ts";
+import { AGENT_CATALOG } from "../../../../packages/protocol/agent-catalog.ts";
 
 export const SHELL_AGENTS: Record<string, (argv: readonly string[]) => boolean> = {
   omo: isOmoProcess,

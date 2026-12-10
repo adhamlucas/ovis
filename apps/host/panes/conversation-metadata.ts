@@ -5,7 +5,7 @@ import { copilotRecords } from "../agents/copilot/copilot.ts";
 import { museModel } from "../agents/muse/muse.ts";
 import { localCommandStdout } from "../agents/claude/claude-transcript.ts";
 import { CLAUDE_FAMILY, VERSION } from "../agents/common/start-screen.ts";
-import type { ConversationMetadata, ConversationResponse } from "../../../shared/protocol.ts";
+import type { ConversationMetadata, ConversationResponse } from "../../../packages/protocol/protocol.ts";
 
 type RecordValue = Record<string, unknown>;
 const record = (value: unknown): RecordValue => value !== null && typeof value === "object" && !Array.isArray(value) ? value as RecordValue : {};

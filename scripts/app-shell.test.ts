@@ -8,9 +8,9 @@ import { appHome, appOrigin, writeNativeOrigin } from "../app/scripts/hosted-ori
 import { pretendardCss } from "../app/scripts/pretendard.ts";
 // @ts-expect-error app/web is plain JavaScript the app carries as is, without types
 import { APP_HOME, APP_ORIGIN, homeHost, knownLogins, listedProviders, loopbackHost, openFailure, parseAddress, relayLink, sshDetails, sshOrAddress, savedPcLabel, tabPcs, tailnetHost } from "../app/web/shell.js";
-import { exportPublicKey, generateKeyPair } from "../shared/relay-e2ee.ts";
+import { exportPublicKey, generateKeyPair } from "../packages/mux/relay-e2ee.ts";
 import { SHELL_META, shellHeaders, shellPolicies } from "./shell-build.ts";
-import { encodeOffer } from "../shared/relay-offer.ts";
+import { encodeOffer } from "../packages/mux/relay-offer.ts";
 
 const SERVER_ID = "0123456789abcdef0123456789abcdef";
 const offer = { v: 1 as const, server_id: SERVER_ID, server_public_key: exportPublicKey(generateKeyPair().publicKey), relay: "wss://relay.ovis.sh", code: "123456", name: "Studio PC" };

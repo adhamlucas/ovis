@@ -36,15 +36,15 @@ export function cacheKey(root: string, env: Record<string, string | undefined>, 
   if (status === null) return { bypass: "git status failed" };
   if (status !== "") return { bypass: "the checkout has uncommitted changes" };
   // files git ignores where Vite reads (public/ is copied whole): not the commit's either
-  const read = ["index.html", "vite.config.ts", "public", "scripts", "src", "shared"];
+  const read = ["index.html", "vite.config.ts", "public", "scripts", "src", "packages/protocol", "packages/crypto", "packages/mux", "packages/ghostty-wasm"];
   // a link git tracks is unchanged to git when what it points at changes, and Vite follows it
   const staged = git(root, ["ls-files", "-s", "--", ...read]);
   if (staged === null) return { bypass: "git ls-files failed" };
   if (staged.split("\n").some((line) => line.startsWith("120000 "))) return { bypass: "a tracked link where the build reads" };
   const ignored = git(root, ["ls-files", "--others", "--ignored", "--exclude-standard", "--", ...read]);
   if (ignored === null) return { bypass: "git ls-files failed" };
-  // the type declarations typecheck emits (shared/vendor/paseo-e2ee/dist) are never bundled
-  if (ignored.split("\n").some((path) => path !== "" && !/^shared\/vendor\/[^/]+\/dist\/.+(?:\.d\.ts(?:\.map)?|\.tsbuildinfo)$/.test(path))) return { bypass: "ignored files where the build reads" };
+  // the type declarations typecheck emits (packages/crypto/vendor/paseo-e2ee/dist) are never bundled
+  if (ignored.split("\n").some((path) => path !== "" && !/^packages\/crypto\/vendor\/[^/]+\/dist\/.+(?:\.d\.ts(?:\.map)?|\.tsbuildinfo)$/.test(path))) return { bypass: "ignored files where the build reads" };
   // vite.config.ts stamps the version of a release tag at HEAD, which a commit may get after it was built
   const tags = git(root, ["tag", "--points-at", "HEAD"]);
   if (tags === null) return { bypass: "git tag failed" };

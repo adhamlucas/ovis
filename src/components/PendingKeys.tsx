@@ -3,7 +3,7 @@ import { X } from "lucide-react";
 
 import "./PendingKeys.css";
 
-import type { PendingKey } from "../../shared/machines.ts";
+import type { PendingKey } from "../../packages/protocol/machines.ts";
 import { useT } from "../lib/i18n.ts";
 
 /**

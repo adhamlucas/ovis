@@ -18,7 +18,7 @@
  * a model switch, a move in its tree (/tree) and a compaction: the session file records what a request filled but not the window, which a reader
  * of pi's catalogs on disk (pi-models.ts) cannot know for a model pi has built in.
  */
-import { meetsMinVersion } from "../../../shared/agent-catalog.ts";
+import { meetsMinVersion } from "../../../packages/protocol/agent-catalog.ts";
 import { ALLOW_LABEL, DENY_LABEL, contextUsage, extensionApprovals } from "./extension.ts";
 
 export const PI_HOOK_MIN_VERSION = "1.4.0";

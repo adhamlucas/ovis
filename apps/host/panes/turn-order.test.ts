@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { parseClaudeTranscript } from "./conversation.ts";
 import { parseOmpTranscript } from "../agents/common/transcript-records.ts";
 import { turnSegments } from "../../../src/lib/workBlocks.ts";
-import type { ConversationTurn } from "../../../shared/protocol.ts";
+import type { ConversationTurn } from "../../../packages/protocol/protocol.ts";
 
 const jsonl = (...records: unknown[]) => records.map((record) => JSON.stringify(record)).join("\n");
 

@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { join, relative, sep } from "node:path";
-import type { CommandForm, SlashCommand } from "../../../shared/protocol.ts";
+import type { CommandForm, SlashCommand } from "../../../packages/protocol/protocol.ts";
 import type { AgentCommandSource } from "./index.ts";
 import { createWalkBudget, environValue, isDirectory, walkSkills } from "./walk.ts";
 

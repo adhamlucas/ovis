@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../../shared/property.test-helpers.ts";
+import { fc } from "../../../packages/protocol/property.test-helpers.ts";
 import { ReplayBuffer, wireBytes } from "./output-window.ts";
 
 test("a joiner needs a repaint exactly when a UTF-8 stream has lost bytes from its beginning (#1323)", () => {

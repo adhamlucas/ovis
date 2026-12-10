@@ -1,9 +1,9 @@
 import { readSeenPcs } from "./seenPcs.ts";
 import { describe, expect, it } from "bun:test";
-import { FakeAccountService } from "../../../shared/account-service-fake.ts";
-import type { AccountAddTarget } from "../../../shared/machines.ts";
-import { exportPublicKey, generateKeyPair, importPublicKey } from "../../../shared/relay-e2ee.ts";
-import { deriveServerId } from "../../../shared/relay-server-proof.ts";
+import { FakeAccountService } from "../../../packages/mux/account-service-fake.ts";
+import type { AccountAddTarget } from "../../../packages/protocol/machines.ts";
+import { exportPublicKey, generateKeyPair, importPublicKey } from "../../../packages/mux/relay-e2ee.ts";
+import { deriveServerId } from "../../../packages/crypto/relay-server-proof.ts";
 import { AccountService } from "./service.ts";
 import { addOverSsh, sshAddListed, sshAddOffered, type SshTake } from "./sshAdd.ts";
 import { memoryAccountStore } from "./store.ts";

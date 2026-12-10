@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import type { Machine } from "../../shared/machines.ts";
-import type { AgentInfo, HerdrPane, SessionSnapshot } from "../../shared/protocol.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
+import type { AgentInfo, HerdrPane, SessionSnapshot } from "../../packages/protocol/protocol.ts";
 import { setAgentRowTokens } from "../lib/agentRowTokens.ts";
 import { SettingsProvider } from "../lib/settings.ts";
 import { SidebarActivityProvider } from "../lib/sidebarActivity.tsx";

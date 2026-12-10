@@ -1,4 +1,4 @@
-import type { UsageLoginPrompt } from "../../shared/usage-login.ts";
+import type { UsageLoginPrompt } from "../../packages/protocol/usage-login.ts";
 
 /**
  * How a browser-followed sign-in came out once its CLI exited, from the provider's sign-ins on the PC

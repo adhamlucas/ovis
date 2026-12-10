@@ -11,7 +11,7 @@
  */
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { TELEMETRY_HARNESSES } from "../shared/telemetry.ts";
+import { TELEMETRY_HARNESSES } from "../packages/protocol/telemetry.ts";
 
 export const COUNTS_INSTALLS = "Installs that sent button counts, per width, the last 7 finished days";
 export const COUNTS_BUCKETS = "Button counts per width: installs that used each, and days per range, the last 7 finished days";

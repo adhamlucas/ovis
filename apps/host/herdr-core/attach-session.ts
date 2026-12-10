@@ -1,4 +1,4 @@
-import { TERMINAL_HISTORY_LINES } from "../../../shared/terminal-flow.ts";
+import { TERMINAL_HISTORY_LINES } from "../../../packages/protocol/terminal-flow.ts";
 import type { Channel, HcConnection } from "../../../server/herdr-core/connection.ts";
 
 /** Asks the viewer's terminal for its colours, cursor colour and cell size; DA1 marks the end (as `hc attach` asks). */

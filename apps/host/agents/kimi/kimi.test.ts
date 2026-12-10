@@ -11,7 +11,7 @@ import { kimiTranscriptForPane, kimiWireForPane, kimiWireForWindowsProcesses, pa
 import { processStartedAt } from "../../platform/process-start.ts";
 import * as windowsProcesses from "../../platform/windows-processes.ts";
 import { tryWindowsProcessTable, windowsTableWatermark, type ProcessRow } from "../../platform/windows-processes.ts";
-import type { HerdrPane } from "../../../../shared/protocol.ts";
+import type { HerdrPane } from "../../../../packages/protocol/protocol.ts";
 import { TOOL_OUTPUT_CHARS } from "../common/tool-output.ts";
 import { turnStarts } from "../../panes/transcript-turns.ts";
 

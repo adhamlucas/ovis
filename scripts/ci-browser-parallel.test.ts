@@ -639,7 +639,7 @@ describe("the scripts a change to the server alone leaves out", () => {
   /** A repository of `files`, with the demo app's entries unless `files` names them. */
   const repoOf = (files: Record<string, string>): string => {
     const root = mkdtempSync(join(tmpdir(), "demo-only-"));
-    const app = { "scripts/demo-build.ts": "", "vite.config.ts": "import './scripts/build-plugin.ts';", "scripts/build-plugin.ts": "", "src/main.tsx": "import '../shared/protocol.ts';", "src/pwa.ts": "", "site/demo/transport.ts": "import '../../src/lib/api';", "src/lib/api.ts": "", "shared/protocol.ts": "" };
+    const app = { "scripts/demo-build.ts": "", "vite.config.ts": "import './scripts/build-plugin.ts';", "scripts/build-plugin.ts": "", "src/main.tsx": "import '../packages/protocol/protocol.ts';", "src/pwa.ts": "", "site/demo/transport.ts": "import '../../src/lib/api';", "src/lib/api.ts": "", "packages/protocol/protocol.ts": "" };
     for (const [file, text] of Object.entries({ ...app, ...files })) {
       mkdirSync(join(root, file, ".."), { recursive: true });
       writeFileSync(join(root, file), text);
@@ -653,7 +653,7 @@ describe("the scripts a change to the server alone leaves out", () => {
 
   it("are the demo scripts that load no file of the server through any chain", () => {
     withRepo({
-      "scripts/pure-demo-regression.ts": "import { x } from './lib/page.ts'; import '../shared/protocol.ts';",
+      "scripts/pure-demo-regression.ts": "import { x } from './lib/page.ts'; import '../packages/protocol/protocol.ts';",
       "scripts/lib/page.ts": "import '../../src/lib/api';",
       "scripts/deep-demo-regression.ts": "import './lib/helper';",
       "scripts/lib/helper.ts": "export const load = () => import('../../apps/host/platform/http.ts');",

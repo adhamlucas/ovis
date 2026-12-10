@@ -45,7 +45,7 @@ async function fileAction(scope: Locator | Page, name: string): Promise<Locator>
 }
 import { sheetEntryLeft, sheetsSettled } from "./sheets-settled.ts";
 import { runMoreItem } from "./header-more.ts";
-import type { Machine } from "../shared/protocol.ts";
+import type { Machine } from "../packages/protocol/protocol.ts";
 import { chromePath } from "./chrome-path.ts";
 import { routeDrained } from "./drained-route.ts";
 

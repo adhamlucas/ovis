@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { LOCAL_MACHINE } from "../../shared/machines.ts";
+import { LOCAL_MACHINE } from "../../packages/protocol/machines.ts";
 import { useMachineApi, useMachineId } from "./machineContext.tsx";
 
 const probes = new Map<string, Promise<boolean>>();

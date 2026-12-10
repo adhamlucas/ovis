@@ -26,7 +26,7 @@ import { homedir, tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, posix, relative, resolve, sep, win32 } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import type { SessionHistoryAgent, SessionHistoryRow } from "../../../shared/protocol.ts";
+import type { SessionHistoryAgent, SessionHistoryRow } from "../../../packages/protocol/protocol.ts";
 import { agyUserText } from "../agents/agy/agy.ts";
 import { claudeProjectDir } from "../agents/claude/claude-store.ts";
 import { cmdSlug } from "../agents/cmd/cmd.ts";
@@ -36,7 +36,7 @@ import { directoryKey, interactiveCodexRollout, storedCwds, withoutVerbatimPrefi
 import { hermesHome } from "../agents/hermes/hermes-home.ts";
 import { ompStoreLayout } from "../agents/omp/omp.ts";
 import { opencodeDatabasePath } from "../agents/opencode/opencode.ts";
-import { environmentHome } from "../../../server/user-home.ts";
+import { environmentHome } from "../../../packages/protocol/user-home.ts";
 import { defaultPiSessionReader, PI_CACHE_ENTRIES, PI_HEADER_DEADLINE_MS, PiMetadataBusy, PiMetadataDeadline, type PiSessionReader } from "../agents/pi/pi-session-metadata.ts";
 import type { PiLabel } from "../agents/pi/pi-session-label.ts";
 import { STORED_SESSION_ARG, STORED_SESSION_ID } from "./session-resume.ts";

@@ -3,7 +3,7 @@ import { MachineCodeForAccountError } from "../services/machines/machine-profile
 import { errorResponse, jsonResponse, readJsonObject, setRequestRoute } from "../platform/http.ts";
 import type { ServerContext } from "../routes/dispatch.ts";
 import { RELAY_CONTROLS } from "../routes/dispatch-routes.ts";
-import { accountLabel } from "../../../shared/account-asker.ts";
+import { accountLabel } from "../../../packages/protocol/account-asker.ts";
 import { updateRequestAllowed } from "../services/updates/update-api.ts";
 import { joinVerdict } from "./join-verdict.ts";
 import { ACCOUNT_ID, AccountServiceOffError, NoAccountNamedError, ResetRegistryUnavailableError } from "./service.ts";

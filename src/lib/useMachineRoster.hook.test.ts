@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { act, createElement, useCallback, useRef, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { MACHINE_ACTIONS_QUERY, type Machine, type MachineEvent, type PendingKey } from "../../shared/machines.ts";
-import { signPairProof } from "../../shared/pair-fingerprint.ts";
+import { MACHINE_ACTIONS_QUERY, type Machine, type MachineEvent, type PendingKey } from "../../packages/protocol/machines.ts";
+import { signPairProof } from "../../packages/protocol/pair-fingerprint.ts";
 import { memberRow, pairingPc, phone } from "../../apps/host/account/pairing.test-helpers.ts";
 import { bounded } from "../../apps/host/relay/test-helpers.ts";
 import { PendingKeys } from "../components/PendingKeys.tsx";
@@ -10,11 +10,11 @@ import { declinePendingKey } from "./api.ts";
 import type { MachineEventSocket } from "./machineEventStream.ts";
 import type { MachineSessionRegistry } from "./machineSession.ts";
 import { openPage, type Page } from "./page.fixture.ts";
-import type { ServerMessage } from "../../shared/protocol.ts";
+import type { ServerMessage } from "../../packages/protocol/protocol.ts";
 import { SettingsProvider } from "./settings.ts";
 import { CarrierDownError, getTransport, setTransport, type EventSourceLike } from "./transport.ts";
 import { sameData, useRosterEvents, useRosterLoader } from "./useMachineRoster.ts";
-import { expandMachineEvent, UNASKED_ROSTER_WIRE, wireMachineEvent } from "../../shared/compact-agents.ts";
+import { expandMachineEvent, UNASKED_ROSTER_WIRE, wireMachineEvent } from "../../packages/protocol/compact-agents.ts";
 import { HerdrSocket } from "./ws.ts";
 
 const ROSTER_READ = `/api/machines?compact_agents=1&${MACHINE_ACTIONS_QUERY}`;

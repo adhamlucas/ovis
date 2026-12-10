@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../../../shared/property.test-helpers.ts";
+import { fc } from "../../../../packages/protocol/property.test-helpers.ts";
 import { matchCodexTranscript } from "./codex.ts";
 
 test("a competing Codex history cannot claim the screen based only on a superseded prompt (#2699)", () => {

@@ -1,6 +1,6 @@
 import { closeSync, fstatSync, openSync, opendirSync, readdirSync, readFileSync, readlinkSync, readSync, realpathSync, statSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
-import type { HerdrPane } from "../../../../shared/protocol.ts";
+import type { HerdrPane } from "../../../../packages/protocol/protocol.ts";
 import { darwinProcess } from "../claude/claude-store.ts";
 import { paneProcessInfo } from "../../herdr/client.ts";
 import { processStartIdentity } from "../../platform/process-start.ts";

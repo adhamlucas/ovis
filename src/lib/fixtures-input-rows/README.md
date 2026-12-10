@@ -10,7 +10,7 @@ checks off and no account where it could run without one.
 - `<agent>/<name>.frames.jsonl`: herdr observe frames (`terminal.frame`) decoded to text, one per
   line as `{cols, rows, data}`. Each frame is one synchronized-update block, as the attach stream
   draws it.
-- `<agent>/draft-*`: an agent's own input box for the chat send's draft check (`shared/input-row.ts`
+- `<agent>/draft-*`: an agent's own input box for the chat send's draft check (`packages/protocol/input-row.ts`
   `typedDraft`): `draft-empty` at rest, `draft-typed` with `leftover draft` typed, `draft-slash` with
   `/mo` typed and the command list open, and for some agents `draft-lines` or `draft-multiline`.
   `kilo/draft-session-*` are Kilo's box under its first answer. `pi/powerline-*-200.ansi` keep only

@@ -1,4 +1,4 @@
-import type { InlineNode } from "../../shared/markdown.ts";
+import type { InlineNode } from "../../packages/protocol/markdown.ts";
 
 function inlinePlain(nodes: readonly InlineNode[]): string {
   let out = "";

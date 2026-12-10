@@ -15,7 +15,7 @@
 import { createHash } from "node:crypto";
 import { closeSync, constants, openSync, writeSync } from "node:fs";
 import { readlink } from "node:fs/promises";
-import { meetsMinVersion } from "../../../../shared/agent-catalog.ts";
+import { meetsMinVersion } from "../../../../packages/protocol/agent-catalog.ts";
 import { claudeForegroundSession, claudeResumeArgv, darwinProcess, isClaudeProcess } from "../claude/claude-store.ts";
 import { codexShownRollout, rolloutThread } from "../codex/codex.ts";
 import { codexResumeArgv } from "../../approvals/codex.ts";

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { resolveLanguage } from "./i18n.ts";
 
 test("adding lower-priority supported languages cannot override a preferred English variant (#496)", () => {

@@ -6,8 +6,8 @@ released only by an authenticated cumulative RECEIVED. A successful local send
 does not release either limit.
 
 These are pre-release v1 policy changes. Both endpoints use
-`shared/relay-mux-engine.ts`; WELCOME validates the fixed HTTP window from
-`shared/relay-mux.ts`. An old WELCOME window is refused as `protocol_error`,
+`packages/mux/relay-mux-engine.ts`; WELCOME validates the fixed HTTP window from
+`packages/mux/relay-mux.ts`. An old WELCOME window is refused as `protocol_error`,
 not silently interpreted with new credit. No deployed protocol is migrated.
 
 | Limit | Per direction |
@@ -104,7 +104,7 @@ socket buffers, or whole-file blobs owned by the application.
 
 ```sh
 # Deterministic acceptance and original credit/fairness/isolation/deadlock tests.
-bun test shared/relay-mux-throughput.test.ts shared/relay-mux-engine.test.ts
+bun test packages/protocol/relay-mux-throughput.test.ts packages/mux/relay-mux-engine.test.ts
 ```
 
 The carrier accepts sends immediately, then serializes protected-wire byte costs

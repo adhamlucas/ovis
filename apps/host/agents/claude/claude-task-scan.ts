@@ -1,4 +1,4 @@
-import type { OmoTask } from "../../../../shared/protocol.ts";
+import type { OmoTask } from "../../../../packages/protocol/protocol.ts";
 import { PARENT_WINDOW, type ClaudeSubagentStatus } from "./claude-subagents.ts";
 import { historyVersion, waitCommandHistory } from "./claude-command-history.ts";
 import { FileBusyError, fileTask } from "../../platform/file-pool.ts";

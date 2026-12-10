@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import type { ServerMessage } from "../../shared/protocol.ts";
+import type { ServerMessage } from "../../packages/protocol/protocol.ts";
 import { keepMachineEvents, type MachineEventSocket } from "./machineEventStream.ts";
 
 it("hands the fallback the roster read the PC named when it ended the socket's events, and none when it named nothing", () => {

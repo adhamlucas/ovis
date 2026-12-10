@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { chromium } from "playwright-core";
 import { runCommand } from "../apps/host/services/updates/updater.ts";
 import { workspaceCreate, workspaceClose, sessionSnapshot } from "../apps/host/herdr/client.ts";
-import type { UpdateStatus } from "../shared/update.ts";
+import type { UpdateStatus } from "../packages/protocol/update.ts";
 import { openSettingsPage } from "./settings-page.ts";
 import { chromePath } from "./chrome-path.ts";
 

@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { startBunRelay, type BunRelay } from "../../../relay/bun.ts";
 import { ATTEMPT_BYTES } from "../../../relay/pair-room.ts";
-import { PairCodeHost, normalizePairCode, splitPairCode } from "../../../shared/relay-pair-code.ts";
-import type { RelayOffer } from "../../../shared/relay-offer.ts";
-import { exportPublicKey, generateKeyPair } from "../../../shared/relay-e2ee.ts";
-import { deriveServerId } from "../../../shared/relay-server-proof.ts";
+import { PairCodeHost, normalizePairCode, splitPairCode } from "../../../packages/crypto/relay-pair-code.ts";
+import type { RelayOffer } from "../../../packages/mux/relay-offer.ts";
+import { exportPublicKey, generateKeyPair } from "../../../packages/mux/relay-e2ee.ts";
+import { deriveServerId } from "../../../packages/crypto/relay-server-proof.ts";
 import { offerFromCode, shellRelayOf, TypedCodeError } from "./pairCode.ts";
 
 let relay: BunRelay;

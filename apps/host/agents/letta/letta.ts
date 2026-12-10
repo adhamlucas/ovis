@@ -10,7 +10,7 @@
  * and a turn still running is written only when it ends.
  */
 import { closeSync, constants, fstatSync, readSync } from "node:fs";
-import type { ConversationPart, ConversationTurn } from "../../../../shared/protocol.ts";
+import type { ConversationPart, ConversationTurn } from "../../../../packages/protocol/protocol.ts";
 import { type FileIdentity, openBound, readBound } from "../common/conversation-shared.ts";
 import { FileBusyError, fileTask } from "../../platform/file-pool.ts";
 import { trimOutput } from "../common/tool-output.ts";

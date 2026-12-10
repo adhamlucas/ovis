@@ -3,15 +3,15 @@
  * `--term-*` tokens of each theme for PaneTerminal's theme object.
  */
 
-import type { TelemetrySettings } from "../../shared/telemetry.ts";
-import { MAX_PINS, mirrorPalette, SHARED_SETTING_KEYS, type SharedSettingKey } from "../../shared/preferences.ts";
-import { cutText } from "../../shared/cut-text.ts";
+import type { TelemetrySettings } from "../../packages/protocol/telemetry.ts";
+import { MAX_PINS, mirrorPalette, SHARED_SETTING_KEYS, type SharedSettingKey } from "../../packages/protocol/preferences.ts";
+import { cutText } from "../../packages/protocol/cut-text.ts";
 import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { DEFAULT_THEME, terminalColors, themeColor as themeTableColor, type DrawnTheme, type ThemeId } from "./themes.ts";
 import { bootRows, drawnTheme, NO_CUSTOM_THEMES, sanitizeCustomThemes, type CustomThemes } from "./customThemes.ts";
 import { LANGUAGE_SETTINGS, languageLoaded, loadLanguage, LOCALE_TAGS, resolveLanguage, setCurrentLanguage, type Language, type LanguageSetting } from "./i18n.ts";
-import type { AlertPrefs, DoneAlerts } from "../../shared/notify-policy.ts";
-import { AGENT_GROUP_SORTS, type AgentGroupSort } from "../../shared/attention.ts";
+import type { AlertPrefs, DoneAlerts } from "../../packages/protocol/notify-policy.ts";
+import { AGENT_GROUP_SORTS, type AgentGroupSort } from "../../packages/protocol/attention.ts";
 import { chatFontStack, sanitizeFontFamily } from "./fontFamily.ts";
 import { fontScale, sanitizeUiFontSize, uiFontStack } from "./typography.ts";
 import { sanitizeKeyBarExtras, type KeyBarExtra } from "./keys.ts";
@@ -29,7 +29,7 @@ export type AgentOrder = "waiting" | "workspace" | "activity";
  * Name, and whether Name or Activity runs the other way (Z to A, the oldest change first)
  */
 export interface AgentSort { by: "order" | "name"; reverse: boolean }
-export { AGENT_GROUP_SORTS, type AgentGroupSort } from "../../shared/attention.ts";
+export { AGENT_GROUP_SORTS, type AgentGroupSort } from "../../packages/protocol/attention.ts";
 export type AgentMarks = "color" | "mono";
 export type UsageCount = "used" | "left";
 /** the limit a plan meter shows: the plan's week, or its short session (5 hours on Claude and Codex) */
@@ -294,7 +294,7 @@ export function telemetrySettingsSnapshot(settings: Settings): TelemetrySettings
     density: settings.density,
     sidebarRows: settings.sidebarRows,
     // Waiting first is herdr's workspace order with the waiting agents lifted: reported as that order, so the
-    // receiver's schema (shared/telemetry.ts, changed only with its deploy) keeps accepting the snapshot
+    // receiver's schema (packages/protocol/telemetry.ts, changed only with its deploy) keeps accepting the snapshot
     agentOrder: settings.agentOrder === "waiting" ? "workspace" : settings.agentOrder,
     agentMarks: settings.agentMarks,
     statusIndicators: settings.statusIndicators,

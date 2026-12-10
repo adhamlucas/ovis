@@ -8,8 +8,8 @@ import { GitBranch, X } from "lucide-react";
 
 import "./WorktreeDialog.css";
 
-import type { AgentKind, WorkspaceInfo, WorktreeEntry, WorktreeOpened } from "../../shared/protocol.ts";
-import { MAX_LABEL_CHARS } from "../../shared/labels.ts";
+import type { AgentKind, WorkspaceInfo, WorktreeEntry, WorktreeOpened } from "../../packages/protocol/protocol.ts";
+import { MAX_LABEL_CHARS } from "../../packages/protocol/labels.ts";
 import { ApiError } from "../lib/api.ts";
 import { AddAgentPanel } from "./AddAgentPanel.tsx";
 import { AgentPicker, rememberAgent, rememberedAgent } from "./AgentPicker.tsx";

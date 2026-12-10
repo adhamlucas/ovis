@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { act, createElement, useLayoutEffect } from "react";
 import { openPage, type Page } from "./page.fixture.ts";
 
-import { DEFAULT_ALERTS } from "../../shared/notify-policy.ts";
+import { DEFAULT_ALERTS } from "../../packages/protocol/notify-policy.ts";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ensurePushSubscription, pushSupported, registerPendingPush, removePushSubscription, testDevicePush } from "./push.ts";

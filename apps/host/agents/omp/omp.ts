@@ -9,7 +9,7 @@ import { heldTranscript, runsAgent, storeRelative, type StoreRoots, transcriptHe
 import { ompProcessMemory, ompRoutingEnviron, processStartTicks } from "./omp-process.ts";
 import { processStartIdentity } from "../../platform/process-start.ts";
 import { windowsHeldFile } from "../../platform/windows-held-file.ts";
-import { userHome } from "../../../../server/user-home.ts";
+import { userHome } from "../../../../packages/protocol/user-home.ts";
 import { recentWindowsProcessTable, tryWindowsProcessTable, windowsArgv, type ProcessRow } from "../../platform/windows-processes.ts";
 
 const OMP_EXECUTABLE = /(^|[\\/])omp(?:\.exe|\.[cm]?js)?$/i;

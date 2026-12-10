@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../../../shared/property.test-helpers.ts";
+import { fc } from "../../../../packages/protocol/property.test-helpers.ts";
 import { checkBoundFile, ConversationReadPending, readBound } from "./conversation-shared.ts";
 
 test("a high-bit inode keeps its identity across signed and unsigned stat representations (#4119)", () => {

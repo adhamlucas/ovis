@@ -1,4 +1,4 @@
-import type { ClientConnectionEvent, ClientConnectionEventKind, ClientConnectionTrace } from "../../../shared/protocol.ts";
+import type { ClientConnectionEvent, ClientConnectionEventKind, ClientConnectionTrace } from "../../../packages/protocol/protocol.ts";
 import { badRequest, jsonResponse } from "../platform/http.ts";
 
 const KINDS: readonly ClientConnectionEventKind[] = ["connect", "open", "connect_timeout", "close", "socket_error", "pagehide", "pageshow", "hidden", "visible", "online", "probe", "probe_retry", "probe_overdue", "probe_drop", "pong", "submit_sent", "submit_result", "submit_timeout", "submit_disconnect", "input_held", "probe_input_blocked", "closing_wait"];

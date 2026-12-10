@@ -2,7 +2,7 @@
  * GET /api/integrations: herdr's built-in agent integrations on this PC and whether each is
  * installed, as `integration.list` reports them. The dispatcher in index.ts runs the access gate first.
  */
-import type { IntegrationsResponse } from "../../../shared/integrations.ts";
+import type { IntegrationsResponse } from "../../../packages/protocol/integrations.ts";
 import { integrationList } from "../herdr/client.ts";
 import { badRequest, errorResponse, jsonResponse, setRequestRoute } from "../platform/http.ts";
 

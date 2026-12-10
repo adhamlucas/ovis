@@ -91,7 +91,7 @@ it("bundles the extension's internal modules into the installed standalone JavaS
   const output = readFileSync(result.path, "utf8");
   expect(result.action).toBe("installed");
   expect(output).toContain("session_start");
-  expect(output).not.toMatch(/from ["']\.\.\/(?:server|shared)\//);
+  expect(output).not.toMatch(/from ["'](?:\.\.\/)+(?:server|shared|packages)\//);
   expect(output.split("\n").slice(0, 2)).toEqual(["// @bun", GJC_INTEGRATION_OWNERSHIP_BANNER]);
 });
 

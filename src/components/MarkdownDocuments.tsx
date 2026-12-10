@@ -5,7 +5,7 @@ import "./MarkdownDocuments.css";
 import { FileGlyph } from "./FileGlyph.tsx";
 import { Skeleton } from "./Skeleton.tsx";
 
-import type { PaneDocuments } from "../../shared/files.ts";
+import type { PaneDocuments } from "../../packages/protocol/files.ts";
 import { ApiError } from "../lib/api.ts";
 import { useLocale, useT } from "../lib/i18n.ts";
 import { lastSeen } from "../lib/lastSeen.ts";

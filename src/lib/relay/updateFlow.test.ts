@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { MuxProtocolError, RELAY_PROTOCOL } from "../../../shared/relay-mux.ts";
+import { MuxProtocolError, RELAY_PROTOCOL } from "../../../packages/mux/relay-mux.ts";
 import { RelayTransport } from "./transport.ts";
 import { createUpdateFlow, loadObservedVersions, observedVersions } from "./updateFlow.ts";
 import type { Attempt, RelayShellState } from "./shellState.ts";
@@ -8,9 +8,9 @@ import { isValidElement, type ReactNode } from "react";
 import { RelayShell, type RelayShellProps } from "../../components/RelayShell.tsx";
 import { createShellTestPage } from "./shell.test.tsx";
 import { forgetSavedPc, mountRelayShell, type RelayShellMount } from "./shell.tsx";
-import { exportPublicKey, generateKeyPair } from "../../../shared/relay-e2ee.ts";
-import { deriveServerId } from "../../../shared/relay-server-proof.ts";
-import { encodeOffer } from "../../../shared/relay-offer.ts";
+import { exportPublicKey, generateKeyPair } from "../../../packages/mux/relay-e2ee.ts";
+import { deriveServerId } from "../../../packages/crypto/relay-server-proof.ts";
+import { encodeOffer } from "../../../packages/mux/relay-offer.ts";
 import { observedVersionOf, type RelayDevice, type RelayDeviceStore, type ShellDeviceStore, type SavedDevice } from "./device.ts";
 
 const storageKeys = ["localStorage", "sessionStorage"] as const;

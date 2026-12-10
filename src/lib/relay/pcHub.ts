@@ -1,8 +1,8 @@
 /** Device-plane decisions only. No key, clock, timer, session or roster belongs to the hub. */
-import { AccountOpenUnsupportedError } from "../../../shared/relay-channel.ts";
-import type { Machine } from "../../../shared/machines.ts";
-import { keyRefused } from "../../../shared/relay-mux.ts";
-export { keyRefused } from "../../../shared/relay-mux.ts";
+import { AccountOpenUnsupportedError } from "../../../packages/mux/relay-channel.ts";
+import type { Machine } from "../../../packages/protocol/machines.ts";
+import { keyRefused } from "../../../packages/mux/relay-mux.ts";
+export { keyRefused } from "../../../packages/mux/relay-mux.ts";
 import type { MyPc } from "../account/myPcs.ts";
 import { pcOpenability, type AccountTarget } from "./pcOpenability.ts";
 import type { RelayFailure } from "./shellState.ts";
@@ -13,7 +13,7 @@ export const ACCOUNT_READ_WAIT_MS = 8_000;
 export const PAGE_SLOTS = 3;
 export const PAGE_RETRIES = [2_000, 6_000] as const;
 export const WINDOW_RETRY_MS = 10_000;
-export { NO_ROSTER_MS } from "../../../shared/ssh-failure.ts";
+export { NO_ROSTER_MS } from "../../../packages/protocol/ssh-failure.ts";
 
 export function probeInSight(shown: boolean, hidden: boolean): boolean {
   return shown && !hidden;

@@ -1,1 +1,1 @@
-export { MAX_OSC52_BYTES, parseOsc52 } from "../../shared/osc52.ts";
+export { MAX_OSC52_BYTES, parseOsc52 } from "../../packages/protocol/osc52.ts";

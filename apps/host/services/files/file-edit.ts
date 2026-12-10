@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { type BigIntStats, closeSync, constants, fchmodSync, fchownSync, fstatSync, fsyncSync, openSync, readlinkSync, readSync, realpathSync, renameSync, statSync, unlinkSync, writeSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, parse, relative, sep } from "node:path";
 
-import { MAX_EDITABLE_TEXT_BYTES, type EditableText, type TextSaved } from "../../../../shared/files.ts";
+import { MAX_EDITABLE_TEXT_BYTES, type EditableText, type TextSaved } from "../../../../packages/protocol/files.ts";
 import type { Access } from "../access/access.ts";
 import { copyFileAttributes } from "../../platform/file-attributes.ts";
 import { openAuthorized, ownedFolders, release, resolveFilePath } from "./file-view.ts";
@@ -122,7 +122,7 @@ function decode(bytes: Uint8Array): { text: string; lineEndings: "lf" | "crlf" }
   return crlf > 0 ? { text: text.replaceAll("\r\n", "\n"), lineEndings: "crlf" } : { text, lineEndings: "lf" };
 }
 
-/** GET /api/fs/text: the file `input` names in the pane's folder `cwd`, to edit (shared/files.ts). */
+/** GET /api/fs/text: the file `input` names in the pane's folder `cwd`, to edit (packages/protocol/files.ts). */
 export function readEditableText(input: string, cwd: string): EditableText {
   const { root, requested } = locate(input, cwd);
   const current = readCurrent(requested, root);
@@ -148,7 +148,7 @@ function refusedWrite(error: unknown): unknown {
   return code === "EACCES" || code === "EPERM" || code === "EROFS" ? new TextEditRefused(403, "not_writable", "This file can't be written here") : error;
 }
 
-/** PUT /api/fs/text: `text` in place of the file `input` names, when that file still has `revision` (shared/files.ts). */
+/** PUT /api/fs/text: `text` in place of the file `input` names, when that file still has `revision` (packages/protocol/files.ts). */
 export function saveEditableText(input: string, cwd: string, revision: string, text: string): TextSaved {
   if (!/^[0-9a-f]{64}$/.test(revision)) throw new TextEditRefused(400, "invalid_revision", "revision is the SHA-256 the file was read with");
   if (text.includes("\r") || text.includes("\0") || LONE_SURROGATE.test(text)) throw new TextEditRefused(400, "invalid_text", "text has LF line endings and no NUL or unpaired surrogate");

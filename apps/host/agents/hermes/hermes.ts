@@ -4,7 +4,7 @@ import { existsSync, readFileSync, readlinkSync, realpathSync, statSync } from "
 import { isAbsolute, join } from "node:path";
 import { stat } from "node:fs/promises";
 
-import type { ConversationMetadata, ConversationPart, ConversationTurn, HerdrPane } from "../../../../shared/protocol.ts";
+import type { ConversationMetadata, ConversationPart, ConversationTurn, HerdrPane } from "../../../../packages/protocol/protocol.ts";
 import { agentGet, paneProcessInfo } from "../../herdr/client.ts";
 import { envEntry, psEnvironmentLine, readLinuxEnviron } from "../../platform/process-env.ts";
 import { answerVersion, ConversationNotStarted, ConversationUnavailable, type ConversationPage, HistoryChanged, type RecognizedConversation, TRANSCRIPT_WINDOW_BYTES } from "../common/conversation-shared.ts";
@@ -17,7 +17,7 @@ import { darwinTerminal } from "../../platform/darwin-process.ts";
 import { processStartedAt } from "../../platform/process-start.ts";
 import { hermesSkillPrompt } from "../common/skill-activity.ts";
 import { hermesHome } from "./hermes-home.ts";
-import { userHome } from "../../../../server/user-home.ts";
+import { userHome } from "../../../../packages/protocol/user-home.ts";
 import { isHermesInstalledLauncher } from "../../../../server/agent-identity.ts";
 
 export interface HermesMessageRow {

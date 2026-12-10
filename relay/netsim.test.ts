@@ -3,12 +3,12 @@ import { loadRelayIdentity } from "../apps/host/relay/identity.ts";
 import { RelayLink } from "../apps/host/relay/link.ts";
 import { RelaySession } from "../apps/host/relay/session.ts";
 import { bounded, deferred, relayDevice, relayFixture, TestClock } from "../apps/host/relay/test-helpers.ts";
-import { importPublicKey, importSecretKey, openDaemonSecureChannel } from "../shared/relay-e2ee.ts";
-import type { Transport } from "../shared/relay-e2ee.ts";
-import type { RelayDevice, RelayDeviceStore } from "../shared/relay-device.ts";
-import type { RelayOffer } from "../shared/relay-offer.ts";
-import { openRelayChannel } from "../shared/relay-channel.ts";
-import { decodeFrame, FrameType } from "../shared/relay-mux.ts";
+import { importPublicKey, importSecretKey, openDaemonSecureChannel } from "../packages/mux/relay-e2ee.ts";
+import type { Transport } from "../packages/mux/relay-e2ee.ts";
+import type { RelayDevice, RelayDeviceStore } from "../packages/mux/relay-device.ts";
+import type { RelayOffer } from "../packages/mux/relay-offer.ts";
+import { openRelayChannel } from "../packages/mux/relay-channel.ts";
+import { decodeFrame, FrameType } from "../packages/mux/relay-mux.ts";
 import { clearRelayWinners, DIRECT_HEAD_START_MS, openRelayTransport } from "../src/lib/relay/transport.ts";
 import { NETSIM_PROFILES, SimLink, SimRelay, type NetProfile, type SimSocket } from "./netsim.ts";
 

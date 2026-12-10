@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { isAbsolute, join, relative, sep } from "node:path";
 import type { AgentCommandSource } from "./index.ts";
-import type { SlashCommand } from "../../../shared/protocol.ts";
+import type { SlashCommand } from "../../../packages/protocol/protocol.ts";
 import { ancestorsToRepoRoot, description, environRecord, walkSkills } from "./walk.ts";
 
 // From GJC's builtin-registry.ts at e9179a14cb19d0f34e0da199f10f89793ddac60a (v0.18.12),

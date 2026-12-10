@@ -1,4 +1,4 @@
-import type { SessionSnapshot } from "../../../shared/protocol.ts";
+import type { SessionSnapshot } from "../../../packages/protocol/protocol.ts";
 import type { Roster } from "./card-waits.ts";
 import { agentProcesses } from "./conversation.ts";
 import { collapseCopilotLauncher, readCopilotForeground } from "../agents/copilot/copilot-foreground.ts";

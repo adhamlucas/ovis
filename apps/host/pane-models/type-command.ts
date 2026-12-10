@@ -3,7 +3,7 @@
  * and `/effort` commands). Serializes commands per pane and verifies the pane still runs the same foreground program
  * at an empty, unblocked prompt before asking herdr-core to type the single line.
  */
-import { MAX_FIRST_MESSAGE_CHARS, hasNoControlCharacters } from "../../../shared/launch-rules.ts";
+import { MAX_FIRST_MESSAGE_CHARS, hasNoControlCharacters } from "../../../packages/protocol/launch-rules.ts";
 import { HcError } from "../../../server/herdr-core/connection.ts";
 import type { Terminal } from "../../../server/herdr-core/hc-api.generated.ts";
 import { coreConnection } from "../herdr-core/runtime.ts";

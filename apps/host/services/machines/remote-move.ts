@@ -1,5 +1,5 @@
-import type { Machine, MoveAllResponse, PcMoveOffer, PcMoveStatus } from "../../../../shared/machines.ts";
-import type { MoveUnavailable } from "../../../../shared/runtime-move.ts";
+import type { Machine, MoveAllResponse, PcMoveOffer, PcMoveStatus } from "../../../../packages/protocol/machines.ts";
+import type { MoveUnavailable } from "../../../../packages/protocol/runtime-move.ts";
 import { isJsonObject } from "../../platform/http.ts";
 import type { MachineManager } from "./machines.ts";
 import { discard, parseJson, readCapped, REMOTE_LIMITS } from "../../platform/remote-json.ts";
@@ -27,7 +27,7 @@ export function tooOldToMove(kind: Machine["kind"] | undefined, status: number, 
 }
 
 const MOVE_STEPS = new Set(["ending_agents", "building", "starting_agents", "switching"]);
-/** the reasons this version knows (shared/runtime-move.ts MoveUnavailable): any other words of that PC are not carried */
+/** the reasons this version knows (packages/protocol/runtime-move.ts MoveUnavailable): any other words of that PC are not carried */
 const MOVE_REASONS = new Set<string>(["not_herdr", "no_herdr_core", "runtime_locked", "herdr_app"] satisfies MoveUnavailable[]);
 /** What of a PC's move status the roster carries (PcMoveStatus): no reason or agent's words, which name folders. */
 function moveSummary(status: Record<string, unknown>): PcMoveStatus | null {

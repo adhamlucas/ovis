@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState, type MutableRefObject } from "react";
 import { afterRead, greetingMemory, rememberGreeting, type ChatRead } from "./greeting.ts";
-import { paneStorageId } from "../../shared/machines.ts";
-import type { AgentStatus, ConversationMetadata, InteractivePrompt } from "../../shared/protocol.ts";
+import { paneStorageId } from "../../packages/protocol/machines.ts";
+import type { AgentStatus, ConversationMetadata, InteractivePrompt } from "../../packages/protocol/protocol.ts";
 import type { ConversationDeltaFrame } from "./conversationStream.ts";
 import type { TypedAnswer } from "./promptAnswer.ts";
 import type { HerdrSocket } from "./ws.ts";

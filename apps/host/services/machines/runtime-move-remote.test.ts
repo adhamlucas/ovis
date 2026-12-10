@@ -2,7 +2,7 @@ import { afterAll, expect, it, spyOn } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { HerdrRuntimeFacts } from "../../../../shared/machines.ts";
+import type { HerdrRuntimeFacts } from "../../../../packages/protocol/machines.ts";
 import type { ServerContext } from "../../routes/dispatch.ts";
 import { handleRequest } from "../../routes/dispatch.ts";
 import type { RuntimeService } from "../../herdr-core/runtime-choice.ts";

@@ -1,6 +1,6 @@
 import { existsSync, realpathSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import type { SlashCommand } from "../../../shared/protocol.ts";
+import type { SlashCommand } from "../../../packages/protocol/protocol.ts";
 import type { AgentCommandSource } from "./index.ts";
 import { ancestorsToRepoRoot, readFrontmatter, walkSkills } from "./walk.ts";
 

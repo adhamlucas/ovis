@@ -6,12 +6,12 @@ import type { AccountMailbox as CurrentMailbox } from "../../../apps/host/accoun
 import { rotateRelayIdentity } from "../../../apps/host/relay/identity.ts";
 import type { RelayIdentity } from "../../../apps/host/relay/identity.ts";
 import type * as CurrentRelayHelpers from "../../../apps/host/relay/test-helpers.ts";
-import { accountDeviceId, exportAccountKey } from "../../../shared/account-records.ts";
-import { FakeAccountService } from "../../../shared/account-service-fake.ts";
-import { importPublicKey } from "../../../shared/relay-e2ee.ts";
+import { accountDeviceId, exportAccountKey } from "../../../packages/crypto/account-records.ts";
+import { FakeAccountService } from "../../../packages/mux/account-service-fake.ts";
+import { importPublicKey } from "../../../packages/mux/relay-e2ee.ts";
 import type { RelayDevice } from "../relay/device.ts";
 import { MemoryDeviceStore } from "../relay/device.test.ts";
-import { newRecordId, signAccountRecord } from "../../../shared/account-records.ts";
+import { newRecordId, signAccountRecord } from "../../../packages/crypto/account-records.ts";
 import { enrollOnPc, enrollPc, keepRemovals, linkThisDevice, rememberDevice, needsLink, pcAccountStatus, planEnroll } from "./join.ts";
 import { leaveAccount, removeFromAccount } from "./leave.ts";
 import { myPcs } from "./myPcs.ts";

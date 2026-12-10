@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
 import { act, createElement, useRef, useState } from "react";
-import type { Machine } from "../../shared/machines.ts";
-import type { ServerMessage } from "../../shared/protocol.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
+import type { ServerMessage } from "../../packages/protocol/protocol.ts";
 import type { MachineSessionRegistry } from "./machineSession.ts";
 import { openPage } from "./page.fixture.ts";
 import { getTransport, setTransport } from "./transport.ts";

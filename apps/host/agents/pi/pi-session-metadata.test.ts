@@ -4,7 +4,7 @@ import { appendFileSync, fstatSync, mkdirSync, mkdtempSync, openSync, read, real
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type { SessionHistoryResponse, SessionSnapshot } from "../../../../shared/protocol.ts";
+import type { SessionHistoryResponse, SessionSnapshot } from "../../../../packages/protocol/protocol.ts";
 import { PiLabelParser } from "./pi-session-label.ts";
 import { PI_CHUNK_BYTES, PI_HEADER_DEADLINE_MS, PI_READ_DEADLINE_MS, PI_READERS, PiMetadataBusy, PiSessionReader } from "./pi-session-metadata.ts";
 import { listSessions, MAX_STATS, piSessionFolder } from "../../panes/session-history.ts";

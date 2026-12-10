@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { herdrRpc, herdrSocketPath } from "./client.ts";
 import { coreSocket } from "../../../server/herdr-core/core-socket.ts";
 import { spawnHcConnect } from "../herdr-core/hc-connect.ts";
-import { withTempDir } from "../../../shared/fs-test-helpers.ts";
+import { withTempDir } from "../../../packages/protocol/fs-test-helpers.ts";
 
 // A script that names a test session but never ran scripts/test-herdr.ts (an import Bun drops
 // because its binding is unused) is left on herdr's default socket: the user's own session.

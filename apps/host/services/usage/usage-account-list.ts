@@ -1,6 +1,6 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
-import type { UsageReport } from "../../../../shared/protocol.ts";
+import type { UsageReport } from "../../../../packages/protocol/protocol.ts";
 import { badRequest, isJsonObject, jsonResponse } from "../../platform/http.ts";
 import { OwnerGuardReleaseFailed, withOwnerGuard } from "../../platform/owner-guard.ts";
 import { readStateDocument, setAsideDamaged, writeStateDocument } from "../../platform/state-document.ts";

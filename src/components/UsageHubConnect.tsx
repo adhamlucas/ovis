@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
-import type { CLIProxyStatus } from "../../shared/protocol.ts";
+import type { CLIProxyStatus } from "../../packages/protocol/protocol.ts";
 import { cliProxyRequest, fetchUsage } from "../lib/api.ts";
 import { useT } from "../lib/i18n.ts";
 import { useSettings } from "../lib/settings.ts";

@@ -9,7 +9,7 @@ import * as voiceModule from "./VoiceInput.tsx";
 import * as facesModule from "../lib/fontFaces.ts";
 import { composerDrafts } from "../lib/composerDraft.ts";
 import { paneLifetimes } from "../lib/paneLifetime.ts";
-import type { SlashCommand } from "../../shared/protocol.ts";
+import type { SlashCommand } from "../../packages/protocol/protocol.ts";
 
 const pane = "bare-pick-pane", draftKey = `ovis:composer-draft:${pane}`;
 const globals = ["requestAnimationFrame", "cancelAnimationFrame"];

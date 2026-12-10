@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { GJC_NATIVE_DIRECTORY, GJC_NATIVE_LEASE_MS, type GjcNativeBinding } from "../../../../shared/gjc-native.ts";
+import { GJC_NATIVE_DIRECTORY, GJC_NATIVE_LEASE_MS, type GjcNativeBinding } from "../../../../packages/protocol/gjc-native.ts";
 import { processStartedAt } from "../../platform/process-start.ts";
 import { ConversationUnavailable, paneConversation } from "../../panes/conversation.ts";
 import { herdrRpc, herdrSocketPath, paneRead, sessionSnapshot, workspaceClose, workspaceCreate } from "../../herdr/client.ts";

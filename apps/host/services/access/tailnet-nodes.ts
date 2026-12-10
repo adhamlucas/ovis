@@ -18,7 +18,7 @@
  */
 import { rmSync } from "node:fs";
 import { join } from "node:path";
-import { TAILNET_NODE_ROUTES, type TailnetNodePrompt, type TailnetNodeView, type TailnetNodesAnswer } from "../../../../shared/tailnet-nodes.ts";
+import { TAILNET_NODE_ROUTES, type TailnetNodePrompt, type TailnetNodeView, type TailnetNodesAnswer } from "../../../../packages/protocol/tailnet-nodes.ts";
 import type { Access } from "./access.ts";
 import { readJsonOrUndefined } from "../../platform/fs-json.ts";
 import { isJsonObject, jsonResponse, readJsonObject, setRequestRoute } from "../../platform/http.ts";

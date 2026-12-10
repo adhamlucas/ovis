@@ -3,12 +3,12 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { FakeAccountService } from "../../shared/account-service-fake.ts";
-import { accountOsOfPlatform } from "../../shared/account-asker.ts";
-import { generateKeyPair, importPublicKey } from "../../shared/relay-e2ee.ts";
-import { deriveServerId } from "../../shared/relay-server-proof.ts";
-import { encodeOffer } from "../../shared/relay-offer.ts";
-import { DEFAULT_ACCOUNT_SERVICE } from "../../shared/web-policy.ts";
+import { FakeAccountService } from "../../packages/mux/account-service-fake.ts";
+import { accountOsOfPlatform } from "../../packages/protocol/account-asker.ts";
+import { generateKeyPair, importPublicKey } from "../../packages/mux/relay-e2ee.ts";
+import { deriveServerId } from "../../packages/crypto/relay-server-proof.ts";
+import { encodeOffer } from "../../packages/mux/relay-offer.ts";
+import { DEFAULT_ACCOUNT_SERVICE } from "../../packages/protocol/web-policy.ts";
 import { loadRelayIdentity } from "../host/relay/identity.ts";
 import { updateStateDir } from "../host/platform/update-state.ts";
 import { approveJoins, approveWaiting, link, linkSettings, type JoinOutcome, type OwnJoin, type WaitingDevice } from "./plugin-link.ts";

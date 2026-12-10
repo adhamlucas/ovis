@@ -1,4 +1,4 @@
-import type { PairedDevice } from "../../shared/protocol.ts";
+import type { PairedDevice } from "../../packages/protocol/protocol.ts";
 import { pcAccountStatus } from "./account/join.ts";
 import { fetchDevices } from "./api.ts";
 import { apiFetch } from "./api-request-id.ts";

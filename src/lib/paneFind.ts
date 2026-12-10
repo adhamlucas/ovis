@@ -1,4 +1,4 @@
-import type { PaneFindResponse } from "../../shared/protocol.ts";
+import type { PaneFindResponse } from "../../packages/protocol/protocol.ts";
 import { ApiError } from "./api.ts";
 
 /** A stale native range must not be used for the user's next search. */

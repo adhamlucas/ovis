@@ -1,7 +1,7 @@
-import { isAccountId } from "../../../shared/account-records.ts";
-import { isSignInMethod } from "../../../shared/account-devices-api.ts";
-import { ACCOUNT_ENROLL_MAX, ACCOUNT_RECORDS_MAX, isAccountKeyEncoding } from "../../../shared/account-records.ts";
-import type { AccountAddRelay, AccountAddTaken } from "../../../shared/machines.ts";
+import { isAccountId } from "../../../packages/crypto/account-records.ts";
+import { isSignInMethod } from "../../../packages/protocol/account-devices-api.ts";
+import { ACCOUNT_ENROLL_MAX, ACCOUNT_RECORDS_MAX, isAccountKeyEncoding } from "../../../packages/crypto/account-records.ts";
+import type { AccountAddRelay, AccountAddTaken } from "../../../packages/protocol/machines.ts";
 import type { Access } from "../services/access/access.ts";
 import type { ServerContext } from "../routes/dispatch.ts";
 import { isJsonObject, jsonResponse, readJsonObject, setRequestRoute } from "../platform/http.ts";

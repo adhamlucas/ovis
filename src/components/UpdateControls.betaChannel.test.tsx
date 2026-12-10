@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { act, createElement } from "react";
 
-import { DESKTOP_APP_UPDATES, type UpdateChannel, type UpdateStatus } from "../../shared/update.ts";
+import { DESKTOP_APP_UPDATES, type UpdateChannel, type UpdateStatus } from "../../packages/protocol/update.ts";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 import { SettingsProvider } from "../lib/settings.ts";
 import type { UpdatesModel } from "../lib/updates.ts";

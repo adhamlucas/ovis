@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import type { InlineNode, MarkdownBlock } from "../../shared/markdown.ts";
+import type { InlineNode, MarkdownBlock } from "../../packages/protocol/markdown.ts";
 import { knownPreview, parsePreviewOffThread } from "./markdownPreview.ts";
 
 type Link = Extract<InlineNode, { type: "link" }>;

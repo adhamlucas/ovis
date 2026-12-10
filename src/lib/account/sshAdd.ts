@@ -5,8 +5,8 @@
  * its relay on. "added" only once that PC is bound and says its relay is online: a listing or an admission alone adds
  * nobody, and a PC nobody can open through its relay is not what was asked for.
  */
-import { accountAddRelay, type AccountAddRelay, type AccountAddTarget } from "../../../shared/machines.ts";
-import { importPublicKey } from "../../../shared/relay-e2ee.ts";
+import { accountAddRelay, type AccountAddRelay, type AccountAddTarget } from "../../../packages/protocol/machines.ts";
+import { importPublicKey } from "../../../packages/mux/relay-e2ee.ts";
 import { apiFetch } from "../api-request-id.ts";
 import { ownWindowHere } from "./addThisPc.ts";
 import type { PcAccountStatus } from "./join.ts";

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, jest, spyOn } from "bun:test";
 import { act, createElement } from "react";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 
-import type { Machine } from "../../shared/machines.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
 import type { AppActions } from "../lib/actions.ts";
 import { SettingsProvider } from "../lib/settings.ts";
 import { PagePcs } from "./PagePcs.tsx";
@@ -10,8 +10,8 @@ import { MachineActionBanner, MachineSidebar } from "./MachineSidebar.tsx";
 import { RECHECK_HOLD_MS } from "./MachineOffLine.tsx";
 import { getTransport, setTransport } from "../lib/transport.ts";
 import type { DesktopKeyPcs } from "../lib/account/desktopPcs.ts";
-import { generateKeyPair } from "../../shared/relay-e2ee.ts";
-import { deriveServerId } from "../../shared/relay-server-proof.ts";
+import { generateKeyPair } from "../../packages/mux/relay-e2ee.ts";
+import { deriveServerId } from "../../packages/crypto/relay-server-proof.ts";
 
 const actions = new Proxy({}, { get: () => () => {} }) as AppActions;
 const activity = { seqs: () => new Map<string, number>(), status: () => undefined };

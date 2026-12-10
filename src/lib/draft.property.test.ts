@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { applyToDraft, EMPTY_DRAFT } from "./draft.ts";
 
 type Key = { kind: "text"; text: string } | { kind: "erase" } | { kind: "word" };

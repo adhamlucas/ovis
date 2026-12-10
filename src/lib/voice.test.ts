@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import { VOICE_MAX_SECONDS, type VoiceEvent } from "../../shared/voice.ts";
+import { VOICE_MAX_SECONDS, type VoiceEvent } from "../../packages/protocol/voice.ts";
 import type { InsertedSpan } from "./voice.ts";
 import {
   applyDictation,

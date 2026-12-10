@@ -6,9 +6,9 @@
  * and binary stay apart; the plugin delivers them in order and keeps at most 4 MiB or 16,384 messages
  * this page has not acknowledged (the transport's own send queue), closing the socket with 1009 beyond that.
  */
-import { arrayBufferToBase64, base64ToArrayBuffer } from "../../../shared/vendor/paseo-e2ee/base64.ts";
-import type { RelaySocket } from "../../../shared/relay-channel.ts";
-import { isDirectCarrier } from "../../../shared/relay-mux.ts";
+import { arrayBufferToBase64, base64ToArrayBuffer } from "../../../packages/crypto/vendor/paseo-e2ee/base64.ts";
+import type { RelaySocket } from "../../../packages/mux/relay-channel.ts";
+import { isDirectCarrier } from "../../../packages/mux/relay-mux.ts";
 import { appShell, type AppShell } from "../appShell.ts";
 import { hasNativePlugin } from "../nativeApp.ts";
 

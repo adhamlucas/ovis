@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { accountDeviceId, newRecordId, signAccountRecord } from "../../../shared/account-records.ts";
-import { parseAccountDevicesFile } from "../../../shared/account-snapshot.ts";
+import { accountDeviceId, newRecordId, signAccountRecord } from "../../../packages/crypto/account-records.ts";
+import { parseAccountDevicesFile } from "../../../packages/protocol/account-snapshot.ts";
 import { createListedPc } from "./listed-pc.test-helpers.ts";
 import { bounded, relayConnection, relayFixture } from "../relay/test-helpers.ts";
 import { ACCOUNT_DEVICES_FILE } from "./account-devices.ts";

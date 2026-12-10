@@ -5,8 +5,8 @@
  * device forgets its account key and the pairings that used it. Signing out only ends the sign-in
  * and keeps every pairing, as one made by QR code is kept.
  */
-import { newRecordId, signAccountRecord } from "../../../shared/account-records.ts";
-import type { RemoveRecord } from "../../../shared/account-records.ts";
+import { newRecordId, signAccountRecord } from "../../../packages/crypto/account-records.ts";
+import type { RemoveRecord } from "../../../packages/crypto/account-records.ts";
 import type { RelayDeviceStore, ShellDeviceStore } from "../relay/device.ts";
 import { sameSignIn, SignedOutError, type AccountService } from "./service.ts";
 import type { AccountSession, AccountStore } from "./store.ts";

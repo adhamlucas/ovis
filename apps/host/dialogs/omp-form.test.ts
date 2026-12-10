@@ -4,7 +4,7 @@ import { answerKeys, parseInteractivePrompt } from "../panes/prompt.ts";
 import { ompFormPrompt } from "../agents/omp/omp-ask.ts";
 import { formChoiceGroups } from "./omp-form-html.ts";
 import { KEY, parsedByPublicPrompt } from "./shared.ts";
-import type { InteractivePrompt } from "../../../shared/protocol.ts";
+import type { InteractivePrompt } from "../../../packages/protocol/protocol.ts";
 
 // omp 19.1.0's Ask form (HtmlFormDialog), recorded in an isolated omp home with a fake model provider whose `ask`
 // call carries an HTML form: radio, checkbox and dropdown groups, a number input, a textarea and a lone checkbox at 100

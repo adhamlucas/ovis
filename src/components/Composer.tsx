@@ -16,9 +16,9 @@ import { ArrowUp, ClipboardList, ClipboardPaste, FileText, FolderGit2, LoaderCir
 
 import "./Composer.css";
 
-import type { AgentStatus, ClientRole, ConversationMetadata, PlanSummary, SlashCommand } from "../../shared/protocol.ts";
-import { skillSyntax } from "../../shared/skill-syntax.ts";
-import { labelledAgent } from "../../shared/supported-agents.ts";
+import type { AgentStatus, ClientRole, ConversationMetadata, PlanSummary, SlashCommand } from "../../packages/protocol/protocol.ts";
+import { skillSyntax } from "../../packages/protocol/skill-syntax.ts";
+import { labelledAgent } from "../../packages/protocol/supported-agents.ts";
 import { useMachineApi, useMachineId } from "../lib/machineContext.tsx";
 import { composerDraftKey, composerDrafts, underSendLock } from "../lib/composerDraft.ts";
 import { tally, usageCounters, useShownCount } from "../lib/usageCounters.ts";
@@ -26,7 +26,7 @@ import { onQuoted } from "../lib/chatQuote.ts";
 import { useMediaQuery } from "../lib/useMediaQuery.ts";
 import { commentsWait, holdsQuoteLine, messageWithComments, replyComments, replyCommentsKey, type ReplyComment } from "../lib/replyComments.ts";
 import { ReplyCommentsChip, useReplyComments } from "./ReplyComments.tsx";
-import { paneStorageId } from "../../shared/machines.ts";
+import { paneStorageId } from "../../packages/protocol/machines.ts";
 import {
   agentDisplayLabel,
   atSkillCommands,
@@ -83,7 +83,7 @@ import { sideQuestionOf, sideQuestions } from "../lib/sideQuestions.ts";
 import { BackgroundTasks } from "./BackgroundTasks.tsx";
 import { MicButton, VoiceRecordingPill, useDictation } from "./VoiceInput.tsx";
 import { usePaneCommands } from "../lib/usePaneCommands.ts";
-import { isTaskAgent } from "../../shared/task-agents.ts";
+import { isTaskAgent } from "../../packages/protocol/task-agents.ts";
 import { useT } from "../lib/i18n.ts";
 import { failureReason, offersRetry, uploadFailure, type UserFailure } from "../lib/userError.ts";
 import { AttachmentTooLargeError } from "../lib/api.ts";

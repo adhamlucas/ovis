@@ -4,8 +4,8 @@
  * change, which pi applies with its own `setModel` and `setThinkingLevel`. An extension from before the model routes
  * answers 404 there, and its pane keeps no control. A model is named `<provider>/<id>`.
  */
-import { PI_BRIDGE_MODEL_VERSION, type PiBridgeModelChange, type PiBridgeModelError, type PiBridgeModelState } from "../../../shared/pi-ask-bridge.ts";
-import type { PaneModelState } from "../../../shared/pane-model.ts";
+import { PI_BRIDGE_MODEL_VERSION, type PiBridgeModelChange, type PiBridgeModelError, type PiBridgeModelState } from "../../../packages/protocol/pi-ask-bridge.ts";
+import type { PaneModelState } from "../../../packages/protocol/pane-model.ts";
 import type { PiForegroundBridge } from "../agents/pi/pi.ts";
 import { ModelChangeFailed, type ModelChange, type ModelControl } from "./model-control.ts";
 

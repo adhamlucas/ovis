@@ -1,4 +1,4 @@
-import type { SkillActivity } from "../../../shared/protocol.ts";
+import type { SkillActivity } from "../../../packages/protocol/protocol.ts";
 
 const record = (value: unknown): Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
 

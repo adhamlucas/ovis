@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import type { AgentCommandSource } from "./index.ts";
 import { environValue, parseJsonc, plainObject, readSkillText, walkSkills } from "./walk.ts";
-import type { CommandForm, SlashCommand } from "../../../shared/protocol.ts";
+import type { CommandForm, SlashCommand } from "../../../packages/protocol/protocol.ts";
 
 /** Catalog inputs: Senpi 46d15a1c93551df9a879125d4d4235010434a639 and OmO senpi b6230fcd621f35f6f504883067d889d6f13b4d8e. */
 const OMO_DESCRIPTIONS: Record<string, string> = {

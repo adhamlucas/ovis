@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type Dispatch, type RefObject, type
 import type { GhosttyFit, GhosttyTerminal } from "./ghostty/terminal.ts";
 import type { HerdrSocket } from "./ws.ts";
 import { EMPTY_DRAFT, holdBefore, restoreDraft, type InputDraft } from "./draft.ts";
-import { paneStorageId } from "../../shared/machines.ts";
+import { paneStorageId } from "../../packages/protocol/machines.ts";
 import { paneLifetimes } from "./paneLifetime.ts";
 import { holdViews, inUse } from "./paneTerminalShared.ts";
 import { modalOpen } from "./focus.ts";

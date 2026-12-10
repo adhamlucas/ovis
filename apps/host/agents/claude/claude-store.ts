@@ -26,7 +26,7 @@ import { processAlive, processStartUpperBoundAsync } from "../../platform/proces
 import { psEnvironmentLine } from "../../platform/process-env.ts";
 import { jobProcessesBelow, type JobProcess } from "../../platform/foreground-job.ts";
 import { descendantProcesses, type ProcessRow } from "../../platform/windows-processes.ts";
-import { userHome } from "../../../../server/user-home.ts";
+import { userHome } from "../../../../packages/protocol/user-home.ts";
 
 const MAX_PROJECT_NAME = 200;
 const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

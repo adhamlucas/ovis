@@ -1,4 +1,4 @@
-import type { HerdrPane, ServerMessage, SessionSnapshot } from "../../../shared/protocol.ts";
+import type { HerdrPane, ServerMessage, SessionSnapshot } from "../../../packages/protocol/protocol.ts";
 import { AttachOutputTail, AttachReverseVideo, AttachStartupProbes, isTakeoverExit } from "../terminal/attach-output.ts";
 import { AttachBatch } from "./attach-batch.ts";
 import { checkedHerdrSocket, faultOf, HerdrError, type HerdrFailureView, herdrSocketPath, paneRead, paneSendText, sessionSnapshot } from "../herdr/client.ts";

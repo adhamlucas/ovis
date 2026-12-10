@@ -11,10 +11,10 @@
  * from agent-of-empires' sidebar filter (THIRD_PARTY_NOTICES.md); its substring matcher, facets
  * and sunk/trash semantics are not.
  */
-import type { Machine } from "../../shared/machines.ts";
-import { paneTitle } from "../../shared/notify-policy.ts";
-import type { HerdrPane, SessionSnapshot, TabInfo, WorkspaceInfo } from "../../shared/protocol.ts";
-import { worktreeGroups } from "../../shared/worktree-groups.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
+import { paneTitle } from "../../packages/protocol/notify-policy.ts";
+import type { HerdrPane, SessionSnapshot, TabInfo, WorkspaceInfo } from "../../packages/protocol/protocol.ts";
+import { worktreeGroups } from "../../packages/protocol/worktree-groups.ts";
 import { rosterPanes } from "./dagPane.ts";
 import type { Translate } from "./i18n.ts";
 import { matchesQuery } from "./paletteSearch.ts";

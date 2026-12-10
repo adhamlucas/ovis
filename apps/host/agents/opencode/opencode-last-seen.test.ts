@@ -3,8 +3,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type { HerdrPane, SessionSnapshot } from "../../../../shared/protocol.ts";
-import { OPENCODE_LAST_SEEN_SOURCE } from "../../../../shared/opencode-session.ts";
+import type { HerdrPane, SessionSnapshot } from "../../../../packages/protocol/protocol.ts";
+import { OPENCODE_LAST_SEEN_SOURCE } from "../../../../packages/protocol/opencode-session.ts";
 import { sendCommandAsData } from "../../panes/command-data-send.ts";
 import { paneTranscript } from "../../panes/conversation.ts";
 import * as herdr from "../../herdr/client.ts";

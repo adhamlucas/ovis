@@ -1,10 +1,10 @@
 import { Fragment, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { CalendarClock, Check, ChevronDown, ChevronRight, ChevronUp, Compass, Eye, EyeOff, Gauge, History, KeyRound, Network, Plus, RotateCw, Shield, ShieldCheck, SquareTerminal, Users } from "lucide-react";
 
-import type { AgentCatalogRow } from "../../shared/agent-catalog.ts";
-import type { AgentModelChoice, AgentModelsMissing } from "../../shared/agent-models.ts";
-import type { AgentIntegration, CLIProxyStatus, ProviderUsage, UsageProviderId } from "../../shared/protocol.ts";
-import type { UsageLoginRequest } from "../../shared/usage-login.ts";
+import type { AgentCatalogRow } from "../../packages/protocol/agent-catalog.ts";
+import type { AgentModelChoice, AgentModelsMissing } from "../../packages/protocol/agent-models.ts";
+import type { AgentIntegration, CLIProxyStatus, ProviderUsage, UsageProviderId } from "../../packages/protocol/protocol.ts";
+import type { UsageLoginRequest } from "../../packages/protocol/usage-login.ts";
 
 type FollowedSignIn = Extract<UsageLoginRequest, { provider: "claude" | "codex" }>;
 import { agentsPage, signInState, type AgentsPageRow } from "../lib/agentsPage.ts";

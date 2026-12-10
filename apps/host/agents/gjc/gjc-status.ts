@@ -23,7 +23,7 @@
  * after the record was written) is another process's unfinished work: an interruption, told as
  * a failed rest, never a finish.
  */
-import type { HerdrPane, SessionSnapshot } from "../../../../shared/protocol.ts";
+import type { HerdrPane, SessionSnapshot } from "../../../../packages/protocol/protocol.ts";
 import { paneProcessInfo } from "../../herdr/client.ts";
 import { gjcPidUnderShell, gjcTranscriptForPane, isGjcProcess, type GjcProcess } from "./gjc-runtime.ts";
 import type { OmoAsks } from "../omo/omo-ask.ts";

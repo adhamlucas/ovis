@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../../../shared/property.test-helpers.ts";
+import { fc } from "../../../../packages/protocol/property.test-helpers.ts";
 import { parseOmpSuggestion } from "./omp-input.ts";
 
 test("a dim Claude-style gutter never turns an empty input's right-aligned hint into a prediction (#3714)", () => {

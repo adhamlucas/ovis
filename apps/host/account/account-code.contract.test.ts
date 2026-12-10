@@ -5,7 +5,7 @@
  * bounded on is moved by hand, and every wait is for the event its line names, bounded.
  */
 import { afterEach, expect, spyOn, test } from "bun:test";
-import { decodeOffer } from "../../../shared/relay-offer.ts";
+import { decodeOffer } from "../../../packages/mux/relay-offer.ts";
 import { CODE_TTL_MS, PAIRING_LINK_MS, PAIRING_USES } from "../services/access/devices.ts";
 import { handleRelayRequest } from "../relay/routes.ts";
 import { TestClock } from "../relay/test-helpers.ts";

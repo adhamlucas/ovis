@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { DevicePairedEvent } from "../../../shared/protocol.ts";
+import type { DevicePairedEvent } from "../../../packages/protocol/protocol.ts";
 import type { Access } from "../services/access/access.ts";
 import type { ServerContext } from "./dispatch.ts";
 import type { JoinViewer } from "../services/access/join-notices.ts";

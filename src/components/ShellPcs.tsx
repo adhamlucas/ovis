@@ -3,7 +3,7 @@ import "./ShellPcs.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Monitor } from "lucide-react";
 
-import type { Machine } from "../../shared/machines.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
 import { useT } from "../lib/i18n.ts";
 import { serverIdOfPath, serverScopePath } from "../lib/shellMode.ts";
 import type { AccountOtherPc } from "../lib/relay/otherPcs.ts";

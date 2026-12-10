@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, type Locator, type Page } from "playwright-core";
-import type { ConversationTurn } from "../shared/protocol.ts";
+import type { ConversationTurn } from "../packages/protocol/protocol.ts";
 import type {} from "./chat-virtual-fixture.tsx";
 import { appContext } from "./app-context.ts";
 

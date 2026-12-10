@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
-import type { HerdrPane, InteractivePrompt, PanePromptResponse, PromptAnswer, SessionSnapshot, SlashCommand } from "../../../shared/protocol.ts";
-import { labelledAgent } from "../../../shared/supported-agents.ts";
+import type { HerdrPane, InteractivePrompt, PanePromptResponse, PromptAnswer, SessionSnapshot, SlashCommand } from "../../../packages/protocol/protocol.ts";
+import { labelledAgent } from "../../../packages/protocol/supported-agents.ts";
 import { builtinCommands, cachedPaneCommands } from "./commands.ts";
 import { piRecordText } from "../agents/pi/pi-delivery.ts";
 import { agentProcesses, ompTranscriptPath, paneRunsOmo, readCommandTranscript } from "./conversation.ts";
@@ -1708,7 +1708,7 @@ function claudeStepStill(answered: ParsedPrompt): (prompt: InteractivePrompt | n
   };
 }
 
-/** How an answer from a card went to its agent (shared/telemetry.ts TelemetryAnswerWay, but `terminal`, which is no answer from here). */
+/** How an answer from a card went to its agent (packages/protocol/telemetry.ts TelemetryAnswerWay, but `terminal`, which is no answer from here). */
 export type AnswerWay = "native" | "record" | "screen";
 
 /** A card whose text was read from the agent's session record (the call it waits on: omo's, omp's, pi's questionnaire, or a recorded request), not off the screen alone. */

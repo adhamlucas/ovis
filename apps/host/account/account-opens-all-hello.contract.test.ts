@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { OVIS_ACCOUNT_OPENS_ALL } from "../../../shared/account-devices-api.ts";
-import { withEnv } from "../../../shared/fs-test-helpers.ts";
-import { ACCOUNT_FEATURE, ACCOUNT_OPENS_ALL_FEATURE, FrameType } from "../../../shared/relay-mux.ts";
+import { OVIS_ACCOUNT_OPENS_ALL } from "../../../packages/protocol/account-devices-api.ts";
+import { withEnv } from "../../../packages/protocol/fs-test-helpers.ts";
+import { ACCOUNT_FEATURE, ACCOUNT_OPENS_ALL_FEATURE, FrameType } from "../../../packages/mux/relay-mux.ts";
 import { relayConnection, relayFixture } from "../relay/test-helpers.ts";
 
 const fixtures: ReturnType<typeof relayFixture>[] = [];

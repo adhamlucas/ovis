@@ -9,8 +9,8 @@ import { Check, ChevronDown, LoaderCircle, RotateCw, Search, TriangleAlert } fro
 
 import "./ComposerModel.css";
 
-import type { ConversationMetadata } from "../../shared/protocol.ts";
-import type { PaneModelChoice, PaneModelState, PaneModelVia } from "../../shared/pane-model.ts";
+import type { ConversationMetadata } from "../../packages/protocol/protocol.ts";
+import type { PaneModelChoice, PaneModelState, PaneModelVia } from "../../packages/protocol/pane-model.ts";
 import { AgentMark } from "./AgentMark.tsx";
 import { useRowMenuPosition } from "./useRowMenuPosition.ts";
 import { ApiError } from "../lib/api.ts";

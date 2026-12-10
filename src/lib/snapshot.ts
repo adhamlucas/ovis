@@ -1,5 +1,5 @@
-import type { Machine } from "../../shared/machines.ts";
-import type { AgentStatus, CoreStatusTime, HerdrPane, PaneContext, PlanSummary, ServerMessage, SessionSnapshot } from "../../shared/protocol.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
+import type { AgentStatus, CoreStatusTime, HerdrPane, PaneContext, PlanSummary, ServerMessage, SessionSnapshot } from "../../packages/protocol/protocol.ts";
 
 /** Time the PC already waited for herdr, as told by both the roster and the terminal socket. */
 export function snapshotTimeoutMs(error: string | null | undefined): number {

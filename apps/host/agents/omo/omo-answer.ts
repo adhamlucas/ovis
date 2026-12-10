@@ -10,7 +10,7 @@
  * `unknown_request`); it stays keys. So does anything else the card cannot tell for certain: the socket must hold the
  * session the call was read from, and OmO must take the answer. Then the answer route types it as before.
  */
-import type { PromptAnswer } from "../../../../shared/protocol.ts";
+import type { PromptAnswer } from "../../../../packages/protocol/protocol.ts";
 import type { ParsedPrompt } from "../../dialogs/shared.ts";
 import { omoControlCall } from "./omo-control.ts";
 

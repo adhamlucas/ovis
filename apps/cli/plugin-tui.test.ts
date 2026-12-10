@@ -3,11 +3,11 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSyn
 import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, relative } from "node:path";
 import { writeSaved } from "../../app/electron/src/children.ts";
-import { processStartSync } from "../../shared/desktop-process.ts";
+import { processStartSync } from "../../packages/protocol/desktop-process.ts";
 import { recordDesktopListener } from "../host/services/desktop-listener.ts";
 import { ENTRIES } from "../host/platform/entries.ts";
 import { RENAMED } from "../host/platform/legacy-env.ts";
-import { DEFAULT_PORT } from "../../shared/protocol.ts";
+import { DEFAULT_PORT } from "../../packages/protocol/protocol.ts";
 import { ovisServer } from "../../tui/core/ovis-server.ts";
 import { type Held, LEAVE, LEAVE_ALL } from "../../tui/host/guard.ts";
 import * as libc from "../../scripts/libc.ts";

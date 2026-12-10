@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { composerMessage } from "./compose.ts";
 
 const text = fc.string({ unit: fc.constantFrom("a", "x", "한", "😀", " ", "\t"), minLength: 1, maxLength: 15 });

@@ -1,5 +1,5 @@
 import type { DialogReader } from "./registry.ts";
-import { type InteractivePrompt } from "../../../shared/protocol.ts";
+import { type InteractivePrompt } from "../../../packages/protocol/protocol.ts";
 import { createHash } from "node:crypto";
 import { ANSI_RE, type AnswerStep, type CardWords, KEY, type MenuRow, NUMBERED_OPTION_RE, type NumberedRow, type ParsedPrompt, SELECTED_RE, cleanLine, englishOf, findLastIndex, finishPrompt, isDivider, keySteps, navigationKeys, normalizeText, own, parseNumberedRows, publicPrompt, sequentialRows, parsedByPublicPrompt } from "./shared.ts";
 

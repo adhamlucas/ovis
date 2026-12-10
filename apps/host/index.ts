@@ -7,7 +7,7 @@ import { claimServerState, machineEngine, machineFailure, machineHerdrBinary, ma
 import { ProfileFolderError, profileFolderRefusal } from "./platform/profile-marker.ts";
 import { holdForLife, OwnerGuardBusy } from "./platform/owner-guard.ts";
 import { fleetPreview } from "./platform/preview.ts";
-import type { RelaySocket } from "../../shared/relay-channel.ts";
+import type { RelaySocket } from "../../packages/mux/relay-channel.ts";
 import { createCore, type SocketData } from "./core/index.ts";
 import { ClientConnectionLog } from "./routes/client-connection-log.ts";
 import { RequestLog } from "./routes/request-log.ts";
@@ -19,8 +19,8 @@ import { accessSync, chmodSync, constants, existsSync, mkdirSync, rmSync, statSy
 import { recordDesktopListener } from "./services/desktop-listener.ts";
 import { appBuild } from "./services/updates/app-revision.ts";
 import { dirname, join } from "node:path";
-import type { PendingMessage, SessionSnapshot } from "../../shared/protocol.ts";
-import { DEFAULT_PORT } from "../../shared/protocol.ts";
+import type { PendingMessage, SessionSnapshot } from "../../packages/protocol/protocol.ts";
+import { DEFAULT_PORT } from "../../packages/protocol/protocol.ts";
 import { isLoopbackBind, lanExposed } from "./services/access/access.ts";
 import { DeviceStore, readDeviceRegistry, markBeforeMove, type StoredDevice } from "./services/access/devices.ts";
 import { PreferenceStore } from "./services/preferences.ts";
@@ -33,13 +33,13 @@ import { endLeftoverAcpKeepers } from "./services/acp-leftovers.ts";
 import { APPROVAL_ADAPTERS } from "./approvals/adapters.ts";
 import { CodexServers } from "./approvals/codex.ts";
 import { SeenStore } from "./services/notify/seen.ts";
-import type { SeenFinish } from "../../shared/seen.ts";
+import type { SeenFinish } from "../../packages/protocol/seen.ts";
 import { TailnetIdentitySource } from "./services/access/tailscale.ts";
 import { SHELL_AGENTS, ShellAgentLocator } from "./agents/common/shell-agent.ts";
 import { AgentDetector, catalogLocator, defaultLoginProbe } from "./panes/agent-catalog-detect.ts";
 import { InstalledLookup } from "./platform/installed-lookup.ts";
 import { agentCatalogFor } from "./routes/agent-catalog-routes.ts";
-import { AGENT_CATALOG, catalogPlatform } from "../../shared/agent-catalog.ts";
+import { AGENT_CATALOG, catalogPlatform } from "../../packages/protocol/agent-catalog.ts";
 import { AgentInstaller } from "./panes/agent-catalog-install.ts";
 import { type BackgroundAgentDeps } from "./panes/background-agent.ts";
 import { herdrSocketPath, ping } from "./herdr/client.ts";
@@ -51,8 +51,8 @@ import { moveLockPath } from "./services/machines/runtime-move-lock.ts";
 import { bridgePins } from "./herdr-core/pin-label.ts";
 import { herdrCoreFacts, rediscoverHc } from "./herdr-core/discovery.ts";
 import { HC_RELEASE, hcInstallTarget, installHc } from "./herdr-core/install.ts";
-import { userHome } from "../../server/user-home.ts";
-import { type HerdrCoreFacts, LOCAL_MACHINE, WINDOW_SECRET_ENV } from "../../shared/machines.ts";
+import { userHome } from "../../packages/protocol/user-home.ts";
+import { type HerdrCoreFacts, LOCAL_MACHINE, WINDOW_SECRET_ENV } from "../../packages/protocol/machines.ts";
 import { type AlertTiming, defaultStateDir } from "./services/notify/push.ts";
 import { mergeSiblingState, recordedLegacyCredential, siblingStateDir } from "./services/state-merge.ts";
 import { mergeTailnetNodes, TailnetNodes } from "./services/access/tailnet-nodes.ts";
@@ -202,7 +202,7 @@ export function createServer(
     portal?: PortalService;
     relay?: RelayService | (() => RelayService);
     accountService?: { url: string; fetch?: (request: Request) => Promise<Response> };
-    /** the desktop app's per-launch secret for its own window; unset, OVIS_WINDOW_SECRET (shared/machines.ts) */
+    /** the desktop app's per-launch secret for its own window; unset, OVIS_WINDOW_SECRET (packages/protocol/machines.ts) */
     windowSecret?: string;
     telemetry?: Telemetry;
     usage?: UsageService;

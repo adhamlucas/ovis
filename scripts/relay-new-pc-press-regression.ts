@@ -3,7 +3,7 @@ import { visitPcList } from "./relay-qa-list.ts";
  * A signed-in device opening a PC newly admitted by an old account service, in a real
  * browser at a phone's width (390, touch) and a PC's (1440). The hosted shell is dist-shell/, served as Cloudflare Pages
  * serves it and routed in for https://app.ovis.sh; the PC is a real one (createServer) behind a local Bun relay, which
- * the page's relay sockets are bridged to; the account service is the in-memory fake (shared/account-service-fake.ts),
+ * the page's relay sockets are bridged to; the account service is the in-memory fake (packages/mux/account-service-fake.ts),
  * routed in for https://account.ovis.sh. Nothing leaves this machine.
  *
  * From the PC's own address, its row in My PCs and a fresh launch, without a Pair press or a join request.
@@ -22,9 +22,9 @@ import { createServer } from "../apps/host/index.ts";
 import { RelayService } from "../apps/host/relay/service.ts";
 import { bounded, deferred } from "../apps/host/relay/test-helpers.ts";
 import { UsageService } from "../apps/host/services/usage/usage.ts";
-import { FakeAccountService } from "../shared/account-service-fake.ts";
-import { importPublicKey } from "../shared/relay-e2ee.ts";
-import { decodeOffer } from "../shared/relay-offer.ts";
+import { FakeAccountService } from "../packages/mux/account-service-fake.ts";
+import { importPublicKey } from "../packages/mux/relay-e2ee.ts";
+import { decodeOffer } from "../packages/mux/relay-offer.ts";
 import { ensureEvidenceDir, launchBrowser, saveEvidence } from "./browser-page.ts";
 import { servePagesSite } from "./pages-static.ts";
 import { relayBrowserSocket } from "./relay-browser-bridge.ts";

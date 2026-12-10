@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { ReorderCoordinator, type OrderRosterEntry } from "./workspaceOrder.ts";
 
 test("a new lifetime's roster arriving before a move receipt is recovered after settling (#4315)", async () => {

@@ -18,7 +18,7 @@ import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { imageType } from "../../agents/common/codex-images.ts";
 import { paneGet } from "../../herdr/client.ts";
-import { MAX_ATTACHMENT_BYTES } from "../../../../shared/attachments.ts";
+import { MAX_ATTACHMENT_BYTES } from "../../../../packages/protocol/attachments.ts";
 
 export const MAX_IMAGE_BYTES = MAX_ATTACHMENT_BYTES;
 

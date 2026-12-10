@@ -1,4 +1,4 @@
-import type { DeviceConnection, DeviceRoute } from "../../../shared/access.ts";
+import type { DeviceConnection, DeviceRoute } from "../../../packages/protocol/access.ts";
 
 export interface SessionLine {
   readonly route: DeviceRoute;

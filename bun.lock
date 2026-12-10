@@ -49,6 +49,8 @@
       "version": "0.0.0",
       "dependencies": {
         "@ovis/host": "workspace:*",
+        "@ovis/mux": "workspace:*",
+        "@ovis/protocol": "workspace:*",
         "@ovis/tui": "workspace:*",
         "@ovis/web": "workspace:*",
       },
@@ -110,6 +112,13 @@
     "packages/crypto": {
       "name": "@ovis/crypto",
       "version": "0.0.0",
+      "dependencies": {
+        "@noble/ciphers": "2.4.0",
+        "@noble/curves": "2.4.0",
+        "@noble/hashes": "2.4.0",
+        "base64-js": "1.5.1",
+        "tweetnacl": "1.0.3",
+      },
     },
     "packages/fap-link": {
       "name": "@ovis/fap-link",

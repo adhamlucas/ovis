@@ -1,4 +1,4 @@
-import type { ConversationPart } from "../../shared/protocol.ts";
+import type { ConversationPart } from "../../packages/protocol/protocol.ts";
 import type { ToolPart } from "./workBlocks.ts";
 
 export interface WorkImage {

@@ -1,4 +1,4 @@
-import type { InteractivePromptStep } from "../../../shared/protocol.ts";
+import type { InteractivePromptStep } from "../../../packages/protocol/protocol.ts";
 import { ANSI_RE } from "./shared.ts";
 
 /** Colored themes mark the active background; system uses neutral text versus dim/green inactive tabs. */

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { parsePreviewMarkdown } from "./markdownCommonmark.ts";
 
 test("A file preview resolves case-varied reference links like equivalent inline links (#4177)", () => {

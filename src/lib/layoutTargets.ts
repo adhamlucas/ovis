@@ -1,5 +1,5 @@
-import { HC_OTHER_WORKSPACE_ID } from "../../shared/machines.ts";
-import type { HerdrPane, HerdrWorkspace } from "../../shared/protocol.ts";
+import { HC_OTHER_WORKSPACE_ID } from "../../packages/protocol/machines.ts";
+import type { HerdrPane, HerdrWorkspace } from "../../packages/protocol/protocol.ts";
 
 /**
  * The layout calls a herdr-core PC offers (lib/machineContext.tsx LayoutOffer) that its adapter

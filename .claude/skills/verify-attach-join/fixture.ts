@@ -1,6 +1,6 @@
-import type { ServerMessage } from "../../../shared/protocol.ts";
+import type { ServerMessage } from "../../../packages/protocol/protocol.ts";
 import { ptyFrameText } from "../../../scripts/pty-frame-text.ts";
-import { TERMINAL_ZSTD } from "../../../shared/terminal-zstd.ts";
+import { TERMINAL_ZSTD } from "../../../packages/protocol/terminal-zstd.ts";
 import { connectionData } from "../../../apps/host/core/connections.ts";
 import type { PtySessionOptions } from "../../../apps/host/pty/session.ts";
 import { OUTPUT_HIGH_BYTES } from "../../../apps/host/terminal/output-window.ts";

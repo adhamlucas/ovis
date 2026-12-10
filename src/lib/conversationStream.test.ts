@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import type { ConversationTurn } from "../../shared/protocol.ts";
+import type { ConversationTurn } from "../../packages/protocol/protocol.ts";
 import {
   applyConversationDelta,
   mergeLiveStreamTail,

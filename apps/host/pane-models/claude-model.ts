@@ -15,7 +15,7 @@
  * ("Default (recommended)") names no model to confirm.
  */
 import { homedir } from "node:os";
-import type { PaneModelChoice, PaneModelState } from "../../../shared/pane-model.ts";
+import type { PaneModelChoice, PaneModelState } from "../../../packages/protocol/pane-model.ts";
 import { coreConnection } from "../herdr-core/runtime.ts";
 import { ModelChangeFailed, type CommandRefusal, type ModelChange, type ModelControl } from "./model-control.ts";
 

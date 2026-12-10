@@ -13,8 +13,8 @@ import { paneLifetimes } from "../lib/paneLifetime.ts";
 import { ApiError } from "../lib/api.ts";
 import { MAX_EXCHANGES, sideQuestions } from "../lib/sideQuestions.ts";
 import { MAX_COMPOSER_CHARS } from "../lib/compose.ts";
-import { paneStorageId } from "../../shared/machines.ts";
-import type { SideQuestionAnswer } from "../../shared/protocol.ts";
+import { paneStorageId } from "../../packages/protocol/machines.ts";
+import type { SideQuestionAnswer } from "../../packages/protocol/protocol.ts";
 
 const globals = ["requestAnimationFrame", "cancelAnimationFrame", "ResizeObserver"];
 const saved = new Map<string, PropertyDescriptor | undefined>();

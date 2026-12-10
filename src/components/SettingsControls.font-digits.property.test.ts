@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { typedStep } from "./SettingsControls.tsx";
 
 test("mixed-width decimal digits obey the same inclusive range as ASCII digits (#3530)", () => {

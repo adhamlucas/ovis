@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, mock, spyOn } from "bun:test";
 import { act } from "react";
-import type { PaneModelState } from "../../shared/pane-model.ts";
+import type { PaneModelState } from "../../packages/protocol/pane-model.ts";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 import { Composer } from "./Composer.tsx";
 import * as settingsModule from "../lib/settings.ts";

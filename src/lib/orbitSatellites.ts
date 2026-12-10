@@ -5,7 +5,7 @@
  * is one node, by its server ID only: a link to a PC the map already draws is a line between the two, and one machine
  * several PCs reach is one satellite with a line from each that has it connected.
  */
-import type { DeviceRoute } from "../../shared/access.ts";
+import type { DeviceRoute } from "../../packages/protocol/access.ts";
 import { pcWordText } from "../components/relayPcState.tsx";
 import type { StatusDotState } from "../components/StatusDot.tsx";
 import type { Translate } from "./i18n.ts";

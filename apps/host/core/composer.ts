@@ -1,8 +1,8 @@
-import { withoutTrailingBreaks } from "../../../shared/launch-rules.ts";
+import { withoutTrailingBreaks } from "../../../packages/protocol/launch-rules.ts";
 import { stripVTControlCharacters } from "node:util";
-import type { HerdrPane } from "../../../shared/protocol.ts";
-import { displayWidth, secretPrompt } from "../../../shared/secret-prompt.ts";
-import { AGENT_INPUT_DRAFT_MESSAGE, CLAUDE_FOLDED_DRAFT_MESSAGE, FALLBACK_ENTER_WITHHELD_MESSAGE, GROK_SEND_UNCONFIRMED_MESSAGE, NO_AGENT_MESSAGE, submitNotTyped } from "../../../shared/submit-outcome.ts";
+import type { HerdrPane } from "../../../packages/protocol/protocol.ts";
+import { displayWidth, secretPrompt } from "../../../packages/protocol/secret-prompt.ts";
+import { AGENT_INPUT_DRAFT_MESSAGE, CLAUDE_FOLDED_DRAFT_MESSAGE, FALLBACK_ENTER_WITHHELD_MESSAGE, GROK_SEND_UNCONFIRMED_MESSAGE, NO_AGENT_MESSAGE, submitNotTyped } from "../../../packages/protocol/submit-outcome.ts";
 import { agentPrompt, HerdrError, paneGet, paneProcessInfo, paneRead, paneScrollInfo, paneSendKeys, paneSendText, type ProcessInfo, faultOf, type HerdrFailureView } from "../herdr/client.ts";
 import { mirrorInput } from "../terminal/mirror-input.ts";
 import { paneAgentOf, resolveAgent, typingRoots } from "../agents/common/pane-context.ts";
@@ -21,10 +21,10 @@ import { CLAUDE_REWIND_OPEN_MESSAGE } from "../dialogs/claude.ts";
 import { type PendingIdentity, PendingInputError } from "../panes/pending-input.ts";
 import { startOpenCodeWatch, openCodeSkillsToType, skillsNotAttached } from "../panes/opencode-native.ts";
 import { herdrSkillAttachIo, type SkillAttachIo, typeWithSkills } from "../agents/opencode/opencode-skill-attach.ts";
-import { userHome } from "../../../server/user-home.ts";
+import { userHome } from "../../../packages/protocol/user-home.ts";
 import { claudeForegroundWaiting } from "../agents/claude/claude-store.ts";
 import { type GrokBeforeSend, grokEcho, grokQueue, sendGrokQueuedNow } from "./grok-queue.ts";
-import { drawsColour, inputRowState, POWERLINE_WORKING_RULE, readsTypedDraft, screenFromAnsi, typedDraft } from "../../../shared/input-row.ts";
+import { drawsColour, inputRowState, POWERLINE_WORKING_RULE, readsTypedDraft, screenFromAnsi, typedDraft } from "../../../packages/protocol/input-row.ts";
 
 const CLAUDE_INPUT_DRAFT_MESSAGE = "Claude Code's input box is not empty (a draft, bash mode, or a box that could not be read); send or clear it in the terminal, then send this message";
 
@@ -242,7 +242,7 @@ export async function freeHermesInput(paneId: string, identity?: PendingIdentity
 }
 
 /**
- * Any other agent's input box whose recorded shape reports typed text (shared/input-row.ts typedDraft), refused
+ * Any other agent's input box whose recorded shape reports typed text (packages/protocol/input-row.ts typedDraft), refused
  * with input_draft only when it shows text a person typed: the paste would join it and the Enter send both
  * (#3627). Unlike Claude's and Hermes' checks, a box this read cannot make out is sent to as before, so a
  * misreading never refuses every send to an agent. Claude and Hermes keep their own checks.
@@ -281,7 +281,7 @@ export function showsLive(colors: string, live: string): boolean {
 }
 
 const screenText = (text: string): string => stripVTControlCharacters(text).split(/\r?\n/).map((line) => line.trimEnd()).join("\n").trimEnd();
-/** pi-powerline-footer's working border (shared/input-row.ts POWERLINE_WORKING_RULE) is the same screen whichever frame its
+/** pi-powerline-footer's working border (packages/protocol/input-row.ts POWERLINE_WORKING_RULE) is the same screen whichever frame its
     braille spinner shows. Every other row is compared as drawn, the box's own and plain pi's border included: no box is read under that one */
 const spinnerless = (text: string): string => text.split("\n")
   .map((row) => POWERLINE_WORKING_RULE.test(row) ? row.replace(/^( ── )[\u2801-\u28ff]/, "$1\u2800") : row).join("\n");

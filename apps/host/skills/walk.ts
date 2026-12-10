@@ -3,8 +3,8 @@ import type { Dirent } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { parse } from "jsonc-parser";
 import { SkillIgnore } from "../agents/common/skill-ignore.ts";
-import { userHome } from "../../../server/user-home.ts";
-import type { CommandForm, SlashCommand } from "../../../shared/protocol.ts";
+import { userHome } from "../../../packages/protocol/user-home.ts";
+import type { CommandForm, SlashCommand } from "../../../packages/protocol/protocol.ts";
 
 export const BARE_NONE: CommandForm[] = [{ match: "bare", interaction: "none" }];
 

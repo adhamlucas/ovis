@@ -7,8 +7,8 @@ import { mkdtempSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "../apps/host/index.ts";
-import type { Machine, SetupJob } from "../shared/machines.ts";
-import type { SessionSnapshot, WorkspaceCreated } from "../shared/protocol.ts";
+import type { Machine, SetupJob } from "../packages/protocol/machines.ts";
+import type { SessionSnapshot, WorkspaceCreated } from "../packages/protocol/protocol.ts";
 
 const root = mkdtempSync(join(tmpdir(), "herdr-ssh-password-"));
 const name = `herdr-ssh-password-${process.pid}`;

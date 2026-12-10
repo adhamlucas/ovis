@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { createServer } from "../../index.ts";
 import { herdrRpc, sessionSnapshot, subscribeEvents, workspaceClose, workspaceCreate } from "../../herdr/client.ts";
 import { opencodeAuthHeader, type OpenCodeFormInfo } from "./opencode-service.ts";
-import type { InteractivePrompt, ServerMessage } from "../../../../shared/protocol.ts";
+import type { InteractivePrompt, ServerMessage } from "../../../../packages/protocol/protocol.ts";
 import { OpenCodePromptState } from "../../panes/prompt.ts";
 
 const root = mkdtempSync(join(tmpdir(), "ovis-opencode-prompt-contract-"));

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../../shared/property.test-helpers.ts";
+import { fc } from "../../../packages/protocol/property.test-helpers.ts";
 import { ConnectionDiagnostics } from "./connection-diagnostics.ts";
 
 test("after capacity pressure, only peers with the most recent failures still report recovery (#1838)", () => {

@@ -7,7 +7,7 @@ import { readGjcNativeBinding, validatedGjcNativeTranscript } from "./gjc-native
 import { darwinTerminal } from "../../platform/darwin-process.ts";
 import { paneProcessInfo } from "../../herdr/client.ts";
 import { processStartedAt, processStartedAtAsync } from "../../platform/process-start.ts";
-import { userHome } from "../../../../server/user-home.ts";
+import { userHome } from "../../../../packages/protocol/user-home.ts";
 import { descendantArgv, forgetWindowsProcessTable, recentWindowsProcessTable, tryWindowsProcessTable, windowsProcessTable, type ProcessRow } from "../../platform/windows-processes.ts";
 
 export interface GjcTerminal { id: string; startedAt: number }

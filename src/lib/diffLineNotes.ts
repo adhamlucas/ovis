@@ -1,4 +1,4 @@
-import type { AgentStatus, RepoDiffFilePatch } from "../../shared/protocol.ts";
+import type { AgentStatus, RepoDiffFilePatch } from "../../packages/protocol/protocol.ts";
 import { MAX_COMPOSER_CHARS } from "./compose.ts";
 import type { Translate } from "./i18n.ts";
 import { messageWithComments, type ReplyComment } from "./replyComments.ts";

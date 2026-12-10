@@ -10,9 +10,9 @@
 import { lstatSync, readFileSync, readlinkSync, realpathSync, statSync, type Stats } from "node:fs";
 import { homedir, userInfo } from "node:os";
 import { delimiter, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import type { HerdrCoreFacts } from "../../../shared/machines.ts";
+import type { HerdrCoreFacts } from "../../../packages/protocol/machines.ts";
 import { loginPathProbe, loginShell } from "../agents/common/shell-agent.ts";
-import { userHome } from "../../../server/user-home.ts";
+import { userHome } from "../../../packages/protocol/user-home.ts";
 import { coreSocket, plainSession } from "../../../server/herdr-core/core-socket.ts";
 
 type Env = Record<string, string | undefined>;

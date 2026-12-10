@@ -1,5 +1,5 @@
-import type { PendingMessage, ServerMessage } from "../../shared/protocol.ts";
-import { paneStorageId } from "../../shared/machines.ts";
+import type { PendingMessage, ServerMessage } from "../../packages/protocol/protocol.ts";
+import { paneStorageId } from "../../packages/protocol/machines.ts";
 import { afterSend, afterSettled, greetingMemory, rememberGreeting } from "./greeting.ts";
 import { paneLifetimes } from "./paneLifetime.ts";
 import { setPasteFolder } from "./pasteFolders.ts";

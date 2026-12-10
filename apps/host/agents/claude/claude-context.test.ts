@@ -2,7 +2,7 @@ import { expect, it, spyOn } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { SessionSnapshot } from "../../../../shared/protocol.ts";
+import type { SessionSnapshot } from "../../../../packages/protocol/protocol.ts";
 import { contextLeftPercent } from "../../../../src/lib/compose.ts";
 import { claudeProjectDir } from "./claude-store.ts";
 import { forgetPaneTranscriptState, forgetTranscriptState, transcriptPage } from "../../panes/conversation.ts";

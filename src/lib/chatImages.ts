@@ -1,5 +1,5 @@
-import { machinePath } from "../../shared/machines.ts";
-import type { ConversationPart } from "../../shared/protocol.ts";
+import { machinePath } from "../../packages/protocol/machines.ts";
+import type { ConversationPart } from "../../packages/protocol/protocol.ts";
 import { fileUrl } from "./api.ts";
 import type { Translate } from "./i18n.ts";
 import { attachmentFileName, mentionFileName } from "./imageViewer.ts";

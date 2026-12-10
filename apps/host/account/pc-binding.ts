@@ -11,7 +11,7 @@
 import { randomBytes } from "node:crypto";
 import { closeSync, openSync, readFileSync, realpathSync, statSync, unlinkSync, writeSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { isAccountKeyEncoding, isIsoTime } from "../../../shared/account-records.ts";
+import { isAccountKeyEncoding, isIsoTime } from "../../../packages/crypto/account-records.ts";
 import { writePrivateState } from "../platform/private-state.ts";
 import { logAccess } from "../platform/connection-diagnostics.ts";
 import { ADMISSION_FILE, type OriginFrom, type OriginHow, type RowOrigin } from "./admission-order.ts";

@@ -14,7 +14,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { hostname } from "node:os";
 import { win32 } from "node:path";
-import { REMOTE_BUNDLE_VERSION, type FoundHerdrSession, type SshTarget } from "../../../../shared/machines.ts";
+import { REMOTE_BUNDLE_VERSION, type FoundHerdrSession, type SshTarget } from "../../../../packages/protocol/machines.ts";
 import { parseFoundHerdrSessions, validHerdrSocket } from "../../herdr-host/herdr-discovery.ts";
 import type { BridgeDescriptor } from "./bridge.ts";
 import { shellQuote } from "../access/machine-security.ts";

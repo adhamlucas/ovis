@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import { act } from "react";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 
-import type { ConversationPart, ConversationTurn } from "../../shared/protocol.ts";
+import type { ConversationPart, ConversationTurn } from "../../packages/protocol/protocol.ts";
 import { SettingsProvider } from "../lib/settings.ts";
 import * as clipboard from "../lib/clipboard.ts";
 import { Turn } from "./ChatTurn.tsx";

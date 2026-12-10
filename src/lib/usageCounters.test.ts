@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { LOCAL_MACHINE } from "../../shared/machines.ts";
-import type { TelemetryCountsChange, TelemetryStatus } from "../../shared/telemetry.ts";
+import { LOCAL_MACHINE } from "../../packages/protocol/machines.ts";
+import type { TelemetryCountsChange, TelemetryStatus } from "../../packages/protocol/telemetry.ts";
 import { createUsageCounters } from "./usageCounters.ts";
 
 const day = "2026-10-07";

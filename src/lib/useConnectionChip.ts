@@ -1,5 +1,5 @@
 import { useCallback, useState, type Dispatch, type SetStateAction } from "react";
-import type { ServerMessage } from "../../shared/protocol.ts";
+import type { ServerMessage } from "../../packages/protocol/protocol.ts";
 
 export function useConnectionChip() {
   const [connected, setConnected] = useState(false);

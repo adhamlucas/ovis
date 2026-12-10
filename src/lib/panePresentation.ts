@@ -1,5 +1,5 @@
-import type { Machine } from "../../shared/machines.ts";
-import type { ConversationResponse, ConversationTurn, HerdrPane } from "../../shared/protocol.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
+import type { ConversationResponse, ConversationTurn, HerdrPane } from "../../packages/protocol/protocol.ts";
 import type { PaneView } from "./actions.ts";
 import { turnRevision } from "./turnRevision.ts";
 import { readSeenFinish } from "./seenFinishes.ts";

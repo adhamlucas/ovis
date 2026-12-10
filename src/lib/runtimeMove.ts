@@ -1,5 +1,5 @@
-import { agentDisplayName } from "../../shared/agent-names.ts";
-import type { MoveNode, MovePane, MovePlan, MoveStatus, MoveVerdict } from "../../shared/runtime-move.ts";
+import { agentDisplayName } from "../../packages/protocol/agent-names.ts";
+import type { MoveNode, MovePane, MovePlan, MoveStatus, MoveVerdict } from "../../packages/protocol/runtime-move.ts";
 import type { Translate } from "./i18n.ts";
 
 export type MoveTone = "ok" | "plain" | "warn" | "wait" | "you";

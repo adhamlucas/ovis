@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import { bounded, deferred } from "../../../apps/host/relay/test-helpers.ts";
-import { isRelayResourceTarget, relayResourcePath, relayResourceTarget } from "../../../shared/relay-mux.ts";
+import { isRelayResourceTarget, relayResourcePath, relayResourceTarget } from "../../../packages/mux/relay-mux.ts";
 import { fileUrl, projectFaviconUrl } from "../api.ts";
 import { toolGalleryImage, userMessageImages } from "../chatImages.ts";
 import { readerHref } from "../fileReader.ts";

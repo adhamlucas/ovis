@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, jest, mock, spyOn } from "
 import qrcode from "qrcode-generator";
 import { act, type ReactNode } from "react";
 
-import { exportPublicKey, generateKeyPair } from "../../shared/relay-e2ee.ts";
-import { decodeOffer, encodeOffer } from "../../shared/relay-offer.ts";
-import type { PairedDevice, PortalStatus, RelayStatus, RemoteAccess, TailscaleAccess } from "../../shared/protocol.ts";
+import { exportPublicKey, generateKeyPair } from "../../packages/mux/relay-e2ee.ts";
+import { decodeOffer, encodeOffer } from "../../packages/mux/relay-offer.ts";
+import type { PairedDevice, PortalStatus, RelayStatus, RemoteAccess, TailscaleAccess } from "../../packages/protocol/protocol.ts";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 import type { PhonePlan } from "../lib/phone.ts";
 import { SettingsProvider } from "../lib/settings.ts";
@@ -12,7 +12,7 @@ import { indexedAccountStore } from "../lib/account/store.ts";
 import { pcAccountStatus, type PcAccountStatus } from "../lib/account/join.ts";
 import { fakeIndexedDB } from "../lib/indexedDB.fake.ts";
 import type { RelayState } from "../lib/useRelay.ts";
-import { MACHINE_ACTIONS, type Machine } from "../../shared/machines.ts";
+import { MACHINE_ACTIONS, type Machine } from "../../packages/protocol/machines.ts";
 import type { AddPcPreset } from "../lib/actions.ts";
 import { PhonePanel } from "./PhonePanel.tsx";
 import { RelayPairing } from "./RelayPanel.tsx";

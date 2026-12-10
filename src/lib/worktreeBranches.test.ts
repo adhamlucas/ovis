@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import type { WorkspaceInfo, WorktreeEntry, WorktreeListing, WorktreeOpened } from "../../shared/protocol.ts";
-import { MAX_INVENTORY_WORKSPACES } from "../../shared/workspace-lifecycle.ts";
+import type { WorkspaceInfo, WorktreeEntry, WorktreeListing, WorktreeOpened } from "../../packages/protocol/protocol.ts";
+import { MAX_INVENTORY_WORKSPACES } from "../../packages/protocol/workspace-lifecycle.ts";
 import { inventoryReads, MAX_INVENTORY_QUERY_CHARS, normalizeCheckoutPath, WorkspaceBranchCache, worktreeRepositories, worktreeWorkspaceSignature } from "./worktreeBranches.ts";
 import { branchWords, DETACHED } from "./paneBranch.ts";
 

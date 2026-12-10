@@ -10,7 +10,7 @@
   },
   "references": [
     {
-      "path": "./shared/vendor/paseo-e2ee"
+      "path": "./packages/crypto/vendor/paseo-e2ee"
     }
   ],
   "include": [

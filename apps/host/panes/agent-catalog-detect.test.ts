@@ -3,7 +3,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, st
 import { tmpdir } from "node:os";
 import { basename, delimiter, join } from "node:path";
 
-import { AGENT_CATALOG, type AgentCatalogEntry } from "../../../shared/agent-catalog.ts";
+import { AGENT_CATALOG, type AgentCatalogEntry } from "../../../packages/protocol/agent-catalog.ts";
 import { AgentDetector, catalogLocator, LOGIN_PATH_KEPT_MS, runVersion, TIMEOUT_KEPT_MS, versionSpawn } from "./agent-catalog-detect.ts";
 import type { LoginPathProbe, LoginPathResult } from "../agents/common/shell-agent.ts";
 

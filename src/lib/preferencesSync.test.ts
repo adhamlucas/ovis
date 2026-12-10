@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { DEFAULT_SETTINGS, sanitizeSettings, sharedSettings, type Settings } from "./settings.ts";
-import { paneStorageId } from "../../shared/machines.ts";
+import { paneStorageId } from "../../packages/protocol/machines.ts";
 import { prunePaneMutes } from "./paneMutes.ts";
 import { preferencesChange, takePreferences, type Baseline, type Local } from "./preferencesSync.ts";
 

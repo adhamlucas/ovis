@@ -1,7 +1,7 @@
 import { useState, useSyncExternalStore, type DragEvent, type HTMLAttributes, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { Monitor, Plus } from "lucide-react";
 
-import type { Machine } from "../../shared/machines.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
 import { useT } from "../lib/i18n.ts";
 import { pcWay, usePcWayWord } from "../lib/pcWay.ts";
 import { serverIdOfPath, shellMode } from "../lib/shellMode.ts";

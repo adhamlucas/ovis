@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { type HerdrAction, type HerdrChord, resolveAllHerdrKeys } from "../../shared/herdr-keys.ts";
+import { type HerdrAction, type HerdrChord, resolveAllHerdrKeys } from "../../packages/protocol/herdr-keys.ts";
 import { type InputEvent, type Mods, typedKey } from "../input/decode.ts";
 import { earliest, NOTICES_KEPT } from "./deadlines.ts";
 import type { Target, World } from "./focus.ts";

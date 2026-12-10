@@ -2,7 +2,7 @@
  * What the mode bar and the help show, read from the one key table. Config text (a binding or a reason as
  * the user wrote it) is cleaned and clamped here, so the view draws it as given.
  */
-import type { HerdrKeyRefusal } from "../../shared/herdr-keys.ts";
+import type { HerdrKeyRefusal } from "../../packages/protocol/herdr-keys.ts";
 import { CATALOGUE_BY_ID } from "./catalogue.ts";
 import { CONFIG_TEXT_MAX_CHARS, REFUSALS_SHOWN } from "./deadlines.ts";
 import type { KeyAction, Keymap, KeyRow, Mode } from "./keymap.ts";

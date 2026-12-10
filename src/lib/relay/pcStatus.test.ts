@@ -1,8 +1,8 @@
 import { describe, expect, it, jest } from "bun:test";
 
-import type { PcProbe, RelaySocket } from "../../../shared/relay-channel.ts";
-import type { RelayDevice } from "../../../shared/relay-device.ts";
-import { exportPublicKey, generateKeyPair } from "../../../shared/relay-e2ee.ts";
+import type { PcProbe, RelaySocket } from "../../../packages/mux/relay-channel.ts";
+import type { RelayDevice } from "../../../packages/mux/relay-device.ts";
+import { exportPublicKey, generateKeyPair } from "../../../packages/mux/relay-e2ee.ts";
 import { checkPc, OFFLINE_GRACE_MS, RELAY_PROBE_MS, sweepOf, type PcFinding } from "./pcStatus.ts";
 import { keyIdOf } from "./shellState.ts";
 
@@ -19,7 +19,7 @@ function probes(answers: Record<string, PcProbe>) {
     asked.push(where);
     return answers[where] ?? { kind: "unreachable" };
   };
-  return { asked, probe: probe as unknown as typeof import("../../../shared/relay-channel.ts").probePc };
+  return { asked, probe: probe as unknown as typeof import("../../../packages/mux/relay-channel.ts").probePc };
 }
 
 describe("checking a saved PC", () => {

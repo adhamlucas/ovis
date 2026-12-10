@@ -1,4 +1,4 @@
-import type { CLIProxyLogin, CLIProxyLoginStatus, CLIProxyProvider } from "../../../shared/protocol.ts";
+import type { CLIProxyLogin, CLIProxyLoginStatus, CLIProxyProvider } from "../../../packages/protocol/protocol.ts";
 import { CLIProxyError, CLIProxyService, proxyInvalid } from "../services/usage/cliproxy.ts";
 import { isJsonObject, jsonResponse, setRequestRoute } from "../platform/http.ts";
 

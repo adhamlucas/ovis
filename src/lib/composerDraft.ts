@@ -1,6 +1,6 @@
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
-import { RECEIPT_RESUME_ID } from "../../shared/receipt-resume.ts";
+import { RECEIPT_RESUME_ID } from "../../packages/protocol/receipt-resume.ts";
 import { COMMAND_PREFIX, paneLifetimes, paneStateKey, type PaneLifetimes } from "./paneLifetime.ts";
 import { newReceiptId } from "./receiptResume.ts";
 

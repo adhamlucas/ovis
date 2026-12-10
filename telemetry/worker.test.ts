@@ -2,7 +2,7 @@ import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ACTIVE_LATE_DAYS, COUNTS_LATE_DAYS, TELEMETRY_COUNTERS, TELEMETRY_SHOWN, TELEMETRY_THEME_IDS, telemetrySettings, type TelemetrySettings, type TelemetryUsage, type TelemetryWidthCounts } from "../shared/telemetry.ts";
+import { ACTIVE_LATE_DAYS, COUNTS_LATE_DAYS, TELEMETRY_COUNTERS, TELEMETRY_SHOWN, TELEMETRY_THEME_IDS, telemetrySettings, type TelemetrySettings, type TelemetryUsage, type TelemetryWidthCounts } from "../packages/protocol/telemetry.ts";
 import { handle, readActive, readCounts, readEvent, requestCountry, type Env } from "./worker.ts";
 
 const event = {

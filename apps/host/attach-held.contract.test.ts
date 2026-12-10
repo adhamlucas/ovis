@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "./index.ts";
 import { herdrRpc } from "./herdr/client.ts";
-import type { ClientMessage, ServerMessage } from "../../shared/protocol.ts";
+import type { ClientMessage, ServerMessage } from "../../packages/protocol/protocol.ts";
 
 /**
  * Two web bridges on one herdr (a second install beside the first): herdr gives one of them

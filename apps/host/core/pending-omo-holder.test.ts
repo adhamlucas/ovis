@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type { HerdrPane, ServerMessage, SessionSnapshot } from "../../../shared/protocol.ts";
+import type { HerdrPane, ServerMessage, SessionSnapshot } from "../../../packages/protocol/protocol.ts";
 import * as client from "../herdr/client.ts";
 import * as omo from "../agents/omo/omo.ts";
 import * as processStart from "../platform/process-start.ts";

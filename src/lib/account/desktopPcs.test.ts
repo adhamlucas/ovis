@@ -1,11 +1,11 @@
 import { describe, expect, it, setSystemTime, spyOn } from "bun:test";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { act, createElement } from "react";
-import { MACHINE_ACTIONS, WINDOW_PC_GRACE_MS, type Machine } from "../../../shared/machines.ts";
-import { base64url } from "../../../shared/relay-device.ts";
-import { fromBase64Url } from "../../../shared/relay-pair-sas.ts";
-import { generateKeyPair } from "../../../shared/relay-e2ee.ts";
-import { deriveServerId } from "../../../shared/relay-server-proof.ts";
+import { MACHINE_ACTIONS, WINDOW_PC_GRACE_MS, type Machine } from "../../../packages/protocol/machines.ts";
+import { base64url } from "../../../packages/mux/relay-device.ts";
+import { fromBase64Url } from "../../../packages/crypto/relay-pair-sas.ts";
+import { generateKeyPair } from "../../../packages/mux/relay-e2ee.ts";
+import { deriveServerId } from "../../../packages/crypto/relay-server-proof.ts";
 import { bounded, TestClock } from "../../../apps/host/relay/test-helpers.ts";
 import { ShellPcs } from "../../components/ShellPcs.tsx";
 import { openPage } from "../page.fixture.ts";

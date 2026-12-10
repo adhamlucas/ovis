@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Download, LoaderCircle, RotateCw } from "lucide-react";
 
-import type { AgentCatalogRow } from "../../shared/agent-catalog.ts";
+import type { AgentCatalogRow } from "../../packages/protocol/agent-catalog.ts";
 import { useT } from "../lib/i18n.ts";
 import { INSTALL_GIVE_UP_MS, tileState } from "../lib/setupGuideFlow.ts";
 import { useAgentSetup } from "../lib/useAgentSetup.ts";

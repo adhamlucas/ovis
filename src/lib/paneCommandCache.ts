@@ -1,5 +1,5 @@
-import { paneStorageId } from "../../shared/machines.ts";
-import type { SlashCommand } from "../../shared/protocol.ts";
+import { paneStorageId } from "../../packages/protocol/machines.ts";
+import type { SlashCommand } from "../../packages/protocol/protocol.ts";
 import { paneCommandScope, paneScopesMoving } from "./api.ts";
 
 const COMMAND_CACHE_MS = 60_000;

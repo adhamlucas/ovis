@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../../../shared/property.test-helpers.ts";
+import { fc } from "../../../../packages/protocol/property.test-helpers.ts";
 import { isOmoProcess } from "./omo.ts";
 
 test("passing an omo executable as data cannot make another program an omo process (#249)", () => {

@@ -3,9 +3,9 @@ import { lstat } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { PI_ASK_BRIDGE_DIRECTORY, type PiAskBridgeState, type PiBridgeCommands } from "../../../../shared/pi-ask-bridge.ts";
-import type { SlashCommand } from "../../../../shared/protocol.ts";
-import { labelledAgent } from "../../../../shared/supported-agents.ts";
+import { PI_ASK_BRIDGE_DIRECTORY, type PiAskBridgeState, type PiBridgeCommands } from "../../../../packages/protocol/pi-ask-bridge.ts";
+import type { SlashCommand } from "../../../../packages/protocol/protocol.ts";
+import { labelledAgent } from "../../../../packages/protocol/supported-agents.ts";
 import { registerCatalogSource } from "../common/catalog-sources.ts";
 import { agentGet, paneProcessInfo } from "../../herdr/client.ts";
 import { runsAgent } from "../gjc/gjc-runtime.ts";
@@ -13,7 +13,7 @@ import { processEnviron } from "../omo/omo.ts";
 import { piAgentDir } from "./pi-models.ts";
 import { authorizedTranscript, unwrittenSession } from "../common/transcript-store.ts";
 import { PI_BUILTIN_REGISTRY } from "../../skills/pi.ts";
-import { userHome } from "../../../../server/user-home.ts";
+import { userHome } from "../../../../packages/protocol/user-home.ts";
 export { transcriptInStore as piTranscriptInStore, unwrittenSession } from "../common/transcript-store.ts";
 
 /**

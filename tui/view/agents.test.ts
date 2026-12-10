@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "bun:test";
 import type { CoreChange } from "../../server/herdr-core/core-model.ts";
 import { FakeHcCore } from "../../server/herdr-core/core.fake.ts";
 import { buildSnapshot, coreHost, type HcTerminal, PANE_NAME_LABEL, SPACE_LABEL, TAB_LABEL, TAB_NAME_LABEL, WORKSPACE_NAME_LABEL } from "../../server/herdr-core/snapshot.ts";
-import type { Machine } from "../../shared/machines.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
 import { agentRoster, groupAgentRows as browserGroups } from "../../src/lib/agentRoster.ts";
 import { CoreWorld, jumpOrder } from "../core/world.ts";
 import { focused } from "../model/focus.ts";

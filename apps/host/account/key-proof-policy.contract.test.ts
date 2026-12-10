@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { FrameType } from "../../../shared/relay-mux.ts";
+import { FrameType } from "../../../packages/mux/relay-mux.ts";
 import { bounded, deferred } from "../relay/test-helpers.ts";
 import { keyProofPc, provingDevice } from "./key-proof.test-helpers.ts";
 

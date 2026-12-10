@@ -207,7 +207,7 @@ export function TerminalInput({ owner, active = true, connected, onSend, onEnter
     const draft = readTerminalDraft(owner);
     if (draft.length === 0) return;
     // one line: nothing reports whether the program takes several as one paste, and a shell would
-    // run each (shared/terminal-insert.ts), so a block is said here and nothing is sent
+    // run each (packages/protocol/terminal-insert.ts), so a block is said here and nothing is sent
     if (/[\r\n]/.test(draft)) { setNote(t("Insert takes one line. Send several lines, or insert them one at a time.")); return; }
     const sent = onInsert(draft);
     if (sent === false) { setNote(t("Not inserted: the terminal is disconnected.")); return; }

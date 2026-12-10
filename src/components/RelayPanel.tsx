@@ -8,9 +8,9 @@ import { ApiError, cancelRelayCode, endPairing, requestRelayCode, requestRelayLi
 import { t, useT } from "../lib/i18n.ts";
 import { callNative, hasNativePlugin } from "../lib/nativeApp.ts";
 import { announcePairingCode, PAIRING_CODE_EVENT, QR_CODE_ENDED_CHANNEL, tellOtherWindowsQrCodeEnded, type AnnouncedCode, type RelayState } from "../lib/useRelay.ts";
-import type { DirectFirewall, RelayStatus } from "../../shared/protocol.ts";
-import { GLOBAL_APP, REGIONAL_APPS } from "../../shared/relay-regions.ts";
-import { decodeOffer } from "../../shared/relay-offer.ts";
+import type { DirectFirewall, RelayStatus } from "../../packages/protocol/protocol.ts";
+import { GLOBAL_APP, REGIONAL_APPS } from "../../packages/protocol/relay-regions.ts";
+import { decodeOffer } from "../../packages/mux/relay-offer.ts";
 import { QrReveal, ShareLink } from "./PhonePanel.tsx";
 import { KeyId } from "./KeyId.tsx";
 import { QrCode } from "./QrCode.tsx";

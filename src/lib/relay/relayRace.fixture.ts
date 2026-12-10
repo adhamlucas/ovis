@@ -1,4 +1,4 @@
-import type { RelaySocket } from "../../../shared/relay-channel.ts";
+import type { RelaySocket } from "../../../packages/mux/relay-channel.ts";
 
 export const PING = '{"type":"ping"}';
 export const PONG = '{"type":"pong"}';

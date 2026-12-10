@@ -3,7 +3,7 @@
 The Cloudflare Worker that receives the app's anonymous install and update counts, its daily
 active message and its daily control counts. What the app sends and when is in
 [the guide](../docs/guide.md#anonymous-usage-counts); the sender is `apps/host/services/telemetry.ts`, the
-tables are in `schema.sql`, and the message shapes are in `shared/telemetry.ts`.
+tables are in `schema.sql`, and the message shapes are in `packages/protocol/telemetry.ts`.
 
 What it keeps:
 - The settings snapshot holds only allowlisted enums, booleans and bounded numbers, never raw
@@ -71,7 +71,7 @@ bunx wrangler deploy
 
 Then record the deploy with `bun scripts/release-guards.ts --worker-deployed` and commit
 `telemetry/deployed.json`: a release whose Worker sources differ from the recorded ones fails. Any
-edit to `telemetry/worker.ts` or `shared/telemetry.ts` counts, comments included, so a redeploy that
+edit to `telemetry/worker.ts` or `packages/protocol/telemetry.ts` counts, comments included, so a redeploy that
 changes nothing is sometimes the price.
 
 The Worker answers at `https://herdr-web-ui-telemetry.<account>.workers.dev/v1/events`, and

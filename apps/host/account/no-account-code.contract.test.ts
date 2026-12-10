@@ -7,10 +7,10 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ACCOUNT_RECORD_PREFIX, newRecordId } from "../../../shared/account-records.ts";
-import type { DevicePairedEvent } from "../../../shared/protocol.ts";
-import type { HttpRequest } from "../../../shared/relay-mux-engine.ts";
-import { DIRECT_CARRIER } from "../../../shared/relay-mux.ts";
+import { ACCOUNT_RECORD_PREFIX, newRecordId } from "../../../packages/crypto/account-records.ts";
+import type { DevicePairedEvent } from "../../../packages/protocol/protocol.ts";
+import type { HttpRequest } from "../../../packages/mux/relay-mux-engine.ts";
+import { DIRECT_CARRIER } from "../../../packages/mux/relay-mux.ts";
 import { PAIRING_LINK_MS, PAIRING_USES } from "../services/access/devices.ts";
 import { handleRequest } from "../routes/dispatch.ts";
 import { privateStateFs } from "../platform/private-state.ts";

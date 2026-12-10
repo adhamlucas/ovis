@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { accountLabel } from "../../shared/account-asker.ts";
-import type { PairedDevice } from "../../shared/protocol.ts";
+import { accountLabel } from "../../packages/protocol/account-asker.ts";
+import type { PairedDevice } from "../../packages/protocol/protocol.ts";
 import { removeFromAccount } from "../lib/account/leave.ts";
 import { ACCOUNT_PCS_CHANGED_EVENT, accountSilentSince } from "../lib/account/myPcs.ts";
 import { accountNow, AccountService, sameSignIn, type DirectoryPc } from "../lib/account/service.ts";

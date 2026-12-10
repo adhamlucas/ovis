@@ -2,7 +2,7 @@ import { Visualization } from "./Visualization.tsx";
 import { createContext, Fragment, memo, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { BookOpen, Check, CircleDot, Copy, GitBranch, GitCommitHorizontal, GitMerge, GitPullRequest, Globe, ImageOff, Info, Lightbulb, Maximize2, MessageSquareWarning, OctagonAlert, TriangleAlert, WrapText } from "lucide-react";
 
-import { foldCode, healStreamingMarkdown, mathNestsTooDeep, parseInline, parseMarkdown, type InlineNode, LIST_NUMBER_LIMIT, type ListBlock, type MarkdownBlock } from "../../shared/markdown.ts";
+import { foldCode, healStreamingMarkdown, mathNestsTooDeep, parseInline, parseMarkdown, type InlineNode, LIST_NUMBER_LIMIT, type ListBlock, type MarkdownBlock } from "../../packages/protocol/markdown.ts";
 import { parseCachedMarkdown } from "../lib/markdownCache.ts";
 import { splitStreamingMarkdownBlocks } from "../lib/markdownStreamBlocks.ts";
 import "./MarkdownStream.css";
@@ -11,7 +11,7 @@ import { classifyExternalLink, isBareUrlLink, linkHasVisibleText, type ExternalL
 import { extractMarkdownAlert, type MarkdownAlertKind } from "../lib/markdownAlerts.ts";
 import { codeIsFilePath, OpenFileContext, splitFilePaths } from "../lib/filePaths.ts";
 import { CodeFileName, FilePathLink, linkFilePaths } from "./FilePathLink.tsx";
-import { fileUriPath } from "../../shared/fileUri.ts";
+import { fileUriPath } from "../../packages/protocol/fileUri.ts";
 import { shouldOpenWebPage, WebPanelContext } from "../lib/webPanel.ts";
 import { MachineContext } from "../lib/machineContext.tsx";
 import { CHAT_HIGHLIGHT_LIMIT, languageForFence } from "../lib/highlight.ts";
@@ -388,7 +388,7 @@ function List({ block }: { block: ListBlock }) {
   // the widest number's digits: its marker sets the list's indent (ChatView.css). The browser counts
   // from 1 when `start` is past a 32-bit integer, so such a start sets no wider indent
   const first = block.start !== undefined && block.start <= LIST_NUMBER_LIMIT ? block.start : 1;
-  // an item may keep the number it was written with (shared/markdown.ts ListItem.number); a loop,
+  // an item may keep the number it was written with (packages/protocol/markdown.ts ListItem.number); a loop,
   // not a spread into Math.max, which throws past some tens of thousands of arguments
   let widest = first + block.items.length - 1;
   if (block.ordered) for (const item of block.items) if (item.number !== undefined && item.number > widest) widest = item.number;

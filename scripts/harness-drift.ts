@@ -13,7 +13,7 @@
  */
 import { APPROVAL_ADAPTERS } from "../apps/host/approvals/adapters.ts";
 import { supportsCodexServer } from "../apps/host/approvals/codex.ts";
-import { parseVersion } from "../shared/agent-catalog.ts";
+import { parseVersion } from "../packages/protocol/agent-catalog.ts";
 
 export interface Harness {
   /** the agent kind, as herdr names it */

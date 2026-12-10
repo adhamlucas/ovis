@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { markJoinSeen } from "./api.ts";
 import { browserStorage } from "./firstHints.ts";
 import { hiddenJoins, hideJoin } from "./pairedNotices.ts";
-import type { DevicePairedEvent, DeviceRemovedEvent, PendingKey, RelayPairingRequest, RemotePairingRequest } from "../../shared/machines.ts";
+import type { DevicePairedEvent, DeviceRemovedEvent, PendingKey, RelayPairingRequest, RemotePairingRequest } from "../../packages/protocol/machines.ts";
 
 /** `watching`: this window may only watch, so it hides a join for itself instead of marking it seen on the PC. */
 export function usePairedNotices(pendingAccess: boolean | undefined, watching = false) {

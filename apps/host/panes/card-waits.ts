@@ -30,7 +30,7 @@
  * field's card is; a later asking in the same words has a distinct asking identity and is never suppressed or ended by
  * an earlier answer.
  */
-import type { AgentStatus, HerdrPane, SessionSnapshot } from "../../../shared/protocol.ts";
+import type { AgentStatus, HerdrPane, SessionSnapshot } from "../../../packages/protocol/protocol.ts";
 
 export type WaitingKind = "permission" | "question" | null;
 /** what one read found: the agent's asking (its kind, content id, and per-asking identity), none (null), or nothing to go by (undefined) */

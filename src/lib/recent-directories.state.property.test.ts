@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { passingFolder } from "./recent-directories.ts";
 
 test("a linked checkout excludes itself and descendants but not a sibling that shares its path prefix (#844)", () => {

@@ -6,7 +6,7 @@
  * identity token, and the account service checks the nonce itself against it (`apple_id_token`).
  * Adding Apple on iOS uses the sheet instead: the link token goes through the redirect flow.
  */
-import { toBase64Url } from "../../../shared/relay-pair-sas.ts";
+import { toBase64Url } from "../../../packages/crypto/relay-pair-sas.ts";
 import { callNative, hasNativePlugin, inAndroidApp } from "../nativeApp.ts";
 import { AccountService, AccountServiceError, requestToken } from "./service.ts";
 import { beginSignIn, finishIssuedSignIn, finishOwnSignIn, SignInError, takePendingSignIn, type FinishOptions, type SignInPurpose } from "./signin.ts";

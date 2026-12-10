@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { toolPathLabel, toolPathRoot } from "./workspacePath.ts";
 
 const segment = fc.string({ unit: fc.constantFrom("a", "Z", "7", "-", "한"), minLength: 1, maxLength: 8 });

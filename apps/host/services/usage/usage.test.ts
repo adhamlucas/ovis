@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
-import type { UsageReport } from "../../../../shared/protocol.ts";
+import type { UsageReport } from "../../../../packages/protocol/protocol.ts";
 import { FRESH_MS, handleStatuslineRequest, handleUsageRequest, MAX_READ_BYTES, MIN_REFRESH_MS, RETRY_MS, runCommand, USAGE_PROVIDERS, UsageHttpError, UsageService, type KeychainRead, type UsageContext, type UsageProvider } from "./usage.ts";
 import { installStatusline } from "../../agents/claude/statusline-install.ts";
 import { STALE_MS } from "../../agents/claude/statusline.ts";
@@ -2502,7 +2502,7 @@ describe("accounts across reads (review fixes)", () => {
         .run(rowId, "Work", JSON.stringify({ type: "oauth", access: token, expires: NOW + HOUR, metadata }));
       db.close();
     };
-    const { isSharedUsageKey, isPeerDiscoverableUsageKey } = await import("../../../../shared/usage.ts");
+    const { isSharedUsageKey, isPeerDiscoverableUsageKey } = await import("../../../../packages/protocol/usage.ts");
     replies.set("https://opencode.ai/zen/go/v1/usage", { body: { usage: { weekly: { percent: 15 } } } });
 
     // Member 1: orgID present, accountID missing -> MUST be place-scoped (`opencode@...`), never shared `opencode:wrk_1`

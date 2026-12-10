@@ -2,8 +2,8 @@ import { describe, expect, it } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { NO_PORTAL_AUTH } from "../../shared/portal.ts";
-import type { PortalAuth, PortalStatus } from "../../shared/protocol.ts";
+import { NO_PORTAL_AUTH } from "../../packages/protocol/portal.ts";
+import type { PortalAuth, PortalStatus } from "../../packages/protocol/protocol.ts";
 import { SettingsProvider } from "../lib/settings.ts";
 import { draftOf } from "../lib/portalAuth.ts";
 import { PortalAuthChoice, PortalAuthSummary } from "./PortalAuth.tsx";

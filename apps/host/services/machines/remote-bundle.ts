@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { access, mkdir, readdir, readFile, rename, rm, stat } from "node:fs/promises";
 import { join, dirname } from "node:path";
-import { REMOTE_BUNDLE_VERSION } from "../../../../shared/machines.ts";
+import { REMOTE_BUNDLE_VERSION } from "../../../../packages/protocol/machines.ts";
 import { ROOT } from "../../platform/entries.ts";
 import { discard, readCappedJson, REMOTE_LIMITS } from "../../platform/remote-json.ts";
 

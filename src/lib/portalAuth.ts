@@ -1,10 +1,10 @@
 /**
  * The Portal panel's choice of who may open the address (Settings → Phone & devices → Portal), as a
- * form the person edits before Start. The rules for an entry are shared/portal.ts's, the same the
+ * form the person edits before Start. The rules for an entry are packages/protocol/portal.ts's, the same the
  * server applies.
  */
-import { checkEntry, checkPortalAuth, type PortalAuthProblem } from "../../shared/portal.ts";
-import type { PortalAuth, PortalAuthMethod, PortalSignIn } from "../../shared/protocol.ts";
+import { checkEntry, checkPortalAuth, type PortalAuthProblem } from "../../packages/protocol/portal.ts";
+import type { PortalAuth, PortalAuthMethod, PortalSignIn } from "../../packages/protocol/protocol.ts";
 import { t } from "./i18n.ts";
 
 export const GOOGLE_ISSUER = "https://accounts.google.com";

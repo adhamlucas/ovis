@@ -1,4 +1,4 @@
-import type { InlineNode } from "../../shared/markdown.ts";
+import type { InlineNode } from "../../packages/protocol/markdown.ts";
 
 /**
  * A bare <img> is zero height until its bytes arrive, so the row around it moves when the picture

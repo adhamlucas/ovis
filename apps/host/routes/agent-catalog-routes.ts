@@ -3,8 +3,8 @@
  * and whether it is installed here, at which version (apps/host/panes/agent-catalog-detect.ts). Read only:
  * nothing here installs, updates or signs in. The dispatcher in index.ts runs the access gate first.
  */
-import { AGENT_CATALOG, catalogPlatform, catalogRow, type AgentCatalogResponse, type CatalogPlatform } from "../../../shared/agent-catalog.ts";
-import { knownUsageProviders } from "../../../shared/usage.ts";
+import { AGENT_CATALOG, catalogPlatform, catalogRow, type AgentCatalogResponse, type CatalogPlatform } from "../../../packages/protocol/agent-catalog.ts";
+import { knownUsageProviders } from "../../../packages/protocol/usage.ts";
 import type { AgentDetector } from "../panes/agent-catalog-detect.ts";
 import { hcMachine } from "../herdr-core/runtime.ts";
 import { badRequest, errorResponse, jsonResponse, setRequestRoute } from "../platform/http.ts";

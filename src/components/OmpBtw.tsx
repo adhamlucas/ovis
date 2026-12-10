@@ -10,7 +10,7 @@ import { useLocale, useT } from "../lib/i18n.ts";
 import { useMachineApi, useMachineId } from "../lib/machineContext.tsx";
 import { useSettings } from "../lib/settings.ts";
 import { usePhoneSheetBack } from "../lib/sheetHistory.ts";
-import type { OmpBtwExchange, OmpBtwTopic } from "../../shared/protocol.ts";
+import type { OmpBtwExchange, OmpBtwTopic } from "../../packages/protocol/protocol.ts";
 
 const OPEN_POLL_MS = 3000;
 const CLOSED_POLL_MS = 10_000;

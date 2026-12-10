@@ -1,9 +1,9 @@
 import { realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, isAbsolute, join, relative, sep } from "node:path";
-import type { WorkspaceWorktreeInfo } from "../../shared/herdr-api.generated.ts";
+import type { WorkspaceWorktreeInfo } from "../../packages/protocol/herdr-api.generated.ts";
 import type { WorktreeInfo } from "./worktree-info.ts";
-import type { HerdrWorkspaceWorktree } from "../../shared/protocol.ts";
+import type { HerdrWorkspaceWorktree } from "../../packages/protocol/protocol.ts";
 
 /**
  * herdr's worktree calls, answered with git on a herdr-core PC: hc has no worktrees, so Ovis runs

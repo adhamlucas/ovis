@@ -3,7 +3,7 @@ import { existsSync, lstatSync, readdirSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join, resolve } from "node:path";
 
-import { environmentHome } from "../../../../server/user-home.ts";
+import { environmentHome } from "../../../../packages/protocol/user-home.ts";
 
 export interface OmoStateOptions {
   readonly env?: NodeJS.ProcessEnv;

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { altOtherKeySequence } from "./keys.ts";
 
 test("Alt chords in modifyOtherKeys mode encode the typed code point and the shift modifier (#4937)", () => {

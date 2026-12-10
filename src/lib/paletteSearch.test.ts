@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import type { HerdrPane, PluginActions, TabInfo, WorkspaceInfo } from "../../shared/protocol.ts";
+import type { HerdrPane, PluginActions, TabInfo, WorkspaceInfo } from "../../packages/protocol/protocol.ts";
 import { translate } from "./i18n.ts";
 import { filterPanesByStatus, offeredPluginActions, parseQuery, scorePanes, statusCounts } from "./paletteSearch.ts";
 

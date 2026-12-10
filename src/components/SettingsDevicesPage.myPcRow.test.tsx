@@ -3,8 +3,8 @@ import { act, createElement, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 
-import type { PairedDevice } from "../../shared/access.ts";
-import type { Machine } from "../../shared/machines.ts";
+import type { PairedDevice } from "../../packages/protocol/access.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
 import type { MyPc } from "../lib/account/myPcs.ts";
 import * as Api from "../lib/api.ts";
 import { SettingsProvider } from "../lib/settings.ts";

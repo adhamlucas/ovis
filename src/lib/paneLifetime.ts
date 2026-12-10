@@ -1,6 +1,6 @@
-import { LOCAL_MACHINE, type Machine } from "../../shared/machines.ts";
-import type { HerdrPane } from "../../shared/protocol.ts";
-import { looksLikeKey } from "../../shared/secret-prompt.ts";
+import { LOCAL_MACHINE, type Machine } from "../../packages/protocol/machines.ts";
+import type { HerdrPane } from "../../packages/protocol/protocol.ts";
+import { looksLikeKey } from "../../packages/protocol/secret-prompt.ts";
 import { HELD_RECORD_VERSION, restoreDraft } from "./draft.ts";
 import { serverIdOfPath } from "./shellMode.ts";
 

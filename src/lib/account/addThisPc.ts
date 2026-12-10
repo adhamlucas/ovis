@@ -4,9 +4,9 @@
  * pairing window whose comparisons only this PC approves. A device already in the account then
  * adds it with one approval: it types the number this PC shows, and the owner approves here.
  */
-import { accountLabel, type AccountOs } from "../../../shared/account-asker.ts";
-import { importPublicKey } from "../../../shared/relay-e2ee.ts";
-import { decodeOffer, type RelayOffer } from "../../../shared/relay-offer.ts";
+import { accountLabel, type AccountOs } from "../../../packages/protocol/account-asker.ts";
+import { importPublicKey } from "../../../packages/mux/relay-e2ee.ts";
+import { decodeOffer, type RelayOffer } from "../../../packages/mux/relay-offer.ts";
 import { closeRelayLink, fetchHealth, requestRelayLink } from "../api.ts";
 import { apiFetch } from "../api-request-id.ts";
 import { tailedName } from "../pcNames.ts";

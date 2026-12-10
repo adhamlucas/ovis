@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it } from "bun:test";
-import { exportPublicKey, generateKeyPair } from "../../../shared/relay-e2ee.ts";
-import { deriveServerId } from "../../../shared/relay-server-proof.ts";
+import { exportPublicKey, generateKeyPair } from "../../../packages/mux/relay-e2ee.ts";
+import { deriveServerId } from "../../../packages/crypto/relay-server-proof.ts";
 import { checkPc, type ProbeTarget } from "./pcStatus.ts";
 import { budgetedProbe } from "./pcSweepBudget.ts";
 import { sweepLocks } from "./pcSweepLocks.fixture.ts";

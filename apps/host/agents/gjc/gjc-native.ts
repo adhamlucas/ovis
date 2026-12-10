@@ -1,7 +1,7 @@
 import { closeSync, constants as fsConstants, fstatSync, lstatSync, openSync, readSync, realpathSync, statSync } from "node:fs";
 import nodePath, { join } from "node:path";
 
-import { GJC_NATIVE_DIRECTORY, GJC_NATIVE_LEASE_MS, isGjcNativeBindingShape, type GjcNativeBinding } from "../../../../shared/gjc-native.ts";
+import { GJC_NATIVE_DIRECTORY, GJC_NATIVE_LEASE_MS, isGjcNativeBindingShape, type GjcNativeBinding } from "../../../../packages/protocol/gjc-native.ts";
 
 export const GJC_NATIVE_MAX_BYTES = 16 * 1024;
 const GJC_TRANSCRIPT_HEADER_BYTES = 64 * 1024;

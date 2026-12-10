@@ -2,7 +2,7 @@ import { createContext, useContext, useLayoutEffect, useMemo, useRef, useState, 
 import { createPortal } from "react-dom";
 import { Brain, Check, ChevronDown, ChevronRight, Circle, CircleAlert, CircleCheck, CircleDot, CircleSlash, Copy, FilePenLine, FilePlus2, FileText, GitBranch, Globe, ListChecks, LoaderCircle, Search, SquareTerminal, Wrench, type LucideProps } from "lucide-react";
 
-import { legacyEditText } from "../../shared/edit-output.ts";
+import { legacyEditText } from "../../packages/protocol/edit-output.ts";
 import { copyText } from "../lib/clipboard.ts";
 import { activeWorkStep, formatCompactCount, splitDisplayPath, toolDiffStats, toolIconKind, type DiffStats, type ToolIconKind } from "../lib/toolMeta.ts";
 import { AnimatedHeight } from "./AnimatedHeight.tsx";
@@ -17,23 +17,23 @@ import { formatWorkElapsed, todoGroups, visibleWorkParts, workFailed, workSummar
 import { phaseRows, planRows, taskRows, todoRows, type ChecklistRow } from "../lib/checklist.ts";
 import { isTodoTool, parseTodoAnswer, todoCallSummary, todoSnapshot, type TodoItem, type TodoStatus } from "../lib/todos.ts";
 import { useMediaQuery } from "../lib/useMediaQuery.ts";
-import { askedQuestions } from "../../shared/askQuestions.ts";
+import { askedQuestions } from "../../packages/protocol/askQuestions.ts";
 import { OpenFileContext } from "../lib/filePaths.ts";
-import { foldToolOutput } from "../../shared/markdown.ts";
+import { foldToolOutput } from "../../packages/protocol/markdown.ts";
 import { showFoldedBlock, useFindableTail } from "../lib/textFold.ts";
 import { toolPathLabel } from "../lib/workspacePath.ts";
 import { linkFilePaths } from "./FilePathLink.tsx";
-import { patchText } from "../../shared/patch.ts";
+import { patchText } from "../../packages/protocol/patch.ts";
 import { workRowLabel } from "../lib/workRowLabel.ts";
 import { toolDisplayName } from "../lib/toolVerbs.ts";
-import { machinePath } from "../../shared/machines.ts";
+import { machinePath } from "../../packages/protocol/machines.ts";
 import { useMachineId } from "../lib/machineContext.tsx";
 import { lineDiff } from "../lib/diff.ts";
 import { formatTokens } from "../lib/compose.ts";
 import { taskCallItems } from "../lib/omoTasks.ts";
 import { sendUserFileCall } from "../lib/sendUserFile.ts";
 import { LINE_IMAGES_SHOWN, LINE_IMAGES_SHOWN_TOUCH, lineImages, linePictures, previewPlace, workImages, type WorkImage } from "../lib/workImages.ts";
-import type { ConversationPart } from "../../shared/protocol.ts";
+import type { ConversationPart } from "../../packages/protocol/protocol.ts";
 import { useT } from "../lib/i18n.ts";
 import { useLiveElapsedRef } from "../lib/liveClock.ts";
 import { useVisibleAnimation } from "../lib/visibleAnimation.ts";

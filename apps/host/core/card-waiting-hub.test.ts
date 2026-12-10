@@ -10,8 +10,8 @@ import { connectionData, type Client } from "./connections.ts";
 import { createPendingDelivery } from "./pending.ts";
 import { handlers, hub } from "./status.fake.ts";
 import type { CardRead } from "../panes/card-waits.ts";
-import { shouldNotifyStatus } from "../../../shared/notify-policy.ts";
-import type { AgentStatus, InteractivePrompt, ServerMessage, SessionSnapshot } from "../../../shared/protocol.ts";
+import { shouldNotifyStatus } from "../../../packages/protocol/notify-policy.ts";
+import type { AgentStatus, InteractivePrompt, ServerMessage, SessionSnapshot } from "../../../packages/protocol/protocol.ts";
 
 const spies: { mockRestore(): void }[] = [];
 afterEach(() => { for (const spy of spies.splice(0)) spy.mockRestore(); });

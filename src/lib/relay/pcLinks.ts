@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useReducer, useRef } from "react";
-import { machinePath, pcServerId, windowPcId, type Machine } from "../../../shared/machines.ts";
-import { SERVER_ID_PATTERN } from "../../../shared/relay-id.ts";
+import { machinePath, pcServerId, windowPcId, type Machine } from "../../../packages/protocol/machines.ts";
+import { SERVER_ID_PATTERN } from "../../../packages/protocol/relay-id.ts";
 import { useLinkPcs, useMachineRow, usePagePcs } from "../../components/PagePcs.tsx";
 import { getTransport } from "../transport.ts";
 import { usePageVisible } from "../visibility.ts";

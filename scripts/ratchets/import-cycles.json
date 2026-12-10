@@ -74,8 +74,8 @@
     "apps/host/services/usage/usage.ts"
   ],
   [
-    "shared/markdown.ts",
-    "shared/markdownHtml.ts"
+    "packages/protocol/markdown.ts",
+    "packages/protocol/markdownHtml.ts"
   ],
   [
     "src/components/FilesDialog.tsx",

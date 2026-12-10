@@ -1,7 +1,7 @@
 /**
  * What the reducer asks its caller (the screen's loop) to do, as data. The reducer performs none of it.
  */
-import type { HerdrAction } from "../../shared/herdr-keys.ts";
+import type { HerdrAction } from "../../packages/protocol/herdr-keys.ts";
 import type { InputEvent } from "../input/decode.ts";
 import type { CopyCommand } from "./copy.ts";
 import type { Target } from "./focus.ts";

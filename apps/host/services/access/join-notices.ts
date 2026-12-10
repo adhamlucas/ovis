@@ -3,7 +3,7 @@
  * that opens later is told of them (machine-pairing-events.ts), until one window marks one seen, which is seen for all.
  */
 import { readFileSync } from "node:fs";
-import type { DevicePairedEvent } from "../../../../shared/protocol.ts";
+import type { DevicePairedEvent } from "../../../../packages/protocol/protocol.ts";
 import type { Access } from "./access.ts";
 import { badRequest, isJsonObject, jsonResponse, setRequestRoute } from "../../platform/http.ts";
 import { sameOrigin } from "./machine-security.ts";

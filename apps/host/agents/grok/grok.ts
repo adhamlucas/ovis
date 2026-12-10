@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { constants, closeSync, fstatSync, openSync, readSync, realpathSync, statSync } from "node:fs";
 import { basename, dirname } from "node:path";
-import type { ConversationTurn, ConversationResponse } from "../../../../shared/protocol.ts";
+import type { ConversationTurn, ConversationResponse } from "../../../../packages/protocol/protocol.ts";
 import { imageType } from "../common/codex-images.ts";
 import { digestOf, projectUpdates, UpdateUnavailable as GrokUnavailable, updatePictures } from "./grok-updates.ts";
 import { openBound } from "../common/conversation-shared.ts";

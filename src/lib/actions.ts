@@ -1,7 +1,7 @@
-import type { SplitPaneDirection } from "../../shared/protocol.ts";
+import type { SplitPaneDirection } from "../../packages/protocol/protocol.ts";
 import type { ZoomMode } from "./layoutMap.ts";
-import type { Machine } from "../../shared/machines.ts";
-import type { TelemetryAction, TelemetryActionSource, TelemetryViewSource } from "../../shared/telemetry.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
+import type { TelemetryAction, TelemetryActionSource, TelemetryViewSource } from "../../packages/protocol/telemetry.ts";
 
 /** `machine_id`: the PC saved here at that address, which the add reaches again rather than saving a second one */
 export interface AddPcPreset { destination: string; name?: string; machine_id?: string }

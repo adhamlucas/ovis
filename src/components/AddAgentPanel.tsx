@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 
-import type { AgentCatalogRow } from "../../shared/agent-catalog.ts";
+import type { AgentCatalogRow } from "../../packages/protocol/agent-catalog.ts";
 import { ApiError, fetchAgentCatalog } from "../lib/api.ts";
 import { addableAgents } from "../lib/agentList.ts";
 import { useT } from "../lib/i18n.ts";

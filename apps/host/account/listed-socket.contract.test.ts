@@ -1,6 +1,6 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
-import { accountDeviceId } from "../../../shared/account-records.ts";
-import { ACCOUNT_OPENS_ALL_FEATURE } from "../../../shared/relay-mux.ts";
+import { accountDeviceId } from "../../../packages/crypto/account-records.ts";
+import { ACCOUNT_OPENS_ALL_FEATURE } from "../../../packages/mux/relay-mux.ts";
 import * as herdr from "../herdr/client.ts";
 import { privateStateFs } from "../platform/private-state.ts";
 import { bounded, relayConnection } from "../relay/test-helpers.ts";

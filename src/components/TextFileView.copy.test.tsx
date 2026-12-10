@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { createElement } from "react";
-import { parseMarkdown } from "../../shared/markdown.ts";
+import { parseMarkdown } from "../../packages/protocol/markdown.ts";
 import { openPage } from "../lib/page.fixture.ts";
 import { SettingsProvider } from "../lib/settings.ts";
 import { loadKatex } from "./Markdown.tsx";

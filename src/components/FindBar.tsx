@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Search, X } from "lucide-react";
-import type { PaneFindResponse } from "../../shared/protocol.ts";
+import type { PaneFindResponse } from "../../packages/protocol/protocol.ts";
 import { ApiError } from "../lib/api.ts";
 import type { ViewportIntentGate } from "../lib/viewportIntent.ts";
 import { findResultAfterError } from "../lib/paneFind.ts";

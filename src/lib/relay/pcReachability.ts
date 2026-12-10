@@ -3,7 +3,7 @@
  * own check last found of the PC and whether the account has not heard from it lately. Display only: what opens a PC is
  * decided by accountOpenablePcs and openablePcs (pcPick.ts), never by this.
  */
-import type { DeviceRoute } from "../../../shared/access.ts";
+import type { DeviceRoute } from "../../../packages/protocol/access.ts";
 import type { PcFinding, PcStatus } from "./pcStatus.ts";
 
 export type PcReach =

@@ -1,5 +1,5 @@
-import type { SetupErrorCode, SetupStepCode } from "../../shared/machines.ts";
-import { LINE_BREAK_RE } from "../../shared/ssh-failure.ts";
+import type { SetupErrorCode, SetupStepCode } from "../../packages/protocol/machines.ts";
+import { LINE_BREAK_RE } from "../../packages/protocol/ssh-failure.ts";
 import { ApiError } from "./api.ts";
 import { t, type Translate } from "./i18n.ts";
 
@@ -177,7 +177,7 @@ export function setupStepText(job: { step: string; step_code?: SetupStepCode | n
   }
 }
 
-export { sshFailure, type SshFailure } from "../../shared/ssh-failure.ts";
+export { sshFailure, type SshFailure } from "../../packages/protocol/ssh-failure.ts";
 
 export function userFailure(cause: unknown): UserFailure {
   const kind = kindOf(cause);

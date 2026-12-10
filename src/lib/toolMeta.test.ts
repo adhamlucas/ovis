@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import type { ConversationPart } from "../../shared/protocol.ts";
+import type { ConversationPart } from "../../packages/protocol/protocol.ts";
 import { activeWorkStep, formatCompactCount, splitDisplayPath, toolDiffStats, toolIconKind, turnChangedFiles } from "./toolMeta.ts";
 
 const tool = (name: string, summary: string, input: unknown, extra: Partial<Extract<ConversationPart, { kind: "tool" }>> = {}): Extract<ConversationPart, { kind: "tool" }> => ({

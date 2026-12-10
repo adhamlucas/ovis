@@ -2,7 +2,7 @@ import { expect, it, spyOn } from "bun:test";
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { HerdrPane, ServerMessage } from "../../../../shared/protocol.ts";
+import type { HerdrPane, ServerMessage } from "../../../../packages/protocol/protocol.ts";
 import { workspaceClose, workspaceCreate } from "../../herdr/client.ts";
 import { createServer } from "../../index.ts";
 import * as native from "./omo.ts";

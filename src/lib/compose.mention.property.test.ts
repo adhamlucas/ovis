@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { insertMentionAt, placedMention, removeMention } from "./compose.ts";
 
 test("an uploaded mention is inserted as a whole token at the caret's grapheme boundary and can be removed losslessly (#3980)", () => {

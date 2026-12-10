@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { WebSocket as BrowserSocket } from "playwright-core";
-import type { ServerMessage } from "../shared/protocol.ts";
+import type { ServerMessage } from "../packages/protocol/protocol.ts";
 import { withBrowser, withBrowserPage } from "./browser-page.ts";
 import { SOCKET_PATH_MAX } from "./check.ts";
 

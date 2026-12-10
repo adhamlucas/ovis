@@ -3,10 +3,10 @@ import { join } from "node:path";
 import { afterEach, beforeAll, beforeEach, expect, it, jest, mock, spyOn } from "bun:test";
 import { act, useState } from "react";
 
-import type { PairedDevice } from "../../shared/access.ts";
-import type { Machine } from "../../shared/machines.ts";
-import type { HerdrPane, RelayStatus } from "../../shared/protocol.ts";
-import { SEOUL_RELAY } from "../../shared/relay-regions.ts";
+import type { PairedDevice } from "../../packages/protocol/access.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
+import type { HerdrPane, RelayStatus } from "../../packages/protocol/protocol.ts";
+import { SEOUL_RELAY } from "../../packages/protocol/relay-regions.ts";
 import { openPage, reactProps, type Page } from "../lib/page.fixture.ts";
 import { INLINE_ORBIT_NODES } from "../lib/relayOrbitLayout.ts";
 import { SettingsProvider } from "../lib/settings.ts";
@@ -16,7 +16,7 @@ import { createDeviceListStore, RelayOrbitDialog, RelayOrbitMap, RelayOrbitStage
 import { SettingsQuery } from "./SettingsControls.tsx";
 import { PagePcs } from "./PagePcs.tsx";
 import { reportRead } from "../lib/relay/pcLinksReach.ts";
-import { pcLinksDeviceKey } from "../../shared/pc-links.ts";
+import { pcLinksDeviceKey } from "../../packages/protocol/pc-links.ts";
 import { MyPcRow } from "./SettingsDevicesPage.tsx";
 
 const pane = (agent: string, status: HerdrPane["agent_status"]): HerdrPane => ({

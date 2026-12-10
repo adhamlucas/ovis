@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type { HerdrPane } from "../../../../shared/protocol.ts";
+import type { HerdrPane } from "../../../../packages/protocol/protocol.ts";
 import { handleTasksRequest } from "../../routes/tasks-routes.ts";
 import { OpencodeSubagentStatus, pagedState, RUNNING_LIMIT, SUBAGENT_PAGE, type ParentLog } from "./opencode-subagents.ts";
 import { withStore } from "./opencode.ts";

@@ -1,4 +1,4 @@
-import type { HerdrIdentity } from "../../../shared/machines.ts";
+import type { HerdrIdentity } from "../../../packages/protocol/machines.ts";
 import { capabilities } from "../runtime/capabilities.ts";
 import { rustSidecar } from "./host.ts";
 

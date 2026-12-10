@@ -1,6 +1,6 @@
-import type { PairedDevice } from "../../shared/access.ts";
-import type { Machine } from "../../shared/machines.ts";
-import { pcLinks, pcLinksDeviceKey } from "../../shared/pc-links.ts";
+import type { PairedDevice } from "../../packages/protocol/access.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
+import { pcLinks, pcLinksDeviceKey } from "../../packages/protocol/pc-links.ts";
 import { machineStatusDot } from "../components/machineStatusDot.ts";
 import { accountDeviceDay, type RegisteredDevice } from "./account/registeredDevices.ts";
 import { pcWay, type PcWay } from "./pcWay.ts";

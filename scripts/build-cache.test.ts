@@ -101,18 +101,18 @@ describe("cacheKey", () => {
     rmSync(join(root, "public/extra.log"));
     writeFileSync(join(root, "top.log"), "not read by the build");
     expect("key" in cacheKey(root, {}, [])).toBe(true);
-    // what typecheck emits for shared/vendor/paseo-e2ee, which Vite never bundles; elsewhere a .d.ts still counts
+    // what typecheck emits for packages/crypto/vendor/paseo-e2ee, which Vite never bundles; elsewhere a .d.ts still counts
     mkdirSync(join(root, "public/dist"), { recursive: true });
     writeFileSync(join(root, "public/dist/x.d.ts"), "");
     expect(cacheKey(root, {}, [])).toEqual({ bypass: "ignored files where the build reads" });
     rmSync(join(root, "public/dist"), { recursive: true });
-    mkdirSync(join(root, "shared/vendor/x/dist"), { recursive: true });
-    writeFileSync(join(root, "shared/vendor/x/a.ts"), "export {};\n");
-    git(root, "add", "-f", "shared/vendor/x/a.ts");
+    mkdirSync(join(root, "packages", "crypto", "vendor", "x", "dist"), { recursive: true });
+    writeFileSync(join(root, "packages", "crypto", "vendor", "x", "a.ts"), "export {};\n");
+    git(root, "add", "-f", "packages/crypto/vendor/x/a.ts");
     git(root, "commit", "-q", "-m", "vendor");
-    for (const name of ["a.d.ts", "a.d.ts.map", "tsconfig.tsbuildinfo"]) writeFileSync(join(root, "shared/vendor/x/dist", name), "");
+    for (const name of ["a.d.ts", "a.d.ts.map", "tsconfig.tsbuildinfo"]) writeFileSync(join(root, "packages", "crypto", "vendor", "x", "dist", name), "");
     expect("key" in cacheKey(root, {}, [])).toBe(true);
-    writeFileSync(join(root, "shared/vendor/x/dist/a.js"), "");
+    writeFileSync(join(root, "packages", "crypto", "vendor", "x", "dist", "a.js"), "");
     expect(cacheKey(root, {}, [])).toEqual({ bypass: "ignored files where the build reads" });
   });
 

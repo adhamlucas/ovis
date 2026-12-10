@@ -1,5 +1,5 @@
-import type { CommandForm, CommandOutcome, SlashCommand } from "../../../shared/protocol.ts";
-import { skillSyntax } from "../../../shared/skill-syntax.ts";
+import type { CommandForm, CommandOutcome, SlashCommand } from "../../../packages/protocol/protocol.ts";
+import { skillSyntax } from "../../../packages/protocol/skill-syntax.ts";
 import { withoutClaudeSidePanel } from "../dialogs/claude.ts";
 import { ANSI_RE, cleanLine, type DialogReader, type ParsedPrompt } from "../dialogs/shared.ts";
 

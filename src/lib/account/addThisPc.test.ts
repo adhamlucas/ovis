@@ -1,11 +1,11 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
-import { generateKeyPair, exportPublicKey } from "../../../shared/relay-e2ee.ts";
-import { encodeOffer } from "../../../shared/relay-offer.ts";
-import { deriveServerId } from "../../../shared/relay-server-proof.ts";
-import { importPublicKey } from "../../../shared/relay-e2ee.ts";
+import { generateKeyPair, exportPublicKey } from "../../../packages/mux/relay-e2ee.ts";
+import { encodeOffer } from "../../../packages/mux/relay-offer.ts";
+import { deriveServerId } from "../../../packages/crypto/relay-server-proof.ts";
+import { importPublicKey } from "../../../packages/mux/relay-e2ee.ts";
 import { nativeTransport, setTransport } from "../transport.ts";
 import { AddPcWaitOver, addInOnePress, ownWindowHere, keepAddPcWaiting, listOfferedPc, listThisPc, onAddPcWaiting, pagePc, pcAnswers, reopenAddWindow } from "./addThisPc.ts";
-import { FakeAccountService } from "../../../shared/account-service-fake.ts";
+import { FakeAccountService } from "../../../packages/mux/account-service-fake.ts";
 import { readSeenPcs } from "./seenPcs.ts";
 import { AccountService, AccountServiceError } from "./service.ts";
 import { memoryAccountStore, memoryLock } from "./store.ts";

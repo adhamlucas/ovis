@@ -1,4 +1,4 @@
-import { HERDR_MOUSE_SCROLL_LINES } from "../../../shared/herdr-input.ts";
+import { HERDR_MOUSE_SCROLL_LINES } from "../../../packages/protocol/herdr-input.ts";
 import { LEAVE_WITHIN_MS, terminalEnv, writeLine } from "../pty/session.ts";
 import { WatchStreamParser } from "./watch.ts";
 

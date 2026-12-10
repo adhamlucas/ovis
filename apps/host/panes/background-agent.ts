@@ -1,4 +1,4 @@
-import type { HerdrPane, PaneBackgroundAgentDetail } from "../../../shared/protocol.ts";
+import type { HerdrPane, PaneBackgroundAgentDetail } from "../../../packages/protocol/protocol.ts";
 import { backgroundAgentDetail, backgroundCommand, validDetailId, within, type ClaudeSubagentStatus } from "../agents/claude/claude-subagents.ts";
 import { badRequest, conflictResponse, errorResponse, jsonResponse, setRequestRoute } from "../platform/http.ts";
 import { opencodeAgentDetail, type OpencodeSubagentStatus } from "../agents/opencode/opencode-subagents.ts";

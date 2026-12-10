@@ -2,7 +2,7 @@ import { accessSync, constants, statSync } from "node:fs";
 import { open } from "node:fs/promises";
 import { homedir } from "node:os";
 import { delimiter, dirname, isAbsolute, join } from "node:path";
-import { meetsMinVersion, parseVersion, type AgentCatalogEntry, type AgentInstallState, type CatalogPlatform } from "../../../shared/agent-catalog.ts";
+import { meetsMinVersion, parseVersion, type AgentCatalogEntry, type AgentInstallState, type CatalogPlatform } from "../../../packages/protocol/agent-catalog.ts";
 import { defaultAgentPathProbe, loginShell, shellCommandLine, type LoginPathProbe } from "../agents/common/shell-agent.ts";
 
 export const VERSION_TIMEOUT_MS = 5_000;

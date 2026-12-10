@@ -1,11 +1,11 @@
-import type { HerdrPane, PluginAction, PluginActions, TabInfo, WorkspaceInfo } from "../../shared/protocol.ts";
+import type { HerdrPane, PluginAction, PluginActions, TabInfo, WorkspaceInfo } from "../../packages/protocol/protocol.ts";
 import { t as moduleT, type Translate } from "./i18n.ts";
 import { paneStatus, type KnownStatus } from "./status.ts";
 import { tabLabel } from "./tabName.ts";
 
 export type PaletteStatusFilter = "all" | Exclude<KnownStatus, "unknown" | "failed">;
 
-/** The chip a pane answers to: a failed turn needs the reader, as the Agents list's groups file it (shared/attention.ts agentGroup). */
+/** The chip a pane answers to: a failed turn needs the reader, as the Agents list's groups file it (packages/protocol/attention.ts agentGroup). */
 const chipOf = (status: KnownStatus): KnownStatus => status === "failed" ? "blocked" : status;
 
 export const STATUS_FILTERS: readonly PaletteStatusFilter[] = ["all", "blocked", "working", "idle", "done", "waiting"];

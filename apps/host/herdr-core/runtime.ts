@@ -17,7 +17,7 @@ import { platformProcesses, ResumeReports } from "../agents/common/resume-report
 import { opencodeDatabasePath, opencodeRootSessions, opencodeSessionsTitled, opencodeTabsOn } from "../agents/opencode/opencode.ts";
 import { processEnvironment } from "../agents/letta/letta-store.ts";
 import { HERDR_CORE, serveRuntime } from "../runtime/capabilities.ts";
-import type { RuntimeName } from "../../../shared/machines.ts";
+import type { RuntimeName } from "../../../packages/protocol/machines.ts";
 
 export type Runtime = RuntimeName;
 

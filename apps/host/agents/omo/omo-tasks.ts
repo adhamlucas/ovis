@@ -1,6 +1,6 @@
 import { lstatSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { OmoRun, OmoRunNode, OmoTask } from "../../../../shared/protocol.ts";
+import type { OmoRun, OmoRunNode, OmoTask } from "../../../../packages/protocol/protocol.ts";
 import { OMO_RUNNING, omoStateDir, type OmoStateOptions } from "./omo-state-dir.ts";
 
 /**

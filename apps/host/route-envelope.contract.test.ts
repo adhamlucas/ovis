@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "./index.ts";
 import { DeviceStore } from "./services/access/devices.ts";
-import type { DirectoryListing, FileInfo, ProjectFavicon } from "../../shared/protocol.ts";
+import type { DirectoryListing, FileInfo, ProjectFavicon } from "../../packages/protocol/protocol.ts";
 
 /**
  * The answer every JSON route gives before it reaches herdr: the wrong method, a body that is not

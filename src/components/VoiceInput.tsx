@@ -8,7 +8,7 @@ import { useT, type Translate } from "../lib/i18n.ts";
 import { useSettings, wantsVoiceInput } from "../lib/settings.ts";
 import { isMacPlatform, isVoiceShortcut } from "../lib/shortcuts.ts";
 import { applyDictation, useVoiceInput, type InsertedSpan, type VoiceError, type VoiceInput, type VoiceText, type VoiceUnavailable } from "../lib/voice.ts";
-import { VOICE_MAX_SECONDS, type VoiceMode } from "../../shared/voice.ts";
+import { VOICE_MAX_SECONDS, type VoiceMode } from "../../packages/protocol/voice.ts";
 
 function errorNote(t: Translate, error: VoiceError | VoiceUnavailable): string | null {
   switch (error) {

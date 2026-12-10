@@ -1,4 +1,4 @@
-import type { ConversationPart, ConversationTurn, OmoTaskResult } from "../../../../shared/protocol.ts";
+import type { ConversationPart, ConversationTurn, OmoTaskResult } from "../../../../packages/protocol/protocol.ts";
 import { readBytes } from "./claude-subagents.ts";
 import { invokedSkill } from "../common/skill-activity.ts";
 import { claudeCommandEcho } from "../../skill-invocations/claude.ts";

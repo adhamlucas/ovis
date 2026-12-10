@@ -12,7 +12,7 @@ import { visitPcList } from "./relay-qa-list.ts";
  *
  * The sign-in screen and the signed-in Add a PC need the account service, which the shell offers on app.ovis.sh alone
  * (lib/account/service.ts shellAccountServiceOf): that part routes https://app.ovis.sh to the same built shell and
- * https://account.ovis.sh to the in-memory account service (shared/account-service-fake.ts), which its PCs use too.
+ * https://account.ovis.sh to the in-memory account service (packages/mux/account-service-fake.ts), which its PCs use too.
  *
  * Headless Chrome has no push service: each PC's server pushes to a fake one (apps/host/services/notify/push.fake.ts,
  * which decrypts what it gets as a browser would), and the page's PushManager hands over that
@@ -32,17 +32,17 @@ import { herdrRpc, workspaceClose, workspaceCreate } from "../apps/host/herdr/cl
 import { startFakePushService } from "../apps/host/services/notify/push.fake.ts";
 import type { FakePushService } from "../apps/host/services/notify/push.fake.ts";
 import { shellContentSecurityPolicy } from "../apps/host/routes/static.ts";
-import { REGIONAL_APPS } from "../shared/relay-regions.ts";
+import { REGIONAL_APPS } from "../packages/protocol/relay-regions.ts";
 import type { UpdateService } from "../apps/host/services/updates/update-api.ts";
-import { MIN_SERVER_VERSION } from "../shared/relay-mux.ts";
-import { noInstalledNotes, noUpdateNotes, INSTALL_ID } from "../shared/update.ts";
-import type { UpdateRequest, UpdateStatus } from "../shared/update.ts";
+import { MIN_SERVER_VERSION } from "../packages/mux/relay-mux.ts";
+import { noInstalledNotes, noUpdateNotes, INSTALL_ID } from "../packages/protocol/update.ts";
+import type { UpdateRequest, UpdateStatus } from "../packages/protocol/update.ts";
 import { version as shellVersion } from "../package.json";
-import { exportPublicKey, generateKeyPair, openDaemonSecureChannel } from "../shared/relay-e2ee.ts";
-import type { SecureChannel, Transport } from "../shared/relay-e2ee.ts";
-import { encodeFrame, FrameType } from "../shared/relay-mux.ts";
-import { decodeOffer, encodeOffer } from "../shared/relay-offer.ts";
-import type { RelayOffer } from "../shared/relay-offer.ts";
+import { exportPublicKey, generateKeyPair, openDaemonSecureChannel } from "../packages/mux/relay-e2ee.ts";
+import type { SecureChannel, Transport } from "../packages/mux/relay-e2ee.ts";
+import { encodeFrame, FrameType } from "../packages/mux/relay-mux.ts";
+import { decodeOffer, encodeOffer } from "../packages/mux/relay-offer.ts";
+import type { RelayOffer } from "../packages/mux/relay-offer.ts";
 import { ADMISSION_MS, ASSIGNMENT_MS, PC_ANSWER_MS } from "../src/lib/relay/channel.ts";
 import { chromePath } from "./chrome-path.ts";
 import { assertCspClean, watchCsp } from "./csp-violations.ts";
@@ -54,7 +54,7 @@ import type { RelayServerTree } from "./relay-browser-bridge.ts";
 import { relayShellQaVersions } from "./relay-shell-qa-versions.ts";
 import { openSettingsPage } from "./settings-page.ts";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { answerServerChallenge, deriveServerId } from "../shared/relay-server-proof.ts";
+import { answerServerChallenge, deriveServerId } from "../packages/crypto/relay-server-proof.ts";
 
 export async function relayShellQa(tree: RelayServerTree): Promise<void> {
   // The remaining cross-version paths require direct pairing, without PC fingerprint confirmation.
@@ -407,7 +407,7 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
     const APP = "https://app.ovis.sh";
     const ACCOUNT_SERVICE = "https://account.ovis.sh";
     const ACCT = "acct_github";
-    const { FakeAccountService } = await import("../shared/account-service-fake.ts");
+    const { FakeAccountService } = await import("../packages/mux/account-service-fake.ts");
     const fake = new FakeAccountService();
     fake.opensAll = true;
     const lines: string[] = [];
@@ -887,7 +887,7 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
       await a.setViewportSize({ width: 1440, height: 900 });
       assert.deepEqual([...A.errors, ...B.errors], [], "no page error on either device");
       log9("front page: My PCs, its Add a PC's code field (a code that does not read stays to correct, Cancel closes it), the account menu (Forget PCs first) and Forget PCs' edit state at 1440 and 390, dark and light; at 1024x400 with 16 PCs My PCs scrolls on its own, and Pair and the last PC are reached with the wheel; page errors on both devices: none");
-      keep("task-9-account.txt", `# relay-shell-browser-qa (n): the sign-in screen and Add a PC on ${APP} (routed to ${origin}), account service ${ACCOUNT_SERVICE} (shared/account-service-fake.ts), PCs on the Bun relay as ${RELAY}\n${lines.join("\n")}\n`);
+      keep("task-9-account.txt", `# relay-shell-browser-qa (n): the sign-in screen and Add a PC on ${APP} (routed to ${origin}), account service ${ACCOUNT_SERVICE} (packages/mux/account-service-fake.ts), PCs on the Bun relay as ${RELAY}\n${lines.join("\n")}\n`);
     } finally {
       keep("task-9-console.txt", `${consoleLines.join("\n")}\n`);
       for (const context of contexts) await closeMarked(context).catch(() => undefined);

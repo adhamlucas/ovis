@@ -4,7 +4,7 @@
  */
 import { isAbsolute, sep } from "node:path";
 
-import type { ProjectFavicon } from "../../../shared/files.ts";
+import type { ProjectFavicon } from "../../../packages/protocol/files.ts";
 import type { Access } from "../services/access/access.ts";
 import { isSecureRequest } from "../services/access/auth.ts";
 import { claudeSessionTempDir, claudeTempBases } from "../agents/claude/claude-store.ts";
@@ -65,7 +65,7 @@ export async function handleFileRequest(request: Request, url: URL, pathname: st
   return null;
 }
 
-/** GET and PUT /api/fs/text (shared/files.ts): the pane's folder is the one a file may be edited in. */
+/** GET and PUT /api/fs/text (packages/protocol/files.ts): the pane's folder is the one a file may be edited in. */
 async function textRoute(request: Request, url: URL): Promise<Response> {
   if (request.method === "GET") {
     const paneId = url.searchParams.get("pane_id") ?? "";

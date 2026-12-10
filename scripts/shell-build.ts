@@ -13,10 +13,10 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Plugin } from "vite";
-import { relayEndpoint } from "../shared/relay-offer.ts";
-import { RENDER_HOST_HTML, RENDER_PATH } from "../shared/render-host.ts";
-import { GLOBAL_RELAY, REGIONAL_APPS, REGIONAL_RELAYS } from "../shared/relay-regions.ts";
-import { accountServiceOrigin, DEFAULT_ACCOUNT_SERVICE, IMMUTABLE_CACHE, KEPT_PATH, KEPT_SET_COOKIE, pagePolicy, REVALIDATE, SHELL_POLICY_FILES, shellContentSecurityPolicy } from "../shared/web-policy.ts";
+import { relayEndpoint } from "../packages/mux/relay-offer.ts";
+import { RENDER_HOST_HTML, RENDER_PATH } from "../packages/protocol/render-host.ts";
+import { GLOBAL_RELAY, REGIONAL_APPS, REGIONAL_RELAYS } from "../packages/protocol/relay-regions.ts";
+import { accountServiceOrigin, DEFAULT_ACCOUNT_SERVICE, IMMUTABLE_CACHE, KEPT_PATH, KEPT_SET_COOKIE, pagePolicy, REVALIDATE, SHELL_POLICY_FILES, shellContentSecurityPolicy } from "../packages/protocol/web-policy.ts";
 
 export const SHELL_MODE = "shell";
 export const SHELL_OUT_DIR = "dist-shell";

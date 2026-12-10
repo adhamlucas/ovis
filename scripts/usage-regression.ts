@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Browser, BrowserContext, BrowserContextOptions, Page } from "playwright-core";
-import { AGENT_CATALOG, catalogRow } from "../shared/agent-catalog.ts";
-import type { UsageReport } from "../shared/protocol.ts";
+import { AGENT_CATALOG, catalogRow } from "../packages/protocol/agent-catalog.ts";
+import type { UsageReport } from "../packages/protocol/protocol.ts";
 import { openSettingsPage } from "./settings-page.ts";
 
 async function openUsageDrawer(page: Page): Promise<void> {

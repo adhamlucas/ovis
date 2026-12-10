@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "./index.ts";
 import { paneFocus, paneProcessInfo, paneSplit, sessionSnapshot, tabCreate, workspaceClose, workspaceCreate } from "./herdr/client.ts";
-import type { ApiError, PaneLayoutSnapshot, PaneMoved, PaneSwapped, ServerMessage } from "../../shared/protocol.ts";
+import type { ApiError, PaneLayoutSnapshot, PaneMoved, PaneSwapped, ServerMessage } from "../../packages/protocol/protocol.ts";
 
 describe("pane canvas: focus, explicit swap and dragged split ratio", () => {
   const state = mkdtempSync(join(tmpdir(), "ovis-canvas-contract-"));

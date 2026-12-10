@@ -4,9 +4,9 @@
  */
 
 import { placeBlock } from "./workspaceOrder.ts";
-import { sidebarPinKey } from "../../shared/attention.ts";
+import { sidebarPinKey } from "../../packages/protocol/attention.ts";
 
-export { sidebarPinKey } from "../../shared/attention.ts";
+export { sidebarPinKey } from "../../packages/protocol/attention.ts";
 
 const STORAGE_KEY = "ovis:sidebar-agent-pins";
 

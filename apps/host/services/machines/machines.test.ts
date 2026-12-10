@@ -3,10 +3,10 @@ import { chmodSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join, win32 } from "node:path";
 import { describeProgress } from "../../../../src/lib/bridgeProgress.ts";
-import type { SetupJob, SetupStepCode } from "../../../../shared/machines.ts";
-import type { PanePromptResponse } from "../../../../shared/protocol.ts";
-import { paneNotificationTag } from "../../../../shared/notify-policy.ts";
-import { BRIDGE_PROTOCOL, machinePath, paneStorageId, REMOTE_BUNDLE_VERSION } from "../../../../shared/machines.ts";
+import type { SetupJob, SetupStepCode } from "../../../../packages/protocol/machines.ts";
+import type { PanePromptResponse } from "../../../../packages/protocol/protocol.ts";
+import { paneNotificationTag } from "../../../../packages/protocol/notify-policy.ts";
+import { BRIDGE_PROTOCOL, machinePath, paneStorageId, REMOTE_BUNDLE_VERSION } from "../../../../packages/protocol/machines.ts";
 import { canSendSecret, sameOrigin, shellQuote, validateTarget } from "../access/machine-security.ts";
 import { handleMachineRequest, MACHINE_PROXY_PATH } from "../../routes/machine-api.ts";
 import type { BridgeDescriptor } from "./bridge.ts";

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
-import type { WorkspaceInfo, WorktreeListing } from "../../shared/protocol.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
+import type { WorkspaceInfo, WorktreeListing } from "../../packages/protocol/protocol.ts";
 import { WorkspaceBranchCache } from "./worktreeBranches.ts";
 
 test("inventory preserves named branches and publishes null for omitted branches in the same checkout set (#1156)", () => {

@@ -11,7 +11,7 @@ import * as processStart from "../platform/process-start.ts";
 import { createSubmitText } from "./composer.ts";
 import { handlePromptRequest, prepareCommandSend } from "../panes/prompt.ts";
 import { commandOutcome } from "../panes/outcome.ts";
-import type { ClientMessage, HerdrPane, PanePromptResponse } from "../../../shared/protocol.ts";
+import type { ClientMessage, HerdrPane, PanePromptResponse } from "../../../packages/protocol/protocol.ts";
 
 afterEach(() => mock.restore());
 beforeEach(() => {

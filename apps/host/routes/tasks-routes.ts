@@ -10,7 +10,7 @@ import { processAlive, type OmoStatus } from "../agents/omo/omo-status.ts";
 import { omoRuns, omoTasks } from "../agents/omo/omo-tasks.ts";
 import type { OpencodeSubagentStatus } from "../agents/opencode/opencode-subagents.ts";
 import type { AgentTaskStatus } from "../panes/agent-tasks.ts";
-import { isTaskAgent } from "../../../shared/task-agents.ts";
+import { isTaskAgent } from "../../../packages/protocol/task-agents.ts";
 
 export type TaskTrackers = {
   omo: Pick<OmoStatus, "sessionOf"> & Partial<Pick<OmoStatus, "jobsOf">>;

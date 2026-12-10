@@ -5,7 +5,7 @@ import { connect as tcpConnect, createServer, type Socket } from "node:net";
 import { homedir, tmpdir } from "node:os";
 import { join, posix, win32 } from "node:path";
 import type { FileSink, Subprocess } from "bun";
-import type { SshTarget } from "../../../../shared/machines.ts";
+import type { SshTarget } from "../../../../packages/protocol/machines.ts";
 import { entryCommand } from "../../platform/entries.ts";
 import { shellQuote } from "../access/machine-security.ts";
 import { chunksOf } from "./remote-bundle.ts";

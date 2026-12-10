@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent, type RefObject } from "react";
-import type { HerdrTab, TabMoved } from "../../shared/protocol.ts";
+import type { HerdrTab, TabMoved } from "../../packages/protocol/protocol.ts";
 import { adjacentTabBoundary, drawnTabBoundary, movedTabOrder, tabDropBoundary } from "./tabOrder.ts";
 
 type Drag = { tabId: string; boundary: number | null };

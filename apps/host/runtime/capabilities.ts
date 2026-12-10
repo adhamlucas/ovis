@@ -1,4 +1,4 @@
-import type { HerdrCoreLayout, HerdrIdentity } from "../../../shared/machines.ts";
+import type { HerdrCoreLayout, HerdrIdentity } from "../../../packages/protocol/machines.ts";
 
 export interface RuntimeCapabilities {
   /**
@@ -63,7 +63,7 @@ export function serveRuntime(runtime: RuntimeCapabilities | null): void {
 
 /**
  * What a ping's `capabilities` say of the runtime, as a PC's identity tells its viewers
- * (shared/machines.ts HerdrIdentity): herdr-core's name and the layout calls it answers, each one it
+ * (packages/protocol/machines.ts HerdrIdentity): herdr-core's name and the layout calls it answers, each one it
  * did not say yes to off. Nothing for herdr's TUI server, which names no runtime and whose
  * workspaces, tabs and splits are its own.
  */

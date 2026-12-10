@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { FakeAccountService, WEB_REDIRECT } from "../../../shared/account-service-fake.ts";
-import type { RelayOffer } from "../../../shared/relay-offer.ts";
+import { FakeAccountService, WEB_REDIRECT } from "../../../packages/mux/account-service-fake.ts";
+import type { RelayOffer } from "../../../packages/mux/relay-offer.ts";
 import { beginSignIn, finishSignIn, SIGN_IN_MS, signInReturn, takePendingSignIn } from "./signin.ts";
 import { memoryAccountStore, type PendingPairing } from "./store.ts";
 

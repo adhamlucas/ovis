@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../../../shared/property.test-helpers.ts";
+import { fc } from "../../../../packages/protocol/property.test-helpers.ts";
 import { powershellNativeArgs } from "./shell-agent.ts";
 
 const name = fc.string({ unit: fc.constantFrom("a", "Z", "7", "_", "한", "é"), minLength: 1, maxLength: 12 });

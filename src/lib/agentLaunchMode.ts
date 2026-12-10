@@ -1,4 +1,4 @@
-import { hasNoControlCharacters, CLAUDE_EFFORTS, CLAUDE_ULTRACODE_SETTINGS, CODEX_EFFORTS, DSH_EFFORTS, MODEL_NAME } from "../../shared/launch-rules.ts";
+import { hasNoControlCharacters, CLAUDE_EFFORTS, CLAUDE_ULTRACODE_SETTINGS, CODEX_EFFORTS, DSH_EFFORTS, MODEL_NAME } from "../../packages/protocol/launch-rules.ts";
 
 export { CLAUDE_EFFORTS, CODEX_EFFORTS };
 
@@ -110,7 +110,7 @@ const CAPABILITIES: Readonly<Record<string, LaunchCapabilities>> = {
   // `--` to the operands, and _parseCommand dispatches operands[0]); verified on claude 2.1.304 in an
   // isolated HOME on 2026-10-20: `claude -- update` ran the updater, while `claude -- --help` and
   // `claude -- '-p x'` were prompts. So a first message for Claude Code is the bridge's pending message.
-  // Ultracode is a setting, not a level, since 2.1.284 (shared/launch-rules.ts CLAUDE_EFFORTS). Its key in
+  // Ultracode is a setting, not a level, since 2.1.284 (packages/protocol/launch-rules.ts CLAUDE_EFFORTS). Its key in
   // 2.1.311's settings schema: "Enable ultracode for the session: standing dynamic-workflow orchestration
   // at any effort level. Session-scoped — typically provided via --settings or the apply_flag_settings
   // control request; interactive toggles never persist it." `--settings <file-or-json>` reads a value that

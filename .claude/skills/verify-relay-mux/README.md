@@ -75,7 +75,7 @@ not mean equal queued frames, pending reads, commitments or timers).
 
 A client engine paces its own OPENs (16 a second, 32 at once, under the server's 32/64 OPEN bucket). Every
 workload opens at most two streams with time frozen, so that gate is open on every explored path and adds no
-choice; a held OPEN, its refill wake and a long burst are covered by `shared/relay-mux-engine.test.ts` ("paces a
+choice; a held OPEN, its refill wake and a long burst are covered by `packages/mux/relay-mux-engine.test.ts` ("paces a
 client's OPENs ..."), not by this search. Recheck this if a workload opens more than 32 streams or advances time.
 
 There are no idle/no-op time steps. Exhausting choices with work left fails progress; exceeding
@@ -91,7 +91,7 @@ endpoints load that copy; it imports the same real codec. The oracle is unchange
 the full order through the first failure and exits nonzero for a missing or wrong failure. The
 unread-END mutation is deliberate evidence that reordering matters: the default schedule passes.
 For an unexpected real path, check that its API operations and cost are legal, then play them in
-`shared/relay-mux-engine.test.ts` using `pair()`. Do not weaken the rule or change a bound to
+`packages/mux/relay-mux-engine.test.ts` using `pair()`. Do not weaken the rule or change a bound to
 discard the path.
 
 Each `broken-*` run must fail with the rule its `mutation.rule` in `check.ts` names; a green CLI

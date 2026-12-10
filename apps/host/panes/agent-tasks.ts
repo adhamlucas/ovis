@@ -1,11 +1,11 @@
 import { closeSync, constants, fstatSync, openSync, readSync } from "node:fs";
 import { StringDecoder } from "node:string_decoder";
-import type { HerdrPane, OmoTask } from "../../../shared/protocol.ts";
+import type { HerdrPane, OmoTask } from "../../../packages/protocol/protocol.ts";
 import { agyTasks, readTaskLine, START_SLACK_MS, taskCount, type SessionTasks, type TaskCount } from "./agent-task-lines.ts";
 export { agyTasks, readTaskLine, taskCount, type SessionTasks, type TaskCount } from "./agent-task-lines.ts";
 import { piRunLive, piSubagentTasks, readPiRuns, sessionRuns, type PiRun } from "../agents/pi/pi-subagents.ts";
 import { recordedRows } from "../agents/common/recorded-task-ledger.ts";
-import { isTaskAgent, listOnlyAgent, type TaskAgent } from "../../../shared/task-agents.ts";
+import { isTaskAgent, listOnlyAgent, type TaskAgent } from "../../../packages/protocol/task-agents.ts";
 
 /**
  * The pane's background count and task list (GET /api/pane/omo-tasks). Only agy, grok

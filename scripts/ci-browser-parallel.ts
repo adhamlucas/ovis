@@ -113,7 +113,7 @@ export function demoOnlyScripts(scripts: string[], root = repo): string[] {
   const loadsServer = (entry: string): boolean => {
     const { files, unresolved } = importClosure(root, entry, cache);
     // the client and the demo run in the browser, where a server path names no file; anything else may read one
-    return unresolved || [...files].some((file) => /^(?:server|apps\/(?:host|cli))\//.test(file) || (!/^(src|shared|site)\//.test(file) && NAMES_SERVER.test(readFileSync(join(root, file), "utf8"))));
+    return unresolved || [...files].some((file) => /^(?:server|apps\/(?:host|cli))\//.test(file) || (!/^(src|packages\/(?:protocol|crypto|mux|ghostty-wasm)|site)\//.test(file) && NAMES_SERVER.test(readFileSync(join(root, file), "utf8"))));
   };
   if (DEMO_APP.some((entry) => !isFile(join(root, entry)) || loadsServer(entry))) return [];
   return scripts.filter((script) => script.endsWith("-demo-regression.ts") && isFile(join(root, script)) && !loadsServer(script));

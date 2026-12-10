@@ -10,7 +10,7 @@
  */
 import { lstatSync, realpathSync, rmSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { latestTag, REVISION } from "../../../../shared/update.ts";
+import { latestTag, REVISION } from "../../../../packages/protocol/update.ts";
 import { stampedRevision } from "../../platform/build-version.ts";
 import { COMPILED, ROOT } from "../../platform/entries.ts";
 import { manifestVersion, runCommand, type BinaryUpdates } from "./updater.ts";

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import type { RepoDiffFile } from "../../shared/protocol.ts";
+import type { RepoDiffFile } from "../../packages/protocol/protocol.ts";
 import {
   diffFileSignature,
   diffReviewScopeKey,

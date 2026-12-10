@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { DEFAULT_ALERTS } from "../../shared/notify-policy.ts";
+import { DEFAULT_ALERTS } from "../../packages/protocol/notify-policy.ts";
 import { dismissPushNotice, refreshPushHealth, resetPushHealth, runPushAction } from "../lib/pushHealth.ts";
 import { SettingsProvider } from "../lib/settings.ts";
 import { repairOutcome, useNotificationSwitch } from "../lib/useNotifications.ts";

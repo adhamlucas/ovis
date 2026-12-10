@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 
-import type { ConversationTurn } from "../../shared/protocol.ts";
+import type { ConversationTurn } from "../../packages/protocol/protocol.ts";
 import { chatRestoreIndex, chatTurnAnchor, drawnMatch, type DrawnSpan, forgetChatPositions, moveChatPosition, readChatPosition, rememberChatPosition } from "./chatScrollMemory.ts";
 
 const turn = (role: "user" | "assistant", ts: string | null, text = "hi"): ConversationTurn => ({ role, ts, parts: [{ kind: "text", text }] });

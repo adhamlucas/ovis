@@ -4,7 +4,7 @@ import { copyFileSync, existsSync, fstatSync, lstatSync, mkdirSync, mkdtempSync,
 import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
-import type { SessionHistoryAgent, SessionSnapshot } from "../../../shared/protocol.ts";
+import type { SessionHistoryAgent, SessionSnapshot } from "../../../packages/protocol/protocol.ts";
 import { HEAD_BYTES, HERMES_CANDIDATES, listSessions, MAX_ENTRIES, MAX_ROWS, MAX_STATS, MAX_WALK, SESSION_HISTORY_AGENTS, TAIL_BYTES } from "./session-history.ts";
 import { handleSessionHistoryRequest, handleSessionResumeRequest, type PaneProcesses, RESUME_BUDGET_S, workspaceFolder } from "../routes/session-history-routes.ts";
 import { claudeProjectDir, claudeStoreOf, darwinProcess, forgetClaudeSessions } from "../agents/claude/claude-store.ts";

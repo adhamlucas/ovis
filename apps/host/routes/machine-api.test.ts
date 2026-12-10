@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import type { Machine, MachineEvent } from "../../../shared/machines.ts";
+import type { Machine, MachineEvent } from "../../../packages/protocol/machines.ts";
 import { handleMachineRequest, machineEventsClock, machineEventsQueuedBytes } from "./machine-api.ts";
 import type { MachineManager } from "../services/machines/machines.ts";
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import type { OmoTaskResult } from "../../shared/protocol.ts";
+import type { OmoTaskResult } from "../../packages/protocol/protocol.ts";
 import { extractCommandExitCode, summarizeTaskBatch, workLogPreview } from "./taskResultSummary.ts";
 
 const makeTask = (overrides: Partial<OmoTaskResult> = {}): OmoTaskResult => ({

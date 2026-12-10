@@ -1,4 +1,4 @@
-import type { Machine } from "../../shared/machines.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
 import { readDismissedList, writeDismissedList } from "./dismissedStorage.ts";
 
 const KEY = "ovis:pc-notice-dismissed";

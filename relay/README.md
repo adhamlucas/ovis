@@ -48,7 +48,7 @@ and the PC's first frame must be `{"type":"server_proof","answer":"<HMAC-SHA256 
 the X25519 shared secret over `nonce || UTF8(server_id + NUL + role + NUL + connection_id + NUL +
 "ovis-relay-server-proof-v1")` (role `control`, `data` or `warm`; the connection id is empty for
 control and the generation for warm);
-`shared/relay-server-proof.ts` has both sides. The relay compares the answer in constant time and
+`packages/crypto/relay-server-proof.ts` has both sides. The relay compares the answer in constant time and
 refuses an all-zero shared secret. Until it answers, the socket is no part of the room: it hears no
 client and replaces nothing. A missing proof, a key that does not derive the `server_id`, a wrong,
 replayed or late answer (10 s) closes it `4401`, so knowing a `server_id` (it is in every offer,
@@ -101,7 +101,7 @@ the PC with `4000` and retried. Refusing a data socket does not stop the control
 
 ## Relay pass
 
-A relay may let in only PCs that hold a relay pass (`relay/pass.ts`, `shared/relay-pass.ts`): a
+A relay may let in only PCs that hold a relay pass (`relay/pass.ts`, `packages/protocol/relay-pass.ts`): a
 short-lived token the Ovis account service signs for a PC that proved its relay key to it and that a
 signed-in account lists. Phones and browsers never need one, and the frames stay end-to-end encrypted
 whatever the pass says. The setting is off unless the relay's operator turns it on; a relay you run
@@ -314,7 +314,7 @@ curl -s "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/an
 ## Deploy
 
 `relay.ovis.sh` is deployed from CI only, never from a laptop: the Relay deploy workflow
-(`.github/workflows/relay-deploy.yml`) runs on a push to main that touches `relay/` (or `shared/relay-server-proof.ts` or `shared/relay-pass.ts`, which the Worker imports) once CI passes,
+(`.github/workflows/relay-deploy.yml`) runs on a push to main that touches `relay/` (or `packages/crypto/relay-server-proof.ts` or `packages/protocol/relay-pass.ts`, which the Worker imports) once CI passes,
 and by hand from main. It runs `bun test ./relay`, then `bunx wrangler@4.156.0 deploy` in `relay/` with
 `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, then asks `https://relay.ovis.sh/health` up to
 5 times, 5 s apart (20 s each), and fails only when none of the answers is a 2xx.
@@ -433,7 +433,7 @@ All per-room and per-frame limits apply on both adapters.
 ## A regional copy of the app
 
 A relay box can also serve a copy of the hosted app for its region, as `app-ap.ovis.sh` does
-beside `relay-ap.ovis.sh` (`REGIONAL_APPS` in `shared/relay-regions.ts`):
+beside `relay-ap.ovis.sh` (`REGIONAL_APPS` in `packages/protocol/relay-regions.ts`):
 
 1. A DNS record for the copy's address that points at the box directly (not through a CDN that
    routes the region elsewhere).
@@ -443,11 +443,11 @@ beside `relay-ap.ovis.sh` (`REGIONAL_APPS` in `shared/relay-regions.ts`):
    (`.policy-page`, `.policy-render`), read on every answer, so a release that changes them changes
    them here too. A copy without them (or with one unreadable or empty) is answered 503, never served
    without a policy: on a box whose site predates them, first put the current `relay/shell-mirror.ts`,
-   `shared/web-policy.ts` and `shared/render-host.ts` in the mirror's folder (step 3) and run it once
+   `packages/protocol/web-policy.ts` and `packages/protocol/render-host.ts` in the mirror's folder (step 3) and run it once
    (it installs the copy it serves again, with them), then put the new site in place of the old one
    (replace its block: Caddy refuses the same address twice) and reload Caddy.
 3. `bun relay/shell-mirror.ts --dir /opt/ovis-shell`, from a folder that holds `relay/shell-mirror.ts`,
-   `shared/web-policy.ts` and `shared/render-host.ts`, run every few minutes (a systemd timer) as a user
+   `packages/protocol/web-policy.ts` and `packages/protocol/render-host.ts`, run every few minutes (a systemd timer) as a user
    that owns only that folder. Each run reads the commit `app.ovis.sh` serves from its
    `build.json`, finds the GitHub release built from it, checks its `dist-shell.tar.gz` against the
    SHA-256 published with it and its `build.json` against the commit, compares every file with

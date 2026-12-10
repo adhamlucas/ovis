@@ -5,7 +5,7 @@
  * through: its two palettes and the answers it gives to a program's questions.
  */
 import { join } from "node:path";
-import { GhosttyEngine, GhosttyModule } from "../../shared/ghostty/engine.ts";
+import { GhosttyEngine, GhosttyModule } from "../../packages/ghostty-wasm/engine.ts";
 
 export type Rgb = readonly [number, number, number];
 /** a colour as written: a palette index, an RGB value, or null for the host's default */
@@ -180,7 +180,7 @@ export function lookOf(fg: Written, bg: Written, flags: number): Look {
   };
 }
 
-const WASM = join(import.meta.dir, "..", "..", "shared", "ghostty", "ghostty-vt.wasm");
+const WASM = join(import.meta.dir, "../../packages/ghostty-wasm/ghostty-vt.wasm");
 let wasm: WebAssembly.Module | null = null;
 const encoder = new TextEncoder();
 

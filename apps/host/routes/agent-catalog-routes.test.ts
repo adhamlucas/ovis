@@ -4,7 +4,7 @@ import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { AGENT_CATALOG, catalogPlatform, type AgentCatalogResponse } from "../../../shared/agent-catalog.ts";
+import { AGENT_CATALOG, catalogPlatform, type AgentCatalogResponse } from "../../../packages/protocol/agent-catalog.ts";
 import { AgentDetector, catalogLocator, runVersion } from "../panes/agent-catalog-detect.ts";
 import { handleAgentCatalogRequest } from "./agent-catalog-routes.ts";
 import type { LoginPathProbe } from "../agents/common/shell-agent.ts";
@@ -12,7 +12,7 @@ import { createServer } from "../index.ts";
 import * as runtime from "../herdr-core/runtime.ts";
 import { handleMachineRequest } from "./machine-api.ts";
 import type { MachineManager } from "../services/machines/machines.ts";
-import { withTempDir } from "../../../shared/fs-test-helpers.ts";
+import { withTempDir } from "../../../packages/protocol/fs-test-helpers.ts";
 
 const BROWSER_TOKEN = "catalog-browser-token";
 const BRIDGE_TOKEN = "c".repeat(64);

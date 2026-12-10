@@ -1,5 +1,5 @@
 import { getTransport } from "./transport.ts";
-import type { ClientConnectionEvent, ClientConnectionEventKind, ClientConnectionTrace } from "../../shared/protocol.ts";
+import type { ClientConnectionEvent, ClientConnectionEventKind, ClientConnectionTrace } from "../../packages/protocol/protocol.ts";
 
 type Context = Pick<ClientConnectionEvent, "connection" | "socket_state" | "visibility" | "online">;
 type Detail = Partial<Pick<ClientConnectionEvent, "connection" | "socket_state" | "code" | "elapsed_ms" | "pending" | "request_id" | "attempt" | "result">>;

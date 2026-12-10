@@ -4,7 +4,7 @@
  * phone paired next does not shut it out. One at a time across both views: two at once could leave
  * the later, already void, cookie in place of the good one (server/devices.ts confirms one per gate).
  */
-import type { PairedDevice } from "../../shared/protocol.ts";
+import type { PairedDevice } from "../../packages/protocol/protocol.ts";
 import { fetchDevices, pairDevice, startPairing } from "./api.ts";
 import { thisDeviceKind, thisDeviceLabel } from "./phone.ts";
 

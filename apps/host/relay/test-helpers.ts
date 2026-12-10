@@ -2,15 +2,15 @@ import { randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { ClientMessage, ServerMessage } from "../../../shared/protocol.ts";
+import type { ClientMessage, ServerMessage } from "../../../packages/protocol/protocol.ts";
 import {
   exportPublicKey, generateKeyPair, openClientSecureChannel, openDaemonSecureChannel,
-} from "../../../shared/relay-e2ee.ts";
-import type { Transport } from "../../../shared/relay-e2ee.ts";
-import { MuxEngine } from "../../../shared/relay-mux-engine.ts";
-import type { HttpRequest, MuxClock, SessionFrame } from "../../../shared/relay-mux-engine.ts";
-import { decodeFrame, FrameType } from "../../../shared/relay-mux.ts";
-import type { MuxFrame, SessionError } from "../../../shared/relay-mux.ts";
+} from "../../../packages/mux/relay-e2ee.ts";
+import type { Transport } from "../../../packages/mux/relay-e2ee.ts";
+import { MuxEngine } from "../../../packages/mux/relay-mux-engine.ts";
+import type { HttpRequest, MuxClock, SessionFrame } from "../../../packages/mux/relay-mux-engine.ts";
+import { decodeFrame, FrameType } from "../../../packages/mux/relay-mux.ts";
+import type { MuxFrame, SessionError } from "../../../packages/mux/relay-mux.ts";
 import { createServer } from "../index.ts";
 import { RelaySession, relayClock } from "./session.ts";
 import type { RelaySessionOptions } from "./session.ts";

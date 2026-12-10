@@ -6,7 +6,7 @@ import { DOUBLE_ESCAPE_GAP_MS, hermesCtrlCTooSoon, stopKey } from "./hermesStop.
 import { frameRows } from "./terminalScreen.ts";
 import type { Translate } from "./i18n.ts";
 import { markTyped, type HerdrSocket } from "./ws.ts";
-import type { AgentStatus } from "../../shared/protocol.ts";
+import type { AgentStatus } from "../../packages/protocol/protocol.ts";
 
 export interface TypedKeysDeps {
   agent: string | null;

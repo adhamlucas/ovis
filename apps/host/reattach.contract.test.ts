@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createServer } from "./index.ts";
 import { herdrRpc, sessionSnapshot } from "./herdr/client.ts";
-import type { ClientMessage, ServerMessage } from "../../shared/protocol.ts";
+import type { ClientMessage, ServerMessage } from "../../packages/protocol/protocol.ts";
 import { ownProcesses } from "../../scripts/own-processes.ts";
 import { testShellEnv } from "../../scripts/test-shell.ts";
 

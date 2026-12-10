@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, renameSync } from "node:fs";
 import { join } from "node:path";
-import type { RuntimeName } from "../../../../shared/machines.ts";
-import type { MoveNode, MovePane, MovePlan, MoveStatus } from "../../../../shared/runtime-move.ts";
+import type { RuntimeName } from "../../../../packages/protocol/machines.ts";
+import type { MoveNode, MovePane, MovePlan, MoveStatus } from "../../../../packages/protocol/runtime-move.ts";
 import { writePrivateState } from "../../platform/private-state.ts";
 import { EXIT_COMMANDS } from "./runtime-move.ts";
 

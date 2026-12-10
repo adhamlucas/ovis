@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { createElement } from "react";
 import { loadKatex, Markdown } from "../components/Markdown.tsx";
 import { replySelectionText } from "../components/ReplyComments.tsx";
-import { parseMarkdown } from "../../shared/markdown.ts";
+import { parseMarkdown } from "../../packages/protocol/markdown.ts";
 import { chatSelectionClipboardPayload, formatCopiedMath, renderedClipboardPayload, type ClipboardNode } from "./markdownClipboard.ts";
 import { openPage, type Page } from "./page.fixture.ts";
 import { SettingsProvider } from "./settings.ts";

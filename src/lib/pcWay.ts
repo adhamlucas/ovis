@@ -1,4 +1,4 @@
-import type { Machine } from "../../shared/machines.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
 import { useT, type Translate } from "./i18n.ts";
 
 export type PcWay = "relay" | "tailscale" | "lan" | "ssh" | "address";

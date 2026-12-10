@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it } from "bun:test";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { generateKeyPair } from "../../../shared/relay-e2ee.ts";
-import { deriveServerId } from "../../../shared/relay-server-proof.ts";
+import { generateKeyPair } from "../../../packages/mux/relay-e2ee.ts";
+import { deriveServerId } from "../../../packages/crypto/relay-server-proof.ts";
 import { AccountService, SignedOutError, type DirectoryPc } from "./service.ts";
 import { memoryAccountStore, type AccountSession } from "./store.ts";
 import { signedInAccount } from "./useAccountPcs.ts";

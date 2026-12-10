@@ -15,7 +15,7 @@
  */
 import { settingsFile } from "../agents/claude/claude-settings-file.ts";
 import type { ConversationDeltaEvent } from "../agents/common/conversation-delta.ts";
-import type { PaneContext } from "../../../shared/protocol.ts";
+import type { PaneContext } from "../../../packages/protocol/protocol.ts";
 import type { ApprovalAdapter, ApprovalDecision, ApprovalRequest, TurnEvent } from "./hub.ts";
 
 /** Maximum UTF-8 bytes accepted in a single streamed delta chunk. */

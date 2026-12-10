@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import type { ProviderUsage } from "../../shared/protocol.ts";
-import { fc } from "../../shared/property.test-helpers.ts";
-import { RECORDED_STALE_AFTER_MS } from "../../shared/usage.ts";
+import type { ProviderUsage } from "../../packages/protocol/protocol.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
+import { RECORDED_STALE_AFTER_MS } from "../../packages/protocol/usage.ts";
 import { agedReport, isCurrent, type HeldReport } from "./usage.ts";
 
 const LIMIT = RECORDED_STALE_AFTER_MS.omp;

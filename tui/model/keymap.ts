@@ -1,11 +1,11 @@
 /**
  * The screen's one key table: every row an action, the mode it works in and the keys that run it.
  * herdr's 52 actions and its six navigate keys come from the user's `[keys]` through
- * `resolveAllHerdrKeys` (shared/herdr-keys.ts); next to them stand the keys herdr fixes for its own
+ * `resolveAllHerdrKeys` (packages/protocol/herdr-keys.ts); next to them stand the keys herdr fixes for its own
  * modes (the arrows, Enter and Escape of navigate and resize mode) and the screen's lock. Matching,
  * the mode bar and the help all read this one table.
  */
-import { type HerdrAction, type HerdrChord, type HerdrKeptBinding, type HerdrKeyRefusal, type HerdrNavigateKey, parseHerdrBinding, resolveAllHerdrKeys } from "../../shared/herdr-keys.ts";
+import { type HerdrAction, type HerdrChord, type HerdrKeptBinding, type HerdrKeyRefusal, type HerdrNavigateKey, parseHerdrBinding, resolveAllHerdrKeys } from "../../packages/protocol/herdr-keys.ts";
 import { decodeControl, decodeCsi, decodeSs3, type InputEvent, typedKey } from "../input/decode.ts";
 import { type CopyAction, COPY_KEYS } from "./copy-keys.ts";
 

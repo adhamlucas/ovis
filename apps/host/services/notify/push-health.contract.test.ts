@@ -2,7 +2,7 @@ import { expect, it } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { PushSubscriptionStatus } from "../../../../shared/protocol.ts";
+import type { PushSubscriptionStatus } from "../../../../packages/protocol/protocol.ts";
 import { DEVICE_COOKIE } from "../access/auth.ts";
 import { DeviceStore } from "../access/devices.ts";
 import { createServer } from "../../index.ts";

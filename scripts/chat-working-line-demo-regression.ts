@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import type { Page } from "playwright-core";
 import panes from "../site/demo/fixtures/panes.json";
-import type { ConversationTurn } from "../shared/protocol.ts";
+import type { ConversationTurn } from "../packages/protocol/protocol.ts";
 import { WORKING_STYLES } from "../src/lib/settings.ts";
 import { withDemoBrowser } from "./demo-browser.ts";
 

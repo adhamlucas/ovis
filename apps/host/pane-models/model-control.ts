@@ -1,4 +1,4 @@
-import type { PaneModelState } from "../../../shared/pane-model.ts";
+import type { PaneModelState } from "../../../packages/protocol/pane-model.ts";
 
 export type ModelChange = { model: string } | { effort: string };
 

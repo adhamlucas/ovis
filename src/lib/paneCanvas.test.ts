@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { CRAMPED_QUERY, layoutTopology, paneContextPress, tabRowHidden, soloPane, splitPath, splitRatioAt, withoutTabTwins } from "./paneCanvas.ts";
-import type { PaneLayoutSnapshot } from "../../shared/protocol.ts";
+import type { PaneLayoutSnapshot } from "../../packages/protocol/protocol.ts";
 
 const layout: PaneLayoutSnapshot = {
   tab_id: "w1:t1", workspace_id: "w1", zoomed: false, focused_pane_id: "w1:p1",

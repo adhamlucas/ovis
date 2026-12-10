@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { CommandOutcome, ConversationTurn } from "../../shared/protocol.ts";
+import type { CommandOutcome, ConversationTurn } from "../../packages/protocol/protocol.ts";
 import { CLAUDE_AUTO_RETURN, SCREEN_AUTO_RETURN, autoReturnArmed, commandScreenClosed, paneLensFlags, peekFor, returnBlocked, screenReturnArmed, sentOutcome, watchReturn, type TerminalPeek } from "./terminalPeek.ts";
 
 const peek: TerminalPeek = { slot: "a", machineId: "local", paneId: "w1:p1", command: "/usage", text: "/usage", knownOutcomeIds: ["o1"], auto: true, watch: null, inputRowSeen: true };

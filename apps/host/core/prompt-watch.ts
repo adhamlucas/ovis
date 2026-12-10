@@ -1,4 +1,4 @@
-import type { ClientMessage } from "../../../shared/protocol.ts";
+import type { ClientMessage } from "../../../packages/protocol/protocol.ts";
 import { sessionSnapshot } from "../herdr/client.ts";
 import { onOpenCodePromptChange } from "../panes/opencode-native.ts";
 import { PromptMonitor, type PromptReader } from "../panes/prompt-monitor.ts";

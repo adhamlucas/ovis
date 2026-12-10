@@ -3,7 +3,7 @@
  * it, and binds itself to that account. Shared by the PC's own window (POST /api/account/one-press) and by another PC of
  * its owner that adds it over SSH, through this PC's recovery socket (docs/account.md, "Adding a PC over SSH").
  */
-import type { AccountAddRelay } from "../../../shared/machines.ts";
+import type { AccountAddRelay } from "../../../packages/protocol/machines.ts";
 import type { DeviceStore } from "../services/access/devices.ts";
 import type { RelayService } from "../relay/service.ts";
 import { AccountServiceRefusal, type AccountMailbox } from "./mailbox.ts";

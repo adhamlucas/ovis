@@ -5,7 +5,7 @@
  * option's label, or the words typed where the card offers a row for them, as Claude Code 2.1.330 takes them. Every
  * other answer stays the dialog's, as keys.
  */
-import type { InteractivePrompt, PromptAnswer } from "../../../../shared/protocol.ts";
+import type { InteractivePrompt, PromptAnswer } from "../../../../packages/protocol/protocol.ts";
 import type { HeldQuestion } from "../../approvals/hub.ts";
 
 /** Whether `card` shows `question` whole: one pick, of its options in the same order. */

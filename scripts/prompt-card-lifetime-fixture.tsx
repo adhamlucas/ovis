@@ -4,7 +4,7 @@ import "../src/styles.css";
 import { ChatView } from "../src/components/ChatView.tsx";
 import { SettingsProvider } from "../src/lib/settings.ts";
 import { composerDraftKey, composerDrafts } from "../src/lib/composerDraft.ts";
-import type { AgentStatus } from "../shared/protocol.ts";
+import type { AgentStatus } from "../packages/protocol/protocol.ts";
 
 interface Props { mounted: boolean; connected: boolean; agentStatus: AgentStatus; agentSession: string }
 const PANE = "w1:p1";

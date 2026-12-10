@@ -6,9 +6,9 @@ import { Maximize2 } from "lucide-react";
 
 import "./RelayOrbitMap.css";
 
-import type { PairedDevice } from "../../shared/access.ts";
-import type { Machine } from "../../shared/machines.ts";
-import type { RelayStatus } from "../../shared/protocol.ts";
+import type { PairedDevice } from "../../packages/protocol/access.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
+import type { RelayStatus } from "../../packages/protocol/protocol.ts";
 import { useT, type Translate } from "../lib/i18n.ts";
 import { lazyComponent } from "../lib/lazyChunk.ts";
 import { usePageLinksRead } from "../lib/relay/pcLinksReach.ts";

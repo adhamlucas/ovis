@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
 import { recordConfirmation } from "./pushConfirm.ts";
-import type { AlertPrefs } from "../../shared/notify-policy.ts";
+import type { AlertPrefs } from "../../packages/protocol/notify-policy.ts";
 import type { Settings } from "./settings.ts";
 import { ApiError, sendTestPush } from "./api.ts";
 import { notificationState, refreshNotificationState, requestNotificationPermission, type NotificationState } from "./notifications.ts";

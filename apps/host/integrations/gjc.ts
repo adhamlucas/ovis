@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { chmodSync, closeSync, constants as fsConstants, fstatSync, mkdirSync, openSync, readSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { GJC_NATIVE_DIRECTORY, GJC_NATIVE_HEARTBEAT_MS, GJC_NATIVE_LEASE_MS, isGjcNativeBindingShape, type GjcNativeBinding } from "../../../shared/gjc-native.ts";
+import { GJC_NATIVE_DIRECTORY, GJC_NATIVE_HEARTBEAT_MS, GJC_NATIVE_LEASE_MS, isGjcNativeBindingShape, type GjcNativeBinding } from "../../../packages/protocol/gjc-native.ts";
 import { processStartedAt as readProcessStartedAt } from "../platform/process-start.ts";
 import { windowsProcessTable } from "../platform/windows-processes.ts";
 

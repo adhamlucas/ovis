@@ -1,11 +1,11 @@
 /** The authorized machine event document, shared by SSE and the terminal WebSocket. */
-import type { DevicePairedEvent, DevicePairedSeenEvent, DeviceRemovedEvent, PendingRedemptionsEvent, Machine, MachineEvent, RelayPairingsEvent, RemotePairingsEvent } from "../../../../shared/machines.ts";
-import type { AgentRowTokens } from "../../../../shared/pane-tokens.ts";
-import type { SharedPreferences } from "../../../../shared/preferences.ts";
-import type { SeenFinish } from "../../../../shared/seen.ts";
+import type { DevicePairedEvent, DevicePairedSeenEvent, DeviceRemovedEvent, PendingRedemptionsEvent, Machine, MachineEvent, RelayPairingsEvent, RemotePairingsEvent } from "../../../../packages/protocol/machines.ts";
+import type { AgentRowTokens } from "../../../../packages/protocol/pane-tokens.ts";
+import type { SharedPreferences } from "../../../../packages/protocol/preferences.ts";
+import type { SeenFinish } from "../../../../packages/protocol/seen.ts";
 import type { MachineManager } from "./machines.ts";
 import { decidedRowTokens, reportedTokenValues, snapshotWithoutHiddenTokens, withoutHiddenTokens } from "../../herdr-host/herdr-sidebar.ts";
-import { windowPcId } from "../../../../shared/machines.ts";
+import { windowPcId } from "../../../../packages/protocol/machines.ts";
 
 /** Apply after access filtering: only a viewer who can see the open window tunnel sees it instead of the refusal. */
 export function shownPairings(machines: Machine[]): Machine[] {

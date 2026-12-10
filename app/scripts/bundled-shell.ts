@@ -15,7 +15,7 @@ import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, sep } from "node:path";
 import { SHELL_META } from "../../scripts/shell-build.ts";
-import { shellPoliciesOf } from "../../shared/web-policy.ts";
+import { shellPoliciesOf } from "../../packages/protocol/web-policy.ts";
 
 export type AppShell = "bundled" | "hosted";
 

@@ -1,10 +1,10 @@
-import type { ClientMessage, ClientRole, PendingMessage, ServerFeature, ServerMessage } from "../../shared/protocol.ts";
+import type { ClientMessage, ClientRole, PendingMessage, ServerFeature, ServerMessage } from "../../packages/protocol/protocol.ts";
 import { receiptResumeId } from "./receiptResume.ts";
-import { ACCOUNT_OPENS_ALL_CAPABILITY } from "../../shared/account-devices-api.ts";
-import { OUTPUT_STALLED_CLOSE_CODE } from "../../shared/terminal-flow.ts";
-import { promptSet } from "../../shared/secret-prompt.ts";
-import { opensZstdStream, TERMINAL_ZSTD, zstdStream } from "../../shared/terminal-zstd.ts";
-import { MACHINE_ACTIONS } from "../../shared/machines.ts";
+import { ACCOUNT_OPENS_ALL_CAPABILITY } from "../../packages/protocol/account-devices-api.ts";
+import { OUTPUT_STALLED_CLOSE_CODE } from "../../packages/protocol/terminal-flow.ts";
+import { promptSet } from "../../packages/protocol/secret-prompt.ts";
+import { opensZstdStream, TERMINAL_ZSTD, zstdStream } from "../../packages/protocol/terminal-zstd.ts";
+import { MACHINE_ACTIONS } from "../../packages/protocol/machines.ts";
 import { ConnectionTrace } from "./connectionTrace.ts";
 import { snapshotTimeoutMs } from "./snapshot.ts";
 import { abandonNativeReads, getTransport, type Transport, type WebSocketLike } from "./transport.ts";
@@ -1418,7 +1418,7 @@ export class HerdrSocket {
   /**
    * Types the terminal's input line into the pane without Enter, straight to the socket, and
    * settles once the bridge says herdr has the bytes (insert-result): never on the frame leaving.
-   * `text` is one line of the draft, as written (shared/terminal-insert.ts). A bridge without
+   * `text` is one line of the draft, as written (packages/protocol/terminal-insert.ts). A bridge without
    * "terminal-insert" gets nothing at all: no input or submit stands in for it. null when offline
    * or observing; a connection that drops settles it as not confirmed, and nothing is tried again.
    */
@@ -1485,7 +1485,7 @@ export class HerdrSocket {
 
   /**
    * Whether this bridge takes a `secret` at `prompt`: one every bridge with masked input reads, or one of a set of
-   * prompts it lists. `secret-prompts-2` is #3566's set, `secret-prompts-3` everything shared/secret-prompt.ts reads now.
+   * prompts it lists. `secret-prompts-2` is #3566's set, `secret-prompts-3` everything packages/protocol/secret-prompt.ts reads now.
    */
   private takesPrompt(prompt: string): boolean {
     const set = promptSet(prompt);

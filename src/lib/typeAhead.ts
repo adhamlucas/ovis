@@ -7,7 +7,7 @@
  * skipped the terminal's bracketed paste), and keys the user walked away from (the focus went
  * elsewhere before the tab came). On a touch screen the field opens no keyboard (inputmode none).
  */
-import { paneStorageId } from "../../shared/machines.ts";
+import { paneStorageId } from "../../packages/protocol/machines.ts";
 import { t } from "./i18n.ts";
 import { markTyped } from "./ws.ts";
 

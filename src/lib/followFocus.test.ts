@@ -1,6 +1,6 @@
 import { HELD_RECORD_VERSION } from "./draft.ts";
 import { afterEach, beforeEach, describe, expect, it, jest } from "bun:test";
-import { paneStorageId, type Machine } from "../../shared/machines.ts";
+import { paneStorageId, type Machine } from "../../packages/protocol/machines.ts";
 import { deviceBusy, deviceInUse, followsHerdrFocus, movingHerdrFocus, movingHerdrFocusOn, OWN_MOVE_HOLD_MS, unsentDraft, type PaneDrafts } from "./followFocus.ts";
 import { paneLifetimes } from "./paneLifetime.ts";
 import { writeTerminalDraft } from "./terminalDraft.ts";

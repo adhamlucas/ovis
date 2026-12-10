@@ -13,10 +13,10 @@ import type {
   PaneFindRequest,
   PaneFindResponse,
   PaneFindMatch,
-} from "../../../shared/protocol.ts";
-import type { AgentInfo, AgentManifestInfo, AgentStartParams, PaneInfo, PaneLayoutSnapshot, PaneProcessInfo, PaneScrollInfo, TabInfo, WorkspaceInfo } from "../../../shared/herdr-api.generated.ts";
+} from "../../../packages/protocol/protocol.ts";
+import type { AgentInfo, AgentManifestInfo, AgentStartParams, PaneInfo, PaneLayoutSnapshot, PaneProcessInfo, PaneScrollInfo, TabInfo, WorkspaceInfo } from "../../../packages/protocol/herdr-api.generated.ts";
 import type { HerdrMethod, HerdrMethods, SingleHerdrMethod, UntypedHerdrMethod } from "./methods.ts";
-import type { HerdrIdentity } from "../../../shared/machines.ts";
+import type { HerdrIdentity } from "../../../packages/protocol/machines.ts";
 import { runtimeIdentity } from "../runtime/capabilities.ts";
 import { makeLineReader } from "../../../server/herdr-core/line-reader.ts";
 import type { WorktreeInfo } from "../../../server/herdr-core/worktree-info.ts";

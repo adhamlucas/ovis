@@ -14,7 +14,7 @@ import { FLING_STOPPED_MS } from "../src/lib/touchFling.ts";
 import { chromePath } from "./chrome-path.ts";
 import { unlessGone } from "./response-gone.ts";
 import { shownRows } from "./shown-rows.ts";
-import type { ServerMessage, SessionSnapshot } from "../shared/protocol.ts";
+import type { ServerMessage, SessionSnapshot } from "../packages/protocol/protocol.ts";
 
 const state = mkdtempSync(join(tmpdir(), "omo-question-wheel-"));
 const evidence = process.env["CHECK_BROWSER_EVIDENCE_DIR"] || state;

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { MAX_PINS } from "../../../shared/preferences.ts";
+import { MAX_PINS } from "../../../packages/protocol/preferences.ts";
 import { PreferenceStore } from "../services/preferences.ts";
 import { bridgePins } from "./pin-label.ts";
 

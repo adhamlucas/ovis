@@ -3,8 +3,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type { Machine, MachineEvent } from "../../../shared/machines.ts";
-import { paneTokenValues, type AgentRowTokens } from "../../../shared/pane-tokens.ts";
+import type { Machine, MachineEvent } from "../../../packages/protocol/machines.ts";
+import { paneTokenValues, type AgentRowTokens } from "../../../packages/protocol/pane-tokens.ts";
 import { herdrConfigPath } from "../../../server/herdr-core/config-file.ts";
 import { agentRowTokens, decidedRowTokens, HerdrSidebarConfig, reportedTokenValues, withoutHiddenTokens } from "./herdr-sidebar.ts";
 import { handleMachineRequest } from "../routes/machine-api.ts";

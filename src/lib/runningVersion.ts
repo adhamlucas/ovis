@@ -1,4 +1,4 @@
-import type { HerdrUpdateStatus, UpdateStatus } from "../../shared/update.ts";
+import type { HerdrUpdateStatus, UpdateStatus } from "../../packages/protocol/update.ts";
 
 export function versionLabel(version: string | null | undefined, revision: string | null | undefined): string | null {
   const commit = revision?.slice(0, 12);

@@ -1,5 +1,5 @@
 import type { QueuedQuestion } from "./codex.ts";
-import type { InteractivePrompt } from "../../../../shared/protocol.ts";
+import type { InteractivePrompt } from "../../../../packages/protocol/protocol.ts";
 import { ANSI_RE, cleanLine, findLastIndex, finishPrompt, normalizeText, own, publicPrompt, type ParsedPrompt } from "../../dialogs/shared.ts";
 import { CODEX_ASYNC_ASK_HINT_RE, CODEX_QUEUE_HEADER_RE } from "../../dialogs/codex.ts";
 import { sameText } from "../../dialogs/omo.ts";

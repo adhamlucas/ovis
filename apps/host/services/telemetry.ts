@@ -1,5 +1,5 @@
 /**
- * Anonymous install and update counts (shared/telemetry.ts). One event when an install first
+ * Anonymous install and update counts (packages/protocol/telemetry.ts). One event when an install first
  * runs, one when it runs a new version; nothing in between. Plus one active message per UTC day
  * a browser visits, naming the kinds of coding agents running then and the day's usage (the
  * kinds of screen and ways in of its visits, and its prompt answers and pane alerts counted by
@@ -17,8 +17,8 @@
 import { createHash, randomUUID } from "node:crypto";
 import { accessSync, closeSync, constants, lstatSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, statSync, writeFileSync, writeSync, type Stats } from "node:fs";
 import { dirname, join } from "node:path";
-import { ACTIVE_LATE_DAYS, countBucket, COUNTS_LATE_DAYS, emptyUsage, harnessOf, sameUsage, TELEMETRY_ANSWER_WAYS, telemetryAgentVersion, TELEMETRY_VERSIONS_MAX, type TelemetryAgentDay, type TelemetryAnswerWay, TELEMETRY_COUNT_MAX, TELEMETRY_COUNTERS, TELEMETRY_SHOWN, telemetryCountsChange, telemetryHarnesses, telemetrySettings, telemetrySurface, telemetryUsage, type InstallMethod, type TelemetryActive, type TelemetryBucket, type TelemetryChange, type TelemetryCounter, type TelemetryCounts, type TelemetryCountsChange, type TelemetryEvent, type TelemetryHarness, type TelemetryIngress, type TelemetryRuntime, type TelemetrySettings, type TelemetryShown, type TelemetryStatus, type TelemetrySurface, type TelemetryUsage, type TelemetryUsageCount, type TelemetryWidthCounts } from "../../../shared/telemetry.ts";
-import { COUNTS_ON, NOTICE_VERSION } from "../../../shared/telemetry-notice.ts";
+import { ACTIVE_LATE_DAYS, countBucket, COUNTS_LATE_DAYS, emptyUsage, harnessOf, sameUsage, TELEMETRY_ANSWER_WAYS, telemetryAgentVersion, TELEMETRY_VERSIONS_MAX, type TelemetryAgentDay, type TelemetryAnswerWay, TELEMETRY_COUNT_MAX, TELEMETRY_COUNTERS, TELEMETRY_SHOWN, telemetryCountsChange, telemetryHarnesses, telemetrySettings, telemetrySurface, telemetryUsage, type InstallMethod, type TelemetryActive, type TelemetryBucket, type TelemetryChange, type TelemetryCounter, type TelemetryCounts, type TelemetryCountsChange, type TelemetryEvent, type TelemetryHarness, type TelemetryIngress, type TelemetryRuntime, type TelemetrySettings, type TelemetryShown, type TelemetryStatus, type TelemetrySurface, type TelemetryUsage, type TelemetryUsageCount, type TelemetryWidthCounts } from "../../../packages/protocol/telemetry.ts";
+import { COUNTS_ON, NOTICE_VERSION } from "../../../packages/protocol/telemetry-notice.ts";
 import { badRequest, errorResponse, isJsonObject, jsonResponse } from "../platform/http.ts";
 import { FileBusyError } from "../platform/file-pool.ts";
 import { updateRequestAllowed } from "./updates/update-api.ts";
@@ -68,7 +68,7 @@ const SEND_CLAIM_MS = 2 * SEND_TIMEOUT_MS;
 const START_DELAY_MS = 15_000;
 /** after the notice was shown, time to read it and press Turn off before the first event goes */
 export const NOTICE_GRACE_MS = 10 * 60_000;
-/** the first notices that named the settings snapshot (3) and the daily visit with the agent kinds (4): shared/telemetry-notice.ts */
+/** the first notices that named the settings snapshot (3) and the daily visit with the agent kinds (4): packages/protocol/telemetry-notice.ts */
 const SETTINGS_NOTICE_VERSION = 3;
 const VISITS_NOTICE_VERSION = 4;
 /**

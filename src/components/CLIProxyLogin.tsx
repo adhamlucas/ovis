@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Network } from "lucide-react";
-import type { CLIProxyLogin, CLIProxyLoginStatus, CLIProxyProvider } from "../../shared/protocol.ts";
+import type { CLIProxyLogin, CLIProxyLoginStatus, CLIProxyProvider } from "../../packages/protocol/protocol.ts";
 import { cliProxyRequest } from "../lib/api.ts";
 import { useT } from "../lib/i18n.ts";
 import { ExternalLink, reserveTab } from "../lib/externalLink.ts";

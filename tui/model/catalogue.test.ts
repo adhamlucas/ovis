@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { resolveAllHerdrKeys } from "../../shared/herdr-keys.ts";
+import { resolveAllHerdrKeys } from "../../packages/protocol/herdr-keys.ts";
 import { CATALOGUE } from "./catalogue.ts";
 import type { World } from "./focus.ts";
 import { initialState, reduce } from "./reduce.ts";

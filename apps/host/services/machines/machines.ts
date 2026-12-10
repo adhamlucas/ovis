@@ -4,10 +4,10 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync
 import { createServer as tcpServer } from "node:net";
 import { hostname } from "node:os";
 import { basename, join, posix } from "node:path";
-import { accountAddRelay, BRIDGE_PROTOCOL, LOCAL_MACHINE, OWN_UPDATE_OFFER, pcServerId, REMOTE_BUNDLE_VERSION, WINDOW_PC_GRACE_MS, windowPcId, type AccountAddRelay, type AccountAddTarget, type BridgeIdentity, type HerdrIdentity, type RemoteOvis, type Machine, type MachineAction, type SetupErrorCode, type SetupStepCode, type MachineEvent, type MachineSettings, type PcInstallJob, type PcInstallRequest, type PcUpdateAll, type PcUpdateOffer, type SetupAction, type SetupJob, type SetupProgress, type SetupRequest, type SshTarget } from "../../../../shared/machines.ts";
-import type { ServerMessage, SessionSnapshot, HerdrPane } from "../../../../shared/protocol.ts";
+import { accountAddRelay, BRIDGE_PROTOCOL, LOCAL_MACHINE, OWN_UPDATE_OFFER, pcServerId, REMOTE_BUNDLE_VERSION, WINDOW_PC_GRACE_MS, windowPcId, type AccountAddRelay, type AccountAddTarget, type BridgeIdentity, type HerdrIdentity, type RemoteOvis, type Machine, type MachineAction, type SetupErrorCode, type SetupStepCode, type MachineEvent, type MachineSettings, type PcInstallJob, type PcInstallRequest, type PcUpdateAll, type PcUpdateOffer, type SetupAction, type SetupJob, type SetupProgress, type SetupRequest, type SshTarget } from "../../../../packages/protocol/machines.ts";
+import type { ServerMessage, SessionSnapshot, HerdrPane } from "../../../../packages/protocol/protocol.ts";
 import type { PushService } from "../notify/push.ts";
-import { alertStatus } from "../../../../shared/notify-policy.ts";
+import { alertStatus } from "../../../../packages/protocol/notify-policy.ts";
 import type { BridgeDescriptor } from "./bridge.ts";
 import { HerdrError, sessionSnapshot } from "../../herdr/client.ts";
 import { ConnectionDiagnostics, transportFailureCode } from "../../platform/connection-diagnostics.ts";
@@ -24,13 +24,13 @@ import { writePrivateState } from "../../platform/private-state.ts";
 import { holdsDocument, readStateDocument, setAsideDamaged } from "../../platform/state-document.ts";
 import { AgentChanges } from "../../panes/agent-changes.ts";
 import { detectHost, HERDR_INSTALL_CMD, installLockOwner, type RemoteHost } from "./remote-host.ts";
-import type { FoundHerdrSession, FoundOvis } from "../../../../shared/machines.ts";
-import { DESKTOP_APP_UPDATES, REVISION, type UpdateStatus } from "../../../../shared/update.ts";
+import type { FoundHerdrSession, FoundOvis } from "../../../../packages/protocol/machines.ts";
+import { DESKTOP_APP_UPDATES, REVISION, type UpdateStatus } from "../../../../packages/protocol/update.ts";
 import { discard, readCappedJson, REMOTE_LIMITS } from "../../platform/remote-json.ts";
 import { SshConnection, sshClient, waitsOnTailscale, type SshForward } from "./ssh.ts";
 import { WAITING_FOR_WINDOWS_LOGIN } from "../../herdr-host/windows-herdr-start.ts";
-import { decodeOffer, SERVER_ID_PATTERN, isWssOrigin, type RelayOffer } from "../../../../shared/relay-offer.ts";
-import { offerFromCode, TypedCodeError } from "../../../../shared/relay-code-offer.ts";
+import { decodeOffer, SERVER_ID_PATTERN, isWssOrigin, type RelayOffer } from "../../../../packages/mux/relay-offer.ts";
+import { offerFromCode, TypedCodeError } from "../../../../packages/mux/relay-code-offer.ts";
 import { TailnetPcError, TailnetPcs, type TailnetPcsOptions } from "./tailnet-pcs.ts";
 import { sshCandidates, type SshCandidatesOptions } from "./ssh-candidates.ts";
 import { followOwnUpdate, offerFromStatus, readOwnStatus, cancelledWords, cancelOwnUpdate, installIdOf, OwnUpdateCancelled } from "./pc-update.ts";
@@ -38,16 +38,16 @@ import { appRelease, INSTALLER, installPlanFor, PcInstaller, registeredIn, sameP
 import { warmSshAddresses } from "./ssh-address.ts";
 import { readMoveOffer } from "./remote-move.ts";
 
-import { TargetAccountPcError, WINDOW_SIGN_MS, type RelaySocket } from "../../../../shared/relay-channel.ts";
+import { TargetAccountPcError, WINDOW_SIGN_MS, type RelaySocket } from "../../../../packages/mux/relay-channel.ts";
 import { verifyRelayProof } from "../../relay/auth-proof.ts";
 import { savedIdentityReader } from "../../relay/identity.ts";
-import { keyRefused, MAX_DIRECT_CARRIERS, MuxProtocolError } from "../../../../shared/relay-mux.ts";
+import { keyRefused, MAX_DIRECT_CARRIERS, MuxProtocolError } from "../../../../packages/mux/relay-mux.ts";
 import { newRouteProbes, openRelayPcTunnel, RelayPcKey, RelayPcOutdated, RelayPcRefused, relayPcLabel, removeRelayPcKey, serverDialable, vouchedSupport, WindowRelayPcKey, type RelayPcTunnel, type RouteProbes, type VouchedSupport } from "./relay-pc.ts";
-import { base64url } from "../../../../shared/relay-device.ts";
+import { base64url } from "../../../../packages/mux/relay-device.ts";
 import { relayClock } from "../../relay/session.ts";
-import { importPublicKey } from "../../../../shared/relay-e2ee.ts";
-import { deriveServerId } from "../../../../shared/relay-server-proof.ts";
-import { validateOffer } from "../../../../shared/relay-offer.ts";
+import { importPublicKey } from "../../../../packages/mux/relay-e2ee.ts";
+import { deriveServerId } from "../../../../packages/crypto/relay-server-proof.ts";
+import { validateOffer } from "../../../../packages/mux/relay-offer.ts";
 import type { HcMachine, MachineBridge } from "../../herdr-core/machine-bridge.ts";
 import { AccountAddChannel } from "./account-add-channel.ts";
 import { addressBootId, addressOrigin, AddressPcError, AddressPcRefused, checkAddressTarget, loadAddressPcToken, openAddressPcForward, pairAddressPc, removeAddressPcToken, saveAddressPcToken, type AddressPcForward } from "./address-pc.ts";
@@ -2775,7 +2775,7 @@ export class MachineManager {
   }
   /**
    * Settings → Remote PCs, with the code another PC shows (its Settings → Phone & devices → Show a code to type):
-   * finds that PC as a phone does (shared/relay-code-offer.ts) and holds its offer here, the one-time code in it
+   * finds that PC as a phone does (packages/mux/relay-code-offer.ts) and holds its offer here, the one-time code in it
    * included, while the person compares the ID with the one that PC shows; addRelay with `found` then pairs with
    * it.
    */

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { attachTerminalWheel } from "./terminalWheel.ts";
 
 test("an interactive fixed mirror converts wheel and touch deltas to history steps, never to terminal input (#1446)", () => {

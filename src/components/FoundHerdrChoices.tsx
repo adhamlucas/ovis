@@ -1,4 +1,4 @@
-import type { FoundHerdrSession, FoundOvis, SshTarget } from "../../shared/machines.ts";
+import type { FoundHerdrSession, FoundOvis, SshTarget } from "../../packages/protocol/machines.ts";
 import { useT } from "../lib/i18n.ts";
 import { machineErrorText } from "../lib/userError.ts";
 

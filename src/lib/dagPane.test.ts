@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import type { PaneInfo } from "../../shared/protocol.ts";
+import type { PaneInfo } from "../../packages/protocol/protocol.ts";
 import { isDagViewerPane, rosterPanes } from "./dagPane.ts";
 
 const pane = (id: string, tab: string, extra: Partial<PaneInfo> = {}): PaneInfo => ({ pane_id: id, workspace_id: "w1", tab_id: tab, terminal_id: id, revision: 1, focused: false, agent_status: "idle", ...extra });

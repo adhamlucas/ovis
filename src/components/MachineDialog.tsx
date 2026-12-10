@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Monitor, X } from "lucide-react";
-import type { Machine, PcInstallJob, SetupAction, SetupJob, SetupPhase } from "../../shared/machines.ts";
+import type { Machine, PcInstallJob, SetupAction, SetupJob, SetupPhase } from "../../packages/protocol/machines.ts";
 import type { AddPcPreset } from "../lib/actions.ts";
 import { answerMachineSetup, fetchHealth, fetchMachineSetup, fetchPcInstall, startMachineSetup, startPcInstall } from "../lib/api.ts";
 import { apiFetch } from "../lib/api-request-id.ts";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import type { ConversationPart } from "../../shared/protocol.ts";
+import type { ConversationPart } from "../../packages/protocol/protocol.ts";
 import { cachedImageRef, LINE_IMAGES_SHOWN, lineImages, linePictures, previewPlace, workImages } from "./workImages.ts";
 import type { ToolPart } from "./workBlocks.ts";
 

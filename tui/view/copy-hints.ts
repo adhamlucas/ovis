@@ -1,5 +1,5 @@
-import { fileUriPath } from "../../shared/fileUri.ts";
-import { addressSpans, isWebLink, terminalPathMatches } from "../../shared/terminal-links.ts";
+import { fileUriPath } from "../../packages/protocol/fileUri.ts";
+import { addressSpans, isWebLink, terminalPathMatches } from "../../packages/protocol/terminal-links.ts";
 import type { Emulator, ScreenRange } from "../emulator/index.ts";
 import type { Grid } from "./grid.ts";
 import type { PaneScene } from "./paint.ts";

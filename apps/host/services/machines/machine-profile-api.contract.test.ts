@@ -3,8 +3,8 @@ import { chmodSync, mkdirSync, realpathSync, symlinkSync } from "node:fs";
 import { hostname } from "node:os";
 import { dirname, join } from "node:path";
 import { files, read, stripComments } from "../../../../scripts/source-scan.ts";
-import { FakeAccountService } from "../../../../shared/account-service-fake.ts";
-import { unmanagedUpdateStatus } from "../../../../shared/update.ts";
+import { FakeAccountService } from "../../../../packages/mux/account-service-fake.ts";
+import { unmanagedUpdateStatus } from "../../../../packages/protocol/update.ts";
 import { createServer } from "../../index.ts";
 import * as herdr from "../../herdr/client.ts";
 import { HerdrError, herdrRpc, paneRead } from "../../herdr/client.ts";
@@ -542,7 +542,7 @@ const reads = (cwd: string): Record<string, () => unknown> => ({
 
 function shippedRoutes(): string[] {
   const paths = new Set<string>();
-  for (const file of [...new Set(["apps/host/agents/**/*.ts", "apps/host/services/**/*.ts", "apps/host/account/**/*.ts", "apps/host/panes/**/*.ts", "apps/host/platform/**/*.ts", "apps/host/dialogs/**/*.ts", "apps/host/core/**/*.ts", "apps/host/*.ts", "apps/host/routes/**/*.ts", "apps/host/relay/**/*.ts", "apps/host/herdr-core/**/*.ts", "apps/host/skills/**/*.ts", "server/**/*.ts", "apps/host/approvals/**/*.ts", "apps/host/terminal/**/*.ts", "apps/host/herdr-host/**/*.ts", "apps/host/pane-models/**/*.ts", "apps/host/herdr/**/*.ts", "apps/host/pty/**/*.ts", "apps/host/skill-invocations/**/*.ts", "apps/host/fixtures/**/*.ts", "apps/host/runtime/**/*.ts", "apps/cli/main.ts"].flatMap((pattern) => files(pattern)))].sort().filter((name) => !/\.test\.ts$|\.fake\.ts$/.test(name))) {
+  for (const file of [...new Set(["apps/host/agents/**/*.ts", "apps/host/services/**/*.ts", "apps/host/account/**/*.ts", "apps/host/panes/**/*.ts", "apps/host/platform/**/*.ts", "apps/host/dialogs/**/*.ts", "apps/host/core/**/*.ts", "apps/host/*.ts", "apps/host/routes/**/*.ts", "apps/host/relay/**/*.ts", "apps/host/herdr-core/**/*.ts", "apps/host/skills/**/*.ts", "server/**/*.ts", "packages/protocol/user-home.ts", "apps/host/approvals/**/*.ts", "apps/host/terminal/**/*.ts", "apps/host/herdr-host/**/*.ts", "apps/host/pane-models/**/*.ts", "apps/host/herdr/**/*.ts", "apps/host/pty/**/*.ts", "apps/host/skill-invocations/**/*.ts", "apps/host/fixtures/**/*.ts", "apps/host/runtime/**/*.ts", "apps/cli/main.ts"].flatMap((pattern) => files(pattern)))].sort().filter((name) => !/\.test\.ts$|\.fake\.ts$/.test(name))) {
     for (const match of stripComments(read(file)).matchAll(/["'`](\/api\/[A-Za-z0-9_\-/]+)["'`]/g)) paths.add(match[1]!.replace(/\/$/, ""));
   }
   return [...paths].sort();

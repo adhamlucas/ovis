@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type Dispatch, type SetStateAction } from "react";
-import type { HerdrPane } from "../../shared/protocol.ts";
-import { paneStorageId } from "../../shared/machines.ts";
+import type { HerdrPane } from "../../packages/protocol/protocol.ts";
+import { paneStorageId } from "../../packages/protocol/machines.ts";
 import { prefetchPaneConversation } from "./api.ts";
 import { PaneLenses } from "./paneLens.ts";
 import { paneLifetimes } from "./paneLifetime.ts";
@@ -8,7 +8,7 @@ import type { PaneView } from "./actions.ts";
 import { notificationViewForPane, type NotificationTarget } from "./notificationTarget.ts";
 import type { TerminalPeek } from "./terminalPeek.ts";
 import { HISTORY_PROMPTS, type Settings } from "./settings.ts";
-import type { TelemetryViewSource } from "../../shared/telemetry.ts";
+import type { TelemetryViewSource } from "../../packages/protocol/telemetry.ts";
 import { tally, usageCounters, type UsageCounters } from "./usageCounters.ts";
 
 /**

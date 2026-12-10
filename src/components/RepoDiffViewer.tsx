@@ -6,8 +6,8 @@ import "./RepoDiffViewer.css";
 import { RenderBoundary } from "./RenderBoundary.tsx";
 import { Skeleton } from "./Skeleton.tsx";
 
-import { paneStorageId } from "../../shared/machines.ts";
-import type { RepoDiffFilePatch } from "../../shared/protocol.ts";
+import { paneStorageId } from "../../packages/protocol/machines.ts";
+import type { RepoDiffFilePatch } from "../../packages/protocol/protocol.ts";
 import { ApiError } from "../lib/api.ts";
 import { copyText } from "../lib/clipboard.ts";
 import { composerDrafts } from "../lib/composerDraft.ts";

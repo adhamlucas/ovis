@@ -5,7 +5,7 @@
  * lifts neither, and a file that will not parse holds every add back until it is restored.
  */
 import { readFileSync, rmSync } from "node:fs";
-import { isAccountKeyEncoding } from "../../../shared/account-records.ts";
+import { isAccountKeyEncoding } from "../../../packages/crypto/account-records.ts";
 import { writePrivateState } from "../platform/private-state.ts";
 
 /** Keys held at most; past them every add is held back, as a full list could be missing the one that matters. */

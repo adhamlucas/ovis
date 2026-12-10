@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, setSystemTime } from "bun:test";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { exportPublicKey, generateKeyPair } from "../../../shared/relay-e2ee.ts";
-import { deriveServerId } from "../../../shared/relay-server-proof.ts";
+import { exportPublicKey, generateKeyPair } from "../../../packages/mux/relay-e2ee.ts";
+import { deriveServerId } from "../../../packages/crypto/relay-server-proof.ts";
 import type { RelayDevice } from "../relay/device.ts";
 import type { AccountService, DirectoryPc } from "./service.ts";
 import { vouchedPcName } from "./vouched-pc.ts";

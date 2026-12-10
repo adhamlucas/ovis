@@ -1,6 +1,6 @@
 import { describe, expect, spyOn, test } from "bun:test";
-import type { WorkspaceMoved } from "../../shared/protocol.ts";
-import type { Machine } from "../../shared/machines.ts";
+import type { WorkspaceMoved } from "../../packages/protocol/protocol.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
 import { RosterLedger } from "./rosterLedger.ts";
 import { movedTabOrder } from "./tabOrder.ts";
 import { nameSortedOrder, placeBlock, sortWorkspacesByName, ReorderCoordinator, workspaceMoves, worktreeGroups, type OrderRosterEntry, type RosterSource, type WorkspaceMove } from "./workspaceOrder.ts";

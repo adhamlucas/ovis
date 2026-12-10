@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, jest, spyOn } from "bun:te
 import { act, createElement, type ReactElement } from "react";
 import { openPage, type Page } from "../page.fixture.ts";
 
-import { exportPublicKey, generateKeyPair } from "../../../shared/relay-e2ee.ts";
-import { deriveServerId } from "../../../shared/relay-server-proof.ts";
+import { exportPublicKey, generateKeyPair } from "../../../packages/mux/relay-e2ee.ts";
+import { deriveServerId } from "../../../packages/crypto/relay-server-proof.ts";
 import { RelayShell, type RelayShellProps } from "../../components/RelayShell.tsx";
 import { keepKnownPcs } from "../account/knownPcs.ts";
 import { indexedAccountStore, memoryAccountStore } from "../account/store.ts";

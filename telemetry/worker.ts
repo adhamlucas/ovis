@@ -1,6 +1,6 @@
 /**
  * The receiver of herdr web ui's anonymous install and update counts and daily active messages
- * (apps/host/services/telemetry.ts). A Cloudflare Worker over two D1 tables: /v1/events fills `events`, and
+ * (server/telemetry.ts). A Cloudflare Worker over two D1 tables: /v1/events fills `events`, and
  * /v1/active fills `active`, one row per install and UTC day, which a later message that day
  * replaces (the harness kinds and the day's usage may grow). It never reads the visitor's address or any header
  * beyond the content type; of where a request came from it keeps the country Cloudflare names
@@ -11,7 +11,7 @@
  * width, with the names it does not know dropped. Deploy: telemetry/README.md.
  */
 
-import { ACTIVE_LATE_DAYS, COUNTS_LATE_DAYS, telemetryHarnesses, telemetrySettings, telemetryUsage, telemetryWidthCounts, type TelemetryHarness, type TelemetryRuntime, type TelemetrySettings, type TelemetryUsage, type TelemetryWidthCounts } from "../shared/telemetry.ts";
+import { ACTIVE_LATE_DAYS, COUNTS_LATE_DAYS, telemetryHarnesses, telemetrySettings, telemetryUsage, telemetryWidthCounts, type TelemetryHarness, type TelemetryRuntime, type TelemetrySettings, type TelemetryUsage, type TelemetryWidthCounts } from "../packages/protocol/telemetry.ts";
 
 /** the part of Cloudflare's D1 binding this Worker uses */
 interface D1Statement { bind(...values: unknown[]): { run(): Promise<unknown> } }

@@ -10,7 +10,7 @@ import { Smartphone, X } from "lucide-react";
 import "./DevicePairedNotice.css";
 import "./RemotePairingPrompt.css";
 
-import type { RemotePairingRequest } from "../../shared/machines.ts";
+import type { RemotePairingRequest } from "../../packages/protocol/machines.ts";
 import { decideRelayPairing, ApiError } from "../lib/api.ts";
 import { useT } from "../lib/i18n.ts";
 import { nativeModalOver, useFocusTrap } from "../lib/useFocusTrap.ts";

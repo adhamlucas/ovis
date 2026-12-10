@@ -6,7 +6,7 @@
  * `legacy` once (T50) and keep their creation order among themselves; a row with no origin, or a tie, has no age and
  * so no authority over another row (T19). Read only while OVIS_ACCOUNT_OPENS_ALL is on.
  */
-import { AccountSnapshotError, parseAdmissionOrigin, type AdmissionFrom, type AdmissionHow, type AdmissionOrigin } from "../../../shared/account-snapshot.ts";
+import { AccountSnapshotError, parseAdmissionOrigin, type AdmissionFrom, type AdmissionHow, type AdmissionOrigin } from "../../../packages/protocol/account-snapshot.ts";
 
 /** This PC's account state (P12, server/account/pc-binding.ts), which holds `next_admit`. */
 export const ADMISSION_FILE = "account-pc.json";

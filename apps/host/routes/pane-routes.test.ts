@@ -19,8 +19,8 @@ import * as conversation from "../panes/conversation.ts";
 import * as processStart from "../platform/process-start.ts";
 import { requestIdContext } from "../platform/http.ts";
 import { HERDR, HERDR_CORE, serveRuntime } from "../runtime/capabilities.ts";
-import { PANE_SUMMARY_DEADLINE_MS, PANE_SUMMARY_KEEP_MS, PANE_SUMMARY_MAX_IDS, PANE_SUMMARY_PANE_MS, type PaneSummaries } from "../../../shared/pane-summary.ts";
-import type { ConversationResponse, ConversationTurn, PaneContext } from "../../../shared/protocol.ts";
+import { PANE_SUMMARY_DEADLINE_MS, PANE_SUMMARY_KEEP_MS, PANE_SUMMARY_MAX_IDS, PANE_SUMMARY_PANE_MS, type PaneSummaries } from "../../../packages/protocol/pane-summary.ts";
+import type { ConversationResponse, ConversationTurn, PaneContext } from "../../../packages/protocol/protocol.ts";
 
 let root: string;
 let listener: ReturnType<typeof Bun.listen>;

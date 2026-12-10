@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import type { SlashCommand } from "../../shared/protocol.ts";
+import type { SlashCommand } from "../../packages/protocol/protocol.ts";
 import { ApiError, paneCommandScope } from "./api.ts";
 import { useMachineApi, useMachineId } from "./machineContext.tsx";
 import { cachedPaneCommands, onPaneCommandsInvalidated, paneCommandsNow } from "./paneCommandCache.ts";

@@ -10,7 +10,7 @@
  * runs the access gate first.
  */
 import { basename } from "node:path";
-import type { ClaudeArtifact } from "../../../../shared/protocol.ts";
+import type { ClaudeArtifact } from "../../../../packages/protocol/protocol.ts";
 import { type ClaudeSubagentStatus, plain, readLines, remember, within } from "./claude-subagents.ts";
 import { paneGet } from "../../herdr/client.ts";
 import { badRequest, jsonResponse, setRequestRoute } from "../../platform/http.ts";

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { ACCOUNT_OS_NAMES } from "../../shared/account-asker.ts";
-import { newRecordId, signAccountRecord } from "../../shared/account-records.ts";
+import { ACCOUNT_OS_NAMES } from "../../packages/protocol/account-asker.ts";
+import { newRecordId, signAccountRecord } from "../../packages/crypto/account-records.ts";
 import { keepAddPcWaiting } from "../lib/account/addThisPc.ts";
 import { desktopAccount } from "../lib/account/desktop.ts";
 import { shellAccountActions } from "../lib/account/hostedSignIn.ts";
 import { accountDeviceDay, registeredDeviceName, registeredDeviceLastUse, type RegisteredDevice } from "../lib/account/registeredDevices.ts";
 import { usePageLinksRead } from "../lib/relay/pcLinksReach.ts";
-import type { PairedDevice } from "../../shared/protocol.ts";
+import type { PairedDevice } from "../../packages/protocol/protocol.ts";
 import { readAccountDevices, refreshConnectedPcs, removableInAccount, type AccountDevices } from "../lib/account/removeDevice.ts";
 import { AccountServiceError, indexedAccountService, sameSignIn, SignedOutError } from "../lib/account/service.ts";
 import { indexedAccountStore, type AccountSession } from "../lib/account/store.ts";

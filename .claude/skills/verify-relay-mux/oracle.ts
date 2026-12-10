@@ -1,5 +1,5 @@
-import type { MuxEngine } from "../../../shared/relay-mux-engine.ts";
-import { FrameType, type MuxFrame } from "../../../shared/relay-mux.ts";
+import type { MuxEngine } from "../../../packages/mux/relay-mux-engine.ts";
+import { FrameType, type MuxFrame } from "../../../packages/mux/relay-mux.ts";
 import type { Stream } from "./application.ts";
 
 export type Rule = "CreditRespected" | "FlightCaps" | "ReceiptSymmetry" | "Progress" | "ReservationBalance";

@@ -5,7 +5,7 @@
  * retransmission stalls, and mid-flight silent blackholes across standard mobile/WAN profiles
  * (LAN, good 5G, lossy 4G, Wi-Fi->5G blackhole handoff, and CGNAT relay-only).
  */
-import type { RelaySocket } from "../shared/relay-channel.ts";
+import type { RelaySocket } from "../packages/mux/relay-channel.ts";
 import type { Frame, RoomHost, SocketInfo, SocketRequest } from "./core.ts";
 import { Room, parseSocketRequest } from "./core.ts";
 

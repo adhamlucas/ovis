@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import type { AgentStatus, SessionSnapshot } from "../../shared/protocol.ts";
+import type { AgentStatus, SessionSnapshot } from "../../packages/protocol/protocol.ts";
 import { applyPaneStatus } from "./snapshot.ts";
 
 function snapshotFixture(): SessionSnapshot {

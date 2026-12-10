@@ -1,12 +1,12 @@
 /**
  * herdr's prefix keys in the app (Settings → Shortcuts → Use herdr's prefix keys, off by default):
  * herdr's prefix (Ctrl+B unless its config.toml says otherwise), then a key herdr binds to one of
- * the actions in shared/herdr-keys.ts runs the app's own action for it.
+ * the actions in packages/protocol/herdr-keys.ts runs the app's own action for it.
  */
 import { tally } from "./usageCounters.ts";
-import type { TelemetryAction } from "../../shared/telemetry.ts";
+import type { TelemetryAction } from "../../packages/protocol/telemetry.ts";
 import { useEffect, useState } from "react";
-import { bindingChords, parseHerdrBinding, type HerdrChord, type HerdrKeys, type HerdrPrefixAction } from "../../shared/herdr-keys.ts";
+import { bindingChords, parseHerdrBinding, type HerdrChord, type HerdrKeys, type HerdrPrefixAction } from "../../packages/protocol/herdr-keys.ts";
 import type { AppActions } from "./actions.ts";
 import { ApiError } from "./api.ts";
 import { herdrKeys, loadHerdrUi } from "./herdrUi.ts";

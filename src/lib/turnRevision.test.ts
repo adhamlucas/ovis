@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { ConversationTurn } from "../../shared/protocol.ts";
+import type { ConversationTurn } from "../../packages/protocol/protocol.ts";
 import { turnRevision } from "./turnRevision.ts";
 import { RenderBoundary } from "../components/RenderBoundary.tsx";
 

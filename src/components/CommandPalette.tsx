@@ -1,6 +1,6 @@
 import { machineOnline } from "../lib/relay/pcSession.ts";
 import { tally } from "../lib/usageCounters.ts";
-import type { TelemetryAction } from "../../shared/telemetry.ts";
+import type { TelemetryAction } from "../../packages/protocol/telemetry.ts";
 import { moveDestinations } from "../lib/layoutTargets.ts";
 import { useAppLayout, MachineContext, useMachineApi, useMachineId } from "../lib/machineContext.tsx";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type FocusEvent as ReactFocusEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
@@ -8,8 +8,8 @@ import { ArrowDownAZ, Bell, Columns2, CornerLeftUp, Folder, FolderInput, FolderO
 
 import "./CommandPalette.css";
 
-import type { DirectoryListing, HerdrPane, PluginActions, SessionSnapshot, TabInfo } from "../../shared/protocol.ts";
-import type { Machine } from "../../shared/machines.ts";
+import type { DirectoryListing, HerdrPane, PluginActions, SessionSnapshot, TabInfo } from "../../packages/protocol/protocol.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
 import { ApiError } from "../lib/api.ts";
 import { knownStatus, STATUS_WORD } from "../lib/status.ts";
 import { useSidebarActivity } from "../lib/sidebarActivity.tsx";

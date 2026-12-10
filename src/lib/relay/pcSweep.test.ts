@@ -5,8 +5,8 @@ import type { PcFinding as Found, ProbeTarget } from "./pcStatus.ts";
 import { checkPc } from "./pcStatus.ts";
 import { pcRow } from "./pcRow.ts";
 import { OFFLINE_AFTER_MS } from "../account/myPcs.ts";
-import { exportPublicKey, generateKeyPair } from "../../../shared/relay-e2ee.ts";
-import { deriveServerId } from "../../../shared/relay-server-proof.ts";
+import { exportPublicKey, generateKeyPair } from "../../../packages/mux/relay-e2ee.ts";
+import { deriveServerId } from "../../../packages/crypto/relay-server-proof.ts";
 
 import { sweepLocks } from "./pcSweepLocks.fixture.ts";
 

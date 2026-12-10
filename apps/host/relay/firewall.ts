@@ -15,7 +15,7 @@
  */
 import { readFileSync } from "node:fs";
 import { networkInterfaces } from "node:os";
-import type { DirectFirewall } from "../../../shared/protocol.ts";
+import type { DirectFirewall } from "../../../packages/protocol/protocol.ts";
 import { shellQuote } from "../services/access/machine-security.ts";
 import { psQuote } from "../platform/powershell.ts";
 

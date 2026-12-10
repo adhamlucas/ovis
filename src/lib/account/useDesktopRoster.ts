@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { drivenHere, isWindowPc, type Machine } from "../../../shared/machines.ts";
+import { drivenHere, isWindowPc, type Machine } from "../../../packages/protocol/machines.ts";
 import { ACCOUNT_SIGN_OUT_EVENT } from "./service.ts";
 import { ACCOUNT_SESSION_EVENT, indexedAccountStore } from "./store.ts";
 

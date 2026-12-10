@@ -15,7 +15,7 @@ import * as tmux from "./tmux-terminal.ts";
 import * as restartManager from "../../platform/windows-restart-manager.ts";
 import * as herdr from "../../herdr/client.ts";
 import { paneTranscript } from "../../panes/conversation.ts";
-import type { SessionSnapshot } from "../../../../shared/protocol.ts";
+import type { SessionSnapshot } from "../../../../packages/protocol/protocol.ts";
 
 const thread = "01a0c7a1-56d9-7e20-9f08-f7a2d973bc01";
 const answer = "This specific native conversation belongs to the selected Codex process, not whichever session was updated last.";

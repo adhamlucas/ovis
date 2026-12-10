@@ -5,10 +5,10 @@
  */
 import type { ServerContext } from "./dispatch.ts";
 import { isAbsolute, resolve } from "node:path";
-import { MAX_LABEL_CHARS } from "../../../shared/labels.ts";
-import { MAX_INVENTORY_WORKSPACES, type WorktreeInventoryEntry } from "../../../shared/workspace-lifecycle.ts";
-import { hasNoControlCharacters, firstMessageFault } from "../../../shared/launch-rules.ts";
-import type { DirectoryCreated, PendingMessage, ServerMessage, TabMoved, TabMovedToWorkspace, WorkspaceMoved } from "../../../shared/protocol.ts";
+import { MAX_LABEL_CHARS } from "../../../packages/protocol/labels.ts";
+import { MAX_INVENTORY_WORKSPACES, type WorktreeInventoryEntry } from "../../../packages/protocol/workspace-lifecycle.ts";
+import { hasNoControlCharacters, firstMessageFault } from "../../../packages/protocol/launch-rules.ts";
+import type { DirectoryCreated, PendingMessage, ServerMessage, TabMoved, TabMovedToWorkspace, WorkspaceMoved } from "../../../packages/protocol/protocol.ts";
 import type { FirstMessageAsk } from "../panes/pending-input.ts";
 import type { MoveReceipt } from "../platform/order-sequence.ts";
 import { agentFault, agentLaunch, type AgentPayload } from "../panes/agent-launch.ts";

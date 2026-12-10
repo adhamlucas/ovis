@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import type { Root } from "react-dom/client";
-import { exportPublicKey, generateKeyPair } from "../../../shared/relay-e2ee.ts";
-import { MuxProtocolError } from "../../../shared/relay-mux.ts";
-import { deriveServerId } from "../../../shared/relay-server-proof.ts";
+import { exportPublicKey, generateKeyPair } from "../../../packages/mux/relay-e2ee.ts";
+import { MuxProtocolError } from "../../../packages/mux/relay-mux.ts";
+import { deriveServerId } from "../../../packages/crypto/relay-server-proof.ts";
 import type { loadRelayShell } from "../relay.ts";
 import type { RelayShellMount } from "./shell.tsx";
-import { encodeOffer } from "../../../shared/relay-offer.ts";
+import { encodeOffer } from "../../../packages/mux/relay-offer.ts";
 import { serverIdOfPath, serverScopePath, shellModeOf, shellServiceWorker } from "../shellMode.ts";
 import { bootRelayShell, showStart, takeEntryUrl } from "./boot.ts";
 import { RelayAdmissionTimeoutError, RelayUnreachableError, UnsafeRelayDestinationError } from "./channel.ts";

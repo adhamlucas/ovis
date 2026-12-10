@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import type { MovePane, MovePlan } from "../../../../shared/runtime-move.ts";
+import type { MovePane, MovePlan } from "../../../../packages/protocol/runtime-move.ts";
 import { HerdrError } from "../../herdr/client.ts";
 import { herdrSource, sameShape } from "./runtime-move-service.ts";
 

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { composerStatusHint, MAX_COMPOSER_CHARS } from "./compose.ts";
 
 test("a completed upload waiting for room has its own composer status (#872)", () => {

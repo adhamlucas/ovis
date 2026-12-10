@@ -3,7 +3,7 @@ import { closeSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { finishAsync, type Steps } from "./codex-images.ts";
 import { boundSteps, checkBoundFile, ConversationReadPending, type FileIdentity, openBound, readBound } from "./conversation-shared.ts";
-import { withTempDir } from "../../../../shared/fs-test-helpers.ts";
+import { withTempDir } from "../../../../packages/protocol/fs-test-helpers.ts";
 
 it("holds a file past 2^63 to its inode whether a stat gives it as a number, unsigned or signed (#4089)", () => {
   const path = "transcript.jsonl";

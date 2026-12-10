@@ -1,5 +1,5 @@
 import { useMemo, useRef } from "react";
-import type { AgentStatus } from "../../shared/protocol.ts";
+import type { AgentStatus } from "../../packages/protocol/protocol.ts";
 import type { Language } from "./i18n.ts";
 import { alertPrefs, type Settings } from "./settings.ts";
 import { useAlertFilters, withAlertFilters } from "./alertFilters.ts";

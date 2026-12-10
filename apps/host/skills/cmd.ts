@@ -5,7 +5,7 @@ import {
   readSkillText, stringList, walkSkillSteps,
 } from "./walk.ts";
 import type { WalkBudget } from "./walk.ts";
-import type { CommandForm, SlashCommand } from "../../../shared/protocol.ts";
+import type { CommandForm, SlashCommand } from "../../../packages/protocol/protocol.ts";
 
 /** Full Command Code 1.84.0 builtin + alias set, used by discover() to prefix shadowed skills with `skill:`. */
 const ALL_BUILTIN_NAMES: readonly string[] = [

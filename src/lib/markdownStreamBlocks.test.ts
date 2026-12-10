@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { parseMarkdown } from "../../shared/markdown.ts";
+import { parseMarkdown } from "../../packages/protocol/markdown.ts";
 import { splitStreamingMarkdownBlocks } from "./markdownStreamBlocks.ts";
 
 describe("splitStreamingMarkdownBlocks", () => {

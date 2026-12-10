@@ -1,6 +1,6 @@
 /**
  * @eko24ive/pi-ask's ask_user form as a chat card (#1202), through the web UI's pi extension
- * (apps/host/integrations/pi-ask.ts, shared/pi-ask-bridge.ts). pi-ask draws its own widget, which no screen
+ * (apps/host/integrations/pi-ask.ts, packages/protocol/pi-ask-bridge.ts). pi-ask draws its own widget, which no screen
  * reader follows, and its only supported answer channel is its `pi.events` submit event: the card
  * is read from the extension and answered through it, never with keys.
  *
@@ -22,8 +22,8 @@ import {
   type PiAskRemoteAnswer,
   type PiAskSubmitReply,
   type PiAskSubmitRequest,
-} from "../../../../shared/pi-ask-bridge.ts";
-import type { PromptAnswer } from "../../../../shared/protocol.ts";
+} from "../../../../packages/protocol/pi-ask-bridge.ts";
+import type { PromptAnswer } from "../../../../packages/protocol/protocol.ts";
 import { finishPrompt, own, type ParsedPrompt, type PromptDraft } from "../../dialogs/shared.ts";
 import { paneProcessInfo } from "../../herdr/client.ts";
 import { badRequest, jsonResponse } from "../../platform/http.ts";

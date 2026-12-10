@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
 import { clearMachineWaitingSends, currentWaitingSends, dismissWaitingSend, forgetMachineWaitingSends, forgetWaitingBaseline, forgetWaitingSends, expireWaitingSends, markUnanswered, observeWaitingClock, pruneWaitingSends, rememberWaitingSend, restingSince, settleWaitingSends, stampedBaseline, WAITING_SEND_MS, WAITING_STUCK_MS, waitingBaseline, waitingKey } from "./sentWaiting.ts";
-import type { ConversationTurn } from "../../shared/protocol.ts";
-import type { Machine } from "../../shared/machines.ts";
+import type { ConversationTurn } from "../../packages/protocol/protocol.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
 import { paneLifetimes } from "./paneLifetime.ts";
 
 const user = (text: string, at = 2): ConversationTurn => ({ role: "user", ts: new Date(at).toISOString(), parts: [{ kind: "text", text }] });

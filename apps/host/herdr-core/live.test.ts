@@ -13,7 +13,7 @@ import { listHcMachines } from "./machine-bridge.ts";
 import { MachineScopedConnection } from "./machine-scope.ts";
 import { shellCommandLine, startShellAgent } from "../agents/common/shell-agent.ts";
 import { buildSnapshot } from "../../../server/herdr-core/snapshot.ts";
-import type { HerdrPane } from "../../../shared/protocol.ts";
+import type { HerdrPane } from "../../../packages/protocol/protocol.ts";
 
 /**
  * The hc client against a real hc, in a core of its own: a session name and state, config and

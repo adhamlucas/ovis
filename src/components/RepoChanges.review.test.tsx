@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, jest, spyOn, test } from "bun:test";
 import { act, createElement } from "react";
-import type { RepoDiffFile, RepoDiffFileList } from "../../shared/protocol.ts";
+import type { RepoDiffFile, RepoDiffFileList } from "../../packages/protocol/protocol.ts";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 import { diffFileSignature, diffReviewScopeKey, resetDiffReviewStateForTests, setDiffFileViewed } from "../lib/repoDiffReview.ts";
 import { SettingsProvider } from "../lib/settings.ts";

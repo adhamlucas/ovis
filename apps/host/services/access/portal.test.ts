@@ -2,8 +2,8 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, spyOn } from "bu
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { PortalStatus } from "../../../../shared/protocol.ts";
-import { NO_PORTAL_AUTH, PORTAL_AUTH_PROBLEMS, type PortalAuth } from "../../../../shared/portal.ts";
+import type { PortalStatus } from "../../../../packages/protocol/protocol.ts";
+import { NO_PORTAL_AUTH, PORTAL_AUTH_PROBLEMS, type PortalAuth } from "../../../../packages/protocol/portal.ts";
 import { atLeast, authArgs, handlePortalRequest, PortalService, proofMatches, readyUrl, relayOrigin, shortReadyUrl } from "./portal.ts";
 
 const root = mkdtempSync(join(tmpdir(), "herdr-portal-"));

@@ -1,7 +1,7 @@
 import { type Scenario, type Step } from "./application.ts";
 import { Violation } from "./oracle.ts";
 import { Pair } from "./pair.ts";
-import { MuxEngine } from "../../../shared/relay-mux-engine.ts";
+import { MuxEngine } from "../../../packages/mux/relay-mux-engine.ts";
 
 export interface Bound { readonly scenario: Scenario; readonly deviations: number }
 const key = (step: Step) => `${step.side}: ${step.label}`;

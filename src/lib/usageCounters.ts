@@ -1,21 +1,21 @@
 /**
- * The app's controls as the anonymous usage counts see them (shared/telemetry.ts TelemetryCounts): a
+ * The app's controls as the anonymous usage counts see them (packages/protocol/telemetry.ts TelemetryCounts): a
  * handler names what was used, from TELEMETRY_COUNTERS only (a name not in it does not compile), and a
  * control that is not always drawn says once a day that it was shown. Nothing else is told: no text,
  * no pane, no time. A batch goes to this page's server (POST /api/telemetry `counts`) about once a
  * minute and when the page is hidden; the server adds it to today's counts and sends a day only after
  * it has ended, as buckets.
  *
- * Nothing is counted in a build whose notice does not say so (shared/telemetry-notice.ts COUNTS_ON).
+ * Nothing is counted in a build whose notice does not say so (packages/protocol/telemetry-notice.ts COUNTS_ON).
  * Counting follows the server's word: only while its counts are on, not blocked, and its current
  * notice was shown. Until the page has heard that, a use is not kept, so nothing pressed before the
  * notice is ever told. A pane on another PC is not counted, and neither is a switch the app makes by
  * itself. A window at most SHEET_QUERY wide counts as narrow, any other as wide.
  */
 import { useEffect } from "react";
-import { LOCAL_MACHINE } from "../../shared/machines.ts";
-import { COUNTS_ON } from "../../shared/telemetry-notice.ts";
-import { harnessOf, type TelemetryAction, type TelemetryActionSource, type TelemetryCounter, type TelemetryCountsChange, type TelemetryOpenWay, type TelemetryShown, type TelemetryStatus, type TelemetryViewSource, type TelemetryWidth } from "../../shared/telemetry.ts";
+import { LOCAL_MACHINE } from "../../packages/protocol/machines.ts";
+import { COUNTS_ON } from "../../packages/protocol/telemetry-notice.ts";
+import { harnessOf, type TelemetryAction, type TelemetryActionSource, type TelemetryCounter, type TelemetryCountsChange, type TelemetryOpenWay, type TelemetryShown, type TelemetryStatus, type TelemetryViewSource, type TelemetryWidth } from "../../packages/protocol/telemetry.ts";
 import type { PaneView } from "./actions.ts";
 import { changeTelemetry, fetchTelemetry, onTelemetryStatus } from "./api.ts";
 import { SHEET_QUERY } from "./sheets.ts";

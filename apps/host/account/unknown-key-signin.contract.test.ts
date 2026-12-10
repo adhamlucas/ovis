@@ -1,10 +1,10 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
 import { randomBytes } from "node:crypto";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { FakeAccountService } from "../../../shared/account-service-fake.ts";
-import { accountDeviceId } from "../../../shared/account-records.ts";
-import { importPublicKey } from "../../../shared/relay-e2ee.ts";
-import { ACCOUNT_OPENS_ALL_FEATURE, FrameType, type MuxFrame } from "../../../shared/relay-mux.ts";
+import { FakeAccountService } from "../../../packages/mux/account-service-fake.ts";
+import { accountDeviceId } from "../../../packages/crypto/account-records.ts";
+import { importPublicKey } from "../../../packages/mux/relay-e2ee.ts";
+import { ACCOUNT_OPENS_ALL_FEATURE, FrameType, type MuxFrame } from "../../../packages/mux/relay-mux.ts";
 import { rotateRelayIdentity } from "../relay/identity.ts";
 import { bounded, deferred, relayAccountFixture, relayConnection, relayFixture, TestClock } from "../relay/test-helpers.ts";
 import { PcAccountState } from "./pc-binding.ts";

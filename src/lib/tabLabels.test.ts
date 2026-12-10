@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "bun:test";
 
-import type { Machine } from "../../shared/machines.ts";
-import { MAX_TAB_LABEL_LENGTH } from "../../shared/preferences.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
+import { MAX_TAB_LABEL_LENGTH } from "../../packages/protocol/preferences.ts";
 import { setPasteFolder } from "./pasteFolders.ts";
 import { autoTabLabel } from "./tabName.ts";
 import { forgetTabLabelsForTests, currentTabLabels, shownTabLabels, firstPromptOf, learnFromConversation, learnFromSend, learnTabLabel, setTabLabelLearning, setTabLabels, settleTabLabels, shortTabLabel } from "./tabLabels.ts";

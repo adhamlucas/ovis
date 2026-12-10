@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, jest, setSystemTime, spyOn
 import { act, useLayoutEffect, useState } from "react";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 
-import type { Machine } from "../../shared/machines.ts";
-import type { AgentStatus } from "../../shared/protocol.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
+import type { AgentStatus } from "../../packages/protocol/protocol.ts";
 import machinesFixture from "../../site/demo/fixtures/machines.json";
 import { currentAgentRowTokens, setAgentRowTokens } from "../lib/agentRowTokens.ts";
 import { SettingsProvider } from "../lib/settings.ts";

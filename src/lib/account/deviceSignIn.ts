@@ -9,8 +9,8 @@
  * With `provider: "ovis"` the code is the service's own, typed at its link page (<service>/link),
  * where the person picks GitHub or Google; the polls are the same.
  */
-import { accountLabel, type AccountOs } from "../../../shared/account-asker.ts";
-import { toBase64Url } from "../../../shared/relay-pair-sas.ts";
+import { accountLabel, type AccountOs } from "../../../packages/protocol/account-asker.ts";
+import { toBase64Url } from "../../../packages/crypto/relay-pair-sas.ts";
 import { AccountService, AccountServiceError, failure, sessionOf, SignedOutError, type DeviceProvider } from "./service.ts";
 import { SignInError } from "./signin.ts";
 import { accountLock } from "./store.ts";

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
-import type { ConversationPart, ConversationTurn } from "../../shared/protocol.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
+import type { ConversationPart, ConversationTurn } from "../../packages/protocol/protocol.ts";
 import { isLiveWorkTurn, splitTurn } from "./workBlocks.ts";
 
 const word = fc.string({ unit: fc.constantFrom("a", "Z", "7", "한", "é"), minLength: 1, maxLength: 12 });

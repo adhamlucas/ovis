@@ -12,12 +12,12 @@ import { quietPort, REAL_PORTS } from "../../scripts/quiet-port.ts";
 import { readProcessBirth } from "../host/platform/process-owner.ts";
 import { updateStateDir } from "../host/platform/update-state.ts";
 import { builtVersion } from "../host/platform/build-version.ts";
-import { exportPublicKey, generateKeyPair } from "../../shared/relay-e2ee.ts";
+import { exportPublicKey, generateKeyPair } from "../../packages/mux/relay-e2ee.ts";
 import { trustRefusal } from "../host/herdr-core/discovery.ts";
 import { profileGroups } from "../host/herdr-host/herdr-discovery.ts";
-import { decodeOffer, encodeOffer } from "../../shared/relay-offer.ts";
+import { decodeOffer, encodeOffer } from "../../packages/mux/relay-offer.ts";
 import { writeSaved } from "../../app/electron/src/children.ts";
-import { processStartSync } from "../../shared/desktop-process.ts";
+import { processStartSync } from "../../packages/protocol/desktop-process.ts";
 import { recordDesktopListener } from "../host/services/desktop-listener.ts";
 
 const ROOT = join(import.meta.dir, "../..");
@@ -2082,7 +2082,7 @@ describe.skipIf(platform() === "win32")("a machine profile, under the fleet prev
   it("reaches a real machine profile on its owner socket: status says it runs and add reads its account status there, and status says when its herdr is down", async () => {
     const { createServer } = await import("../host/index.ts");
     const { RelayService } = await import("../host/relay/service.ts");
-    const { FakeAccountService } = await import("../../shared/account-service-fake.ts");
+    const { FakeAccountService } = await import("../../packages/mux/account-service-fake.ts");
     const state = join(walked(), "state");
     mkdirSync(state, { mode: 0o700 });
     const herdr = Bun.listen<{ line: string }>({ unix: join(scratch, "herdr.sock"), socket: {

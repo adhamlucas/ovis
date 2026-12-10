@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import { paneStorageId, type Machine } from "../../shared/machines.ts";
+import { paneStorageId, type Machine } from "../../packages/protocol/machines.ts";
 import { composerDraftKey, composerDrafts } from "./composerDraft.ts";
 import { HELD_RECORD_VERSION } from "./draft.ts";
 import { paneLifetimes } from "./paneLifetime.ts";

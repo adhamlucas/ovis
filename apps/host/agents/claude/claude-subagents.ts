@@ -1,7 +1,7 @@
 import { closeSync, constants, type Dir, fstatSync, lstatSync, opendirSync, openSync, readlinkSync, readSync, realpathSync } from "node:fs";
 import { basename, dirname, join, sep } from "node:path";
 import { commandHistory, resetCommandHistory, sameHistory, vouchedEnds, watchCommandHistory, type CommandEnd, type HistoryEvidence, type HistoryVersion } from "./claude-command-history.ts";
-import type { HerdrPane, OmoTask, PaneBackgroundAgentDetail } from "../../../../shared/protocol.ts";
+import type { HerdrPane, OmoTask, PaneBackgroundAgentDetail } from "../../../../packages/protocol/protocol.ts";
 import { hcNotes } from "../common/transcript-records.ts";
 
 /**
@@ -888,7 +888,7 @@ export function subagentDetails(parentPath: string, ids: Iterable<string>): Map<
 
 /**
  * GET /api/pane/background-agent: what one subagent's own transcript holds, for a reader who opens
- * it while it runs (shared/protocol.ts PaneBackgroundAgentDetail). A read of its own, apart from
+ * it while it runs (packages/protocol/protocol.ts PaneBackgroundAgentDetail). A read of its own, apart from
  * the scanner above: the scanner keeps counts and status for every agent of every Claude pane and
  * carries no prompt or tool argument; this reads one agent's two files once, on request, and
  * keeps nothing. Bounded: the meta file at MAX_META_BYTES, the transcript at

@@ -1,10 +1,10 @@
 import { expect, it, spyOn } from "bun:test";
 import { resolve } from "node:path";
-import type { SessionSnapshot } from "../../../shared/protocol.ts";
+import type { SessionSnapshot } from "../../../packages/protocol/protocol.ts";
 import { OUTPUT_HARD_BYTES } from "../terminal/output-window.ts";
 import { MachineRelay } from "../services/machines/machine-relay.ts";
 import type { MachineManager } from "../services/machines/machines.ts";
-import type { Machine, MachineEvent } from "../../../shared/machines.ts";
+import type { Machine, MachineEvent } from "../../../packages/protocol/machines.ts";
 import { type Client, connectionData } from "./connections.ts";
 import { createSocket } from "./socket.ts";
 

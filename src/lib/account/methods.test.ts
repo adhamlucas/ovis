@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { FakeAccountService, WEB_REDIRECT } from "../../../shared/account-service-fake.ts";
+import { FakeAccountService, WEB_REDIRECT } from "../../../packages/mux/account-service-fake.ts";
 import { desktopSignIn, DesktopSignInNotWanted } from "./desktop.ts";
 import { startDeviceSignIn } from "./deviceSignIn.ts";
 import { AccountService, offeredProviders, parseAccountLimits, SignedOutError } from "./service.ts";

@@ -3,7 +3,7 @@ import * as fs from "node:fs";
 import { mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { HerdrPane } from "../../../../shared/protocol.ts";
+import type { HerdrPane } from "../../../../packages/protocol/protocol.ts";
 import {
   agyFreshSession,
   agyPaneProcess,
@@ -18,7 +18,7 @@ import {
 } from "./agy-store.ts";
 import type { ProcessRow } from "../../platform/windows-processes.ts";
 import * as herdr from "../../herdr/client.ts";
-import { withTempDir } from "../../../../shared/fs-test-helpers.ts";
+import { withTempDir } from "../../../../packages/protocol/fs-test-helpers.ts";
 
 it("expires singleton evidence and reconciles a newer ambiguous scan", async () => {
   resetWindowsScanCacheForTest();

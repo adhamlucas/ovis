@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../../shared/property.test-helpers.ts";
+import { fc } from "../../../packages/protocol/property.test-helpers.ts";
 import { openOmoAsks, parseInteractivePrompt } from "./prompt.ts";
 
 const choice = fc.integer({ min: 1, max: 99 });

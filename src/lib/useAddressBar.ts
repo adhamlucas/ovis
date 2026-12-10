@@ -1,6 +1,6 @@
 import { type Dispatch, type RefObject, type SetStateAction, useCallback, useEffect, useRef, useState } from "react";
-import type { HerdrPane, HerdrWorkspace } from "../../shared/protocol.ts";
-import type { Machine } from "../../shared/machines.ts";
+import type { HerdrPane, HerdrWorkspace } from "../../packages/protocol/protocol.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
 import type { PaneView } from "./actions.ts";
 import { isNavigation, linkSearch, NAV_KEY, readLink, resolveLink, slugOf, type AppLink, type LinkNote } from "./deepLink.ts";
 import { silentSheetLandings, withoutFile } from "./historyKeys.ts";

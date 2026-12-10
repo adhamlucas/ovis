@@ -1,4 +1,4 @@
-import type { InteractivePrompt } from "../../../shared/protocol.ts";
+import type { InteractivePrompt } from "../../../packages/protocol/protocol.ts";
 import { lstatSync } from "node:fs";
 import { copilotHistoryIdentity, paneTranscript, type NativeTranscript } from "./conversation.ts";
 import { ConversationUnavailable } from "../agents/common/conversation-shared.ts";

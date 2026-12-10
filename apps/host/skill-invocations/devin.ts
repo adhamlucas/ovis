@@ -1,4 +1,4 @@
-import type { SkillActivity } from "../../../shared/protocol.ts";
+import type { SkillActivity } from "../../../packages/protocol/protocol.ts";
 
 /** The skills a session's `cogs_json` keeps active: Devin 3000.11 adds one `skill/<name>` cog per invoked skill. */
 export function devinSessionSkills(cogs: unknown): Set<string> {

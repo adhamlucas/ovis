@@ -10,14 +10,14 @@ import { openPage } from "../page.fixture.ts";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SettingsProvider } from "../settings.ts";
 import { RelayShellCardContent } from "../../components/RelayShellScreens.tsx";
-import { KEY_APPROVAL_CAUSES } from "../../../shared/pair-fingerprint.ts";
+import { KEY_APPROVAL_CAUSES } from "../../../packages/protocol/pair-fingerprint.ts";
 
-import { exportPublicKey, generateKeyPair, openDaemonSecureChannel, type Transport as NoiseTransport } from "../../../shared/relay-e2ee.ts";
+import { exportPublicKey, generateKeyPair, openDaemonSecureChannel, type Transport as NoiseTransport } from "../../../packages/mux/relay-e2ee.ts";
 import { RelaySession } from "../../../apps/host/relay/session.ts";
 import { bounded, relayDevice, relayFixture } from "../../../apps/host/relay/test-helpers.ts";
 import { unitHerdrOnly } from "../../../scripts/test-herdr.ts";
-import { encodeOffer } from "../../../shared/relay-offer.ts";
-import { deriveServerId } from "../../../shared/relay-server-proof.ts";
+import { encodeOffer } from "../../../packages/mux/relay-offer.ts";
+import { deriveServerId } from "../../../packages/crypto/relay-server-proof.ts";
 import { RelayShell, type RelayShellProps } from "../../components/RelayShell.tsx";
 import { usePagePcWorking } from "../../components/PagePcs.tsx";
 import { shellAccountActions } from "../account/hostedSignIn.ts";
@@ -30,8 +30,8 @@ import { openRelayTransport, RelayTransport, type RelayTransportOptions } from "
 import { RelayAdmissionTimeoutError, RelayPcOfflineError, RelayUnreachableError } from "./channel.ts";
 import { readRemovals } from "./removedPcs.ts";
 import type { offerFromCode } from "./pairCode.ts";
-import { decodeFrame, FrameType, MuxProtocolError, RELAY_PROTOCOL } from "../../../shared/relay-mux.ts";
-import { GLOBAL_RELAY } from "../../../shared/relay-regions.ts";
+import { decodeFrame, FrameType, MuxProtocolError, RELAY_PROTOCOL } from "../../../packages/mux/relay-mux.ts";
+import { GLOBAL_RELAY } from "../../../packages/protocol/relay-regions.ts";
 import { RelayStub } from "./relayRace.fixture.ts";
 import { pcRow } from "./pcRow.ts";
 

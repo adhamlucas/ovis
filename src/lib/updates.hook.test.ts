@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import { act, createElement } from "react";
-import type { UpdateStatus } from "../../shared/update.ts";
+import type { UpdateStatus } from "../../packages/protocol/update.ts";
 import { UpdateNotice } from "../components/UpdateControls.tsx";
 import * as api from "./api.ts";
 import * as lazyChunk from "./lazyChunk.ts";

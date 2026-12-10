@@ -3,8 +3,8 @@ import { act, createElement } from "react";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 
 import { PullRequestPanel } from "./PullRequestPanel.tsx";
-import { paneStorageId } from "../../shared/machines.ts";
-import type { PullRequestCheckLog, PullRequestView } from "../../shared/pull-request.ts";
+import { paneStorageId } from "../../packages/protocol/machines.ts";
+import type { PullRequestCheckLog, PullRequestView } from "../../packages/protocol/pull-request.ts";
 import { composerDraftKey, composerDrafts } from "../lib/composerDraft.ts";
 import { MachineContext } from "../lib/machineContext.tsx";
 import { paneLifetimes } from "../lib/paneLifetime.ts";

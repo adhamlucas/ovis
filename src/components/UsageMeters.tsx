@@ -3,7 +3,7 @@ import { RefreshCw } from "lucide-react";
 
 import "./UsageMeters.css";
 
-import type { ProviderUsage, UsageCredits, UsageWindow } from "../../shared/protocol.ts";
+import type { ProviderUsage, UsageCredits, UsageWindow } from "../../packages/protocol/protocol.ts";
 import { useT, type Translate } from "../lib/i18n.ts";
 import { useSettings, type UsageCount, type UsageGlance } from "../lib/settings.ts";
 import { usePhoneSheetBack } from "../lib/sheetHistory.ts";
@@ -11,7 +11,7 @@ import { canSignInAgain, creditsText, formatPercent, formatResetAt, formatResetI
 import { AgentMark } from "./AgentMark.tsx";
 import { UsageSignInAgain } from "./UsageLocalLogin.tsx";
 import { UsageSignInDialog } from "./UsageSignInDialog.tsx";
-import type { UsageLoginRequest } from "../../shared/usage-login.ts";
+import type { UsageLoginRequest } from "../../packages/protocol/usage-login.ts";
 
 const FALLBACK_CHIPS = 4;
 

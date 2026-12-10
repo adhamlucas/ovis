@@ -3,7 +3,7 @@ import { act, createElement } from "react";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { GROK_QUEUED_MESSAGE, grokQueuedBehindMessage } from "../../shared/submit-outcome.ts";
+import { GROK_QUEUED_MESSAGE, grokQueuedBehindMessage } from "../../packages/protocol/submit-outcome.ts";
 import { translate } from "../lib/i18n.ts";
 import { SettingsProvider } from "../lib/settings.ts";
 import * as settingsModule from "../lib/settings.ts";

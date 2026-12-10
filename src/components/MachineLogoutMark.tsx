@@ -1,7 +1,7 @@
 import { TriangleAlert } from "lucide-react";
 
-import type { Machine } from "../../shared/machines.ts";
-import type { LogoutWarning } from "../../shared/protocol.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
+import type { LogoutWarning } from "../../packages/protocol/protocol.ts";
 import type { Translate } from "../lib/i18n.ts";
 
 import "./MachineLogoutMark.css";

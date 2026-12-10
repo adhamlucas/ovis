@@ -1,4 +1,4 @@
-import type { SessionHistoryAgent, SessionHistoryResponse } from "../../shared/protocol.ts";
+import type { SessionHistoryAgent, SessionHistoryResponse } from "../../packages/protocol/protocol.ts";
 import { ApiError } from "./api.ts";
 
 // Match the file_busy skill-list policy: five pauses, with Retry-After capped at one minute.

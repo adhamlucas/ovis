@@ -15,7 +15,7 @@ if (import.meta.main) {
   if (!commit || !/^[a-f0-9]{40}$/.test(commit)) throw new Error("Usage: bun scripts/vendor-paseo.ts <40-character commit>");
   const scratch = mkdtempSync(join(tmpdir(), "vendor-paseo-"));
   const source = process.env["PASEO_SOURCE_DIR"] ?? join(scratch, "paseo");
-  const destination = resolve(import.meta.dir, "../shared/vendor/paseo-e2ee");
+  const destination = resolve(import.meta.dir, "../packages/crypto/vendor/paseo-e2ee");
   const git = async (...args: string[]) => {
     const child = Bun.spawn(["git", ...args], {
       env: { ...process.env, GIT_MASTER: "1" }, stdout: "pipe", stderr: "inherit",

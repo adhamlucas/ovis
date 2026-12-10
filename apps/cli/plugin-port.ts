@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { DEFAULT_PORT } from "../../shared/protocol.ts";
+import { DEFAULT_PORT } from "../../packages/protocol/protocol.ts";
 import { defaultStateDir } from "../host/platform/update-state.ts";
 
 /** Tried in order after the default: far apart, so one reserved range cannot hold them all. */

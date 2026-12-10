@@ -3,7 +3,7 @@ import { EventEmitter, once } from "node:events";
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { PanePromptResponse, ServerMessage } from "../../../shared/protocol.ts";
+import type { PanePromptResponse, ServerMessage } from "../../../packages/protocol/protocol.ts";
 import { claudeProjectDir } from "../agents/claude/claude-store.ts";
 import { createServer } from "../index.ts";
 import { herdrRpc, workspaceCreate } from "../herdr/client.ts";

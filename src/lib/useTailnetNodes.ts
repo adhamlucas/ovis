@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import type { TailnetNodesAnswer } from "../../shared/tailnet-nodes.ts";
+import type { TailnetNodesAnswer } from "../../packages/protocol/tailnet-nodes.ts";
 import { ApiError, fetchTailnetNodes } from "./api.ts";
 import type { MachineSessionRegistry } from "./machineSession.ts";
 import { ADDED_POLL_MS } from "../components/AccountSection.tsx";

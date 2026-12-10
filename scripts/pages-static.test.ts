@@ -4,9 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pagePolicy } from "../apps/host/services/files/file-view.ts";
 import { shellContentSecurityPolicy } from "../apps/host/routes/static.ts";
-import { REGIONAL_APPS } from "../shared/relay-regions.ts";
-import { KEPT_PATH, KEPT_SET_COOKIE } from "../shared/web-policy.ts";
-import { RENDER_PATH } from "../shared/render-host.ts";
+import { REGIONAL_APPS } from "../packages/protocol/relay-regions.ts";
+import { KEPT_PATH, KEPT_SET_COOKIE } from "../packages/protocol/web-policy.ts";
+import { RENDER_PATH } from "../packages/protocol/render-host.ts";
 import { applyHeaders, loadPagesSite, pagesResponse, parseHeaders, parseRedirects, pathPattern, redirectFor } from "./pages-static.ts";
 import { RENDER_DOCUMENT, shellFiles, shellHeaders, shellRedirects } from "./shell-build.ts";
 

@@ -3,7 +3,7 @@ import * as fs from "node:fs";
 import { chmodSync, existsSync, fstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, watch, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative } from "node:path";
-import type { UsageLoginStarted } from "../../../../shared/usage-login.ts";
+import type { UsageLoginStarted } from "../../../../packages/protocol/usage-login.ts";
 import { createServer } from "../../index.ts";
 import { DEVICE_COOKIE } from "../access/auth.ts";
 import { DeviceStore } from "../access/devices.ts";

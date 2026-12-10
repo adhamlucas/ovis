@@ -20,8 +20,8 @@
  */
 
 import { createHash, randomBytes } from "node:crypto";
-import type { PeerUsageMatch, PeerUsageObservation, PeerUsageOffer, PeerUsageSyncRequest, PeerUsageSyncResponse, PeerUsageWindow, ProviderUsage, UsageCredits, UsageProviderId, UsageRecorded, UsageRecorder, UsageReport, UsageResets, UsageWindow } from "../../../../shared/protocol.ts";
-import { isPeerDiscoverableUsageKey, RECORDED_STALE_AFTER_MS, USAGE_PROVIDER_IDS } from "../../../../shared/usage.ts";
+import type { PeerUsageMatch, PeerUsageObservation, PeerUsageOffer, PeerUsageSyncRequest, PeerUsageSyncResponse, PeerUsageWindow, ProviderUsage, UsageCredits, UsageProviderId, UsageRecorded, UsageRecorder, UsageReport, UsageResets, UsageWindow } from "../../../../packages/protocol/protocol.ts";
+import { isPeerDiscoverableUsageKey, RECORDED_STALE_AFTER_MS, USAGE_PROVIDER_IDS } from "../../../../packages/protocol/usage.ts";
 import { badRequest, isJsonObject, jsonResponse } from "../../platform/http.ts";
 import { discard, parseJson, readCapped, readCappedJson, REMOTE_LIMITS, RemoteResponseInvalid, RemoteResponseTooLarge } from "../../platform/remote-json.ts";
 import { MIN_REFRESH_MS } from "./usage.ts";

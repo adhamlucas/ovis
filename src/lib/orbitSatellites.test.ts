@@ -1,12 +1,12 @@
 import { describe, expect, it } from "bun:test";
 
-import type { PairedDevice } from "../../shared/access.ts";
-import type { Machine } from "../../shared/machines.ts";
-import { pcLinks, pcLinksDeviceKey, type PcLinks } from "../../shared/pc-links.ts";
+import type { PairedDevice } from "../../packages/protocol/access.ts";
+import type { Machine } from "../../packages/protocol/machines.ts";
+import { pcLinks, pcLinksDeviceKey, type PcLinks } from "../../packages/protocol/pc-links.ts";
 import { orbitSummary } from "../components/RelayOrbitMap.tsx";
 import { translate } from "./i18n.ts";
-import { exportAccountKey } from "../../shared/account-records.ts";
-import { FakeAccountService } from "../../shared/account-service-fake.ts";
+import { exportAccountKey } from "../../packages/crypto/account-records.ts";
+import { FakeAccountService } from "../../packages/mux/account-service-fake.ts";
 import { AccountService } from "./account/service.ts";
 import { memoryAccountStore, memoryLock } from "./account/store.ts";
 import { orbitChipBox, orbitSatelliteBox, placeSatellites } from "./orbitSatelliteLayout.ts";

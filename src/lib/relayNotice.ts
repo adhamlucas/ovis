@@ -1,4 +1,4 @@
-import type { RelayStatus } from "../../shared/protocol.ts";
+import type { RelayStatus } from "../../packages/protocol/protocol.ts";
 import type { HealthInfo } from "./api.ts";
 import { useScopedDismissal } from "./dismissedStorage.ts";
 

@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, spyOn } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { tempDir } from "../../../shared/fs-test-helpers.ts";
-import type { RelayPairingRequest } from "../../../shared/machines.ts";
+import { tempDir } from "../../../packages/protocol/fs-test-helpers.ts";
+import type { RelayPairingRequest } from "../../../packages/protocol/machines.ts";
 import { privateStateFs } from "../platform/private-state.ts";
 import { PAIRING_WINDOW_MS, RelayPairingApprovals, pairingWindowFs } from "./pairing-approvals.ts";
 

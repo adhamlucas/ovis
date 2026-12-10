@@ -1,6 +1,6 @@
 /** The dispatcher in index.ts runs the access gate first. */
 import { withDataRoutes } from "../panes/command-data-send.ts";
-import type { AgentRenameRequest, PaneDirection, PaneMoved, PaneResized, PaneSplit, PaneSwapped, PaneZoomed, ReadFormat, ReadSource } from "../../../shared/protocol.ts";
+import type { AgentRenameRequest, PaneDirection, PaneMoved, PaneResized, PaneSplit, PaneSwapped, PaneZoomed, ReadFormat, ReadSource } from "../../../packages/protocol/protocol.ts";
 import { mergeCatalogSources } from "../agents/common/catalog-sources.ts";
 import { rememberPaneCommands, scanPaneCommands } from "../panes/commands.ts";
 import { paneDocuments, paneFiles } from "../services/files/files.ts";
@@ -8,8 +8,8 @@ import { FILE_POLICY } from "../services/files/file-view.ts";
 import { badRequest, conflictResponse, errorResponse, isCount, isJsonObject, jsonResponse, layoutResponse, readJsonObject, requestFault, requestIdContext, setRequestRoute, wordedHeaders } from "../platform/http.ts";
 import { conversationImage, ConversationReadPending, ConversationUnavailable, forgetPaneTranscriptState, HistoryChanged, paneConversation, paneProcessRoots, paneTranscript, toolOutput, type ConversationPage } from "../panes/conversation.ts";
 import { copilotRecoverable, unavailableReason } from "../agents/common/conversation-shared.ts";
-import { MAX_SEARCH_QUERY, searchPattern, type ConversationSearchResponse } from "../../../shared/conversation-search.ts";
-import { PANE_SUMMARY_DEADLINE_MS, PANE_SUMMARY_KEEP_MS, PANE_SUMMARY_MAX_IDS, PANE_SUMMARY_PANE_MS, summaryOf, type PaneSummaries, type PaneSummary } from "../../../shared/pane-summary.ts";
+import { MAX_SEARCH_QUERY, searchPattern, type ConversationSearchResponse } from "../../../packages/protocol/conversation-search.ts";
+import { PANE_SUMMARY_DEADLINE_MS, PANE_SUMMARY_KEEP_MS, PANE_SUMMARY_MAX_IDS, PANE_SUMMARY_PANE_MS, summaryOf, type PaneSummaries, type PaneSummary } from "../../../packages/protocol/pane-summary.ts";
 import { searchConversationPages } from "../panes/conversation-search.ts";
 import { OPENCODE_TOOL_REF } from "../agents/opencode/opencode.ts";
 import { openCodeFlagVersion, openCodeInstalledVersion } from "../agents/opencode/opencode-service.ts";
@@ -584,7 +584,7 @@ export async function handlePaneRequest(request: Request, url: URL, pathname: st
       }
       if (!isPaneDirection(payload.direction)) return badRequest("invalid_direction", "direction must be left, right, up or down");
       // a share of the split the border belongs to, as herdr counts it, and no more than the
-      // half herdr would quietly cap it to (shared/protocol.ts); its own default when absent
+      // half herdr would quietly cap it to (packages/protocol/protocol.ts); its own default when absent
       if (payload.amount !== undefined && !(typeof payload.amount === "number" && Number.isFinite(payload.amount) && payload.amount > 0 && payload.amount <= 0.5)) {
         return badRequest("invalid_amount", "amount must be a number above 0 and at most 0.5");
       }

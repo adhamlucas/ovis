@@ -19,7 +19,7 @@
  */
 import { closeSync, constants, fstatSync, lstatSync, openSync, opendirSync, readSync } from "node:fs";
 import { join } from "node:path";
-import type { OmpBtwExchange, OmpBtwHistory, OmpBtwTopic } from "../../../../shared/protocol.ts";
+import type { OmpBtwExchange, OmpBtwHistory, OmpBtwTopic } from "../../../../packages/protocol/protocol.ts";
 import { badRequest, errorResponse, jsonResponse, setRequestRoute } from "../../platform/http.ts";
 
 const MAX_TOPICS = 100;

@@ -16,7 +16,7 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { meetsMinVersion } from "../../../shared/agent-catalog.ts";
+import { meetsMinVersion } from "../../../packages/protocol/agent-catalog.ts";
 import type { ApprovalAdapter } from "./hub.ts";
 
 /** The first Copilot CLI whose hooks from a `--plugin-dir` plugin were measured in its terminal UI. */

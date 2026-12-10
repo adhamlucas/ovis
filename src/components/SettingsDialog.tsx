@@ -12,10 +12,10 @@ import { onSettingsHistory, recordSettings, settingsEntry, settingsLevels, type 
 import { foldSettingsText, SettingsQuery, settingsQueryWords } from "./SettingsControls.tsx";
 import type { UpdatesModel } from "../lib/updates.ts";
 import type { UserError } from "../lib/userError.ts";
-import type { HerdrCoreFacts, HerdrRuntimeFacts, Machine, MachineSettings } from "../../shared/machines.ts";
+import type { HerdrCoreFacts, HerdrRuntimeFacts, Machine, MachineSettings } from "../../packages/protocol/machines.ts";
 import { machineRequest } from "../lib/api.ts";
 import type { PushActionResult } from "../lib/pushHealth.ts";
-import type { HealthAuth } from "../../shared/protocol.ts";
+import type { HealthAuth } from "../../packages/protocol/protocol.ts";
 import type { SecurityFacts } from "../lib/useAccess.ts";
 import { AgentsSettings } from "./AgentsSettings.tsx";
 import { AppearancePage } from "./SettingsAppearancePage.tsx";
@@ -56,7 +56,7 @@ export interface SettingsDialogProps {
   herdrRuntime?: "herdr" | "herdr-core" | null;
   herdrCore?: HerdrCoreFacts | null;
   herdrRuntimeFacts?: HerdrRuntimeFacts | null;
-  /** this PC's own core takes hc's restore_screen (shared/machines.ts HerdrIdentity) */
+  /** this PC's own core takes hc's restore_screen (packages/protocol/machines.ts HerdrIdentity) */
   herdrRestoreScreen?: boolean;
   picturesByDefault?: boolean;
   bootId?: string | null;

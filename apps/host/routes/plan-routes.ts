@@ -3,8 +3,8 @@
  * `update_plan` checklist, OmO's `todo` list), read through the trackers the server core owns. The
  * dispatcher in index.ts runs the access gate first.
  */
-import type { HerdrPane } from "../../../shared/protocol.ts";
-import type { PanePlan } from "../../../shared/plans.ts";
+import type { HerdrPane } from "../../../packages/protocol/protocol.ts";
+import type { PanePlan } from "../../../packages/protocol/plans.ts";
 import { type ClaudeSubagentStatus, within } from "../agents/claude/claude-subagents.ts";
 import { sessionSnapshot } from "../herdr/client.ts";
 import { badRequest, jsonResponse, setRequestRoute } from "../platform/http.ts";

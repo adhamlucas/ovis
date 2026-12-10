@@ -1,8 +1,8 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
 import { chmodSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { accountDeviceId, newRecordId, signAccountRecord } from "../../../shared/account-records.ts";
-import { parseAccountDevicesFile } from "../../../shared/account-snapshot.ts";
+import { accountDeviceId, newRecordId, signAccountRecord } from "../../../packages/crypto/account-records.ts";
+import { parseAccountDevicesFile } from "../../../packages/protocol/account-snapshot.ts";
 import { privateStateFs, writePrivateState } from "../platform/private-state.ts";
 import { bounded, relayConnection, relayFixture } from "../relay/test-helpers.ts";
 import { ACCOUNT_DEVICES_FILE } from "./account-devices.ts";

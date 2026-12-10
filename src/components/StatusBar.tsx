@@ -6,7 +6,7 @@
  */
 import type { ReactNode } from "react";
 import { CircleHelp, GitBranch, Monitor } from "lucide-react";
-import type { LogoutWarning } from "../../shared/protocol.ts";
+import type { LogoutWarning } from "../../packages/protocol/protocol.ts";
 
 import "./StatusBar.css";
 

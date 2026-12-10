@@ -1,4 +1,4 @@
-import type { SkillActivity } from "../../../shared/protocol.ts";
+import type { SkillActivity } from "../../../packages/protocol/protocol.ts";
 import { claudeCommandNames } from "../skills/claude.ts";
 
 /** The recorded Claude command echo, not arbitrary XML embedded in a user's prose. */

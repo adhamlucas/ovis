@@ -1,4 +1,4 @@
-import type { PairApprover } from "../../shared/relay-mux.ts";
+import type { PairApprover } from "../../packages/mux/relay-mux.ts";
 import type { Translate } from "../lib/i18n.ts";
 
 /** The one line a device waits on while the PC itself approves it on its own screen (a first join), named by its system. */

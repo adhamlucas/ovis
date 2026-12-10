@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import { act, createElement } from "react";
 import { openPage, reactProps, type Page } from "../lib/page.fixture.ts";
 
-import type { InteractivePrompt, PromptAnswer } from "../../shared/protocol.ts";
+import type { InteractivePrompt, PromptAnswer } from "../../packages/protocol/protocol.ts";
 import { ApiError } from "../lib/api.ts";
 import * as machineContext from "../lib/machineContext.tsx";
 import * as settingsModule from "../lib/settings.ts";

@@ -1,7 +1,7 @@
-export { deviceOs } from "../../shared/account-asker.ts";
-import { deviceKindFromUserAgent, type DeviceKind } from "../../shared/access.ts";
-import type { RemoteAccess } from "../../shared/protocol.ts";
-import { isTailnetAddress } from "../../shared/relay-mux.ts";
+export { deviceOs } from "../../packages/protocol/account-asker.ts";
+import { deviceKindFromUserAgent, type DeviceKind } from "../../packages/protocol/access.ts";
+import type { RemoteAccess } from "../../packages/protocol/protocol.ts";
+import { isTailnetAddress } from "../../packages/mux/relay-mux.ts";
 import { t } from "./i18n.ts";
 import { APP_NAMES_JA, APP_NAMES_KO, APP_NAMES_ZH } from "./i18n/app-names.ts";
 import { inNativeApp } from "./nativeApp.ts";

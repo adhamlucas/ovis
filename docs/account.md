@@ -5,8 +5,8 @@ the account. The account sign-in is the gate. **Settings → PCs & devices → M
 the account's devices. **Disconnect** removes a device's account key from all of them.
 
 This page is the contract between the PC (`apps/host/account/`), the apps and the account service. The
-shared code is [`shared/account-records.ts`](../shared/account-records.ts); tests use the in-memory
-service in [`shared/account-service-fake.ts`](../shared/account-service-fake.ts). The steps for people
+shared code is [`packages/crypto/account-records.ts`](../packages/crypto/account-records.ts); tests use the in-memory
+service in [`packages/mux/account-service-fake.ts`](../packages/mux/account-service-fake.ts). The steps for people
 are in [the guide](guide.md#through-an-account).
 
 Nothing here changes how a device signs in to a PC: `AUTH` (`device-key`) and the mux frames stay as
@@ -234,6 +234,6 @@ key's rule.
 
 ## Code
 
-- [`shared/account-records.ts`](../shared/account-records.ts): record types, signing and verification.
-- [`shared/account-service-fake.ts`](../shared/account-service-fake.ts): the account service in memory,
+- [`packages/crypto/account-records.ts`](../packages/crypto/account-records.ts): record types, signing and verification.
+- [`packages/mux/account-service-fake.ts`](../packages/mux/account-service-fake.ts): the account service in memory,
   for tests.

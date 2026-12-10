@@ -1,5 +1,5 @@
 import { userInfo } from "node:os";
-import type { SshTarget } from "../../../../shared/machines.ts";
+import type { SshTarget } from "../../../../packages/protocol/machines.ts";
 import { sshClient } from "./ssh.ts";
 
 const KEPT_MS = 60_000;

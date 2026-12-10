@@ -1,4 +1,4 @@
-import type { ConversationMetadata, ConversationResponse } from "../../../../shared/protocol.ts";
+import type { ConversationMetadata, ConversationResponse } from "../../../../packages/protocol/protocol.ts";
 
 /**
  * Models stated by the agent's own layout before its transcript exists.

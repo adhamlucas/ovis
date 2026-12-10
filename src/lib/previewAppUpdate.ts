@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import type { UpdateChannel } from "../../shared/update.ts";
+import type { UpdateChannel } from "../../packages/protocol/update.ts";
 import { readAppUpdate, type AppUpdate, type DesktopAppUpdate } from "./desktopUpdate.ts";
 import { callNative, hasNativeMethod } from "./nativeApp.ts";
 

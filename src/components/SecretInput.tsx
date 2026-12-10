@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { LockKeyhole, Send } from "lucide-react";
-import { validSecret } from "../../shared/secret-prompt.ts";
+import { validSecret } from "../../packages/protocol/secret-prompt.ts";
 import { useT } from "../lib/i18n.ts";
 import type { SubmitResult } from "../lib/ws.ts";
 import "./SecretInput.css";

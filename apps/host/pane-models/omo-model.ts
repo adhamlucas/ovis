@@ -4,7 +4,7 @@
  * `set_model` (this session only, on a terminal endpoint) and `set_thinking_level` with `scope: "turn"` (this session
  * only, as `/efforts` sends it in command-data-send.ts) to change. A model is named `<provider>/<id>`.
  */
-import type { PaneModelChoice, PaneModelState } from "../../../shared/pane-model.ts";
+import type { PaneModelChoice, PaneModelState } from "../../../packages/protocol/pane-model.ts";
 import { omoControlCall } from "../agents/omo/omo-control.ts";
 import { ModelChangeFailed, type ModelChange, type ModelControl } from "./model-control.ts";
 

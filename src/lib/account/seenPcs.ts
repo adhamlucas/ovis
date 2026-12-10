@@ -9,7 +9,7 @@
  * loses the history.
  */
 import { hexToBytes } from "@noble/hashes/utils.js";
-import { deriveServerId } from "../../../shared/relay-server-proof.ts";
+import { deriveServerId } from "../../../packages/crypto/relay-server-proof.ts";
 
 /**
  * What this device did itself for a PC: paired with it at the PC (`paired`: a QR, a code, the digits), added it to the

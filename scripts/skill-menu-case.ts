@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Locator, Page } from "playwright-core";
 import { paneCommands } from "../apps/host/panes/commands.ts";
-import type { SlashCommand } from "../shared/protocol.ts";
+import type { SlashCommand } from "../packages/protocol/protocol.ts";
 
 
 /** the demo's docs pane's folder: no agent's loader finds anything of this machine's there */

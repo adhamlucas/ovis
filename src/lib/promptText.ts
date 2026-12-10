@@ -1,6 +1,6 @@
-import type { CardText, ConversationTurn, InteractivePrompt, InteractivePromptOption } from "../../shared/protocol.ts";
-import { askedQuestions } from "../../shared/askQuestions.ts";
-import { parseInline, shownText } from "../../shared/markdown.ts";
+import type { CardText, ConversationTurn, InteractivePrompt, InteractivePromptOption } from "../../packages/protocol/protocol.ts";
+import { askedQuestions } from "../../packages/protocol/askQuestions.ts";
+import { parseInline, shownText } from "../../packages/protocol/markdown.ts";
 import { t as inCurrentLanguage, type Translate } from "./i18n.ts";
 
 /**

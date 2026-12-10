@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../../shared/property.test-helpers.ts";
+import { fc } from "../../../packages/protocol/property.test-helpers.ts";
 import { mirrorInput } from "./mirror-input.ts";
 
 test("a multilined mirror paste gets exactly one enclosing frame only when an agent is present (#290)", async () => {

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../../../shared/property.test-helpers.ts";
-import { OUTPUT_STALLED_CLOSE_CODE } from "../../../../shared/terminal-flow.ts";
+import { fc } from "../../../../packages/protocol/property.test-helpers.ts";
+import { OUTPUT_STALLED_CLOSE_CODE } from "../../../../packages/protocol/terminal-flow.ts";
 import { RelayStallClock } from "./machine-relay.ts";
 import { OUTPUT_HIGH_BYTES, OUTPUT_STALL_MS } from "../../terminal/output-window.ts";
 

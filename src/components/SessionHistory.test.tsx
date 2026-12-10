@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from "bun:te
 import { act } from "react";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 
-import type { HerdrPane, WorkspaceInfo } from "../../shared/protocol.ts";
+import type { HerdrPane, WorkspaceInfo } from "../../packages/protocol/protocol.ts";
 import { MachineContext } from "../lib/machineContext.tsx";
 import { SettingsProvider } from "../lib/settings.ts";
 import { SessionHistory } from "./SessionHistory.tsx";

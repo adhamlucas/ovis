@@ -36,7 +36,7 @@ export const STRINGS = {
   stateWorking: "Working",
   stateDone: "Done",
   stateIdle: "Ready",
-  /** an agent whose last turn failed (shared/attention.ts): marked like one that needs you */
+  /** an agent whose last turn failed (packages/protocol/attention.ts): marked like one that needs you */
   stateFailed: "Failed",
 
   // State glyphs (never colour alone)

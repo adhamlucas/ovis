@@ -1,5 +1,5 @@
-import { MACHINE_ACTIONS, type MachineState } from "../../../shared/machines.ts";
-import type { PcLink, PcLinks } from "../../../shared/pc-links.ts";
+import { MACHINE_ACTIONS, type MachineState } from "../../../packages/protocol/machines.ts";
+import type { PcLink, PcLinks } from "../../../packages/protocol/pc-links.ts";
 import { currentLocale, t } from "../i18n.ts";
 
 /**

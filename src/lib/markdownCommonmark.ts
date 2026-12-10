@@ -1,13 +1,13 @@
 import MarkdownIt, { type StateBlock, type StateInline, type Token } from "markdown-it";
 
-import { type InlineNode, LIST_NUMBER_LIMIT, type ListBlock, type ListItem, type MarkdownBlock, markdownFileNode, safeMarkdownHref, trimUrl, webLikeHref } from "../../shared/markdown.ts";
-import { parseHtmlBlock, startsHtml } from "../../shared/markdownHtml.ts";
+import { type InlineNode, LIST_NUMBER_LIMIT, type ListBlock, type ListItem, type MarkdownBlock, markdownFileNode, safeMarkdownHref, trimUrl, webLikeHref } from "../../packages/protocol/markdown.ts";
+import { parseHtmlBlock, startsHtml } from "../../packages/protocol/markdownHtml.ts";
 
 /**
  * A file's Preview read the CommonMark way by markdown-it, so reference links (`[text][label]` with
  * `[label]: address "title"`) resolve while the library reads the document's structure, and their
  * definition lines are left out as CommonMark and GitHub leave them out. Chat keeps
- * shared/markdown.ts. The library only reads: every address it finds, inline or by reference,
+ * packages/protocol/markdown.ts. The library only reads: every address it finds, inline or by reference,
  * goes through the same rules as the chat's links (web and mail addresses link, a path opens the
  * file, anything else stays text), and HTML blocks go through the same reader the chat's Preview
  * used (never markup on the page).
@@ -65,7 +65,7 @@ function lineText(state: StateBlock, line: number): string {
 }
 
 /**
- * The HTML blocks shared/markdownHtml.ts reads, where it says they start and end (a README's
+ * The HTML blocks packages/protocol/markdownHtml.ts reads, where it says they start and end (a README's
  * `<p align="center"><img ...></p>` or `<a ...><img ...></a>` line, a comment up to its `-->`),
  * before CommonMark's own HTML blocks, which would leave a line of badges as raw markup. What only
  * CommonMark takes for HTML (a `<pre>` up to its `</pre>`) stays its written text.

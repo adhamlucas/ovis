@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 import { createServer } from "./index.ts";
 import { herdrRpc, paneRead } from "./herdr/client.ts";
-import type { ClientMessage, ServerMessage } from "../../shared/protocol.ts";
+import type { ClientMessage, ServerMessage } from "../../packages/protocol/protocol.ts";
 
 /**
  * RC2: the `input` frame's mirror/RPC branch — the one taken when this PC cannot attach a

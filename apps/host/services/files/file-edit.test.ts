@@ -13,7 +13,7 @@ import { setFilePoolOptions } from "../../platform/file-pool.ts";
 import { runFileTask } from "./file-tasks.ts";
 import * as herdr from "../../herdr/client.ts";
 import { createServer } from "../../index.ts";
-import { MAX_EDITABLE_TEXT_BYTES, type EditableText } from "../../../../shared/files.ts";
+import { MAX_EDITABLE_TEXT_BYTES, type EditableText } from "../../../../packages/protocol/files.ts";
 
 const sha = (bytes: string | Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 

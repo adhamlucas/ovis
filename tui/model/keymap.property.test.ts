@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { type HerdrChord, parseHerdrBinding, resolveAllHerdrKeys } from "../../shared/herdr-keys.ts";
+import { type HerdrChord, parseHerdrBinding, resolveAllHerdrKeys } from "../../packages/protocol/herdr-keys.ts";
 import { decodeControl, decodeCsi, decodeSs3, type InputEvent, type Mods, typedKey } from "../input/decode.ts";
 import { Framer } from "../input/framer.ts";
 import type { Effect } from "./effects.ts";

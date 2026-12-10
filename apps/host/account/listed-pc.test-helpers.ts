@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { accountDeviceId, exportAccountKey } from "../../../shared/account-records.ts";
-import { FakeAccountService } from "../../../shared/account-service-fake.ts";
-import { importPublicKey } from "../../../shared/relay-e2ee.ts";
+import { accountDeviceId, exportAccountKey } from "../../../packages/crypto/account-records.ts";
+import { FakeAccountService } from "../../../packages/mux/account-service-fake.ts";
+import { importPublicKey } from "../../../packages/mux/relay-e2ee.ts";
 import { rotateRelayIdentity } from "../relay/identity.ts";
 import { pressOnce, type PressServices } from "./one-press.ts";
 import { relayAccountFixture, relayFixture, type TestClock } from "../relay/test-helpers.ts";

@@ -10,9 +10,9 @@ import { chmodSync, linkSync, readFileSync, statSync, unlinkSync, type BigIntSta
 import { dirname, join } from "node:path";
 import { x25519 } from "@noble/curves/ed25519.js";
 import { equalBytes } from "@noble/curves/utils.js";
-import { exportPublicKey, exportSecretKey, generateKeyPair, importPublicKey, importSecretKey } from "../../../shared/relay-e2ee.ts";
-import { SERVER_ID_PATTERN } from "../../../shared/relay-offer.ts";
-import { deriveServerId } from "../../../shared/relay-server-proof.ts";
+import { exportPublicKey, exportSecretKey, generateKeyPair, importPublicKey, importSecretKey } from "../../../packages/mux/relay-e2ee.ts";
+import { SERVER_ID_PATTERN } from "../../../packages/mux/relay-offer.ts";
+import { deriveServerId } from "../../../packages/crypto/relay-server-proof.ts";
 import { preparePrivateState, syncDirectory, writePrivateState } from "../platform/private-state.ts";
 
 export interface RelayIdentity {

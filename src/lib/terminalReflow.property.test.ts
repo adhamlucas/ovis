@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fc } from "../../shared/property.test-helpers.ts";
+import { fc } from "../../packages/protocol/property.test-helpers.ts";
 import { testTerminal } from "./ghostty/testTerminal.test-support.ts";
 
 test("erasing a complete row breaks the following row's soft wrap without erasing its text (#4828)", async () => {
