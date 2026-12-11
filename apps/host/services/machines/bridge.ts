@@ -9,7 +9,7 @@ import { OwnerGuardUnavailable, withOwnerGuard } from "../../platform/owner-guar
 import { newOwnerRecord, ownerGone, probeProcess, type ProcessBirth } from "../../platform/process-owner.ts";
 import type { Socket } from "bun";
 import { MAX_IMAGE_BODY_BYTES } from "../files/paste.ts";
-import { attachableIdentity, sidecarAvailable } from "../../pty/sidecar.ts";
+import { attachableIdentity, sidecarAvailable } from "../../herdr/terminal-select.ts";
 
 /**
  * `generation` and `birth` identify the registering process beyond its PID; older bridges wrote neither.

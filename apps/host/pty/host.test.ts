@@ -4,8 +4,9 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, st
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { defaultRustSidecar, installedHostVouched, probeRustHost, resetPtyHostForTests, RUST_HOST_FIX, RUST_SIDECAR_BUILD, rustSidecar, rustSidecarPath } from "./host.ts";
-import { LEAVE_WITHIN_MS, PtySession, type PtySessionOptions } from "./session.ts";
-import { sidecarAvailable } from "./sidecar.ts";
+import { PtySession, type PtySessionOptions } from "./session.ts";
+import { LEAVE_WITHIN_MS } from "../platform/child-io.ts";
+import { sidecarAvailable } from "../herdr/legacy/sidecar.ts";
 import { withTempDir } from "../../../packages/protocol/fs-test-helpers.ts";
 
 const RUST_HOST = rustSidecar();

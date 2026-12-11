@@ -85,7 +85,7 @@ export function fixture(load: ReturnType<typeof compile>, backend: Backend, watc
     },
     "apps/host/herdr-core/runtime.ts": { hcBin: () => "/fixture/hc", coreConnection: () => hc },
     "apps/host/runtime/capabilities.ts": { capabilities: () => ({ attach: backend }) },
-    "apps/host/pty/session.ts": { PtySession: Pty },
+    "apps/host/herdr/terminal-select.ts": { herdrTerminalAttach: (options: PtySessionOptions) => new Pty(options) },
   })({
     options: {}, clients: new Set(Object.values(viewers)), stopped: () => false, terminalAttach: async () => true,
     holdFor: 100, heldRetry: 3000, retryFor: 20000, relookupFor: 5000,

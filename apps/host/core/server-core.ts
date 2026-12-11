@@ -6,7 +6,7 @@ import { windowsControlBinary } from "../terminal/windows-control.ts";
 import { capabilities } from "../runtime/capabilities.ts";
 import type { PreferenceStore } from "../services/preferences.ts";
 import { type OmpLookups, OpenCodePromptState, shownPromptText } from "../panes/prompt.ts";
-import { attachableIdentity, sidecarAvailable } from "../pty/sidecar.ts";
+import { attachableIdentity, sidecarAvailable } from "../herdr/terminal-select.ts";
 import type { UsageLoginService } from "../services/usage/usage-login.ts";
 import type { UsageService } from "../services/usage/usage.ts";
 import { claudeBoxReads, createSubmitText, freeAgentInput, freeClaudeBox } from "./composer.ts";

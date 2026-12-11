@@ -514,7 +514,7 @@ export function createServer(
     seen.subscribe((finish, presented) => presented !== "new" ? markSeen(finish, false) : undefined);
     seen.onPresented((finish) => markSeen(finish, true));
   }
-  // started after createCore's Node probe (apps/host/pty/sidecar.ts), which can hold the thread up to 10 s: that wait
+  // started after createCore's PTY host check (apps/host/pty/host.ts probeRustHost), which can hold the thread up to 6 s: that wait
   // would count against the read's own 2.5 s limit, and a read cut short leaves the owner unknown for 5 minutes
   void identityOf(false, null);
   const bridgeToken = options.bridgeToken ?? randomBytes(32).toString("hex");

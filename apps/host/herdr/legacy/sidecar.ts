@@ -1,6 +1,14 @@
-import type { HerdrIdentity } from "../../../packages/protocol/machines.ts";
-import { capabilities } from "../runtime/capabilities.ts";
-import { rustSidecar } from "./host.ts";
+import type { HerdrIdentity } from "../../../../packages/protocol/machines.ts";
+import { capabilities } from "../../runtime/capabilities.ts";
+import { rustSidecar } from "../../pty/host.ts";
+import { PtySession, type PtySessionOptions } from "../../pty/session.ts";
+
+/** `herdr terminal attach` for one of herdr's terminals, run on the PTY host: herdr's live terminal. herdr-core streams its own (apps/host/herdr-core/attach-session.ts). */
+export type HerdrAttach = PtySession;
+export type HerdrAttachOptions = PtySessionOptions;
+export function herdrTerminalAttach(options: HerdrAttachOptions): HerdrAttach {
+  return new PtySession(options);
+}
 
 /**
  * A terminal attach runs on the Rust PTY host (apps/host/pty/host.ts) where it passes its check. A runtime

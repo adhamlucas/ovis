@@ -1,6 +1,7 @@
 import { describe, expect, it, spyOn } from "bun:test";
 import { rustSidecar } from "./host.ts";
-import { PtySession, writeLine } from "./session.ts";
+import { PtySession } from "./session.ts";
+import { writeLine } from "../platform/child-io.ts";
 
 /** Prints only whether the bridge token is present, plus the socket and TERM the attach would use. */
 const REPORT_ENV = ["-e", `process.stdout.write("TOKEN_PRESENT=" + Object.prototype.hasOwnProperty.call(process.env, "OVIS_TOKEN")

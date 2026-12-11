@@ -16,7 +16,7 @@ import { MachineActionRequired, setupStepWords } from "./machine-setup.ts";
 import { detectHost, posixHost, psQuote, UNSUPPORTED_HOST, windowsBridgeFiles, windowsHost } from "./remote-host.ts";
 import { decodeClixml, SshConnection } from "./ssh.ts";
 import { terminalAttachSupported } from "../../herdr/client.ts";
-import { attachableIdentity } from "../../pty/sidecar.ts";
+import { attachableIdentity } from "../../herdr/legacy/sidecar.ts";
 import { CompletionTracker } from "../../panes/completion.ts";
 import type { PushService } from "../notify/push-payload.ts";
 import { recentSshOutput } from "./ssh.ts";

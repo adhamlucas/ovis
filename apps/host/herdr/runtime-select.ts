@@ -8,8 +8,8 @@ export { refusedSocket } from "./legacy/socket.ts";
 /**
  * The runtime selector: which runtime answers a call to `socketPath`. A runtime served in this process under that
  * address (herdr-core, wire.ts) answers it there; any other address is dialled as herdr's socket (legacy/socket.ts).
- * The one non-test file outside legacy/ that imports it (apps/host/legacy-herdr.conventions.test.ts), so legacy herdr
- * goes by this file alone.
+ * With its terminal half (terminal-select.ts), the only non-test files outside legacy/ that import it
+ * (apps/host/legacy-herdr.conventions.test.ts), so legacy herdr goes by these two files alone.
  */
 
 /** One request, for herdrRpc (client.ts); `connected` is told once the runtime is reached. */

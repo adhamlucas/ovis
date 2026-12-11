@@ -8,7 +8,7 @@ import { connectionData } from "../core/connections.ts";
 import { createTerminalRegistry } from "../core/terminals.ts";
 import { ping, workspaceCreate } from "../herdr/client.ts";
 import { resetPtyHostForTests, rustSidecar } from "../pty/host.ts";
-import { attachableIdentity, sidecarAvailable } from "../pty/sidecar.ts";
+import { attachableIdentity, sidecarAvailable } from "../herdr/legacy/sidecar.ts";
 import { CoreAttachSession } from "./attach-session.ts";
 import { hcVersion } from "./discovery.ts";
 import { coreConnection, type RuntimeAgents, startRuntime } from "./runtime.ts";

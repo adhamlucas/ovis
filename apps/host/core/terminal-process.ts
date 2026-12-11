@@ -8,7 +8,7 @@ import { coreConnection, HC_MOVED, hcBin } from "../herdr-core/runtime.ts";
 import { capabilities } from "../runtime/capabilities.ts";
 import { MirrorSession } from "../terminal/mirror.ts";
 import { ReplayBuffer } from "../terminal/output-window.ts";
-import { PtySession, type PtySessionOptions } from "../pty/session.ts";
+import { type HerdrAttach, type HerdrAttachOptions, herdrTerminalAttach } from "../herdr/terminal-select.ts";
 import { type Client, connectionOf, send } from "./connections.ts";
 
 const MAX_REPLAY_BYTES = 128 * 1024;
@@ -168,7 +168,7 @@ interface AttachmentState {
 
 export interface PtyAttachment extends AttachmentState {
   readonly kind: "pty";
-  process: PtySession | CoreAttachSession;
+  process: HerdrAttach | CoreAttachSession;
   history?: AttachBatch;
   takeOver?: (client: Client) => void;
   resizes?: number;
@@ -297,7 +297,7 @@ export function createSpawnAttachment({ attachments, retiringAttachments, termin
       return attachment;
     }
 
-    const attachment: PtyAttachment = { kind: "pty", ready: false, process: undefined as unknown as PtySession, ...state };
+    const attachment: PtyAttachment = { kind: "pty", ready: false, process: undefined as unknown as HerdrAttach, ...state };
     attachments.set(paneId, attachment);
 
     // No --takeover unless asked: another web bridge may own the exclusive attach slot.
@@ -343,7 +343,7 @@ export function createSpawnAttachment({ attachments, retiringAttachments, termin
     let attachedTerminal = terminalId;
     let recoveryDeadline: number | null = null;
     let recoveryRetries = 0;
-    const start = (): PtySession | CoreAttachSession => {
+    const start = (): HerdrAttach | CoreAttachSession => {
       const onCore = capabilities().attach === "hc";
       let takingOver = mayTakeOver(takeover) ? takeover : null;
       takeover = null;
@@ -645,7 +645,7 @@ export function createSpawnAttachment({ attachments, retiringAttachments, termin
         }
         took();
       };
-      const options: PtySessionOptions = {
+      const options: HerdrAttachOptions = {
         command,
         // --takeover goes after the id: before it, herdr reads the id as an unknown option
         args: ["terminal", "attach", attachedTerminal, ...(takingOver ? ["--takeover"] : [])],
@@ -696,7 +696,7 @@ export function createSpawnAttachment({ attachments, retiringAttachments, termin
         onExit: ended,
       };
       // on herdr-core the stream is a channel on the server's own hc connection: no `hc attach`, no PTY host
-      const session: PtySession | CoreAttachSession = history
+      const session: HerdrAttach | CoreAttachSession = history
         ? new CoreAttachSession({
           hc: coreConnection(), terminal: attachedTerminal, cols: options.cols, rows: options.rows, onExit: ended,
           onData: (data, source) => {
@@ -720,7 +720,7 @@ export function createSpawnAttachment({ attachments, retiringAttachments, termin
             if (attachments.get(paneId) === attachment) history.end();
           },
         })
-        : new PtySession(options);
+        : herdrTerminalAttach(options);
       return session;
     };
     attachment.takeOver = (client) => {
