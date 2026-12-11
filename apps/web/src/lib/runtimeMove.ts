@@ -84,7 +84,8 @@ export function moveReasonText(t: Translate, reason: string): string {
   if (reason === "plan_changed" || reason === "not_ready") return t("The panes changed since you looked: look again.");
   if (reason === "herdr_app") return t("The Herdr app arranges herdr-core on this PC.");
   if (reason.startsWith("switch_refused")) return t("The switch to herdr-core was refused.");
-  if (reason === "switch_not_started") return t("The switch to herdr-core did not come up; the agents run there. Switch again in Settings.");
+  if (reason === "switch_not_started") return t("The switch to herdr-core did not come up. Switch again in Settings.");
+  if (reason === "core_taken") return t("The switch to herdr-core did not complete because another Ovis took that core. Ovis had already ended these agents in herdr.");
   if (reason === "resume_unconfirmed") return t("An agent did not reopen its conversation on herdr-core.");
   if (reason === "runtime_switching") return t("The server was switching its runtime.");
   if (reason === "previous_move_running") return t("An earlier move's terminals still run on herdr-core.");
@@ -98,7 +99,5 @@ export function moveWhyText(t: Translate, why: string): string {
   if (why === "pane_gone") return t("Its pane is gone.");
   if (why === "conversation_open_elsewhere") return t("Its conversation is open in another pane.");
   if (why === "herdr_core_not_cleared") return t("What was started on herdr-core could not be ended.");
-  if (why === "server_stopped") return t("Ended when the server stopped.");
-  if (why === "running_on_herdr_core") return t("Running on herdr-core.");
   return t("It could not start: {detail}", { detail: why.replace(/^start_failed: /, "") });
 }

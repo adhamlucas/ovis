@@ -36,6 +36,8 @@ export interface MoveRunOptions {
   pause?: (ms: number) => Promise<void>;
   now?: () => number;
   onStep?: (status: MoveStatus) => void;
+  /** the herdr-core socket the move builds on, which this server holds through the switch: recorded in the journal */
+  core?: string;
 }
 
 type Phase = "ending" | "building" | "starting" | "switching" | "rolling_back";
@@ -43,8 +45,13 @@ export interface MoveJournal {
   id: string;
   state: Phase | "committed" | "done" | "rolled_back" | "interrupted";
   reason?: string;
+  /** the agents ended in herdr: what a rollback puts back */
   ended: { pane_id: string; agent: string; argv: string[]; session: string | null }[];
+  /** every agent the move starts on herdr-core, written before its start, one ended in herdr by the person included */
+  moved?: { pane_id: string; agent: string }[];
   left: { pane_id: string; agent: string; why: string }[];
+  /** the herdr-core socket the move went to: another Ovis holding its lock is why a switch to it did not complete */
+  core?: string;
 }
 
 export const journalPath = (stateDir: string, port: number): string => join(stateDir, `runtime-move-${port}.json`);
@@ -92,25 +99,43 @@ class MoveAbort extends Error {}
 
 const firstPane = (node: MoveNode): string => "pane" in node ? node.pane : firstPane(node.first);
 
+/**
+ * Why an interrupted move lists an agent: only that the move ended or moved it. Where it runs now was never checked, so
+ * no row says, a row an older Ovis settled included.
+ */
+const UNCHECKED = "unchecked";
+
 export function journalStatus(journal: MoveJournal | null): MoveStatus | null {
   if (!journal) return null;
   if (journal.state === "done" || journal.state === "committed") return { state: "done" };
-  if (journal.state === "rolled_back" || journal.state === "interrupted") return { state: journal.state, reason: journal.reason ?? "", left: journal.left };
+  if (journal.state === "rolled_back") return { state: journal.state, reason: journal.reason ?? "", left: journal.left };
+  if (journal.state === "interrupted") return { state: journal.state, reason: journal.reason ?? "", left: journal.left.map((entry) => ({ ...entry, why: UNCHECKED })) };
   return null;
 }
 
-export function settleJournal(stateDir: string, port: number, serving: RuntimeName): MoveJournal | null {
+/** the agents an interrupted move lists: each it ended in herdr or started on herdr-core, once */
+function touched(journal: MoveJournal): MoveJournal["left"] {
+  const rows = new Map<string, MoveJournal["left"][number]>();
+  for (const entry of [...journal.ended, ...journal.moved ?? []]) if (!rows.has(entry.pane_id)) rows.set(entry.pane_id, { pane_id: entry.pane_id, agent: entry.agent, why: UNCHECKED });
+  return [...rows.values()];
+}
+
+/**
+ * `coreTaken`: whether another Ovis serves the core a move went to now (its lock is held), which is why a switch to it
+ * did not complete.
+ */
+export function settleJournal(stateDir: string, port: number, serving: RuntimeName, coreTaken: (core: string) => boolean = () => false): MoveJournal | null {
   const journal = readJournal(stateDir, port);
   if (!journal) return null;
   if (journal.state === "done" && serving === "herdr") { setAsideJournal(stateDir, port); return null; }
   if (journal.state === "committed" || journal.state === "switching") {
     journal.state = serving === "herdr-core" ? "done" : "interrupted";
     if (serving === "herdr") {
-      journal.reason = "switch_not_started";
-      journal.left = journal.ended.map((entry) => ({ pane_id: entry.pane_id, agent: entry.agent, why: "running_on_herdr_core" }));
+      journal.reason = journal.core !== undefined && coreTaken(journal.core) ? "core_taken" : "switch_not_started";
+      journal.left = touched(journal);
     }
   } else if (journal.state !== "done" && journal.state !== "rolled_back" && journal.state !== "interrupted") {
-    journal.left = journal.ended.map((entry) => ({ pane_id: entry.pane_id, agent: entry.agent, why: "server_stopped" }));
+    journal.left = touched(journal);
     journal.reason = "server_stopped";
     journal.state = "interrupted";
   } else {
@@ -121,7 +146,7 @@ export function settleJournal(stateDir: string, port: number, serving: RuntimeNa
 }
 
 export async function runMove(stateDir: string, port: number, id: string, plan: MovePlan, source: MoveSource, destination: MoveDestination, options: MoveRunOptions): Promise<MoveJournal> {
-  const journal: MoveJournal = { id, state: "ending", ended: [], left: [] };
+  const journal: MoveJournal = { id, state: "ending", ended: [], left: [], ...(options.core === undefined ? {} : { core: options.core }) };
   const save = () => writePrivateState(journalPath(stateDir, port), journal);
   const pause = options.pause ?? Bun.sleep;
   const clock = options.now ?? Date.now;
@@ -204,6 +229,9 @@ export async function runMove(stateDir: string, port: number, id: string, plan: 
     for (const [index, pane] of starts.entries()) {
       step("starting_agents", index, starts.length);
       const target = placed.get(pane.pane_id)!;
+      // named before it starts: a server stopped from here on lists it, whether or not it was ended in herdr
+      (journal.moved ??= []).push({ pane_id: pane.pane_id, agent: pane.verdict.agent });
+      save();
       await destination.start(target, pane.verdict.kind === "resume" ? pane.verdict.argv : [pane.verdict.agent]);
       // a process that came up is not yet the conversation: it may have refused the id and quit
       if (pane.verdict.kind === "resume" && !(await destination.confirmResumed(target, pane.verdict.session_id))) throw new MoveAbort("resume_unconfirmed");

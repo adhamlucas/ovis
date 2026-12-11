@@ -283,6 +283,8 @@ export class FakeHcCore {
   readonly docs = new Map<string, { value: unknown; version: number }>();
   /** called for every program the fake starts (`terminal.run`, a restart): the test scripts it here */
   onStart: ((program: FakeProgram) => void) | null = null;
+  /** told every call as it arrives, before it is answered: a test waits here for a client to reach a step */
+  heard: ((method: string, params: Record<string, unknown>) => void) | null = null;
   private readonly exec?: ((params: MachineExecParams) => ExecResult) | undefined;
   private readonly corePid: number | undefined;
   private readonly version: string;
@@ -643,6 +645,7 @@ export class FakeHcCore {
     }
     const { id, method, params } = call;
     this.log.push({ what: "call", line: line.id, method, params });
+    this.heard?.(method, params);
     let after: (() => void) | undefined;
     let reply: unknown;
     try {

@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { MovePlan } from "../../../../packages/protocol/runtime-move.ts";
-import { readJournal, runMove, settleJournal, type MoveDestination, type MoveSource } from "./runtime-move-run.ts";
+import { journalStatus, readJournal, runMove, settleJournal, type MoveDestination, type MoveSource } from "./runtime-move-run.ts";
 
 const root = mkdtempSync(join(tmpdir(), "ovis-runtime-move-run-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -224,5 +224,30 @@ describe("settleJournal", () => {
     const journal = settleJournal(dir, PORT, "herdr");
     expect(journal?.state).toBe("interrupted");
     expect(journal?.left.map((entry) => entry.pane_id)).toEqual(["a", "c"]);
+  });
+
+  it("names every conversation the move started on herdr-core when the server stopped at the switch, one the person had ended in herdr included", async () => {
+    const dir = stateDir();
+    const { world, source, destination, options } = fakes();
+    world.herdr.set("a", { agent: null, status: "unknown", session: "s1", shellInFront: true });
+    // the only conversation that moves: one the person ended in herdr before, reopened on herdr-core
+    const only: MovePlan = { ...plan, panes: plan.panes.map((pane) => pane.pane_id === "a" && pane.verdict.kind === "resume" ? { ...pane, verdict: { ...pane.verdict, ended: true } } : { ...pane, verdict: { kind: "shell" } }) };
+    expect((await runMove(dir, PORT, "m1", only, source, destination, options)).state).toBe("committed");
+    // the server the switch started never came up: this PC serves herdr again
+    const journal = settleJournal(dir, PORT, "herdr");
+    expect(journalStatus(journal)).toEqual({ state: "interrupted", reason: "switch_not_started", left: [{ pane_id: "a", agent: "claude", why: "unchecked" }] });
+  });
+
+  it("claims nothing about where an interrupted move's agents are, for an older switching journal and for one already settled", async () => {
+    const dir = stateDir();
+    const ended = [{ pane_id: "p1", agent: "claude", argv: ["claude", "--resume", "s1"], session: "s1" }];
+    // a move an older Ovis left asking to switch, with no record of where it went
+    await Bun.write(join(dir, `runtime-move-${PORT}.json`), JSON.stringify({ id: "m1", state: "switching", ended, left: [] }));
+    expect(journalStatus(settleJournal(dir, PORT, "herdr"))).toEqual({ state: "interrupted", reason: "switch_not_started", left: [{ pane_id: "p1", agent: "claude", why: "unchecked" }] });
+    // moves an older Ovis settled already, each row with a verdict it never checked
+    for (const [reason, why] of [["switch_not_started", "running_on_herdr_core"], ["server_stopped", "server_stopped"]] as const) {
+      await Bun.write(join(dir, `runtime-move-${PORT}.json`), JSON.stringify({ id: "m1", state: "interrupted", reason, ended, left: [{ pane_id: "p1", agent: "claude", why }] }));
+      expect(journalStatus(settleJournal(dir, PORT, "herdr"))).toEqual({ state: "interrupted", reason, left: [{ pane_id: "p1", agent: "claude", why: "unchecked" }] });
+    }
   });
 });

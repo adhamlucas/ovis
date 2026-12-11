@@ -109,13 +109,15 @@ export function MovingView({ t, status, leadId }: { t: Translate; status: Extrac
 
 export function ResultView({ t, plan, status, leadId }: { t: Translate; plan: MovePlan; status: Extract<MoveStatus, { state: "rolled_back" | "interrupted" }>; leadId: string }) {
   const byId = new Map(plan.panes.map((pane) => [pane.pane_id, pane]));
+  // an interrupted move: Ovis cannot tell where each agent is now, so the list says that once and claims nothing per agent
+  const interrupted = status.state === "interrupted";
   return (
     <>
       {status.state === "rolled_back" && <p className="runtime-move-lead" id={leadId} role="status">{t("Could not move. Ovis put back what it could; anything it could not is listed below.")}</p>}
-      <p className="runtime-move-reason" {...(status.state === "interrupted" ? { id: leadId, role: "status" } : {})}>{moveReasonText(t, status.reason)}</p>
+      <p className="runtime-move-reason" {...(interrupted ? { id: leadId, role: "status" } : {})}>{moveReasonText(t, status.reason)}</p>
       {status.left.length > 0 && (
         <>
-          <p className="runtime-move-note">{t("Not reopened in herdr:")}</p>
+          <p className="runtime-move-note">{interrupted ? t("Ovis could not check whether these still run on herdr-core.") : t("Not reopened in herdr:")}</p>
           <ul className="runtime-move-list">
             {status.left.map((item) => {
               const pane = byId.get(item.pane_id);
@@ -123,7 +125,7 @@ export function ResultView({ t, plan, status, leadId }: { t: Translate; plan: Mo
                 <li key={item.pane_id} className="runtime-move-pane">
                   <span className="runtime-move-pane-text">
                     <span className="runtime-move-pane-name">{pane ? paneTitle(t, pane) : agentName(item.agent)}</span>
-                    <span className="runtime-move-why">{moveWhyText(t, item.why)}</span>
+                    {!interrupted && <span className="runtime-move-why">{moveWhyText(t, item.why)}</span>}
                   </span>
                 </li>
               );
@@ -131,6 +133,7 @@ export function ResultView({ t, plan, status, leadId }: { t: Translate; plan: Mo
           </ul>
         </>
       )}
+      {interrupted && <p className="runtime-move-note">{t("To reach the agents still running, open the Ovis that serves herdr-core. To go on with an ended conversation, reopen it from herdr yourself.")}</p>}
     </>
   );
 }

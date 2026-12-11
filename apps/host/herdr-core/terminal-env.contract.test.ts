@@ -8,7 +8,12 @@ import { resetPtyHostForTests, rustSidecar } from "../pty/host.ts";
 import { atLeast } from "../services/access/portal.ts";
 import { coreDestination } from "../services/machines/runtime-move-service.ts";
 import { hcVersion } from "./discovery.ts";
-import { type RuntimeAgents, startRuntime } from "./runtime.ts";
+import { hcEnv, type RuntimeAgents, startRuntime } from "./runtime.ts";
+import { coreEndpoint } from "./core-lock.ts";
+import { coreSocket } from "../../../packages/hc/core-socket.ts";
+
+/** the core a move reserves and builds on: the one this run's hc settings name, resolved as the reservation resolves it */
+const reservedCore = (): string => coreEndpoint(coreSocket({ env: hcEnv() ?? process.env }).path).path;
 
 /** this PC's agents are not read here: herdr-core starts without them */
 const noAgents: RuntimeAgents = { adapter: { opencodeTitled: () => [], opencodeRoots: () => [] }, resumeReports: () => null };
@@ -83,7 +88,7 @@ describe.skipIf(!bin || process.platform === "win32")("terminals Ovis starts on 
   };
 
   it("gives the move's panes the user's login environment in colour", async () => {
-    const destination = await coreDestination(join(root, "ovis-state"), "env-move");
+    const destination = await coreDestination(join(root, "ovis-state"), "env-move", reservedCore());
     try {
       const made = await destination.createWorkspace("env-move", join(root, "home"), "moved");
       colour(await paneEnv(made.paneId));

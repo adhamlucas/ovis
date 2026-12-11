@@ -141,8 +141,13 @@ export function useRuntimeMove({ bootId, onServerRestarted, onOpenPane, onSwitch
       dialog,
     };
   }
-  // earlier moves' terminals on herdr-core (or a herdr-core that could not be asked): the row says so, and the move waits
-  if (previous !== null) return { pending: false, offered, action: earlier.action, condition: earlier.condition, dialog };
+  // earlier moves' terminals on herdr-core (or a herdr-core that could not be asked): the row says so, and a new move
+  // waits; a move that ended without moving everything can still be looked at
+  if (previous !== null) {
+    const unfinished = state === "interrupted" || state === "rolled_back";
+    const action = unfinished ? <>{earlier.action}<button type="button" className="btn" onClick={openDialog}>{t("See the last move…")}</button></> : earlier.action;
+    return { pending: false, offered, action, condition: earlier.condition, dialog };
+  }
   const action = answer.available
     ? <button type="button" className="btn" onClick={openDialog}>{state === "waiting" ? t("Waiting…") : state === "moving" ? t("Moving…") : t("Move…")}</button>
     : null;

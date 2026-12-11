@@ -16,10 +16,14 @@ export function liveSessionsRefused(env: Record<string, string | undefined> = pr
   return Boolean(env["HERDR_TEST_SESSION"]) && env["OVIS_ALLOW_LIVE_HERDR"] !== "1" && env["HERDR_TEST_LIVE"] !== "1";
 }
 
+/** A Windows pipe's name as Windows opens it: `..` and `.` in a \\.\ device path are resolved, a pipe's too. Its case is the caller's to compare. */
+export function pipeName(path: string): string {
+  return win32.normalize(path.replace(/^\\\\\.\\pipe\\/i, ""));
+}
+
 /** One spelling of a socket: absolute, through the links of its folder, and on Windows the pipe's name in one case. */
 export function sameSocket(path: string): string {
-  // Windows resolves `..` and `.` in a \\.\ device path, a pipe's too: one name, in one case
-  if (process.platform === "win32") return win32.normalize(path.replace(/^\\\\\.\\pipe\\/i, "")).toLowerCase();
+  if (process.platform === "win32") return pipeName(path).toLowerCase();
   const absolute = resolve(path);
   try { return join(realpathSync(dirname(absolute)), basename(absolute)); } catch { return absolute; }
 }
