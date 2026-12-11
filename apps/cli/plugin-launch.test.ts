@@ -30,7 +30,7 @@ async function launch(args: string[], fetchFile?: typeof fetch, sources: { serve
   return { code, sourced, home };
 }
 function offline(asked: string[]): typeof fetch {
-  return (async (url: string | URL | Request) => { asked.push(String(url)); throw new TypeError("fetch failed"); }) as typeof fetch;
+  return (async (url: string | URL | Request) => { asked.push(String(url)); throw new TypeError("fetch failed"); }) as unknown as typeof fetch;
 }
 
 describe("the herdr plugin's launcher", () => {
@@ -383,8 +383,8 @@ console.log(JSON.stringify({ code, asked }));`;
   };
   for (const [path, tied] of [["git ties the sources and the release has no compiled server", true], ["git cannot tie the sources", false]] as const) {
     for (const [what, stamp, said] of [
-      ["another version", (_dir: string) => `0.1.0 ${"a".repeat(40)}`, (_dir: string) => ["version 0.1.0", `version ${version}`]],
-      ["another commit", (_dir: string) => `${version} ${"a".repeat(40)}`, (dir: string) => ["commit aaaaaaaaaaaa", `commit ${headOf(dir).slice(0, 12)}`]],
+      ["another version", (_dir: string) => `0.1.0 ${"a".repeat(40)}`, (_dir: string): [string, string] => ["version 0.1.0", `version ${version}`]],
+      ["another commit", (_dir: string) => `${version} ${"a".repeat(40)}`, (dir: string): [string, string] => ["commit aaaaaaaaaaaa", `commit ${headOf(dir).slice(0, 12)}`]],
     ] as const) {
       it(`starts a complete build of ${what} where ${path}, saying which and how to rebuild it`, async () => {
         const dir = checkout({ git: true });

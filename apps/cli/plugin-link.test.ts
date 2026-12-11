@@ -34,7 +34,7 @@ function identity() {
   return loadRelayIdentity(dir);
 }
 
-function localPc(route: (request: Request, path: string) => Response | Promise<Response> | undefined) {
+function localPc(route: (request: Request, path: string) => Response | Promise<Response | undefined> | undefined) {
   const calls: { method: string; path: string; headers: Headers; body: string }[] = [];
   const fetch = async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
     // as real fetch does: a call made with an aborted signal never leaves
@@ -299,7 +299,7 @@ describe("ovis link, on the PC itself", () => {
     options.prepare?.(service);
     let account: string | null = null;
     let linkAsked = 0;
-    let named: string | null = null;
+    let named = null as string | null;
     const decisions: unknown[] = [];
     const local = localPc(async (request, path) => {
       if (path === "/api/account/status") return Response.json({ account, unlinked: [], removals: [], adds: [], blocked: [] });
@@ -1532,7 +1532,7 @@ describe("ovis link, on the PC itself", () => {
 
   it("reads the terminal only once this PC is listed and the person was told what to do, so a run in the background stops no sooner", async () => {
     let listed = false;
-    let readWhenListed: boolean | null = null;
+    let readWhenListed = null as boolean | null;
     const keys = keyboard();
     const { code } = await prompting({
       lines: { next: () => { readWhenListed ??= listed; return keys.lines.next(); } },
@@ -1603,7 +1603,7 @@ describe("ovis link, on the PC itself", () => {
     let account: string | null = null;
     let polls = 0;
     let failPuts = 0;
-    let listedDuringFailure: boolean | null = null;
+    let listedDuringFailure = null as boolean | null;
     const local = localPc(async (request, path) => {
       if (path === "/api/account/status") return Response.json({ account, unlinked: [], removals: [], adds: [], blocked: [] });
       if (path === "/api/relay" && request.method === "GET") return Response.json({ phase: "online", blocked: null });
@@ -1639,7 +1639,7 @@ describe("ovis link, on the PC itself", () => {
     let polls = 0;
     let loseDelete = false;
     let account: string | null = null;
-    let listedAfter: boolean | null = null;
+    let listedAfter = null as boolean | null;
     const local = localPc(async (request, path) => {
       if (path === "/api/account/status") return Response.json({ account, unlinked: [], removals: [], adds: [], blocked: [] });
       if (path === "/api/relay" && request.method === "GET") return Response.json({ phase: "online", blocked: null });
@@ -2243,7 +2243,7 @@ describe("ovis link, on the PC itself", () => {
   const PHONE = { id: "00000000000000a1", label: "Hako's iPhone", role: "drive", created_at: "2026-11-06T12:00:30.000Z", last_seen_at: null, current: false, via_relay: true };
   const OLD = { id: "00000000000000b2", label: "Old tablet", role: "drive", created_at: "2026-10-01T09:00:00.000Z", last_seen_at: null, current: false, via_relay: true };
   /** A row of GET /api/devices: `account` only on a member of the PC's account, `via_relay` only on one paired through the relay. */
-  type Row = Omit<typeof PHONE, "via_relay"> & { via_relay?: true; account?: string; added_by?: string };
+  type Row = Omit<typeof PHONE, "via_relay"> & { via_relay?: boolean; account?: string; added_by?: string };
   // the phone once it linked itself: a member of the account, which the account's key vouches for
   const MEMBER: Row = { ...PHONE, via_relay: true, account: "acct_1" };
   const DIRECT: Row = { id: "00000000000000c3", label: "Tailnet laptop", role: "drive", created_at: "2026-11-06T12:00:40.000Z", last_seen_at: null, current: false };

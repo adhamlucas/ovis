@@ -6,11 +6,17 @@
   "references": [
     {
       "path": "./packages/crypto/vendor/paseo-e2ee"
+    },
+    {
+      "path": "./apps/cli/tsconfig.json"
+    },
+    {
+      "path": "./apps/tui/tsconfig.json"
     }
   ],
   "include": [
     "scripts",
-    "apps/cli",
+    "apps/cli/**/*.test.ts",
     "apps/host/integrations",
     "apps/web/site",
     "apps/mobile/scripts"
@@ -59,9 +65,6 @@
     "scripts/phone-glass-header-demo-regression.ts",
     "scripts/phone-safe-area-demo-regression.ts",
     "scripts/phone-setup.contract.test.ts",
-    "apps/cli/plugin-launch.test.ts",
-    "apps/cli/plugin-link.test.ts",
-    "apps/cli/plugin.test.ts",
     "scripts/portal-regression.ts",
     "scripts/prompt-dock-demo-regression.ts",
     "scripts/push-health-demo-regression.ts",

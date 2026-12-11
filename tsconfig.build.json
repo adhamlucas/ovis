@@ -60,6 +60,9 @@
     },
     {
       "path": "./apps/tui/tsconfig.json"
+    },
+    {
+      "path": "./apps/cli/tsconfig.json"
     }
   ]
 }

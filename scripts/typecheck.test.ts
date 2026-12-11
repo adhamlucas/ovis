@@ -53,6 +53,8 @@ const PLANTS: Plant[] = [
     fails: "apps/relay/tsconfig.worker.json", error: "TS2868" },
   { what: "the relay Worker uses the DOM", file: "apps/relay/worker.ts", code: "export const planted = () => document.title;",
     fails: "apps/relay/tsconfig.worker.json", error: "TS2584" },
+  { what: "the command line sets an optional property to undefined", file: "apps/cli/plugin-state.ts", code: "export const planted: { optional?: string } = { optional: undefined };",
+    fails: "apps/cli/tsconfig.json", error: "TS2375" },
   { what: "the self-hosted relay server uses the DOM", file: "apps/relay/bun.ts", code: "export const planted = () => document.title;",
     fails: "apps/relay/tsconfig.bun.json", error: "TS2584" },
   { what: "server code uses the DOM", file: "apps/host/index.ts", code: "export const planted = () => document.title;",

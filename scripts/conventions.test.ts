@@ -1263,10 +1263,38 @@ describe("import cycles", () => {
   });
 });
 
+/** The files the project at `project` checks, as paths from `root`: tsc's own reading of its include, exclude and extends. */
+const checked = (project: string, root: string = repo): string[] => {
+  const file = join(root, project);
+  const { config, error } = ts.readConfigFile(file, ts.sys.readFile);
+  if (error) throw new Error(`${project}: ${ts.flattenDiagnosticMessageText(error.messageText, "\n")}`);
+  return ts.parseJsonConfigFileContent(config, ts.sys, posix.dirname(file), undefined, file).fileNames.map((name) => relative(root, name).split("\\").join("/"));
+};
+
 describe("the tools typecheck", () => {
   const TOOLS = [scripts, integrations, site];
   const NATIVE_SCRIPTS = `${native}/scripts`;
   const ROOTS = [...TOOLS.flatMap((role) => folders(role)), NATIVE_SCRIPTS];
+  /**
+   * What tsconfig.tools.json includes of each root: a root whose sources a project of the build checks (its own
+   * tsconfig.json in tsconfig.build.json, as apps/cli has) gives it its tests alone, which read those sources; every other
+   * root, whole.
+   */
+  const builtRoots = ((JSON.parse(read("tsconfig.build.json")) as { references?: { path: string }[] }).references ?? [])
+    .map(({ path }) => posix.normalize(path)).filter((path) => path.endsWith("/tsconfig.json")).map((path) => posix.dirname(path));
+  const INCLUDE = ROOTS.map((root) => builtRoots.includes(root) ? `${root}/**/*.test.ts` : root);
+  /** Every project tsconfig.build.json lists, a folder reference read as its tsconfig.json. */
+  const buildProjects = ((JSON.parse(read("tsconfig.build.json")) as { references?: { path: string }[] }).references ?? [])
+    .map(({ path }) => posix.normalize(path)).map((path) => path.endsWith(".json") ? path : `${path}/tsconfig.json`);
+  const isTest = (file: string): boolean => /\.test\.tsx?$/.test(file);
+  /**
+   * The files of a root the build's projects check that would go unchecked: a source no build project takes, or a
+   * test the tools project does not take (the root's tests are its only, since the root is included by them).
+   */
+  const uncovered = (sources: readonly string[], built: readonly (readonly string[])[], tools: readonly string[]): string[] => [
+    ...sources.filter((file) => !isTest(file) && !built.some((files) => files.includes(file))).map((file) => `${file}: no project of tsconfig.build.json checks it`),
+    ...sources.filter((file) => isTest(file) && !tools.includes(file)).map((file) => `${file}: tsconfig.tools.json does not check it`),
+  ];
   /** The tracked .ts/.tsx files under the roots of the checkout at `cwd` that are hidden or in a hidden folder; `-z`, since git quotes a name with non-ASCII bytes. */
   const hiddenSources = (cwd: string): string[] =>
     gitIn(cwd, "ls-files", "-z", ...ROOTS).stdout.split("\0").filter((file) => /\.tsx?$/.test(file) && /(^|\/)\./.test(file));
@@ -1318,8 +1346,25 @@ describe("the tools typecheck", () => {
     expect(added([`${scripts}/a.ts`], [`${scripts}/a.ts`, `${scripts}/b.ts`], renames)).toEqual([]);
   });
 
+  it("checks each file of a root that a project of the build owns: its sources in a build project, its tests in the tools typecheck", () => {
+    const built = buildProjects.map((project) => checked(project));
+    const tools = checked("tsconfig.tools.json");
+    const sources = builtRoots.filter((root) => ROOTS.includes(root)).flatMap((root) => files(`${root}/**/*.{ts,tsx}`));
+    expect(sources.length).toBeGreaterThan(0);
+    fail(uncovered(sources, built, tools),
+      "Check these files: put a source in its root's project (or another project of tsconfig.build.json), and a test where tsconfig.tools.json's include takes it. A file left out of both is never typechecked.");
+  });
+
+  it("finds a root's source no build project takes, and a test the tools typecheck does not", () => {
+    const sources = ["r/a.ts", "r/b.ts", "r/b.tsx", "r/a.test.ts", "r/c.test.ts"];
+    expect(uncovered(sources, [["r/a.ts"], ["r/b.tsx"]], ["r/a.test.ts"])).toEqual([
+      "r/b.ts: no project of tsconfig.build.json checks it",
+      "r/c.test.ts: tsconfig.tools.json does not check it",
+    ]);
+  });
+
   it("checks every root, with nothing beside the exclude list taking a file out", () => {
-    expect(sorted(config.include), `tsconfig.tools.json checks the folders ${ROOTS.join(", ")} whole: keep them all in "include".`).toEqual(sorted(ROOTS));
+    expect(sorted(config.include), `tsconfig.tools.json checks the folders ${ROOTS.join(", ")}, whole or, where a project of the build checks the sources, by their tests: keep "include" to ${INCLUDE.join(", ")}.`).toEqual(sorted(INCLUDE));
     expect(config.files, "tsconfig.tools.json names no files: a file under its roots is checked without being listed.").toBeUndefined();
     expect([config.extends, config.compilerOptions], "tsconfig.tools.json loosens nothing of tsconfig.json: it extends it and only adds noEmit.").toEqual(["./tsconfig.json", { noEmit: true }]);
     expect(Array.isArray(config.exclude), "Keep the exclude list in tsconfig.tools.json, empty when every file is fixed: the next change compares with it.").toBe(true);
@@ -1441,13 +1486,6 @@ describe("the build", () => {
 describe("the packages' projects", () => {
   type Flavor = { compilerOptions?: { lib?: string[]; types?: string[] } & Record<string, unknown>; references?: unknown };
   const flavor = (project: string, root: string = repo): Flavor => readProject(project, root) as Flavor;
-  /** The files the project at `project` checks, as paths from `root`: tsc's own reading of its include, exclude and extends. */
-  const checked = (project: string, root: string = repo): string[] => {
-    const file = join(root, project);
-    const { config, error } = ts.readConfigFile(file, ts.sys.readFile);
-    if (error) throw new Error(`${project}: ${ts.flattenDiagnosticMessageText(error.messageText, "\n")}`);
-    return ts.parseJsonConfigFileContent(config, ts.sys, posix.dirname(file), undefined, file).fileNames.map((name) => relative(root, name).split("\\").join("/"));
-  };
   /** The package files neither project checks, test code left aside: those would never be checked in an environment. */
   const unchecked = (sources: readonly string[], projects: readonly (readonly string[])[]): string[] =>
     sources.filter((file) => !isTestCode(file) && !projects.some((files) => files.includes(file)));

@@ -23,15 +23,22 @@ const run = async (args: string[]): Promise<void> => {
 // and reaches packages through their web projects. The relay's self-hosted server (apps/relay/tsconfig.bun.json) runs
 // on Bun over the same room files as its Worker (apps/relay/tsconfig.worker.json). Neither is named tsconfig.json: the
 // deploy wrapper (scripts/with-relay-build-layout.ts) copies apps/relay one directory down, where a tsconfig.json's
-// relative paths would point outside the checkout, and scripts/relay-deploy-fingerprint.ts hashes that file.
+// relative paths would point outside the checkout, and scripts/relay-deploy-fingerprint.ts hashes that file. The command
+// line (apps/cli/tsconfig.json) runs on Bun but reaches the browser's packages/account through its plugin: it has both
+// the DOM and Bun's types, as tsconfig.json does, and reads the server, the terminal screen and account through their
+// projects (the terminal screen's own project keeps the four plugin files it starts).
 // The build starts with the vendor boundary, so importing it does not recheck upstream sources with the application's
 // noUncheckedIndexedAccess policy. Declarations only: the vendor's own config emits JavaScript, and the build cache
 // (scripts/build-cache.ts) accepts nothing but declarations in its dist/.
 await run(DECLARATION_BUILD);
 
 // The tests, fixtures, fakes and test helpers of every root run on Bun beside the DOM, and reach into the code under
-// test, so tsconfig.json checks them with the sources (a built declaration drops a private member's type); so does
-// apps/cli/main.ts, whose plugin and TUI entries reach browser code. tsconfig.tools.json checks the scripts. Each keeps
+// test, so tsconfig.json checks them with the sources (a built declaration drops a private member's type).
+// tsconfig.tools.json checks the scripts and the command line's tests, and reads the command line's and the terminal
+// screen's sources through their built declarations (apps/cli/tsconfig.json and apps/tui/tsconfig.json check them).
+// tsconfig.json cannot read them so: a declaration-only reference would turn the server's sources its tests read into
+// declarations too. So apps/cli/plugin-port.ts, which a server test reaches through scripts/quiet-port.ts, is checked
+// there as well as in the terminal screen's project. Each keeps
 // what it learned in .tsbuild/, so a run after a small change rechecks only what the change can reach. One at a time:
 // in a check run typecheck shares the machine with the build and the unit tests.
 for (const [project, name] of TYPECHECK_PROJECTS) {
