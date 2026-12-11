@@ -45,7 +45,7 @@ export interface InlineImages extends ImageTokens { text: string; open: (mention
 export const InlineImagesContext = createContext<InlineImages | null>(null);
 
 /** An image a message names, labelled in its place as Claude Code labels a pasted one. */
-export function ImageChip({ mention, onOpen }: { mention: ImageMention; onOpen?: (mention: ImageMention) => void }) {
+export function ImageChip({ mention, onOpen }: { mention: ImageMention; onOpen?: ((mention: ImageMention) => void) | undefined }) {
   const t = useT();
   const label = t("[Image #{n}]", { n: mention.n });
   if (onOpen === undefined) return <span className="markdown-image-chip">{label}</span>;
@@ -98,7 +98,7 @@ function renderCachedKatex(katex: Katex, tex: string, displayMode: boolean): str
   return html;
 }
 
-function MathExpression({ value, displayMode = false, dollar = false, oneLine = false, fallback }: { value: string; displayMode?: boolean; dollar?: boolean; oneLine?: boolean; fallback?: ReactNode }) {
+function MathExpression({ value, displayMode = false, dollar = false, oneLine = false, fallback }: { value: string; displayMode?: boolean; dollar?: boolean | undefined; oneLine?: boolean | undefined; fallback?: ReactNode }) {
   const katex = useKatex();
   const source = fallback ?? (dollar && displayMode
     ? <span className="markdown-math-source">{oneLine ? `$$${value}$$` : `$$\n${value}\n$$`}</span>
@@ -213,8 +213,8 @@ export const MarkdownImageOpenContext = createContext<((image: GalleryImage) => 
 export const MarkdownImageRetryContext = createContext(0);
 
 export function ReservedImage({ src: address, alt, width, className, slot, slotStyle, fallback, onError, retry = 0, renderImage, size, onDecoded }: {
-  src: string | null; alt: string; width?: number; className?: string; slot: boolean; slotStyle?: CSSProperties; fallback?: ReactNode; onError?: () => void; retry?: number;
-  renderImage?: (image: ReactNode) => ReactNode; size?: ImageSize; onDecoded?: (size: ImageSize) => void;
+  src: string | null; alt: string; width?: number | undefined; className?: string; slot: boolean; slotStyle?: CSSProperties | undefined; fallback?: ReactNode; onError?: () => void; retry?: number;
+  renderImage?: ((image: ReactNode) => ReactNode) | undefined; size?: ImageSize | undefined; onDecoded?: ((size: ImageSize) => void) | undefined;
 }) {
   const t = useT();
   const resource = useResourceUrlState(address, retry);
@@ -254,7 +254,7 @@ export function ReservedImage({ src: address, alt, width, className, slot, slotS
   return content !== null && renderImage ? renderImage(content) : content;
 }
 
-function MarkdownImage({ src, alt, width, fallback, resolve, interactive, standalone }: { src: string; alt: string; width?: number; fallback: ReactNode; resolve: MarkdownImageResolver; interactive: boolean; standalone: boolean }) {
+function MarkdownImage({ src, alt, width, fallback, resolve, interactive, standalone }: { src: string; alt: string; width?: number | undefined; fallback: ReactNode; resolve: MarkdownImageResolver; interactive: boolean; standalone: boolean }) {
   const t = useT();
   const openImage = useContext(MarkdownImageOpenContext);
   const retry = useContext(MarkdownImageRetryContext);

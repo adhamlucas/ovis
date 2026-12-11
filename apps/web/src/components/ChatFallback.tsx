@@ -36,9 +36,9 @@ function fallbackTurn(message: TranscriptMessage): ConversationTurn {
 
 export function ChatFallback({ paneId, agent, visible, messages, scrollback, outcomes, restored, actions, skills, unavailable, onOpenTerminal }: {
   paneId: string; agent: string | null; visible: boolean; messages: readonly TranscriptMessage[]; outcomes: readonly CommandOutcome[];
-  scrollback?: string;
+  scrollback?: string | undefined;
   unavailable?: ConversationResponse["unavailable"];
-  onOpenTerminal?: () => void;
+  onOpenTerminal?: (() => void) | undefined;
   restored: string | null; actions: OutcomeActions | null; skills: SkillMatcher | null;
 }) {
   const turns = useMemo(() => messages.filter((message) => message.role !== "status").map(fallbackTurn), [messages]);
@@ -56,7 +56,7 @@ export function ChatFallback({ paneId, agent, visible, messages, scrollback, out
   </>;
 }
 
-function UnavailableReason({ agent, reason, onOpenTerminal }: { agent: string; reason: NonNullable<ConversationResponse["unavailable"]>; onOpenTerminal?: () => void }) {
+function UnavailableReason({ agent, reason, onOpenTerminal }: { agent: string; reason: NonNullable<ConversationResponse["unavailable"]>; onOpenTerminal?: (() => void) | undefined }) {
   const t = useT();
   const listed = agentName(agent);
   const name = listed === agent ? agentDisplayLabel(agent) : listed;

@@ -43,7 +43,7 @@ function SentMessage({ text, capped = false, children }: { text: string; capped?
 }
 
 export function SentWaitingList({ sends, paneKey, resting = false, agent = null, onOpenTerminal }: {
-  sends: readonly WaitingSend[]; paneKey?: string; resting?: boolean; agent?: string | null; onOpenTerminal?: () => void;
+  sends: readonly WaitingSend[]; paneKey?: string; resting?: boolean; agent?: string | null; onOpenTerminal?: (() => void) | undefined;
 }) {
   const t = useT();
   const [now, setNow] = useState(Date.now);

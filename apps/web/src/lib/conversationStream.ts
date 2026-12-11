@@ -49,7 +49,7 @@ export function applyConversationDelta(
   context: {
     readonly historyId: string | undefined;
     readonly turnCount: number;
-    readonly lastTurn?: ConversationTurn;
+    readonly lastTurn?: ConversationTurn | undefined;
   },
 ): LiveStreamOverlay | null {
   if (frame.reset === true) {

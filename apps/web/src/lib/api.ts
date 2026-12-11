@@ -735,7 +735,7 @@ export function prefetchPaneConversation(paneId: string, machineId: string, prom
   setTimeout(() => { if (pressReads.get(url) === pressed) pressReads.delete(url); }, PRESS_READ_MS);
 }
 
-export async function searchPaneConversation(paneId: string, query: string, machineId = "local", page: { before?: string; historyId?: string; signal?: AbortSignal } = {}): Promise<ConversationSearchResponse> {
+export async function searchPaneConversation(paneId: string, query: string, machineId = "local", page: { before?: string | undefined; historyId?: string | undefined; signal?: AbortSignal } = {}): Promise<ConversationSearchResponse> {
   const params = new URLSearchParams({ pane_id: paneId, q: query });
   if (page.before !== undefined) params.set("before", page.before);
   if (page.historyId !== undefined) params.set("history_id", page.historyId);

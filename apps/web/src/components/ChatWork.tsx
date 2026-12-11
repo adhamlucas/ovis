@@ -98,7 +98,7 @@ function SplitPathText({ text }: { text: string }) {
   return <><span className="path-dir">{dir}</span><span className="path-base">{base}</span></>;
 }
 
-function ToolFile({ path, suffix }: { path: string; suffix?: string }) {
+function ToolFile({ path, suffix }: { path: string; suffix?: string | undefined }) {
   const t = useT();
   const open = useContext(OpenFileContext);
   const shown = toolPathLabel(path, useContext(ToolPathRootContext));
@@ -297,7 +297,7 @@ function useWholeOutput(ref: string | undefined): { text: string | null; state: 
   return saved === undefined ? result : { text: saved, state: "idle", load: result.load };
 }
 
-function ImageThumb({ image, number, onOpen }: { image: GalleryImage; number?: number; onOpen: () => void }) {
+function ImageThumb({ image, number, onOpen }: { image: GalleryImage; number?: number | undefined; onOpen: () => void }) {
   const t = useT();
   // the focus is placed on the thumbnail before the viewer opens, so the viewer's focus trap
   // records it as the opener and gives the focus back here on close (Safari does not focus a
@@ -371,7 +371,7 @@ function LinePreview({ image, tool, place, anchor }: { image: GalleryImage; tool
 }
 
 function LineThumb({ image, onOpen, onHover, onFocused, onFailed }: {
-  image: GalleryImage; onOpen: (target: HTMLElement) => void; onHover?: (anchor: HTMLElement | null) => void; onFocused?: (target: HTMLElement) => void; onFailed: () => void;
+  image: GalleryImage; onOpen: (target: HTMLElement) => void; onHover?: ((anchor: HTMLElement | null) => void) | undefined; onFocused?: ((target: HTMLElement) => void) | undefined; onFailed: () => void;
 }) {
   const src = useResourceUrl(image.src);
   // the strip holds a screenshot's shape for a picture that has not arrived (.work-image.is-loading);

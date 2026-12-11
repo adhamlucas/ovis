@@ -167,7 +167,7 @@ export type PressOrigin = "keyboard" | "mouse" | "touch" | "pen" | "unknown";
  * and a `detail` of 0, and so has a script's `click()` or an assistive technology's activation,
  * which is why a key also needs its keydown on that button (`keyed`).
  */
-export function pressOrigin(press: { pointerType?: string; downType?: string; detail?: number; keyed: boolean } | undefined): PressOrigin {
+export function pressOrigin(press: { pointerType?: string | undefined; downType?: string | undefined; detail?: number | undefined; keyed: boolean } | undefined): PressOrigin {
   if (press === undefined) return "keyboard";
   for (const pointer of ["touch", "pen", "mouse"] as const) {
     if (press.downType === pointer || press.pointerType === pointer) return pointer;

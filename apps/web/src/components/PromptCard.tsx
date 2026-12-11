@@ -27,7 +27,7 @@ export interface PromptCardProps {
   prompt: InteractivePrompt;
   onPromptChanged(): void;
   onTextChange?(text: string, cardGone?: boolean): void;
-  initialText?: string;
+  initialText?: string | undefined;
   onAnswered(toMessageBox: boolean): void;
   answered?: boolean;
   /** an option picked by a typed message, sent only on Confirm */
@@ -63,7 +63,7 @@ export function PromptCard({ paneId, prompt, onPromptChanged, onTextChange, init
   const describedBy = (...ids: (string | undefined)[]): string | undefined => ids.filter((id) => id !== undefined).join(" ") || undefined;
   const pendingRef = useRef(pending);
   pendingRef.current = pending;
-  const [error, setError] = useState<(UserError & { retry?: Omit<PromptAnswer, "pane_id" | "prompt_id"> }) | null>(null);
+  const [error, setError] = useState<(UserError & { retry?: Omit<PromptAnswer, "pane_id" | "prompt_id"> | undefined }) | null>(null);
   const [foldedByUser, setFoldedByUser] = useState(false);
   const folded = foldedByUser && typedAnswer?.option_index === undefined;
   const cardRef = useRef<HTMLElement | null>(null);

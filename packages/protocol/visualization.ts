@@ -1,7 +1,7 @@
 /** A complete Codex visualization reference on its own line; malformed/streaming text stays text. */
 export interface VisualizationReference {
   path: string;
-  title?: string;
+  title?: string | undefined;
 }
 
 /**

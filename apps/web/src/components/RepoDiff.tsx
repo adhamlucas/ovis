@@ -20,7 +20,7 @@ export interface RepoDiffProps {
   colored: boolean;
   active?: DiffMark | null;
   onUnfold?: () => void;
-  onLine?: (side: "deletions" | "additions", lineNumber: number, open: boolean) => void;
+  onLine?: ((side: "deletions" | "additions", lineNumber: number, open: boolean) => void) | undefined;
   noteBlocked?: string | null;
 }
 
@@ -251,7 +251,8 @@ export default function RepoDiff({ patch, style, folded, wrap, theme, colored, a
     onLineClick: noting ? ({ annotationSide, lineNumber }) => { if (getSelection()?.type !== "Range") onLineRef.current?.(annotationSide, lineNumber, false); } : undefined,
     unsafeCSS: DIFF_SHADOW_CSS,
     onPostRender,
-  }), [style, wrap, theme, colored, onPostRender, noting]);
+  // @pierre/diffs' options cannot say onLineClick may be undefined, which it reads as absent (not noting: no click handler)
+  }) as Options, [style, wrap, theme, colored, onPostRender, noting]);
   const noteLabel = noteBlocked ?? t("Add a note on this line");
   const renderGutterUtility = useCallback((hovered: () => { lineNumber: number; side: "deletions" | "additions" } | undefined) => <button type="button" className="repo-diff-line-note-plus" tabIndex={-1}
     aria-label={noteLabel} title={noteLabel} aria-disabled={noteBlocked !== null}
@@ -260,6 +261,7 @@ export default function RepoDiff({ patch, style, folded, wrap, theme, colored, a
   </button>, [noteLabel, noteBlocked]);
   const metrics = useMemo(() => (lineHeight === null ? null : { ...DEFAULT_VIRTUAL_FILE_METRICS, lineHeight }), [lineHeight]);
 
+  // FileDiff's renderGutterUtility (@pierre/diffs) cannot say it may be undefined, which React reads as absent: no gutter button
   if (fileDiff === null || fileDiff.hunks.length === 0) return <p className="repo-diff-note">{t("No lines changed.")}</p>;
   // plain rows go through the pool too, though they never reach a worker (tokenizeMaxLength 0 keeps
   // the diff massive, so no highlight is queued): without one the package builds rows for every line
@@ -270,7 +272,7 @@ export default function RepoDiff({ patch, style, folded, wrap, theme, colored, a
     <DiffWorkerPool>
       <Virtualizer className="repo-diff-scroll" contentClassName="repo-diff-column" config={SCROLL_CONFIG}>
         <VirtualizerProbe onInstance={onVirtualizer} />
-        {metrics !== null && <FileDiff className="repo-diff-file" fileDiff={fileDiff} options={options} metrics={metrics} selectedLines={selected} renderGutterUtility={noting ? renderGutterUtility : undefined} />}
+        {metrics !== null && <FileDiff className="repo-diff-file" fileDiff={fileDiff} options={options} metrics={metrics} selectedLines={selected} renderGutterUtility={(noting ? renderGutterUtility : undefined) as typeof renderGutterUtility} />}
       </Virtualizer>
     </DiffWorkerPool>
   </div>;
