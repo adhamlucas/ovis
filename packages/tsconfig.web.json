@@ -25,6 +25,9 @@
     },
     {
       "path": "./protocol/tsconfig.web.json"
+    },
+    {
+      "path": "./mux/tsconfig.web.json"
     }
   ],
   "include": [
@@ -43,6 +46,7 @@
     "fap-link/**",
     "ghostty-wasm/**",
     "hc/**",
+    "mux/**",
     "protocol/**"
   ]
 }

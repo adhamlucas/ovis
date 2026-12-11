@@ -424,7 +424,7 @@ export interface LaneSocket {
   /** The socket's readyState now: a direct socket that reads OPEN was named by the app. */
   readonly readyState: number;
   /** The app named the socket (its plugin answered `open`), when the socket can say so: a failure then reads failed, whatever readyState says by then. */
-  readonly named?: boolean;
+  readonly named?: boolean | undefined;
   /** Closes the socket, and the keys installed on it. */
   close(): void;
 }

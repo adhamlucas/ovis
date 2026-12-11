@@ -17,6 +17,12 @@
       "path": "./packages/protocol/tsconfig.bun.json"
     },
     {
+      "path": "./packages/mux/tsconfig.web.json"
+    },
+    {
+      "path": "./packages/mux/tsconfig.bun.json"
+    },
+    {
       "path": "./packages/tsconfig.web.json"
     },
     {

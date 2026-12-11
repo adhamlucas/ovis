@@ -41,7 +41,7 @@
     "**/package.json",
     "fap-link/**",
     "ghostty-wasm/**",
-    "mux/account-service-fake.ts",
+    "mux/**",
     "protocol/**",
     "account/**"
   ]

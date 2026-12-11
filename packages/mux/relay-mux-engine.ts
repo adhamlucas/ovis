@@ -66,7 +66,7 @@ export interface MuxOptions {
    * resume (DESIGN 2.5), so the probe waits on, its deadline again from now; false or absent, the engine fails.
    */
   readonly onProbeExpired?: () => boolean;
-  readonly requestTimeoutMs?: (request: HttpRequest) => number;
+  readonly requestTimeoutMs?: ((request: HttpRequest) => number) | undefined;
   /** Server adapters may drop untrusted identity headers, after syntax and size validation. */
   readonly filterRequestHeaders?: boolean;
 }
@@ -102,18 +102,18 @@ function classify(request: HttpRequest | WsRequest): "interactive" | "bulk" {
 interface Entry {
   readonly bytes: Uint8Array;
   readonly type: MuxFrame["type"];
-  readonly owner?: MuxStream;
+  readonly owner?: MuxStream | undefined;
   readonly traffic: Traffic;
   readonly payloadBytes: number;
   readonly wire: number;
-  readonly committed?: () => void;
-  readonly failed?: (error: MuxStreamError) => void;
+  readonly committed?: (() => void) | undefined;
+  readonly failed?: ((error: MuxStreamError) => void) | undefined;
 }
 interface Flight {
   readonly through: bigint;
   readonly traffic: Traffic;
   readonly wire: number;
-  readonly owner?: MuxStream;
+  readonly owner?: MuxStream | undefined;
   readonly payloadBytes: number;
 }
 

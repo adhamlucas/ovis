@@ -324,7 +324,7 @@ export interface RelayChannel {
   /** The PC selected E2EE_RESUME and admitted this channel by AUTH: it is kept through a lost carrier until its session ends. */
   readonly resumable?: boolean;
   /** The resumable session, for its attempts (ClientResume.attempt) and the facts the attempt rule reads. */
-  readonly resume?: ClientResume;
+  readonly resume?: ClientResume | undefined;
   /** Lets go of the carrier as if it were lost: a resumable channel is kept, any other ends. */
   suspend?(): void;
   /** Ends the channel: a resumable one says GOAWAY first, so the PC does not hold its session for the window. */

@@ -50,8 +50,8 @@ const CLASSICAL_SUITES: readonly number[] = [1];
 interface HandshakeRecord {
   hello?: string;
   /** the hello's exact bytes, taken once as it passed the wrapper, before anything parsed it: what `helloDigest` hashes */
-  helloBytes?: Uint8Array;
-  ready?: string;
+  helloBytes?: Uint8Array | undefined;
+  ready?: string | undefined;
   /** the client's latest inbound handshake text: the ready the vendor accepts is the one that opens it */
   latest?: string;
   /** a PC's one reading of the suites it accepts, taken as the hello arrived */

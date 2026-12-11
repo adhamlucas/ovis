@@ -15,10 +15,14 @@ const COPIED = /\.(?:[cm]?[jt]sx?|json)$/;
 type Plant = { what: string; file: string; code: string; fails: string; error: string };
 
 const PLANTS: Plant[] = [
-  { what: "a package file the server imports uses the DOM", file: "packages/mux/relay-mux.ts", code: "export const planted = () => document.title;",
+  { what: "a package file the server imports uses the DOM", file: "packages/hc/record.ts", code: "export const planted = () => document.title;",
     fails: "packages/tsconfig.bun.json", error: "TS2584" },
-  { what: "a package file the browser imports calls Bun", file: "packages/mux/relay-offer.ts", code: "export const planted = () => Bun.version;",
+  { what: "a package file the browser imports calls Bun", file: "packages/account/service-wire.ts", code: "export const planted = () => Bun.version;",
     fails: "packages/tsconfig.web.json", error: "TS2868" },
+  { what: "a relay transport file the browser imports calls Bun", file: "packages/mux/relay-offer.ts", code: "export const planted = () => Bun.version;",
+    fails: "packages/mux/tsconfig.web.json", error: "TS2868" },
+  { what: "a relay transport file the server imports uses the DOM", file: "packages/mux/relay-mux.ts", code: "export const planted = () => document.title;",
+    fails: "packages/mux/tsconfig.bun.json", error: "TS2584" },
   { what: "a wire contract file the browser imports calls Bun", file: "packages/protocol/pane-tokens.ts", code: "export const planted = () => Bun.version;",
     fails: "packages/protocol/tsconfig.web.json", error: "TS2868" },
   { what: "a wire contract file the server imports uses the DOM", file: "packages/protocol/runtime-api.ts", code: "export const planted = () => document.title;",
