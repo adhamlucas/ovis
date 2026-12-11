@@ -1,9 +1,10 @@
-import { afterEach, expect, it } from "bun:test";
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, symlinkSync } from "node:fs";
+import { afterEach, expect, it, spyOn } from "bun:test";
+import * as fs from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, statSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type RuntimeAgents, setRuntime, startRuntime } from "../herdr-core/runtime.ts";
-import { claimStateFolder, holdStateFolder, StateFolderRefusal } from "./state-folder.ts";
+import { claimStateFolder, holdStateFolder, StateFolderRefusal, stateFolderRefusal } from "./state-folder.ts";
 
 let cleanup = () => {};
 /** herdr-core's start points HERDR_SOCKET at its adapter: put back for the files that run after these */
@@ -85,4 +86,29 @@ it.skipIf(process.platform === "win32")("lets servers that serve herdr share the
   expect(() => holdStateFolder(dir)).toThrow(StateFolderRefusal);
   first();
   second();
+});
+
+it.skipIf(process.platform === "win32" || process.getuid?.() === 0)("a parent repairs the mode of the folder it checked alone, not of one a link puts in its place right before", () => {
+  const dir = scratch();
+  const state = join(dir, "state");
+  const shared = join(dir, "shared");
+  mkdirSync(state, { mode: 0o700 });
+  chmodSync(state, 0o300);
+  mkdirSync(shared, { mode: 0o700 });
+  chmodSync(shared, 0o750);
+  const real = fs.accessSync;
+  // the look at whether the folder may be read finds it may not, and a link to another folder takes its place at once
+  const swap = spyOn(fs, "accessSync").mockImplementation(((path: fs.PathLike, mode?: number) => {
+    try { real(path, mode); }
+    finally {
+      swap.mockRestore();
+      renameSync(state, `${state}.real`);
+      symlinkSync(shared, state);
+    }
+  }) as typeof fs.accessSync);
+  const restore = cleanup;
+  cleanup = () => { swap.mockRestore(); chmodSync(`${state}.real`, 0o700); restore(); };
+  const refused = stateFolderRefusal(state, { OVIS_STATE_DIR: state });
+  expect(statSync(shared).mode & 0o777).toBe(0o750);
+  expect(refused).toContain("Ovis cannot start");
 });

@@ -1,6 +1,6 @@
-import { lstatSync, mkdirSync } from "node:fs";
+import { accessSync, chmodSync, closeSync, constants, fstatSync, lstatSync, mkdirSync, openSync } from "node:fs";
 import { join } from "node:path";
-import { holdFolderForLife, holdForLife, OwnerGuardBusy } from "./owner-guard.ts";
+import { holdFolderForLife, holdForLife, OwnerGuardBusy, OwnerGuardUnavailable } from "./owner-guard.ts";
 
 /** on Windows, the file whose lock says which server serves herdr-core from a state folder */
 const STATE_OWNER = "herdr-core.own";
@@ -30,6 +30,14 @@ export function refuseDotSegments(path: string, setting: string, platform: NodeJ
 }
 
 /**
+ * With no OVIS_STATE_DIR, XDG_CONFIG_HOME names the state folder: its dot segments are refused (refuseDotSegments)
+ * before defaultStateDir's join drops them. An XDG_CONFIG_HOME an OVIS_STATE_DIR leaves unused is not looked at.
+ */
+export function refuseStateSettings(env: Readonly<Record<string, string | undefined>>, platform: NodeJS.Platform = process.platform): void {
+  if (!env["OVIS_STATE_DIR"]) refuseDotSegments(env["XDG_CONFIG_HOME"] ?? "", "XDG_CONFIG_HOME", platform);
+}
+
+/**
  * The state folder's entry as every check and writer names it, its dot segments refused (refuseDotSegments). On POSIX a
  * trailing slash makes a path to a link name the folder it points to, so it is checked, held and written as written
  * without one. Nothing else of the spelling is changed.
@@ -45,13 +53,13 @@ export function stateFolderEntry(given: string, platform: NodeJS.Platform = proc
  */
 export function refuseStateFolderEntry(stateDir: string, platform: NodeJS.Platform = process.platform): void {
   const entry = lstatSync(stateDir, { throwIfNoEntry: false });
-  if (entry?.isSymbolicLink()) throw new StateFolderRefusal(`the state directory is a link: ${stateDir}`);
-  if (entry === undefined || !realStateDirectory(stateDir)) throw new StateFolderRefusal(`Not a real state directory: ${stateDir}`);
-  if (platform !== "win32" && entry.uid !== process.geteuid?.()) throw new StateFolderRefusal("the state directory is not owned by this user");
+  if (entry?.isSymbolicLink()) throw new StateFolderRefusal(`the state directory is a link: ${stateDir}. Set OVIS_STATE_DIR to a real folder of your own instead`);
+  if (entry === undefined || !realStateDirectory(stateDir)) throw new StateFolderRefusal(`Not a real state directory: ${stateDir}. Set OVIS_STATE_DIR to a real folder of your own instead`);
+  if (platform !== "win32" && entry.uid !== process.geteuid?.()) throw new StateFolderRefusal(`the state directory is not owned by this user: ${stateDir}. Run Ovis as the account that owns it, or set OVIS_STATE_DIR to a folder of your own`);
 }
 
 const busy = (held: string, error: unknown): unknown =>
-  error instanceof OwnerGuardBusy ? new StateFolderRefusal(`Another Ovis owns this state directory: ${held} is held`) : error;
+  error instanceof OwnerGuardBusy ? new StateFolderRefusal(`Another Ovis owns this state directory: ${held} is held. Quit that Ovis first, or give this one its own OVIS_STATE_DIR`) : error;
 
 /**
  * The lock one server serving herdr-core from a state folder holds for its life: a kernel lock (owner-guard.ts), which a
@@ -79,4 +87,57 @@ export function claimStateFolder(stateDir: string, { heldHere }: { heldHere: boo
   if (heldHere || platform === "win32") return () => {};
   try { return holdFolderForLife(stateDir, "shared"); }
   catch (error) { throw busy(stateDir, error); }
+}
+
+/**
+ * What a process that starts a server checks of the app state folder before its first write there (the launch plan the
+ * Rust launcher runs, the TypeScript supervisor), on `given` as defaultStateDir names it, before anything resolves it:
+ * the settings and the spelling serve() refuses (refuseStateSettings, stateFolderEntry), then the server's own check
+ * (claimStateFolder) with its lease let go of at once. A parent holds no lease for its life, as the server it starts may
+ * hold the folder for herdr-core. A folder of this account's it may not read cannot be opened to try the lease: it is
+ * made the owner's alone first, as the server's start makes it (startRuntime), and tried again. A lease it still cannot
+ * try is no lease found: nothing is written. Returns why the folder cannot be used, said as the server says it, or null.
+ */
+export function stateFolderRefusal(given: string, env: Readonly<Record<string, string | undefined>>, platform: NodeJS.Platform = process.platform): string | null {
+  try {
+    refuseStateSettings(env, platform);
+    const stateDir = stateFolderEntry(given, platform);
+    try { claimStateFolder(stateDir, { heldHere: false }, platform)(); }
+    catch (error) {
+      // claimStateFolder checked the folder is this account's own before it tried the lease
+      if (!(error instanceof OwnerGuardUnavailable) || platform === "win32" || readable(stateDir) || !repairOwnMode(stateDir, platform)) throw error;
+      claimStateFolder(stateDir, { heldHere: false }, platform)();
+    }
+  } catch (error) {
+    if (error instanceof StateFolderRefusal) return `Ovis cannot start: ${error.message}.`;
+    if (error instanceof OwnerGuardUnavailable) return `Ovis cannot start: whether another Ovis holds the state directory could not be checked (${error.message}). Check that the folder is yours and readable, or set OVIS_STATE_DIR to a folder of your own.`;
+    throw error;
+  }
+  return null;
+}
+
+const readable = (dir: string): boolean => {
+  try { accessSync(dir, constants.R_OK); return true; } catch { return false; }
+};
+
+/** Linux's O_PATH: a handle that names a file or folder without opening it for reading */
+const O_PATH = 0o10000000;
+
+/**
+ * Makes the folder at `stateDir` its owner's alone (0700) on that folder itself, never on anything put in its place
+ * after it was checked: on Linux through a handle that names the folder without reading it (O_PATH, never following a
+ * link), checked to be a folder of this account's, and changed by its /proc entry. Elsewhere (macOS has no such handle
+ * on a folder it may not read), or when it cannot, nothing is changed and the start is refused. Returns whether it was.
+ */
+function repairOwnMode(stateDir: string, platform: NodeJS.Platform): boolean {
+  if (platform !== "linux") return false;
+  let fd: number;
+  try { fd = openSync(stateDir, O_PATH | constants.O_DIRECTORY | constants.O_NOFOLLOW); } catch { return false; }
+  try {
+    const seen = fstatSync(fd);
+    if (!seen.isDirectory() || seen.uid !== process.geteuid?.()) return false;
+    chmodSync(`/proc/self/fd/${fd}`, 0o700);
+    return true;
+  } catch { return false; }
+  finally { closeSync(fd); }
 }

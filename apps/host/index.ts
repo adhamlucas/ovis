@@ -72,7 +72,7 @@ import { PcAccountState } from "./account/pc-binding.ts";
 import { savedServerId } from "./relay/identity.ts";
 import { snapshotPorts } from "./account/snapshot-ports.ts";
 import { mergeLocalRevokes, migrateAccountState } from "./account/legacy-state.ts";
-import { claimStateFolder, realStateDirectory, refuseDotSegments, stateFolderEntry } from "./platform/state-folder.ts";
+import { claimStateFolder, realStateDirectory, refuseStateSettings, stateFolderEntry } from "./platform/state-folder.ts";
 import { deviceStoreRows } from "./account/device-store-rows.ts";
 import { mergeAccountState } from "./account/account-merge.ts";
 import { AccountMove } from "./account/account-move.ts";
@@ -829,14 +829,11 @@ export async function serve(): Promise<void> {
     console.log(machineHerdrBinary());
     if (process.env["OVIS_TOKEN"]) console.log(`OVIS_TOKEN is not used by the machine profile: this account's programs reach it on ${ownership.socket}, and its port tells anyone only that it is alive.`);
   } else {
-    // with no OVIS_STATE_DIR, XDG_CONFIG_HOME names the state folder: its dot segments are refused before defaultStateDir's
-    // join drops them, and an XDG_CONFIG_HOME an OVIS_STATE_DIR leaves unused is not looked at
-    if (!process.env["OVIS_STATE_DIR"]) {
-      try { refuseDotSegments(process.env["XDG_CONFIG_HOME"] ?? "", "XDG_CONFIG_HOME"); }
-      catch (err) {
-        console.error(`Ovis cannot start: ${err instanceof Error ? err.message : String(err)}.`);
-        process.exit(1);
-      }
+    // the settings that name the state folder, checked before defaultStateDir's join drops what they hold
+    try { refuseStateSettings(process.env); }
+    catch (err) {
+      console.error(`Ovis cannot start: ${err instanceof Error ? err.message : String(err)}.`);
+      process.exit(1);
     }
     // a folder a machine profile marked is its own, with or without the preview, before anything reads, moves or writes it
     const refusal = profileFolderRefusal(defaultStateDir());
