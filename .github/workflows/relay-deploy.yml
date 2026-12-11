@@ -5,7 +5,7 @@ name: Relay deploy
 on:
   push:
     branches: [main]
-    paths: ['apps/relay/**', 'packages/crypto/relay-server-proof.ts', 'packages/protocol/relay-pass.ts', 'scripts/with-relay-build-layout.ts']
+    paths: ['apps/relay/**', 'packages/crypto/relay-server-proof.ts', 'packages/protocol/relay-pass.ts', 'scripts/with-relay-build-layout.ts', 'package.json', 'bun.lock', '.github/workflows/relay-deploy.yml', 'scripts/relay-deploy-fingerprint.ts', 'scripts/source-scan.ts', 'tsconfig.json']
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,9 +22,51 @@ jobs:
       actions: read
       # CI verdict reads the pull request's current title (none in this run, but the called job asks for it)
       pull-requests: read
-  deploy:
+  changes:
+    name: Compare with the deployed Worker
     needs: validate
     if: github.ref == 'refs/heads/main'
+    # no secret and no environment. The fingerprint is built without a token; the comparison only reads the Actions API
+    # for the newest deploy attempt and its receipt (scripts/relay-deploy-fingerprint.ts)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+    outputs:
+      deploy: ${{ steps.answer.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-ci
+        with:
+          cache: none
+      - run: bun install --frozen-lockfile
+      - name: Fingerprint what would deploy
+        run: bun scripts/relay-deploy-fingerprint.ts --write "$RUNNER_TEMP/relay-fingerprint"
+      - name: Compare with the newest deploy's receipt
+        id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun scripts/relay-deploy-fingerprint.ts --compare "$RUNNER_TEMP/relay-fingerprint"
+      # GitHub compares strings without case, so only the comparison's exact lowercase `false` becomes a skip
+      - name: Publish the answer
+        id: answer
+        env:
+          ANSWER: ${{ steps.compare.outputs.deploy }}
+        run: |
+          case "$ANSWER" in
+            false) echo "deploy=false" >> "$GITHUB_OUTPUT" ;;
+            *) echo "deploy=true" >> "$GITHUB_OUTPUT" ;;
+          esac
+  deploy:
+    needs: [validate, changes]
+    # a push skips the production environment only when the comparison finished and said deploy=false; a run started
+    # by hand, a comparison that failed or gave no answer, and any change ask for approval (scripts/relay-deploy-fingerprint.ts)
+    if: always() && github.ref == 'refs/heads/main' && needs.validate.result == 'success' && (github.event_name == 'workflow_dispatch' || needs.changes.result != 'success' || needs.changes.outputs.deploy != 'false')
     # GitHub-hosted only: the Cloudflare token never reaches the shared self-hosted runners
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -59,13 +101,25 @@ jobs:
             exit 0
           fi
           echo "ready=true" >> "$GITHUB_OUTPUT"
+      # an input the fingerprint cannot read stops only the receipt, not an approved deploy (the next push then asks)
+      - name: Fingerprint what deploys
+        id: fingerprint
+        if: steps.secrets.outputs.ready == 'true'
+        continue-on-error: true
+        run: bun scripts/relay-deploy-fingerprint.ts --write "$RUNNER_TEMP/relay-fingerprint"
       - name: Deploy the Worker
+        id: deploy
         if: steps.secrets.outputs.ready == 'true'
         working-directory: apps/relay
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: bun ../../scripts/with-relay-build-layout.ts bunx wrangler@4.156.0 deploy
+      # the receipt the next push compares with: written right after the upload, so a failed health check below still
+      # records what production now runs
+      - name: Record what was deployed
+        if: steps.deploy.outcome == 'success' && steps.fingerprint.outcome == 'success'
+        run: echo "::notice title=Relay deploy receipt::relay-deploy-receipt $(cat "$RUNNER_TEMP/relay-fingerprint")"
       - name: Check the relay answers
         if: steps.secrets.outputs.ready == 'true'
         run: |
