@@ -54,7 +54,7 @@ it("closes only that socket with 1011 when a frame fails outside the frame handl
   const { handler, client } = socket(false);
   const closed: number[] = [];
   client.close = (code?: number) => { closed.push(code ?? 0); };
-  client.data.relay = { message() { throw new TypeError("relay frame failed"); } } as unknown as typeof client.data.relay;
+  client.data.relay = { message() { throw new TypeError("relay frame failed"); } } as unknown as NonNullable<typeof client.data.relay>;
   const logged = spyOn(console, "error").mockImplementation(() => {});
   try {
     await handler.message(client, "{\"type\":\"ping\"}");
