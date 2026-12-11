@@ -1,33 +1,24 @@
 /** Native Codex rollouts contain both display events and model context. */
 import { Database } from "bun:sqlite";
-import { closeSync, readdirSync, readFileSync, readlinkSync, readSync, realpathSync, statSync } from "node:fs";
-import { open } from "node:fs/promises";
+import { closeSync, readdirSync, readSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import nodePath, { join } from "node:path";
 import type { HerdrPane } from "../../../../packages/protocol/protocol.ts";
-import { processStartedAt, processStartIdentity, processStartLowerBound, processStartUpperBound } from "../../platform/process-start.ts";
-import { sameDirectory } from "../../platform/directory-key.ts";
+import { processStartedAt, processStartLowerBound, processStartUpperBound } from "../../platform/process-start.ts";
 import { ConversationReadPending, type FileIdentity, openBound, readBound } from "../common/conversation-shared.ts";
 import type { AgentInfo } from "../../../../packages/protocol/runtime-api.ts";
-import { agentGet, HerdrError, paneGet, paneProcessInfo, paneRead, sessionSnapshot, type ProcessInfo } from "../../herdr/client.ts";
-import { kiroCodexProcess, kiroNested, kiroWrapper } from "./kiro-terminal.ts";
+import { paneRead, sessionSnapshot, type ProcessInfo } from "../../herdr/client.ts";
 import { resolveAgent } from "../common/pane-context.ts";
 import { codexStartScreenUnused } from "../common/start-screen.ts";
-import { servedConversations } from "../../approvals/codex.ts";
-import { launchFolder } from "../../approvals/codex-server-wire.ts";
-import { codexAppServerSocket, type CodexConversationMode, isCodexExecutable, optionValue } from "./codex-executable.ts";
-import { tmuxCodexProcess, tmuxWrapper } from "./tmux-terminal.ts";
-import { codexUnixPeer } from "./codex-unix-peer.ts";
-import { descriptorTargets, sameDescriptors, socketInodes } from "../../platform/unix-peer.ts";
 import { windowsHeldFile } from "../../platform/windows-held-file.ts";
-import { recentProcessTable } from "../common/agent-processes.ts";
-import { descendantProcesses, type ProcessRow } from "../../platform/windows-processes.ts";
 import { type RecordValue, record, string, UUID, contentText, parseCodexTranscript } from "./codex-transcript-parser.ts";
 import { normalizeDisplay, promptKey, markedDisplay, codexScreenParts, answerAnchor, CODEX_TURN_FOOTER, endsInTurnFooter, alnum, collapsed, completedRowsMatch, completedAnswerMatches, idleTurnFooter, footedAnswer, withoutFences, withoutParens, bareLetters, stampOf, type Candidate, endedOn, lastTurnOf, finishedOf, askedOf, unfinishedOf, toldOf, underWay, saidBy, saidInLead, askedAsShown, footedView, turnless, shownBlocks, type Anchor, wordsEnding, spoken, answersOf, turnsOf, type FootedTurn, saidText, type Said, mayShowWords, cutAtLinkTargets, newestAnswersShown } from "./codex-screen-match.ts";
 import { type CodexFirstExchangeCandidate, normalizePrompt, codexExchanges, displayedFirstExchange, matchingCodexExchanges } from "./codex-first-exchange.ts";
-import { WRITER_LOCK, HELD_THREAD_LIMIT, heldThreadIds, tailSaid, scanSaid, HISTORY_BYTES, shownAnswers } from "./codex-held-threads.ts";
+import { HELD_THREAD_LIMIT, heldThreadIds, tailSaid, scanSaid, HISTORY_BYTES, shownAnswers } from "./codex-held-threads.ts";
 import { rolloutHeader, ROLLOUT_NAME, codexPeersIn, storedCwdCondition, storeRolloutPath, compressedRollout, codexRolloutPath } from "./codex-rollout-paths.ts";
 import { CodexStoreChanged, openCodexStore, storeUnchanged, processCodexHome, certainProcessCodexHome, interactive } from "./codex-home.ts";
+import { codexProcessesOf, codexAgentInfo, openRollouts, ownServerRollout, servedRollouts, tmuxRollout } from "./codex-processes.ts";
+import { type CodexThreadRow, SHORT_THREAD_LIMIT, safeShortThreads, withoutOtherCodexStores, reportedRollout } from "./codex-thread-owners.ts";
 
 export const defaultCodexHome = (): string => process.env["CODEX_HOME"] || join(homedir(), ".codex");
 
@@ -837,85 +828,8 @@ function theirs(rollouts: string[], paneId: string, claimed: ReadonlySet<string>
   return rollouts.filter((rollout) => !elsewhere.has(rollout) && !claimed.has(rollout));
 }
 
-/**
- * On Windows, herdr names only the shell (`pwsh.exe`) in `foreground_processes`, so Codex
- * started inside a shell is resolved from that shell's descendants in the process table.
- */
-export async function windowsShellCodex(
-  shellPid: number,
-  table: () => Promise<ProcessRow[]> = recentProcessTable,
-): Promise<{ pid: number; argv: string[] }[] | null> {
-  const rows = await table();
-  if (rows.length === 0) return null;
-  return descendantProcesses(rows, shellPid).filter(
-    (entry) => Number.isSafeInteger(entry.pid) && entry.pid > 1 && isCodexExecutable(entry.argv),
-  );
-}
-
 export async function paneCodexProcess(paneId: string, known?: ProcessInfo | null): Promise<{ pid: number; argv?: string[] } | null> {
   return (await codexProcessesOf(paneId, known)).list[0] ?? null;
-}
-
-export async function codexProcessesOf(
-  paneId: string,
-  known?: ProcessInfo | null,
-  platform = process.platform,
-  table: () => Promise<ProcessRow[]> = recentProcessTable,
-): Promise<{ list: { pid: number; argv?: string[]; argvState?: CodexConversationMode }[]; key: string }> {
-  const processInfo = known !== undefined ? known ?? undefined : await paneProcessInfo(paneId);
-  if (tmuxWrapper(processInfo)) {
-    const attached = await tmuxCodexProcess(processInfo);
-    return attached === null ? { list: [], key: "" } : { list: [attached], key: `tmux:${attached.identity}` };
-  }
-  // herdr's schema allows `argv: null`; this reader has always read argv as absent or a list
-  // (the cast is the inline result type herdrRpc was given before the typed seam)
-  const list = ((processInfo?.foreground_processes ?? []) as { pid: number; argv?: string[] }[])
-    .map((foreground) => {
-      if (foreground.argv?.length || platform !== "linux") return foreground;
-      // herdr can report only pid/name. Read this process, never infer argv from
-      // its name; an exited or inaccessible process provides no binding evidence.
-      try {
-        return { ...foreground, argv: readFileSync(`/proc/${foreground.pid}/cmdline`, "utf8").split("\0") };
-      } catch { return foreground; }
-    })
-    .filter((foreground) => isCodexExecutable(Array.isArray(foreground.argv) ? foreground.argv : []));
-  if (list.length === 0 && platform === "win32") {
-    const shell = processInfo?.shell_pid;
-    if (typeof shell === "number" && Number.isSafeInteger(shell) && shell > 1) {
-      const descendants = await windowsShellCodex(shell, table);
-      if (descendants && descendants.length > 0) {
-        return { list: descendants, key: descendants.map((process) => process.pid).sort((left, right) => left - right).join(",") };
-      }
-    }
-  }
-  if (list.length === 0) {
-    const nested = await kiroCodexProcess(processInfo);
-    // A PID can be reused between reads: the verified births identify the whole nested chain.
-    if (nested !== null) return { list: [nested], key: `kiro:${nested.identity}` };
-  }
-  return { list, key: list.map((process) => process.pid).sort((left, right) => left - right).join(",") };
-}
-
-async function codexAgentInfo(paneId: string): Promise<Pick<AgentInfo, "agent_session" | "terminal_title" | "terminal_title_stripped" | "cwd" | "foreground_cwd"> & { nestedTerminal?: true; unlabelled?: true; processRead?: { info: ProcessInfo | undefined } }> {
-  try {
-    const agent = await agentGet(paneId);
-    let processRead: { info: ProcessInfo | undefined } | undefined;
-    const info = await paneProcessInfo(paneId).then((answer) => (processRead = { info: answer }).info, () => undefined);
-    return { ...agent, ...kiroNested(info, agent.agent === "codex") ? { nestedTerminal: true as const } : {}, ...processRead ? { processRead } : {} };
-  }
-  catch (error) {
-    if (!(error instanceof HerdrError) || error.code !== "agent_not_found") throw error;
-    let processRead: { info: ProcessInfo | undefined } | undefined;
-    const info = await paneProcessInfo(paneId).then((answer) => (processRead = { info: answer }).info, () => undefined);
-    if (kiroWrapper(info)) {
-      const pane = await paneGet(paneId);
-      // Never revive an earlier occupant's session report through a shell wrapper.
-      return { ...pane, agent_session: undefined, nestedTerminal: true };
-    }
-    const pane = await paneGet(paneId);
-    return { ...pane, ...(pane.agent_session?.agent === "codex" ? {} : { agent_session: undefined }), unlabelled: true as const,
-      ...(kiroNested(info, false) ? { nestedTerminal: true as const } : {}), ...(processRead ? { processRead } : {}) };
-  }
 }
 
 const claimChecks = new Map<string, { panes: string; at: number }>();
@@ -965,100 +879,6 @@ async function claimedByOtherPanes(paneId: string, cwd: string, threads: string[
   return claimed;
 }
 
-interface CodexThreadRow {
-  rolloutPath: string;
-  firstUserMessage: string | null;
-  createdAtMs: number;
-}
-
-const SHORT_THREAD_LIMIT = 32;
-const SHORT_ROLLOUT_LIMIT = 1024 * 1024;
-interface ShortScan { offset: number; retained: number; text: string; dead: boolean }
-
-// A chat polls every 2 s and nothing binds a short match. Rollouts only grow, so an unchanged
-// one is not read again and a grown one is read from where the last read stopped.
-const shortScans = new Map<string, { ino: number; size: number; mtimeMs: number; scan: ShortScan }>();
-const strictUtf8 = new TextDecoder("utf-8", { fatal: true });
-
-async function scanShortText(path: string, size: number, from: ShortScan): Promise<ShortScan> {
-  const fd = await open(path, "r");
-  const buffer = Buffer.alloc(64 * 1024);
-  let { offset, retained, text } = from;
-  let carry = Buffer.alloc(0), position = offset;
-  const dead = (): ShortScan => ({ offset, retained, text, dead: true });
-  try {
-    while (position < size) {
-      const { bytesRead: length } = await fd.read(buffer, 0, Math.min(buffer.length, size - position), position);
-      if (length === 0) break;
-      position += length;
-      carry = Buffer.concat([carry, buffer.subarray(0, length)]);
-      let start = 0, newline: number;
-      while ((newline = carry.indexOf(10, start)) >= 0) {
-        if (newline - start > SHORT_ROLLOUT_LIMIT) return dead();
-        let line: string, entry: Record<string, unknown>;
-        try {
-          line = strictUtf8.decode(carry.subarray(start, newline));
-          entry = record(JSON.parse(line));
-        } catch { return dead(); }
-        const payload = record(entry.payload);
-        if (entry.type === "response_item" && payload.type === "message"
-          || entry.type === "event_msg" && (payload.type === "user_message" || payload.type === "agent_message")) {
-          retained += newline - start + 1;
-          if (retained > SHORT_ROLLOUT_LIMIT) return dead();
-          text += line + "\n";
-        }
-        offset += newline - start + 1;
-        start = newline + 1;
-      }
-      carry = carry.subarray(start);
-      if (carry.length > SHORT_ROLLOUT_LIMIT) return dead();
-    }
-    return { offset, retained, text, dead: false };
-  } finally { await fd.close(); }
-}
-
-async function safeShortThreads(rows: readonly CodexThreadRow[], home: string): Promise<CodexFirstExchangeCandidate[] | null> {
-  if (rows.length === 0 || rows.length > SHORT_THREAD_LIMIT) return null;
-  const candidates: CodexFirstExchangeCandidate[] = [];
-  for (const row of rows) {
-    const path = codexRolloutPath(row.rolloutPath, home);
-    if (path === null) return null;
-    try {
-      const stat = statSync(path);
-      const header = rolloutHeader(path);
-      if (!stat.isFile() || stat.size <= 0 || header === null
-        || Object.keys(record(header.history_base)).length > 0) return null;
-      const cached = shortScans.get(path);
-      const sameFile = cached !== undefined && cached.ino === stat.ino;
-      let scan: ShortScan;
-      if (sameFile && cached.size === stat.size && cached.mtimeMs === stat.mtimeMs) {
-        scan = cached.scan;
-      } else {
-        const grown = sameFile && stat.size > cached.size;
-        scan = grown && cached.scan.dead ? cached.scan
-          : await scanShortText(path, stat.size, grown ? cached.scan : { offset: 0, retained: 0, text: "", dead: false });
-        const after = statSync(path);
-        if (after.size !== stat.size || after.ino !== stat.ino || after.mtimeMs !== stat.mtimeMs) return null;
-        shortScans.delete(path);
-        shortScans.set(path, { ino: stat.ino, size: stat.size, mtimeMs: stat.mtimeMs, scan });
-        if (shortScans.size > 128) shortScans.delete(shortScans.keys().next().value!);
-      }
-      if (scan.dead || scan.offset !== stat.size) return null;
-      const text = scan.text;
-      const exchanges = codexExchanges(text);
-      const stored = normalizePrompt(row.firstUserMessage ?? "");
-      if (stored !== "" && (exchanges[0] === undefined || normalizePrompt(exchanges[0].user) !== stored)) return null;
-      candidates.push({
-        path,
-        text,
-        firstUserMessage: row.firstUserMessage,
-        createdAtMs: row.createdAtMs,
-      });
-    } catch { return null; }
-  }
-  return candidates;
-}
-
 async function heldByOtherPanes(
   paneId: string, cwd: string, threads: string[], rows: readonly CodexThreadRow[], home: string, panes: HerdrPane[],
   rolloutOf: (row: CodexThreadRow) => string,
@@ -1103,47 +923,6 @@ async function peersFirstExchanges(
     if (screens.some((screen, index) => index !== owner && matchingCodexExchanges(screen, thread, 1).length > 0)) return null;
   }
   return new Set(owners.keys());
-}
-
-async function withoutOtherCodexStores(
-  panes: HerdrPane[], paneId: string, cwd: string, home: string, processes: readonly { pid: number; argv?: string[] }[],
-): Promise<HerdrPane[]> {
-  const remote = (list: readonly { argv?: string[] }[]) =>
-    list.some(({ argv }) => argv?.some((arg) => arg === "--remote" || arg.startsWith("--remote=")));
-  const rival = (pane: HerdrPane) => pane.pane_id !== paneId && resolveAgent(pane).agent === "codex"
-    && (pane.cwd == null || sameDirectory(pane.cwd, cwd));
-  if (processes.length === 0 || remote(processes) || !panes.some(rival)) return panes;
-  const databaseIdentity = (home: string): string | null => {
-    const file = statSync(realpathSync(join(home, "state_5.sqlite")), { bigint: true });
-    return file.isFile() ? `${file.dev}:${file.ino}` : null;
-  };
-  const storesOf = async (list: readonly { pid: number; argv?: string[] }[]): Promise<(string | null)[]> =>
-    Promise.all(list.map(async ({ pid, argv }) => {
-      const named = await certainProcessCodexHome(pid, argv ?? []);
-      return named === null ? null : databaseIdentity(named);
-    }));
-  const unread = (info: ProcessInfo | undefined) => (info?.foreground_processes ?? []).some(({ pid, argv }) => {
-    if (argv?.length) return false;
-    if (process.platform !== "linux") return true;
-    try { return readFileSync(`/proc/${pid}/cmdline`, "utf8").length === 0; } catch { return true; }
-  });
-  let store: string | null;
-  try {
-    store = databaseIdentity(home);
-    if (store === null || unread(await paneProcessInfo(paneId))
-      || (await storesOf(processes)).some((actual) => actual !== store)) return panes;
-  } catch { return panes; }
-  const kept = await Promise.all(panes.map(async (pane) => {
-    if (!rival(pane)) return pane;
-    try {
-      const info = await paneProcessInfo(pane.pane_id);
-      if (unread(info)) return pane;
-      const { list } = await codexProcessesOf(pane.pane_id, info ?? null);
-      if (list.length === 0 || remote(list)) return pane;
-      return (await storesOf(list)).every((theirs) => theirs !== null && theirs !== store) ? null : pane;
-    } catch { return pane; }
-  }));
-  return kept.filter((pane) => pane !== null);
 }
 
 async function shortThreadFromProcess(
@@ -1206,21 +985,6 @@ async function shortThreadFromProcess(
   finally { db?.close(); }
 }
 
-function reportedRollout(session: AgentInfo["agent_session"], home: string): string | null {
-  if (!session?.value) return null;
-  if (session.kind === "path") return codexRolloutPath(session.value, home);
-  if (!UUID.test(session.value)) return null;
-  let db: Database | undefined;
-  try {
-    const opened = openCodexStore(home);
-    db = opened.db;
-    const row = db.query<{ rollout_path: string }, [string]>("SELECT rollout_path FROM threads WHERE id = ?").get(session.value);
-    opened.settled();
-    return row ? codexRolloutPath(row.rollout_path, home) : null;
-  } catch { return null; }
-  finally { db?.close(); }
-}
-
 /**
  * Whether the thread herdr reports for this pane (`reported`, its rollout) is the pane's own new
  * conversation by what the store and the processes say, before its screen shows an answer: a first
@@ -1268,227 +1032,6 @@ async function freshReportedThread(
     return true;
   } catch { return false; }
   finally { db?.close(); }
-}
-
-/** The pane's Codex processes, and the rollouts they hold open (lsof on macOS, /proc elsewhere): one alone is the pane's. */
-async function openRollouts(paneId: string, home: string, known?: ProcessInfo | null) {
-  const { list: codexProcesses, key: processes } = await codexProcessesOf(paneId, known);
-  return { codexProcesses, processes, ...await readHeldRollouts(codexProcesses, home) };
-}
-
-async function readHeldRollouts(codexProcesses: readonly { readonly pid: number }[], home: string) {
-  const open = new Set<string>();
-  // the exact dev:ino of the file each held rollout is, as the process holds it: a rename over its path cannot change it (#3402)
-  const held = new Map<string, string>();
-  const conflicted = new Set<string>();
-  let complete = true;
-  if (globalThis.process.platform === "darwin" && codexProcesses.length > 0) {
-    // lsof is available on macOS, where /proc does not exist. Keep the same
-    // canonical-store and unambiguous-open-file checks as the Linux path. One run
-    // for every Codex process of the pane (a wrapper and the binary are two), and
-    // -b keeps lsof off the stat calls it does not need for a name: a chat reads this up
-    // to every 2 s while its transcript changes, the conversation monitor every 5 s, and
-    // each run costs about 20 ms of process start and kernel walk
-    // D and i (device and inode of each file) come from the open file itself, as with -b lsof makes no stat call (#3402)
-    let text: string;
-    try {
-      const child = Bun.spawn(["/usr/sbin/lsof", "-nPbw", "-a", "-p", codexProcesses.map((process) => process.pid).join(","), "-FfnDi"], { stdout: "pipe", stderr: "ignore", timeout: 3000 });
-      text = await new Response(child.stdout).text();
-      if (await child.exited !== 0) return { open, held, complete: false };
-    } catch { return { open, held, complete: false }; }
-    // each file's D and i lines come before its name; a new descriptor or process starts a new file
-    let device: bigint | null = null;
-    let inode: bigint | null = null;
-    let numbered = false;
-    for (const line of text.split("\n")) {
-      if (line.startsWith("f") || line.startsWith("p")) {
-        device = null; inode = null; numbered = /^f\d+$/.test(line);
-        continue;
-      }
-      if (line.startsWith("D")) { try { device = BigInt(line.slice(1)); } catch { device = null; } continue; }
-      if (line.startsWith("i")) { try { inode = BigInt(line.slice(1)); } catch { inode = null; } continue; }
-      if (!line.startsWith("n")) continue;
-      // a name ends its file: its D and i never carry over to the next one
-      const identity = device !== null && inode !== null ? `${device}:${inode}` : null;
-      device = null;
-      inode = null;
-      if (!numbered || !line.endsWith(".jsonl")) continue;
-      const path = codexRolloutPath(line.slice(1), home);
-      if (!path) continue;
-      open.add(path);
-      // a file lsof named without both, or two files under one path, prove nothing
-      if (identity === null || conflicted.has(path) || (held.has(path) && held.get(path) !== identity)) { held.delete(path); conflicted.add(path); }
-      else held.set(path, identity);
-    }
-  }
-  for (const process of codexProcesses) {
-    if (globalThis.process.platform === "darwin") continue;
-    let descriptors: string[];
-    try { descriptors = readdirSync(`/proc/${process.pid}/fd`); } catch { complete = false; continue; }
-    if (descriptors.length > 512) complete = false;
-    for (const descriptor of descriptors.slice(0, 512)) {
-      try {
-        const link = `/proc/${process.pid}/fd/${descriptor}`;
-        const target = readlinkSync(link);
-        if (!target.endsWith(".jsonl")) continue;
-        const path = codexRolloutPath(target, home);
-        if (!path) continue;
-        open.add(path);
-        // stat through the descriptor link names the open file itself, not what its path names now; the name read
-        // again after it must be the same, or the descriptor was closed and reused in between and proves nothing
-        let identity: string | null = null;
-        try {
-          const proven = statSync(link, { bigint: true });
-          if (readlinkSync(link) === target) identity = `${proven.dev}:${proven.ino}`;
-        } catch {}
-        // two files held under one path, or one whose identity could not be read, prove nothing
-        if (identity === null || conflicted.has(path) || (held.has(path) && held.get(path) !== identity)) { held.delete(path); conflicted.add(path); }
-        else held.set(path, identity);
-      } catch { complete = false; }
-    }
-  }
-  return { open, held, complete };
-}
-
-type RolloutDescriptorProof = { readonly path: string; readonly identity: string; readonly server?: string };
-
-/**
- * The rollout the Codex app server beside a pane's TUI holds, with the identity of the held file. A TUI on
- * `codex --remote unix://<socket>` holds no rollout: the server its launcher started beside it does
- * (apps/host/approvals/codex.ts). That server is the TUI's own when it is the TUI's sibling under the launcher or its child, its
- * command line names the socket the TUI names, and the kernel shows that TUI is its sole connected client (on a kernel
- * that names no peers, that the server has one client and Ovis launched it for this TUI: codexUnixPeer).
- * null when no such server is proven: the lookup goes on as before. "unproven" when it is, but does not say which
- * conversation the TUI shows: it holds more or other than one rollout and that thread's write flock (a /new not
- * written yet, a resume), or its descriptors or its birth changed while they were read. Linux only.
- */
-async function ownServerRollout(codexProcesses: readonly { pid: number; argv?: string[] }[], home: string): Promise<RolloutDescriptorProof | "unproven" | null> {
-  if (globalThis.process.platform !== "linux") return null;
-  const servers = new Map<number, { readonly socket: string; readonly tui: number }>();
-  for (const tui of codexProcesses) {
-    const remote = optionValue(tui.argv ?? [], "--remote");
-    if (remote === null || !remote.startsWith("unix:///")) continue;
-    try {
-      const stat = readFileSync(`/proc/${tui.pid}/stat`, "utf8");
-      const parent = Number(stat.slice(stat.lastIndexOf(")") + 2).split(" ")[1]);
-      for (const owner of [tui.pid, parent]) {
-        let children: number[];
-        try { children = readFileSync(`/proc/${owner}/task/${owner}/children`, "utf8").trim().split(/\s+/).map(Number); }
-        catch { continue; }
-        for (const pid of children) {
-          if (pid === tui.pid || !Number.isInteger(pid) || pid <= 0) continue;
-          let argv: string[];
-          try { argv = readFileSync(`/proc/${pid}/cmdline`, "utf8").split("\0"); } catch { continue; }
-          if (codexAppServerSocket(argv) === remote) servers.set(pid, { socket: remote.slice("unix://".length), tui: tui.pid });
-        }
-      }
-    } catch { return null; }
-  }
-  if (servers.size !== 1) return null;
-  const [entry] = servers;
-  if (entry === undefined) return null;
-  const [server, { socket, tui }] = entry;
-  const born = processStartIdentity(server);
-  const tuiBorn = processStartIdentity(tui);
-  const before = descriptorTargets(server);
-  const tuiBefore = descriptorTargets(tui);
-  if (born === null || tuiBorn === null || before === null || tuiBefore === null) return "unproven";
-  let socketFile: string;
-  let lockFolder: string;
-  let table: string;
-  let peer: string | null;
-  try {
-    // 0.171 makes the socket a link to the one it listens on (serverSocket)
-    socketFile = realpathSync(socket);
-    lockFolder = join(realpathSync(home), "thread-writer-locks");
-    peer = await codexUnixPeer({ path: socketFile, server: socketInodes(before), tui: socketInodes(tuiBefore), launched: launchFolder(nodePath.dirname(socket)) });
-    table = readFileSync("/proc/locks", "utf8");
-  } catch { return "unproven"; }
-  if (peer === null) return "unproven";
-  const rollouts = new Map<string, string | null>();
-  const opened = new Set<string>();
-  for (const [descriptor, target] of before) {
-    try {
-      const link = `/proc/${server}/fd/${descriptor}`;
-      if (nodePath.dirname(target) === lockFolder) {
-        if (!WRITER_LOCK.test(nodePath.basename(target))) return "unproven";
-        opened.add(statSync(link, { bigint: true }).ino.toString());
-        continue;
-      }
-      if (!target.endsWith(".jsonl")) continue;
-      const path = codexRolloutPath(target, home);
-      if (path === null) continue;
-      // as openRollouts: the file the descriptor holds, its name read again after the stat
-      const proven = statSync(link, { bigint: true });
-      const identity = readlinkSync(link) === target ? `${proven.dev}:${proven.ino}` : null;
-      // two files held under one path prove nothing
-      rollouts.set(path, rollouts.has(path) && rollouts.get(path) !== identity ? null : identity);
-    } catch { return "unproven"; }
-  }
-  // each lock file it has open must be its own write flock in the kernel's table: an open file alone is no lock
-  const flocked = new Set(table.split("\n").flatMap((line) => {
-    const lock = /^\d+:\s+FLOCK\s+\S+\s+WRITE\s+(\d+)\s+[0-9a-f]+:[0-9a-f]+:(\d+)\s/.exec(line);
-    return lock !== null && Number(lock[1]) === server ? [lock[2]!] : [];
-  }));
-  if (!sameDescriptors(before, descriptorTargets(server)) || !sameDescriptors(tuiBefore, descriptorTargets(tui))
-    || processStartIdentity(server) !== born || processStartIdentity(tui) !== tuiBorn || rollouts.size !== 1 || opened.size !== 1) return "unproven";
-  const [path, identity] = [...rollouts][0]!;
-  const id = ROLLOUT_NAME.exec(nodePath.basename(path))?.[1]?.toLowerCase();
-  const [lockInode] = [...opened];
-  let lockOfThread: string;
-  try { lockOfThread = statSync(join(lockFolder, `${id}.lock`), { bigint: true }).ino.toString(); } catch { return "unproven"; }
-  if (identity === null || id === undefined || lockOfThread !== lockInode || !flocked.has(lockInode!)) return "unproven";
-  return { path, identity, server: `${server}:${born}:${peer}` };
-}
-
-/**
- * The conversations the Codex server Ovis started beside a pane's one TUI holds for it, as that server says
- * (approvals/codex.ts servedConversations): only that TUI is on it, so none is another pane's. `only` for the one it
- * holds, written in `home` under its own name, with the identity of its file; `among` for the written ones of `home`
- * when it holds more (a /new, a /resume of a thread still loaded), none written yet, or it did not tell. null where Ovis
- * has no connection to such a server: the lookup goes on as before.
- */
-async function servedRollouts(paneId: string, codexProcesses: readonly { argv?: string[] }[], home: string): Promise<{ only: { path: string; identity: string } } | { among: string[]; running?: true } | null> {
-  if (codexProcesses.length !== 1) return null;
-  const threads = await servedConversations(paneId, codexProcesses[0]!.argv ?? []);
-  if (threads === null) return null;
-  // the pane's server did not tell: no folder or screen evidence stands in for it
-  if (threads === "unknown") return { among: [] };
-  // one that runs a turn now may show an answer its rollout does not hold yet
-  const among = threads.flatMap(({ threadId, path }) => {
-    const rollout = path === null ? null : codexRolloutPath(path, home);
-    // the file the store resolves the path to must be that thread's, not one a link in the store leads to
-    return rollout !== null && ROLLOUT_NAME.exec(nodePath.basename(rollout))?.[1]?.toLowerCase() === threadId.toLowerCase() ? [rollout] : [];
-  });
-  if (threads.length === 1 && among.length === 1) {
-    try {
-      const file = statSync(among[0]!, { bigint: true });
-      return { only: { path: among[0]!, identity: `${file.dev}:${file.ino}` } };
-    } catch { return { among: [] }; }
-  }
-  return { among, ...(threads.some(({ running }) => running) ? { running: true as const } : {}) };
-}
-
-/** The only native histories behind tmux are those proved by descriptors, while still attached. */
-async function tmuxRollout(paneId: string, home: string, found: Awaited<ReturnType<typeof openRollouts>>): Promise<{ path: string; identity: string } | null> {
-  const { codexProcesses, processes } = found;
-  const [tui] = codexProcesses;
-  if (tui === undefined) return null;
-  const readProof = async (scan?: Awaited<ReturnType<typeof readHeldRollouts>>): Promise<RolloutDescriptorProof | "unproven" | null> => {
-    if (tui.argvState === "remote") return ownServerRollout(codexProcesses, home);
-    if (tui.argvState !== "local") return null;
-    const { open, held, complete } = scan ?? await readHeldRollouts(codexProcesses, home);
-    const [path] = open;
-    if (!complete || open.size !== 1 || path === undefined) return null;
-    const identity = held.get(path);
-    return identity === undefined ? null : { path, identity };
-  };
-  const proof = await readProof(found);
-  if (proof === null || proof === "unproven") return null;
-  const again = await codexProcessesOf(paneId).catch(() => null);
-  if (again?.key !== processes) return null;
-  const after = await readProof();
-  return after !== null && after !== "unproven" && after.path === proof.path && after.identity === proof.identity && after.server === proof.server ? after : null;
 }
 
 /**
