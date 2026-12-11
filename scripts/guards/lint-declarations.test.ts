@@ -4,8 +4,22 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, 
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { repo } from "../source-scan.ts";
-import { LintSetupError, gitAt, lint, lintCounts, readReport, writeMoves } from "../ratchets/lint.ts";
+import { LintSetupError, gitAt, lint, lintCounts, lintReads, readReport, writeMoves } from "../ratchets/lint.ts";
 import { LINT_CORRECTNESS } from "../ratchets/measure.ts";
+
+describe("the project a type-aware lint reads a file in", () => {
+  const read = (file: string): string => readFileSync(join(repo, file), "utf8");
+
+  // tsgolint takes a file's project from the nearest tsconfig.json and its references alone (a reference only when
+  // composite): a file that config excludes, and that only tsconfig.tools.json checks, is linted in an inferred program
+  // without the project's types, together with whatever else that lint run left unmatched, so `node:http`'s Server
+  // resolved in a run of every folder and was an error type in a run of apps/host alone.
+  it("is tsconfig.json for every file the lint reads under the folders it includes: it excludes none of them", () => {
+    const reads = lintReads(read("package.json"), read(".oxlintrc.json"));
+    const { exclude = [] } = JSON.parse(read("tsconfig.json")) as { exclude?: string[] };
+    expect(exclude.filter((entry) => !entry.includes("*") && reads(entry)), "Check these files with tsconfig.json instead of excluding them: type-aware lint finds no other project for them.").toEqual([]);
+  });
+});
 
 describe("the declarations a type-aware lint reads", () => {
   const LIMIT = 60_000;

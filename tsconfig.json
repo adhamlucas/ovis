@@ -35,12 +35,6 @@
   "exclude": [
     "packages/crypto/vendor/**",
     "apps/host/package.json",
-    "apps/host/integrations/cmd-chat.ts",
-    "apps/host/integrations/cmd-session.ts",
-    "apps/host/integrations/gjc.ts",
-    "apps/host/integrations/pi-ai.d.ts",
-    "apps/host/integrations/pi-ask.test.ts",
-    "apps/host/integrations/pi-ask.ts",
     "apps/push-relay/package.json",
     "apps/relay/package.json",
     "apps/telemetry/package.json"
