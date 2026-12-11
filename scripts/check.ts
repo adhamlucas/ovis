@@ -11,20 +11,22 @@
 import { spawn, spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { dlopen, FFIType } from "bun:ffi";
-import { chmodSync, closeSync, constants, createWriteStream, existsSync, ftruncateSync, linkSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, readdirSync, realpathSync, renameSync, rmSync, statSync, statfsSync, writeFileSync, writeSync } from "node:fs";
+import { chmodSync, closeSync, constants, createWriteStream, existsSync, ftruncateSync, linkSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, readdirSync, realpathSync, renameSync, rmSync, statSync, statfsSync, writeFileSync, writeSync } from "node:fs";
 import { connect, createServer } from "node:net";
-import { availableParallelism, tmpdir } from "node:os";
+import { availableParallelism } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { finished } from "node:stream/promises";
 import { actionlintArchive, actionlintSupported, cacheActionlint } from "./actionlint-asset.ts";
 import { procStat, processStart } from "./check/process-start.ts";
 export { processStart };
-import { DISPOSABLE_CONFIG_ENV, DISPOSABLE_CONFIG_FILE } from "./disposable-config.ts";
 import { refuseCheckHere, refuseStaleInstall } from "./install-stamp.ts";
 import { sanitizeCommand } from "./check-command.ts";
-import { testShellEnv } from "./test-shell.ts";
 import { admissionPortOf, MAX_LOCK_PORT, MAX_RUNS_LIMIT, QUEUE_TICKETS, slotPort, ticketDesk, ticketPorts } from "./check/slot-ports.ts";
 export { MAX_LOCK_PORT, MAX_RUNS_LIMIT, QUEUE_TICKETS, slotPort, ticketDesk, ticketPorts };
+import { describeGroup, END_GRACE_MS, endGroup, KILL_GRACE_MS, OUTPUT_DRAIN_GRACE_MS, type GroupOutcome, type GroupSeams } from "./check/process-groups.ts";
+export { describeGroup, endGroup, type GroupOutcome, type GroupSeams };
+import { isolate, isolateParent, SOCKET_PATH_MAX, stopSessions, teardown, TEMP_FREE_FILES_MIN, tempFolders, tempShortage, type Isolation, type Teardown } from "./check/isolation.ts";
+export { isolate, isolateParent, SOCKET_PATH_MAX, stopSessions, teardown, TEMP_FREE_FILES_MIN, tempFolders, tempShortage, type Isolation, type Teardown };
 import {
   artifactIdentity,
   artifactUnchangedAfterBuild,
@@ -66,159 +68,6 @@ export function plan(args: readonly string[]): { fast: boolean; lanes: Lane[]; c
 
 export function needsLock(todo: ReturnType<typeof plan>): boolean {
   return todo.lanes.length > 0 || todo.command !== null || todo.concurrent;
-}
-
-/** A unix socket's path holds about 104 bytes on macOS and 108 on Linux. */
-export const SOCKET_PATH_MAX = 100;
-
-/**
- * What a shell inside a herdr pane carries of that herdr, and what names the user's own herdr
- * config: nothing in a run may reach either by these.
- */
-const LIVE_HERDR = ["HERDR_SOCKET", "HERDR_SOCKET_PATH", "HERDR_ENV", "HERDR_PANE_ID", "HERDR_TAB_ID", "HERDR_WORKSPACE_ID", "HERDR_CONFIG_PATH"];
-
-export interface Isolation {
-  env: Record<string, string>;
-  dir: string;
-  sessions: string;
-  remove: () => void;
-}
-
-/** Worst-case relative path under an isolated run's parent directory, used to check socket-path room before creating it. */
-const ISOLATE_SOCKET_SUFFIX = join("hwc-000000", "config", "herdr", "sessions", "check-000000-9", "herdr.sock");
-
-/**
- * Where `isolate()` creates its temporary run directory when no `CHECK_DIR` is set: `base.TMPDIR`
- * when it is an existing directory short enough for the herdr unix socket, else `/tmp` (short on
- * macOS, where launchd's default TMPDIR under `/var/folders/...` exceeds SOCKET_PATH_MAX), else `fallback`.
- */
-export function isolateParent(base: Record<string, string | undefined>, hasTmp: boolean = existsSync("/tmp"), fallback: string = tmpdir()): string {
-  const configured = base["TMPDIR"]?.trim();
-  if (configured) {
-    const candidate = resolve(configured);
-    if (join(candidate, ISOLATE_SOCKET_SUFFIX).length <= SOCKET_PATH_MAX) {
-      try { if (statSync(candidate).isDirectory()) return candidate; } catch { /* fall through */ }
-    }
-  }
-  return hasTmp ? "/tmp" : fallback;
-}
-
-/**
- * The temp folders a run will write into: `temp` (`tmpdir()`) and, when a herdr-backed run creates
- * an implicit isolated folder (no `CHECK_DIR`), the parent folder `isolate()` will use.
- */
-export function tempFolders(
-  env: Record<string, string | undefined>,
-  needsHerdr: boolean,
-  temp: string = tmpdir(),
-  hasTmp: boolean = existsSync("/tmp"),
-): string[] {
-  const dirs = [resolve(temp)];
-  if (needsHerdr && !env["CHECK_DIR"]) {
-    const isolated = resolve(isolateParent(env, hasTmp, temp));
-    if (!dirs.includes(isolated)) dirs.push(isolated);
-  }
-  return dirs;
-}
-
-/**
- * A herdr of the run's own: the environment that points herdr, its plugins and the web UI at one
- * directory, and a session name no other run has.
- */
-export function isolate(base: Record<string, string | undefined>, kept: string | undefined = base["CHECK_DIR"]): Isolation {
-  if (base["HERDR_TEST_LIVE"] === "1") throw new Error("HERDR_TEST_LIVE=1 runs tests in the herdr you work in; unset it for `bun run check`");
-  // short on purpose: the session's socket path has to fit a unix socket address
-  const dir = kept ? resolve(kept) : mkdtempSync(join(isolateParent(base), "hwc-"));
-  const session = `check-${randomBytes(3).toString("hex")}`;
-  const config = join(dir, "config");
-  for (const path of [config, join(dir, "state"), join(dir, "web-state")]) {
-    mkdirSync(path, { recursive: true, mode: 0o700 });
-    const stat = lstatSync(path);
-    if (stat.isSymbolicLink() || !stat.isDirectory()) throw new Error(`isolated state path is not a real directory: ${path}`);
-    if (process.platform !== "win32") chmodSync(path, 0o700);
-  }
-  // what lets a test write to herdr's per-user plugin registry: this one is the run's own
-  writeFileSync(join(config, DISPOSABLE_CONFIG_FILE), "", { mode: 0o600 });
-  const sessions = join(config, "herdr", "sessions");
-  const socket = join(sessions, `${session}-9`, "herdr.sock");
-  if (socket.length > SOCKET_PATH_MAX) {
-    if (!kept) rmSync(dir, { recursive: true, force: true });
-    throw new Error(`${socket} is too long for a unix socket (${socket.length} > ${SOCKET_PATH_MAX}); set CHECK_DIR to a shorter path`);
-  }
-  const env: Record<string, string> = {};
-  // not what names the herdr this was started from (a pane of the user's): its socket, its pane,
-  // and the user's own herdr config
-  for (const [name, value] of Object.entries(base)) if (value !== undefined && !LIVE_HERDR.includes(name)) env[name] = value;
-  Object.assign(env, {
-    ...testShellEnv(dir),
-    // the browser scripts assert the English copy, and headless Chromium takes its locale from
-    // LANGUAGE first: a desktop set to another language would draw the app in that one
-    LANGUAGE: "en_US:en",
-    XDG_CONFIG_HOME: config,
-    [DISPOSABLE_CONFIG_ENV]: config,
-    // the run's own session (where scripts/test-herdr.ts starts it), so a server started by hand
-    // inside `check run` never falls back to the herdr the user works in
-    HERDR_SOCKET: join(sessions, session, "herdr.sock"),
-    XDG_STATE_HOME: join(dir, "state"),
-    OVIS_STATE_DIR: join(dir, "web-state"),
-    HERDR_TEST_SESSION: session,
-    // One integration file at a time: four at once made the timing-bound contract tests fail in
-    // turn on CI's four cores. HERDR_TEST_SHARDS raises it (scripts/ci-tests.ts).
-    HERDR_TEST_SHARDS: base["HERDR_TEST_SHARDS"] || "1",
-  });
-  return { env, dir, sessions, remove: () => { if (!kept) rmSync(dir, { recursive: true, force: true }); } };
-}
-
-/**
- * Stops every herdr server the run's sessions directory holds, trying each one even after another
- * failed, and throws what failed. A crash or SIGKILL can leave a stale socket behind: after a
- * failed stop, only a missing socket or a refused connection proves the session stopped.
- */
-export async function stopSessions(
-  sessions: string,
-  stop: (session: string) => { error?: Error; status: number | null; signal: NodeJS.Signals | null; stderr?: string | null },
-  probe: (socket: string) => Promise<void> = (socket) => new Promise((resolve, reject) => {
-    const client = connect(socket);
-    client.once("connect", () => { client.destroy(); resolve(); });
-    client.once("error", reject);
-    client.setTimeout(2_000, () => client.destroy(new Error("session socket probe timed out")));
-  }),
-): Promise<void> {
-  const failed: string[] = [];
-  for (const session of existsSync(sessions) ? readdirSync(sessions).sort() : []) {
-    const socket = join(sessions, session, "herdr.sock");
-    if (!existsSync(socket)) continue;
-    const result = stop(session);
-    if (!result.error && !result.signal && result.status === 0) continue;
-    try { await probe(socket); }
-    catch (error) {
-      const code = (error as NodeJS.ErrnoException).code;
-      if (code === "ECONNREFUSED" || code === "ENOENT") continue;
-      failed.push(`${session} (stop failed and socket state is unproven: ${errorText(error)})`);
-      continue;
-    }
-    const said = result.stderr?.trim().replace(/\s+/g, " ").slice(0, 200);
-    if (result.error) failed.push(`${session} (${result.error.message})`);
-    else if (result.signal) failed.push(`${session} (herdr server stop was terminated by ${result.signal})`);
-    else if (result.status !== 0) failed.push(`${session} (herdr server stop exited with code ${result.status}${said ? `: ${said}` : ""})`);
-  }
-  if (failed.length > 0) throw new Error(`could not stop herdr session ${failed.join(", ")}`);
-}
-
-export interface Teardown { failures: string[]; retained: string | null }
-
-export async function teardown(stops: readonly (() => void | Promise<void>)[], isolation: Pick<Isolation, "dir" | "remove"> | null, earlier: readonly string[] = []): Promise<Teardown> {
-  const failures: string[] = [];
-  for (const stop of stops) {
-    try { await stop(); } catch (error) { failures.push(error instanceof Error ? error.message : String(error)); }
-  }
-  if (!isolation) return { failures, retained: null };
-  if (earlier.length > 0 || failures.length > 0) return { failures, retained: isolation.dir };
-  try { isolation.remove(); } catch (error) {
-    failures.push(`could not remove ${isolation.dir}: ${error instanceof Error ? error.message : String(error)}`);
-    return { failures, retained: isolation.dir };
-  }
-  return { failures, retained: null };
 }
 
 export const DEFAULT_LOCK_PORT = 41737;
@@ -825,19 +674,6 @@ export function describeHolders(holders: readonly SlotHolder[]): string {
     const waiting = since === null ? "" : Number.isNaN(since.getTime()) ? ", waiting since a time it cannot say" : `, waiting since ${since.toISOString()}`;
     return `port ${holder.port}: pid ${holder.heldBy}${holder.checkout ? ` in ${printable(holder.checkout)}` : ""}${waiting}`;
   }).join("; ");
-}
-
-/** Below this many free files (inodes) a run's clones, builds and state folders can use the temp folder up midway. */
-export const TEMP_FREE_FILES_MIN = 50_000;
-
-/**
- * Why the temp folder cannot hold a run, or null. A tmpfs /tmp has a file count of its own, so it
- * fills while `df -h` still shows room, and the run then fails somewhere unrelated with ENOSPC.
- * A filesystem that reports no file count (btrfs, Windows) is not judged.
- */
-export function tempShortage(dir: string, stat: { files: number | bigint; ffree: number | bigint } | null): string | null {
-  if (stat === null || Number(stat.files) === 0 || Number(stat.ffree) >= TEMP_FREE_FILES_MIN) return null;
-  return `${dir} has ${Number(stat.ffree)} free files (inodes) left of ${Number(stat.files)}, fewer than the ${TEMP_FREE_FILES_MIN} a run may need: set TMPDIR to a short folder on a disk with room (or CHECK_DIR for isolated herdr state; mkdir -p "$HOME/.cache/ovis-tmp/<name>" first, delete it when done)`;
 }
 
 export async function main(groupSeams: GroupSeams & {
@@ -1532,81 +1368,6 @@ export async function main(groupSeams: GroupSeams & {
   for (const reason of reasons) console.error(`check: ${reason}`);
   if (reasons.length > 0) console.error(`check: report ${paths.reportPath}`);
   process.exit(code);
-}
-
-const END_GRACE_MS = 5_000;
-const OUTPUT_DRAIN_GRACE_MS = 2_000;
-
-const KILL_GRACE_MS = 2_000;
-const GROUP_POLL_MS = 50;
-
-/**
- * What ending a step's process group found. `gone` is proved only by "no such process" (ESRCH);
- * `surviving` is a group with a process left after SIGKILL and its grace, or one that could not be
- * asked (EPERM: a process that may not be signalled is still there); `error` is a signal that could
- * not be sent.
- */
-export interface GroupOutcome {
-  pgid: number;
-  result: "gone" | "surviving" | "error";
-  signals: NodeJS.Signals[];
-  cause: string | null;
-}
-
-export interface GroupSeams {
-  kill?: (pid: number, signal: NodeJS.Signals | 0) => void;
-  now?: () => number;
-  wait?: (ms: number) => Promise<void>;
-}
-
-const errorText = (error: unknown): string => {
-  const code = (error as NodeJS.ErrnoException).code;
-  const message = error instanceof Error ? error.message : String(error);
-  return code && !message.includes(code) ? `${code}: ${message}` : message;
-};
-
-export async function endGroup(
-  group: number,
-  signal: NodeJS.Signals,
-  { kill = (pid, sent) => { process.kill(pid, sent); }, now = Date.now, wait }: GroupSeams = {},
-): Promise<GroupOutcome> {
-  const signals: NodeJS.Signals[] = [];
-  let cause: string | null = null;
-  const outcome = (result: GroupOutcome["result"]): GroupOutcome => ({ pgid: group, result, signals, cause: result === "gone" ? null : cause });
-  const noSuchProcess = (error: unknown): boolean => (error as NodeJS.ErrnoException).code === "ESRCH";
-  const send = (sent: NodeJS.Signals): "sent" | "gone" | "failed" => {
-    signals.push(sent);
-    try { kill(-group, sent); return "sent"; }
-    catch (error) {
-      if (noSuchProcess(error)) return "gone";
-      cause = `${sent} could not be sent: ${errorText(error)}`;
-      return "failed";
-    }
-  };
-  const emptied = async (ms: number): Promise<boolean> => {
-    for (const deadline = now() + ms; ;) {
-      try { kill(-group, 0); }
-      catch (error) {
-        if (noSuchProcess(error)) return true;
-        cause = `the group could not be probed: ${errorText(error)}`;
-      }
-      if (now() > deadline) return false;
-      if (wait) await wait(GROUP_POLL_MS);
-      else await new Promise((resolve) => setTimeout(resolve, GROUP_POLL_MS));
-    }
-  };
-  const first = send(signal);
-  if (first !== "sent") return outcome(first === "gone" ? "gone" : "error");
-  if (await emptied(END_GRACE_MS)) return outcome("gone");
-  const killed = send("SIGKILL");
-  if (killed !== "sent") return outcome(killed === "gone" ? "gone" : "error");
-  if (await emptied(KILL_GRACE_MS)) return outcome("gone");
-  cause = `still running after SIGKILL${cause ? ` (${cause})` : ""}`;
-  return outcome("surviving");
-}
-
-export function describeGroup(outcome: GroupOutcome): string {
-  return `step process group ${outcome.pgid} did not end: ${outcome.cause ?? outcome.result} (sent ${outcome.signals.join(", ")})`;
 }
 
 /**

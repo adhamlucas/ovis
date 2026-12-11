@@ -21,7 +21,9 @@ function namedPaths(sources: string[]): Map<string, Set<string>> {
   const named = new Map<string, Set<string>>();
   const name = (literal: string, file: string): void => {
     const path = literal.replace(/^(\.\.?\/)+/, "").replace(/^\//, "").replace(/\/$/, "");
-    for (const candidate of [path, `${dirname(file)}/${path}`].map((written) => posix.normalize(written))) {
+    // a literal that starts with ./ or ../ is also read from the naming file's own folder, as an import is
+    const relative = /^\.\.?\//.test(literal) ? [`${dirname(file)}/${literal.replace(/\/$/, "")}`] : [];
+    for (const candidate of [...new Set([path, `${dirname(file)}/${path}`, ...relative].map((written) => posix.normalize(written)))]) {
       if (path === "" || candidate === "." || candidate.startsWith("..") || !existsSync(join(root, candidate))) continue;
       const key = statSync(join(root, candidate)).isDirectory() ? `${candidate}/x` : candidate;
       (named.get(key) ?? named.set(key, new Set()).get(key)!).add(file);
@@ -106,9 +108,14 @@ describe("a pull request's reach into the browser jobs", () => {
     "scripts/conventions.test.ts": ["scripts/demo-server.ts"],
   };
 
+  it("reads a path a script names relative to its own folder, `../` included", () => {
+    const named = namedPaths(["scripts/check/isolation.ts"]);
+    for (const path of ["scripts/disposable-config.ts", "scripts/test-shell.ts", "scripts/check/process-groups.ts"]) expect(named.get(path), path).toEqual(new Set(["scripts/check/isolation.ts"]));
+  });
+
   it("leaves out no path that a browser job's script names", () => {
     const lane = serialBrowserScripts();
-    const sources = [...new Set([...lane, "apps/web/vite.config.ts", "scripts/build-cache.ts", "scripts/ci-browser-parallel.ts", "scripts/ci-browser.sh", "scripts/demo-server.ts", "scripts/test-herdr.ts", "scripts/test-shell.ts", "scripts/ci-chromium.sh", "scripts/ci-ffmpeg.sh", "scripts/check.ts",
+    const sources = [...new Set([...lane, "apps/web/vite.config.ts", "scripts/build-cache.ts", "scripts/ci-browser-parallel.ts", "scripts/ci-browser.sh", "scripts/demo-server.ts", "scripts/test-herdr.ts", "scripts/test-shell.ts", "scripts/ci-chromium.sh", "scripts/ci-ffmpeg.sh", "scripts/check.ts", "scripts/check/isolation.ts",
       // the parts scripts/ui-regression.ts and scripts/file-viewer-regression.ts run from files of their own
       "scripts/ui-composer-regression.ts", "scripts/ui-workspaces-regression.ts", "scripts/ui-parts-regression.ts",
       "scripts/file-viewer-reader-regression.ts", "scripts/file-viewer-panel-regression.ts", "scripts/file-viewer-transitions-regression.ts"])].filter((file) => existsSync(join(root, file)));
