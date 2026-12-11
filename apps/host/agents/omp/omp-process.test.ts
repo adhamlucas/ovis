@@ -10,7 +10,7 @@ const READ_MS = 30_000;
 const helper = (js: string) => [process.execPath, "-e", `console.log(${JSON.stringify(PROBE_STARTED)}); ${js}`];
 async function startedShell(args: string[], env?: Record<string, string>) {
   const argv = ["/bin/sh", "-c", "echo READY; read _", "sh", ...args];
-  const target = Bun.spawn(argv, { env, stdin: "pipe", stdout: "pipe", stderr: "ignore" });
+  const target = Bun.spawn(argv, { ...(env === undefined ? {} : { env }), stdin: "pipe", stdout: "pipe", stderr: "ignore" });
   const reader = target.stdout.getReader();
   const decoder = new TextDecoder();
   let said = "";

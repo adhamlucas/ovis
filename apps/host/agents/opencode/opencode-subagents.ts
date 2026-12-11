@@ -79,7 +79,7 @@ function runEnd(run: ChildRun): End | null {
 
 interface Told {
   id: string; seq: number; end: End | null; waiting: boolean; updated: number; named: number | null; notice: boolean;
-  setAside?: boolean;
+  setAside?: boolean | undefined;
 }
 
 /**

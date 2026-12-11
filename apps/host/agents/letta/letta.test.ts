@@ -1023,8 +1023,8 @@ describe("Letta conversation binding", () => {
     symlinkSync(owner.cwd, join(root, "link"));
     const peer = { ...pane("w2:p1", "default:agent-local-b", join(root, "link")), cwd: join(root, "elsewhere") } as HerdrPane;
     expect(await lettaRecordOwned(target, [target, peer], owner)).toBe(false);
-    expect(await lettaRecordOwned(target, [target, { ...peer, agent: "letta", agent_session: undefined } as HerdrPane], owner)).toBe(false);
-    expect(await lettaRecordOwned(target, [target, { ...peer, agent: "claude", agent_session: undefined } as HerdrPane], owner)).toBe(true);
+    expect(await lettaRecordOwned(target, [target, { ...peer, agent: "letta", agent_session: null }], owner)).toBe(false);
+    expect(await lettaRecordOwned(target, [target, { ...peer, agent: "claude", agent_session: null }], owner)).toBe(true);
     expect(await lettaRecordOwned(target, [target, pane("w3:p1", "conv-x", root)], owner)).toBe(true);
   });
 

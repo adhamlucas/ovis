@@ -18,8 +18,8 @@ export interface OmoTurn {
   failed?: boolean;
   at: number | null;
   asks: OmoAsks;
-  detached?: readonly OmoDetachedCell[];
-  jobs?: OmoJobs;
+  detached?: readonly OmoDetachedCell[] | undefined;
+  jobs?: OmoJobs | undefined;
 }
 
 export const noTurn = (): OmoTurn => ({ status: null, at: null, asks: [] });

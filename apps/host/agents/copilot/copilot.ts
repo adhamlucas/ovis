@@ -168,7 +168,7 @@ export function copilotSetAside(line: string): string {
 
 export function parseCopilotTranscript(jsonl: string, maxTurns = MAX_TURNS, baseOffset?: number): ConversationTurn[] {
   const turns: ConversationTurn[] = [];
-  const pending = new Map<string, { part: Extract<ConversationPart, { kind: "tool" }>; requestAt?: number; request?: string }>();
+  const pending = new Map<string, { part: Extract<ConversationPart, { kind: "tool" }>; requestAt?: number | undefined; request?: string | undefined }>();
   const completionTools = new Map<string, string>();
   let finished = false;
   let completion: string | null = null;

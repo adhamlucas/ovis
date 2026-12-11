@@ -82,7 +82,7 @@ export function forgetGjcPane(paneId: string): void {
   lookupsInFlight.delete(paneId);
 }
 
-type GjcPaneProcessInfo = { process_info?: { shell_pid?: unknown; foreground_processes?: { pid?: unknown; argv?: unknown }[] } };
+type GjcPaneProcessInfo = { process_info?: { shell_pid?: unknown; foreground_processes?: { pid?: unknown; argv?: unknown }[] } | undefined };
 type GjcProcessIdentity = { pid: number; birth: number };
 
 export type GjcTranscriptOptions = {

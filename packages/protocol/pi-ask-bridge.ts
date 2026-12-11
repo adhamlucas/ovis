@@ -38,7 +38,7 @@ export interface PiAskQuestion {
 
 export interface PiAskFlow {
   flowId: string;
-  toolCallId?: string;
+  toolCallId?: string | undefined;
   source: string;
   title?: string;
   questions: PiAskQuestion[];

@@ -30,7 +30,7 @@ export interface WalkRules {
   readonly looseMarkdown: "none" | "root" | "nested";
   readonly ignoreFiles: boolean;
   readonly requireDescription: boolean;
-  readonly skipNames?: (name: string) => boolean;
+  readonly skipNames?: ((name: string) => boolean) | undefined;
   /** Look on below a folder whose SKILL.md was loaded, for skills nested in it (Letta's discovery does). */
   readonly belowSkills?: boolean;
   readonly uniqueFolders?: boolean;

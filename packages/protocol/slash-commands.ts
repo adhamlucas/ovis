@@ -13,9 +13,9 @@ export interface SlashCommand {
    * directory or ~/.agents/skills), `project` the checkout's, `bundled` ships with the agent,
    * `plugin` comes with one of its plugins
    */
-  origin?: "user" | "project" | "bundled" | "plugin";
+  origin?: "user" | "project" | "bundled" | "plugin" | undefined;
   /** how the command behaves per typed form (bare, with a subcommand, anything else) */
-  forms?: CommandForm[];
+  forms?: CommandForm[] | undefined;
   /** `agent-hidden`: the agent's own menu hides it, it still sends when typed */
   visibility?: "offered" | "agent-hidden";
   /** Omit this ordinary live control from Chat suggestions without changing how typed commands run. */
@@ -30,7 +30,7 @@ export interface SlashCommand {
   /** a skill or custom command that has the same name as a builtin */
   shadows?: "builtin";
   /** stable identity: the canonical path for a skill or custom command file, the qualified name otherwise */
-  id?: string;
+  id?: string | undefined;
 }
 
 /** One way a command can be typed and what it needs from the user. */
@@ -43,7 +43,7 @@ export interface CommandForm {
   /** what the form needs from the user: `none` means its effect is persisted where the bridge reads it */
   interaction: "none" | "dialog" | "unknown";
   /** the dialog this form opens, when `interaction` is `dialog` */
-  dialog?: string;
+  dialog?: string | undefined;
 }
 
 /** What the bridge knows about a command a user sent: accepted is never the same as done. */

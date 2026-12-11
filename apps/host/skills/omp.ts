@@ -122,7 +122,7 @@ interface Root {
   readonly level: Level;
   readonly provider: string;
   readonly origin?: "plugin";
-  readonly plugin?: string;
+  readonly plugin?: string | undefined;
 }
 
 function discover(ctx: AgentCommandContext): SlashCommand[] {

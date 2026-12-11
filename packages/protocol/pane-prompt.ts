@@ -38,7 +38,7 @@ export interface InteractivePrompt {
   /** Native OpenCode question explicitly marked required: false; an empty answer skips it. */
   optional?: true;
   /** A multi-select whose typed answer goes with its checks in one answer (pi-ask's ask_user; OpenCode's native form says so by its agent). */
-  checks_with_text?: true;
+  checks_with_text?: true | undefined;
   /** Moving between steps saves the step's unsent edits on the server (pi-ask's ask_user): a step button never waits for them. */
   drafts_saved?: true;
   /** index of the "type your own answer" option, when the menu has one */
@@ -57,13 +57,13 @@ export interface InteractivePrompt {
   can_step_back?: boolean | undefined;
   /** whether the prompt can go on to the next question without answering this one, as the agent's own
    * key does (omo's Tab, Codex's →, Hermes's Tab): answered with `step_next` */
-  can_step_next?: boolean;
+  can_step_next?: boolean | undefined;
   /** previously selected option index for a single-select step, if any */
-  default_option_index?: number | null;
+  default_option_index?: number | null | undefined;
   /** previously selected option indices for a multi-select step, if any */
-  default_option_indices?: number[];
+  default_option_indices?: number[] | undefined;
   /** previously entered custom text for a step, if any */
-  default_custom_text?: string;
+  default_custom_text?: string | undefined;
   /** the last-resort card for a blocked pane no reader knows: answered with its own buttons only,
    * so a message typed in the chat still goes to the agent as typed */
   fallback?: true;
@@ -114,7 +114,7 @@ export interface InteractivePromptStep {
   answered: boolean;
   current: boolean;
   /** The native widget can switch to this step without submitting an answer. */
-  can_navigate?: boolean;
+  can_navigate?: boolean | undefined;
 }
 
 export interface InteractivePromptAnswer {

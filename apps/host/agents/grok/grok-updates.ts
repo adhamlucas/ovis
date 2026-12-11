@@ -14,7 +14,7 @@ export const digestOf = (data: string): string => createHash("sha256").update(Bu
 export interface UpdateEvent { update: RecordValue; ts: string | null }
 export interface Picture { mediaType: string; data: string }
 interface ProjectionOptions {
-  wholeCall?: string;
+  wholeCall?: string | undefined;
   imageRef(picture: Picture): string;
   outputRef(id: string, output: string): string;
 }

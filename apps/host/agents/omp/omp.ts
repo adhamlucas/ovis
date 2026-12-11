@@ -53,7 +53,7 @@ const VALUE_OPTIONS = new Set([
  * `--trusted-extension`, which loads only its own files (omp refuses it together with the others).
  */
 export interface OmpLaunch {
-  profile: string | null; sessionDir: boolean; cwd: string | null; sessionDirValue?: string;
+  profile: string | null; sessionDir: boolean; cwd: string | null; sessionDirValue?: string | undefined;
   extensions: string[]; noExtensions: boolean;
 }
 
@@ -265,7 +265,7 @@ function routingEnviron(pid: number): readonly string[] | null {
 export interface OmpRoute {
   /** Windows candidate layout only: no transcript is authorized until RM names its exact file. */
   askedAt?: number;
-  supervisedStarts?: ReadonlyMap<number, number>;
+  supervisedStarts?: ReadonlyMap<number, number> | undefined;
   paneId?: string;
   heldIdentityOf?: (path: string) => string | undefined;
   supervisedTranscript?: string;

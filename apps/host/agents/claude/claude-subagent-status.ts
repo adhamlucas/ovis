@@ -17,10 +17,10 @@ interface Tracked {
   read: number;
   key: string; path: string | null; startedAt: number | null; pid: number | null;
   at: number; pidAt: number;
-  live: boolean; running: number; turnRunning: number; promptAt: number | null; resting: boolean; holding?: boolean; looping?: boolean; sig: string | null;
-  restedOnWork?: boolean;
+  live: boolean; running: number; turnRunning: number; promptAt: number | null; resting: boolean; holding?: boolean; looping?: boolean | undefined; sig: string | null;
+  restedOnWork?: boolean | undefined;
   reset?: boolean;
-  turns?: Turns;
+  turns?: Turns | undefined;
   quiet?: { path: string; id: string; size: number };
   watch: string[];
 }

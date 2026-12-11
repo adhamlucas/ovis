@@ -9,7 +9,7 @@ const iso = (v: unknown): string | null => typeof v === "number" && Number.isFin
 export interface RecordedTaskState {
   tasks: Map<string, { at: number; due: number | null; row?: OmoTask }>;
   ended?: Map<string, OmoTask>;
-  museLinks?: Map<string, { at: number; title?: string; bash: boolean }>;
+  museLinks?: Map<string, { at: number; title?: string | undefined; bash: boolean }>;
 }
 
 function start(state: RecordedTaskState, id: string, at: number, category: string | null, title?: string): void {

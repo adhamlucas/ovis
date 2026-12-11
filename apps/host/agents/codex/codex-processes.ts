@@ -71,7 +71,7 @@ export async function codexProcessesOf(
   return { list, key: list.map((process) => process.pid).sort((left, right) => left - right).join(",") };
 }
 
-export async function codexAgentInfo(paneId: string): Promise<Pick<AgentInfo, "agent_session" | "terminal_title" | "terminal_title_stripped" | "cwd" | "foreground_cwd"> & { nestedTerminal?: true; unlabelled?: true; processRead?: { info: ProcessInfo | undefined } }> {
+export async function codexAgentInfo(paneId: string): Promise<Pick<AgentInfo, "terminal_title" | "terminal_title_stripped" | "cwd" | "foreground_cwd"> & { agent_session?: AgentInfo["agent_session"] | undefined; nestedTerminal?: true; unlabelled?: true; processRead?: { info: ProcessInfo | undefined } }> {
   try {
     const agent = await agentGet(paneId);
     let processRead: { info: ProcessInfo | undefined } | undefined;

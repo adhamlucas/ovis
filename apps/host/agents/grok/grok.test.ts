@@ -939,7 +939,7 @@ describe("macOS held-file evidence", () => {
 
   async function darwin(store: { home: string; listing: string }, options: {
     configured?: string; environment?: string | null; lsofExit?: number; stdout?: string;
-    processes?: { pid: number; argv?: string[] | null }[]; platform?: string;
+    processes?: { pid: number; argv?: string[] | null }[] | undefined; platform?: string;
     sessionPane?: HerdrPane; throwOnSpawn?: boolean; executable?: string;
     microStarts?: (bigint | null)[];
     recheckedProcesses?: { pid: number; argv?: string[] | null }[];

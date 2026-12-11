@@ -30,12 +30,12 @@ interface Bridge {
 async function withBridgedPane(run: (pane: {
   status: string;
   foreground: number;
-  onState?: () => void;
+  onState?: (() => void) | undefined;
   keys: string[];
-  onScreen?: () => void;
-  screen?: string;
-  foregroundList?: number[];
-  argv?: string[];
+  onScreen?: (() => void) | undefined;
+  screen?: string | undefined;
+  foregroundList?: number[] | undefined;
+  argv?: string[] | undefined;
   others: Map<number, PiAskBridgeState>;
   bridge: Bridge;
   session: string;

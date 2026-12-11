@@ -25,7 +25,7 @@ export interface AgentCommandContext {
   readonly repoRoot: string | null;
   readonly env: readonly string[] | null;
   readonly roots: ProcessRoots;
-  readonly version?: string | null;
+  readonly version?: string | null | undefined;
   /**
    * The server's own environment, the fallback for a setting the pane's process does not name
    * (absent: `process.env`). A scan on a file thread (`file-pool.ts`) is handed the server's copy:

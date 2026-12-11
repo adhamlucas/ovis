@@ -245,7 +245,7 @@ describe("an omp pane's chat", () => {
   let home = "";
   let savedHome: string | undefined;
   let agentSession: unknown;
-  let processes: { pid: number; name?: string; argv?: string[] }[] = [];
+  let processes: { pid: number; name?: string; argv?: string[] | undefined }[] = [];
   let pane: HerdrPane;
   let readProcess: typeof ompProbe.ompProcessMemory;
   const restores: Array<() => void> = [];
@@ -303,7 +303,7 @@ describe("an omp pane's chat", () => {
     const open = held.length === 0 ? "" : `exec ${held.map((file, at) => `${at + 3}>>${quote(file)}`).join(" ")}\n`;
     writeFileSync(script, `${move}${open}echo ready\nread _\n`);
     const argv = [node, script, ...options];
-    const child = Bun.spawn(argv, { cwd, env: { ...process.env, ...env }, stdout: "pipe", stderr: "ignore", stdin: "pipe" });
+    const child = Bun.spawn(argv, { ...(cwd === undefined ? {} : { cwd }), env: { ...process.env, ...env }, stdout: "pipe", stderr: "ignore", stdin: "pipe" });
     reaped.push(async () => { child.kill(); await child.exited; });
     const first = await Promise.race([
       child.stdout.getReader().read(),
@@ -372,7 +372,7 @@ describe("an omp pane's chat", () => {
     ]) {
       const omp = await standIn(options, [path], { moveTo: target });
       processes = [{ pid: omp.pid, name: "omp", argv: omp.argv }];
-      for (const foreground of [pane.cwd, null]) {
+      for (const foreground of [pane.cwd!, null]) {
         pane.foreground_cwd = foreground;
         for (const session of [undefined, otherAgent]) {
           agentSession = session;
@@ -385,7 +385,7 @@ describe("an omp pane's chat", () => {
     mkdirSync(join(home, ".omp/agent/terminal-sessions"));
     writeFileSync(join(home, ".omp/agent/terminal-sessions/tmux-%4243"), `${target}\n${path}\n`);
     processes = [{ pid: omp.pid, name: "omp", argv: omp.argv }];
-    pane.foreground_cwd = pane.cwd;
+    pane.foreground_cwd = pane.cwd!;
     agentSession = undefined;
     expect(await chat()).toEqual(synthetic);
     expect(await ompHeldTranscript(pane.pane_id, pane.cwd!)).toBe(path);

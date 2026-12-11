@@ -178,9 +178,9 @@ interface CodexParseState {
   turns: ConversationTurn[];
   tools: Map<string, Extract<ConversationPart, { kind: "tool" }>>;
   messages: { role: string; text: string; source: string; ts: string; paired: boolean; part: Extract<ConversationPart, { kind: "text" }>; turn: ConversationTurn }[];
-  startedAt?: string;
+  startedAt?: string | undefined;
   skillEvents?: Set<string>;
-  activeTurnId?: string;
+  activeTurnId?: string | undefined;
 }
 
 export function createCodexTranscriptParser(state: CodexParseState = { turns: [], tools: new Map(), messages: [] }): TranscriptParser {

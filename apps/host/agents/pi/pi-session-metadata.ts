@@ -47,7 +47,7 @@ interface Task {
 
 interface ReaderOptions {
   read?: typeof descriptorRead;
-  deadlineMs?: number;
+  deadlineMs?: number | undefined;
 }
 
 interface Cached {

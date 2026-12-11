@@ -208,7 +208,7 @@ function historyAfterProof(path: string | undefined, previous: { path: string; s
  * nobody has typed /sessions or /resume there (which switch to an existing session without a write
  * or a lock until its next prompt), its last session is still the one it shows.
  */
-const proven = new Map<string, { path: string; pid: number; since?: number; started: number | null; program: string; store: number; history?: { path: string; size: number }; probeSeq?: number }>();
+const proven = new Map<string, { path: string; pid: number; since?: number | undefined; started: number | null; program: string; store: number; history?: { path: string; size: number } | undefined; probeSeq?: number }>();
 
 export function kimiWireForPane(paneId: string, pids: number[], home = homedir(), identity: ProcessIdentity = nativeProcessIdentity, preserveOnMiss = false, probeSeq?: number): string | null {
   const existing = proven.get(paneId);

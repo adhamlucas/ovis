@@ -35,7 +35,7 @@ function startsWith(file: string, mark: string): boolean {
 }
 const record = (value: unknown): Record<string, unknown> => (typeof value === "object" && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : {});
 const number = (value: unknown): number | undefined => (typeof value === "number" && Number.isFinite(value) ? value : undefined);
-function window(value: unknown): { used_percentage: number; resets_at?: number } | undefined {
+function window(value: unknown): { used_percentage: number; resets_at?: number | undefined } | undefined {
   const found = record(value);
   const used = number(found["used_percentage"]);
   return used === undefined ? undefined : { used_percentage: used, resets_at: number(found["resets_at"]) };

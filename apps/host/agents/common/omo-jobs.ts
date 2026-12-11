@@ -31,7 +31,7 @@ export interface OmoJob {
 export interface OmoJobs {
   running: readonly OmoJob[];
   ended: readonly OmoJob[];
-  monitorCalls?: readonly { id: string; title: string; description?: string; persistent: boolean }[];
+  monitorCalls?: readonly { id: string; title: string; description?: string; persistent: boolean }[] | undefined;
 }
 
 export const NO_JOBS: OmoJobs = { running: [], ended: [] };

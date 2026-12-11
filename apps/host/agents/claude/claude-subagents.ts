@@ -72,7 +72,7 @@ interface Commands {
   seq: number;
   ends: Map<string, CommandTold[]>;
   /** the `/loop` wakeup set and not fired yet, by its `ScheduleWakeup` call: a session has one at a time */
-  wakeup?: string;
+  wakeup?: string | undefined;
 }
 type CommandTold = { at: number; status: OmoTask["status"]; call: string | null; seq?: number; source?: Commands };
 const ENDS_PER_ID = 4;

@@ -268,10 +268,10 @@ const handoffTest = async (initialRegistration: boolean) => {
     const fields = statText.slice(statText.lastIndexOf(") ") + 2).split(" ");
     fields[1] = "1";
     const changedParent = statText.slice(0, statText.lastIndexOf(") ") + 2) + fields.join(" ");
-    function alteredStat(path: fs.PathOrFileDescriptor, options?: { encoding?: null; flag?: string } | null): Buffer<ArrayBuffer>;
-    function alteredStat(path: fs.PathOrFileDescriptor, options: { encoding: BufferEncoding; flag?: string } | BufferEncoding): string;
-    function alteredStat(path: fs.PathOrFileDescriptor, options?: (fs.ObjectEncodingOptions & { flag?: string }) | BufferEncoding | null): Buffer<ArrayBuffer> | string;
-    function alteredStat(path: fs.PathOrFileDescriptor, options?: (fs.ObjectEncodingOptions & { flag?: string }) | BufferEncoding | null): Buffer<ArrayBuffer> | string {
+    function alteredStat(path: fs.PathOrFileDescriptor, options?: { encoding?: null | undefined; flag?: string | undefined } | null): Buffer<ArrayBuffer>;
+    function alteredStat(path: fs.PathOrFileDescriptor, options: { encoding: BufferEncoding; flag?: string | undefined } | BufferEncoding): string;
+    function alteredStat(path: fs.PathOrFileDescriptor, options?: (fs.ObjectEncodingOptions & { flag?: string | undefined }) | BufferEncoding | null): Buffer<ArrayBuffer> | string;
+    function alteredStat(path: fs.PathOrFileDescriptor, options?: (fs.ObjectEncodingOptions & { flag?: string | undefined }) | BufferEncoding | null): Buffer<ArrayBuffer> | string {
       if (path === childStat) return typeof options === "string" || options?.encoding ? changedParent : Buffer.from(changedParent);
       return realRead(path, options);
     }

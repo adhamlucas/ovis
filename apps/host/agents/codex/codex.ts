@@ -363,7 +363,7 @@ export function matchCodexTranscript(screen: string, candidates: { path: string;
   return !open && matching.size === 1 ? [...matching][0]! : null;
 }
 
-export function matchShortCodexAnswers(screen: string, candidates: { path: string; text: string; cut?: boolean }[]): string | null {
+export function matchShortCodexAnswers(screen: string, candidates: { path: string; text: string; cut?: boolean | undefined }[]): string | null {
   if (candidates.some((candidate) => candidate.cut)) return null;
   const lastHeader = screen.lastIndexOf("OpenAI Codex (v");
   let display = "";
