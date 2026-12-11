@@ -10,7 +10,7 @@ import { decodeOffer } from "../../../packages/mux/relay-offer.ts";
 import type { RelayOffer } from "../../../packages/mux/relay-offer.ts";
 import { CHECK_GAP_MS, SignedInSessions } from "./admissions.ts";
 import type { Access } from "../services/access/access.ts";
-import { handleDeviceRequest } from "../services/access/devices.ts";
+import { handleDeviceRequest } from "../services/access/device-requests.ts";
 import type { DeviceStore } from "../services/access/devices.ts";
 import { admissionDrops, directPeerAllowed, DirectCarrier, rankLanAddresses, tailnetAddresses } from "./direct.ts";
 import type { DirectCarrierOptions } from "./direct.ts";

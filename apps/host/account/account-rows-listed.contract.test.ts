@@ -1,6 +1,6 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
 import type { DeviceConnection, PairedDevice } from "../../../packages/protocol/protocol.ts";
-import { handleDeviceRequest } from "../services/access/devices.ts";
+import { handleDeviceRequest } from "../services/access/device-requests.ts";
 import { relayConnection, relayDevice } from "../relay/test-helpers.ts";
 import { createListedPc } from "./listed-pc.test-helpers.ts";
 import { ask } from "./pairing.test-helpers.ts";

@@ -1,6 +1,7 @@
 import type { PairedDevice } from "../../../../packages/protocol/protocol.ts";
 import type { Access } from "./access.ts";
-import type { DeviceConnections, DeviceStore } from "./devices.ts";
+import type { DeviceConnections } from "./device-requests.ts";
+import type { DeviceStore } from "./devices.ts";
 
 export const managesDevices = (access: Access): boolean => access.level === "full" && access.role === "drive" && access.via !== "portal";
 

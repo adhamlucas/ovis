@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { exportAccountKey, newRecordId, signAccountRecord } from "../../../packages/crypto/account-records.ts";
-import { handleDeviceRequest, type DeviceStore } from "../services/access/devices.ts";
+import { handleDeviceRequest } from "../services/access/device-requests.ts";
+import type { DeviceStore } from "../services/access/devices.ts";
 import { handleRequest } from "../routes/dispatch.ts";
 import { relayConnection, relayFixture } from "../relay/test-helpers.ts";
 import { applyAccountRecords } from "./records.ts";
