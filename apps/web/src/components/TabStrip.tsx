@@ -106,7 +106,7 @@ export function TabStrip({ snapshot, workspace, selectedPane, onSelectPane, pick
   const cramped = useMediaQuery(CRAMPED_QUERY);
   const strip = useRef<HTMLDivElement>(null);
   const stripId = useId();
-  const [picker, setPicker] = useState<{ anchor: HTMLElement; tab: HerdrTab; point?: { x: number; y: number }; previousFocus: HTMLElement | null; touch: boolean; workspaces?: true; typing?: true } | null>(null);
+  const [picker, setPicker] = useState<{ anchor: HTMLElement; tab: HerdrTab; point?: { x: number; y: number } | undefined; previousFocus: HTMLElement | null; touch: boolean; workspaces?: true; typing?: true } | null>(null);
   // whether the press on the row came while a pane's field held the typing (a phone's keyboard up): read before the press moves the focus
   const typingAtPress = useRef(false);
   // the sample is the press's own: taken once by the menu that press opens, and never by a keyboard's activation

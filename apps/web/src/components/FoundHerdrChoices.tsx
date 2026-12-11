@@ -26,7 +26,7 @@ export function HerdrSessionChoices({ sessions, busy, onChoose }: { sessions: Fo
 }
 
 /** `foldedAbove`: beside an Ovis, the sessions are in the dialog's own Advanced settings, so none are drawn here. */
-export function FoundHerdrChoices({ sessions, ownOvis = [], error, busy, onChoose, foldedAbove = false }: { sessions: FoundHerdrSession[]; ownOvis?: FoundOvis[]; error?: string | null; busy: boolean; onChoose(choice: HerdrChoice): void; foldedAbove?: boolean }) {
+export function FoundHerdrChoices({ sessions, ownOvis = [], error, busy, onChoose, foldedAbove = false }: { sessions: FoundHerdrSession[]; ownOvis?: FoundOvis[] | undefined; error?: string | null; busy: boolean; onChoose(choice: HerdrChoice): void; foldedAbove?: boolean }) {
   const t = useT();
   const question = asksChoice(error, sessions, ownOvis);
   const reason = !question && error ? machineErrorText(error, t) : null;

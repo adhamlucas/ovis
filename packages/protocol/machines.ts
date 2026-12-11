@@ -30,7 +30,7 @@ export interface SshTarget {
   destination: string;
   port?: number;
   identity_file?: string;
-  session?: string;
+  session?: string | undefined;
   herdr_socket?: string;
   /** Socket identity of this account's own Ovis registration; reverified over SSH on every connection. */
   own_ovis?: string;

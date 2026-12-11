@@ -50,14 +50,14 @@ const ERROR_NOTE_MS = 5000;
 export { paneTitle };
 
 interface InlineError {
-  workspaceId?: string;
+  workspaceId?: string | undefined;
   message: string;
   detail: string | null;
 }
 
 /** `workspaces`: Move to workspace… turned the menu into its second level, the workspaces the tab can go to */
-interface AgentMenuState { anchor: HTMLElement; point?: { x: number; y: number }; previousFocus?: HTMLElement | null; paneId: string; title: string; place: string | null; workspaces?: boolean }
-interface MenuState { anchor: HTMLElement; point?: { x: number; y: number }; previousFocus?: HTMLElement | null; workspace: WorkspaceInfo; title: string; place: string }
+interface AgentMenuState { anchor: HTMLElement; point?: { x: number; y: number } | undefined; previousFocus?: HTMLElement | null | undefined; paneId: string; title: string; place: string | null; workspaces?: boolean }
+interface MenuState { anchor: HTMLElement; point?: { x: number; y: number } | undefined; previousFocus?: HTMLElement | null | undefined; workspace: WorkspaceInfo; title: string; place: string }
 /**
  * What a close takes, read from a roster: the workspace, with a group close the repository's other
  * workspaces as herdr finds them when it closes, and every pane in them by id.
@@ -75,7 +75,7 @@ function closeScope(shown: SessionSnapshot | null, workspaceId: string, group: b
 }
 
 interface ConfirmState { title: string; body: string; action?: string; run: () => Promise<void>;
-  closes?: CloseScope; escalation?: { label: string; code: string; run: () => Promise<void> } }
+  closes?: CloseScope | undefined; escalation?: { label: string; code: string; run: () => Promise<void> } }
 
 export interface SidebarProps {
   snapshot: SessionSnapshot | null;
@@ -83,7 +83,7 @@ export interface SidebarProps {
   selectedPaneId: string | null;
   actions: AppActions;
   /** this device only watches: the row's menu offers no earlier sessions, which the server refuses it */
-  watching?: boolean;
+  watching?: boolean | undefined;
   /** an agent row's own items (Pin, Lock, named groups, Mute alerts), from the state the Agents list changes too (agentOwnMenu.ts) */
   agentOwnItems?: (paneId: string) => RowMenuItem[];
 }

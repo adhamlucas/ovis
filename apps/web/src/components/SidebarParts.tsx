@@ -64,7 +64,7 @@ export function RestoreErrorBadge({ reason }: { reason: string }) {
   );
 }
 
-export function StatusBadge({ status, compact = false, detail = null, label: said }: { status?: AgentStatus; compact?: boolean; detail?: string | null; label?: string }) {
+export function StatusBadge({ status, compact = false, detail = null, label: said }: { status?: AgentStatus | undefined; compact?: boolean; detail?: string | null; label?: string }) {
   const t = useT();
   const { settings } = useSettings();
   const value = knownStatus(status);
@@ -89,7 +89,7 @@ export function StatusBadge({ status, compact = false, detail = null, label: sai
  * Background tasks an agent started that still run (OmO's `task` children): the main turn can be
  * done while they work, and they wake the session by themselves.
  */
-export function BackgroundBadge({ count }: { count?: number }) {
+export function BackgroundBadge({ count }: { count?: number | undefined }) {
   const t = useT();
   if (!count || count <= 0) return null;
   const label = t("Background tasks running: {count}", { count });
@@ -100,7 +100,7 @@ export function BackgroundBadge({ count }: { count?: number }) {
   );
 }
 
-export function PlanBadge({ plan }: { plan?: PlanSummary }) {
+export function PlanBadge({ plan }: { plan?: PlanSummary | undefined }) {
   const t = useT();
   if (!plan || plan.total <= 0) return null;
   const label = t("Plan: {done} of {total} done", { done: plan.done, total: plan.total });

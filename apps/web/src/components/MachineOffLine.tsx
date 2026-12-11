@@ -76,7 +76,7 @@ function useRetryIn(at: number | null): number | null {
  * row explains and offers nothing. `retryAt`: when the server tries it again on its own (retryDeadline), said as
  * the time left, so nobody presses Check again only to wait.
  */
-export function MachineOffLine({ word, reason, nextStep = null, title, retryAt, checking, failure = null, onCheck, onAddBack, returnFocus }: { word: string; reason: string | null; nextStep?: string | null; title?: string; retryAt?: number | null; checking: boolean; failure?: string | null; onCheck?: () => void; onAddBack?: (() => void) | undefined; returnFocus?: () => HTMLElement | null }) {
+export function MachineOffLine({ word, reason, nextStep = null, title, retryAt, checking, failure = null, onCheck, onAddBack, returnFocus }: { word: string; reason: string | null; nextStep?: string | null; title?: string; retryAt?: number | null; checking: boolean; failure?: string | null; onCheck?: (() => void) | undefined; onAddBack?: (() => void) | undefined; returnFocus?: () => HTMLElement | null }) {
   const t = useT();
   const retryIn = useRetryIn(retryAt ?? null);
   const button = useRef<HTMLButtonElement>(null);

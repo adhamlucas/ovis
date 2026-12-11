@@ -26,7 +26,7 @@ export function useTabReorder({ owner, tabs, strip, moveTab, failed, stale, outs
   moveTab: (tabId: string, boundary: number) => Promise<TabMoved>;
   failed: (error: unknown) => void;
   stale: () => void;
-  outside?: TabDragOut;
+  outside?: TabDragOut | undefined;
   fixed?: boolean;
 }) {
   const [drag, setDrag] = useState<Drag | null>(null);

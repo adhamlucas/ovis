@@ -55,9 +55,9 @@ export interface MachineHeaderProps {
    */
   menu?: { handlers: HTMLAttributes<HTMLElement>; open: boolean; sheet: boolean; onOpen: (anchor: HTMLElement) => void };
   /** the PC can move among the others (lib/machineOrder.ts): a drag of its header, or Alt+↑/↓ on its title */
-  arrange?: { onDragStart(event: DragEvent<HTMLElement>): void; onDragEnd(): void; onMove(direction: -1 | 1): void };
+  arrange?: { onDragStart(event: DragEvent<HTMLElement>): void; onDragEnd(): void; onMove(direction: -1 | 1): void } | undefined;
   /** a new workspace on this PC, the PC menu's own New workspace a press away */
-  onNew?: () => void;
+  onNew?: (() => void) | undefined;
 }
 
 export function MachineHeader({ machine, folded, onToggle, compact, dot, current = false, name, tail, titleRef, actions, menu, arrange, onNew }: MachineHeaderProps) {

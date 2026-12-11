@@ -8,7 +8,7 @@ const EDGE = 8;
 interface Options {
   readonly anchor: HTMLElement;
   readonly surface: RefObject<HTMLDivElement | null>;
-  readonly point?: { readonly x: number; readonly y: number };
+  readonly point?: { readonly x: number; readonly y: number } | undefined;
   readonly align: "start" | "end";
   readonly sheet: boolean;
   /**
