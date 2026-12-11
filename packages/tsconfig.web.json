@@ -35,6 +35,7 @@
     "crypto/vendor/**",
     "crypto/fixtures/**",
     "**/package.json",
+    "ghostty-wasm/**",
     "hc/**",
     "protocol/desktop-command-listener.ts",
     "protocol/desktop-process.ts",

@@ -26,6 +26,9 @@
     },
     {
       "path": "../../packages/tsconfig.web.json"
+    },
+    {
+      "path": "../../packages/ghostty-wasm/tsconfig.web.json"
     }
   ],
   "include": [

@@ -8,6 +8,9 @@
       "path": "../../packages/tsconfig.bun.json"
     },
     {
+      "path": "../../packages/ghostty-wasm/tsconfig.bun.json"
+    },
+    {
       "path": "../../tsconfig.server.json"
     }
   ],
