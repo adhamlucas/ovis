@@ -14,6 +14,8 @@ import { offeredPluginActions } from "../apps/web/src/lib/paletteSearch.ts";
 import { MAX_ATTACHMENT_BYTES } from "../packages/protocol/attachments.ts";
 import { alertsOffMarked, alertsState, runMoreItem } from "./header-more.ts";
 import { rosterRead, rosterStream, routeDrained } from "./drained-route.ts";
+import { traceRosterRow } from "./roster-read-trace.ts";
+import { rewriteMachinesFrames } from "./machines-frame-rewrite.ts";
 import { contextMenuKey } from "./context-menu-key.ts";
 import { checkTerminalFileInput } from "./terminal-file-input-regression.ts";
 import { checkTerminalAttach } from "./terminal-attach-regression.ts";
@@ -80,36 +82,6 @@ async function watchBrowserEvidence(context: BrowserContext, page: Page, scenari
   return evidence;
 }
 /** WebKit's IME commit: an Enter keydown after compositionend, isComposing false, key code 229 */
-/**
- * A hook for a check that changes the roster on a page already loaded: a route cannot reach the
- * machine events the page already receives (its /api/machines/events stream or its terminal
- * socket), so `window.__rewriteMachinesFrame`, while set, rewrites each event's data before the
- * app reads it (the background-tasks and plan checks below).
- */
-function rewriteMachinesFrames(): void {
-  const rewrite = () => (window as unknown as { __rewriteMachinesFrame?: (data: string) => string }).__rewriteMachinesFrame;
-  const Native = window.EventSource;
-  window.EventSource = class extends Native {
-    override get onmessage() { return super.onmessage; }
-    override set onmessage(handler) {
-      super.onmessage = typeof handler !== "function" ? handler : (event: MessageEvent) => {
-        const change = rewrite();
-        handler.call(this, change ? new MessageEvent("message", { data: change(event.data) }) : event);
-      };
-    }
-  };
-  const data = Object.getOwnPropertyDescriptor(MessageEvent.prototype, "data")!.get!;
-  Object.defineProperty(MessageEvent.prototype, "data", { configurable: true, get(this: MessageEvent) {
-    const raw: unknown = data.call(this);
-    const change = rewrite();
-    if (!change || !(this.target instanceof WebSocket) || typeof raw !== "string" || !raw.includes("\"machine-event\"")) return raw;
-    let frame: { type?: string; event?: unknown };
-    try { frame = JSON.parse(raw); } catch { return raw; }
-    if (frame.type !== "machine-event") return raw;
-    return JSON.stringify({ ...frame, event: JSON.parse(change(JSON.stringify(frame.event))) });
-  } });
-}
-
 const IME_ENTER = { key: "Enter", code: "Enter", keyCode: 229, which: 229, bubbles: true, cancelable: true };
 const NO_SEND_WAIT_MS = 400;
 
@@ -426,11 +398,13 @@ try {
     await page.locator(".view-switch").getByRole("button", { name: "Chat", exact: true }).click();
     console.log("PASS delayed machines poll preserves newer status; unavailable chat keeps DONE until terminal content is presented");
 
-    await herdrRpc("pane.report_agent", { pane_id: paneB, source: "manual", agent: "codex", state: "idle" });
-    const resting = page.locator(".agents-sidebar .agent-resting-label .agent-background-toggle");
-    if (await resting.getAttribute("aria-expanded") === "false") await resting.click();
-    await page.locator('.agents-sidebar .agent-resting-label .agent-background-toggle[aria-expanded="true"]').waitFor();
-    await agentRow(paneB).waitFor();
+    await traceRosterRow(page, "local", paneB, async (rowShown) => {
+      await herdrRpc("pane.report_agent", { pane_id: paneB, source: "manual", agent: "codex", state: "idle" });
+      const resting = page.locator(".agents-sidebar .agent-resting-label .agent-background-toggle");
+      if (await resting.getAttribute("aria-expanded") === "false") await resting.click();
+      await page.locator('.agents-sidebar .agent-resting-label .agent-background-toggle[aria-expanded="true"]').waitFor();
+      await rowShown(agentRow(paneB));
+    });
     assert.equal(await page.locator(".machine-group .machine-header").count(), 0, "the lone Host is drawn without its header");
     assert.equal(await page.getByRole("button", { name: "New workspace", exact: true }).count(), 1, "its + offers New workspace");
     // the terminal marks its presented screen (data-pane-content) only in the Terminal view
