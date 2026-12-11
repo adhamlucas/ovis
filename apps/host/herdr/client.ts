@@ -1,5 +1,3 @@
-import { homedir } from "node:os";
-import { join } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { ConnectionDiagnostics, transportFailureCode } from "../platform/connection-diagnostics.ts";
 import type {
@@ -18,10 +16,12 @@ import type { AgentInfo, AgentManifestInfo, AgentStartParams, PaneInfo, PaneLayo
 import type { HerdrMethod, HerdrMethods, SingleHerdrMethod, UntypedHerdrMethod } from "./methods.ts";
 import type { HerdrIdentity } from "../../../packages/protocol/machines.ts";
 import { runtimeIdentity } from "../runtime/capabilities.ts";
-import { makeLineReader } from "../../../packages/hc/line-reader.ts";
 import type { WorktreeInfo } from "../../../packages/hc/worktree-info.ts";
-import { liveSessionsRefused, sameSocket } from "../../../packages/hc/test-session.ts";
-import { anyServed, type HerdrWire, registrationAt, type WireReply } from "./wire.ts";
+import { HerdrError, herdrSocketPath, type HerdrSubscription, markFailedCall, type SubscribeHandlers, type Subscription } from "./channel.ts";
+import { callRuntime, dialAddress, subscribeRuntime } from "./runtime-select.ts";
+
+export { checkedHerdrSocket, checkHerdrSockets, type EventFrame, faultOf, HerdrError, type HerdrFailureView, herdrFault, herdrSocketPath, type HerdrSubscription, LARGE_REPLY_BYTES, LINE_BYTES, type SubscribeHandlers, type Subscription } from "./channel.ts";
+export { herdrAcceptsConnection, herdrMayListen } from "./runtime-select.ts";
 
 const DEFAULT_TIMEOUT_MS = process.env["OVIS_HC_MACHINE"] ? 30_000 : 10_000;
 /**
@@ -32,87 +32,10 @@ const PROMPT_TIMEOUT_MS = 35_000;
 const diagnostics = new ConnectionDiagnostics("herdr.rpc");
 let pendingRpcs = 0;
 
-/** herdr's default socket: ~/.config/herdr on Unix, %APPDATA%\herdr on Windows. */
-export function herdrSocketPath(): string {
-  if (process.env.HERDR_SOCKET) return process.env.HERDR_SOCKET;
-  if (process.platform === "win32") return `${process.env.APPDATA ?? ""}\\herdr\\herdr.sock`;
-  return `${process.env.HOME ?? ""}/.config/herdr/herdr.sock`;
-}
-
-/**
- * A process that names a test session never reaches herdr's default socket, the user's own session:
- * a script whose scripts/test-herdr.ts import Bun dropped (its binding unused) would otherwise create,
- * type into and close panes there. Both homes count (HOME may be changed for a fixture after the
- * socket was chosen), and every spelling of the same socket.
- * The XDG_CONFIG_HOME that counts is the one the test run started with (scripts/test-herdr.ts records
- * it in OVIS_TEST_USER_XDG_CONFIG_HOME, and children inherit it), not one a test gave a child of its
- * own: refusing that would refuse the test's own herdr. Without the record, this process's own counts.
- */
-function refuseLiveHerdr(socketPath: string, env: Record<string, string | undefined> = process.env): void {
-  if (!liveSessionsRefused(env)) return;
-  const homes = [...new Set([env["HOME"], homedir()].filter((home): home is string => Boolean(home)))];
-  const config = env["OVIS_TEST_USER_XDG_CONFIG_HOME"] ?? env["XDG_CONFIG_HOME"];
-  const defaults = [
-    ...homes.map((home) => join(home, ".config", "herdr", "herdr.sock")),
-    ...(config ? [join(config, "herdr", "herdr.sock")] : []),
-    ...(process.platform === "win32" && env["APPDATA"] ? [`${env["APPDATA"]}\\herdr\\herdr.sock`] : []),
-  ].map(sameSocket);
-  if (defaults.includes(sameSocket(socketPath))) {
-    throw new HerdrError("live_herdr_refused", `HERDR_TEST_SESSION=${env["HERDR_TEST_SESSION"]} is set, but this call would reach the user's own herdr at ${socketPath}: import scripts/test-herdr.ts for its effect (import "./test-herdr.ts"), or set OVIS_ALLOW_LIVE_HERDR=1`);
-  }
-}
-
-/**
- * On Windows herdr.sock is a marker file (`pid:start`), and the server listens on a named
- * pipe of the same name: `\\.\pipe\C:\Users\…\herdr.sock` (live-verified, herdr 0.9.3).
- */
-export function socketAddress(socketPath: string): string {
-  refuseLiveHerdr(socketPath);
-  const checked = checkedHerdrSocket(socketPath);
-  return process.platform === "win32" && !checked.startsWith("\\\\.\\pipe\\") ? `\\\\.\\pipe\\${checked}` : checked;
-}
-
-/**
- * The machine profile's check of a herdr socket before each connection to it, set once it pins its session
- * (apps/host/services/machines/machine-profile.ts): the address to use instead, where nothing listens, while the socket fails it.
- * An ordinary server sets none.
- */
-let socketCheck: ((socketPath: string) => string) | null = null;
-export function checkHerdrSockets(check: (socketPath: string) => string): void { socketCheck = check; }
-/** Where a connection to herdr, or a herdr command it starts, goes: `socketPath`, unless the profile's check refuses it. */
-export function checkedHerdrSocket(socketPath: string): string { return socketCheck?.(socketPath) ?? socketPath; }
-
 /** herdr's `terminal attach` exists on Unix only (herdrdev/herdr#4821); its ping does not say so yet. */
 export function terminalAttachSupported(capabilities?: Record<string, unknown>): boolean {
   const declared = capabilities?.["direct_terminal_attach"];
   return typeof declared === "boolean" ? declared : process.platform !== "win32";
-}
-
-export class HerdrError extends Error {
-  readonly code: string;
-  declare readonly fromReply: boolean;
-  declare readonly failedCall?: true;
-  declare readonly outcome?: string;
-
-  constructor(code: string, message: string, fromReply = false, failedCall = false, outcome?: string) {
-    super(message);
-    this.name = "HerdrError";
-    this.code = code;
-    Object.defineProperty(this, "fromReply", { value: fromReply, enumerable: false });
-    if (failedCall) markFailedCall(this);
-    if (outcome !== undefined) Object.defineProperty(this, "outcome", { value: outcome, enumerable: false });
-  }
-}
-
-function markFailedCall(error: HerdrError): void { Object.defineProperty(error, "failedCall", { value: true, enumerable: false }); }
-
-export type HerdrFailureView = (error: HerdrError) => { code: string; message: string };
-export function herdrFault(error: HerdrError, view: HerdrFailureView | undefined): { code: string; message: string } {
-  return view !== undefined && error.failedCall === true ? view(error) : { code: error.code, message: error.message };
-}
-export function faultOf(error: unknown, code: string, view: HerdrFailureView | undefined): { code: string; message: string } {
-  if (error instanceof HerdrError) return herdrFault(error, view);
-  return { code, message: view !== undefined ? view(new HerdrError(code, "")).message : error instanceof Error ? error.message : String(error) };
 }
 
 let requestCounter = 0;
@@ -147,61 +70,6 @@ if (herdrRpcCountRequested()) {
   process.once("exit", () => {
     if (rpcCounts?.size) console.warn(JSON.stringify({ time: new Date().toISOString(), event: "herdr.rpc.counts", counts: herdrRpcCounts() }));
   });
-}
-
-/**
- * The most bytes one herdr line may hold before its newline, checked before anything is decoded.
- * herdr's schema sets no finite maximum for a reply (`PaneReadResult.text` is an unbounded string,
- * `PaneReadParams.lines` a uint32, and a snapshot grows with every pane), so these are the bridge's
- * supported ceilings, not herdr's. Sizing evidence: the largest ANSI pane fixture
- * (apps/host/fixtures/opencode-autocomplete-2.0.32-ansi-third-selected.ansi, 40 rows) is 10,466 bytes,
- * 12,742 once JSON-escaped (about 319 bytes a row); the bridge's largest fixed read is 400 recent rows
- * (apps/host/agents/codex/codex.ts), about 128 KB at that rate. A schema-complete snapshot of 25 workspaces, 200 tabs
- * and 2,000 panes, with every pane's agent and every tab's layout, is 3,598,115 bytes of JSON; its
- * reply line adds 58 bytes of envelope, the request id and the newline, 3,598,174 bytes plus the id
- * (under 3,598,200; about 1,800 bytes a pane; apps/host/herdr/seam.test.ts builds it and checks this sum).
- * Twice each of those stays far below the floors, so the floors stand: 64 MiB for pane.read,
- * pane.selection.read (any range of the same history pane.read reads) and session.snapshot
- * (apps/host/herdr/seam.test.ts answers each at exactly that size), 16 MiB for every other reply and
- * for each line of an event stream. A subscription has no lifetime total: only each of its lines
- * is bounded.
- */
-export const LARGE_REPLY_BYTES = 64 * 1024 * 1024;
-export const LINE_BYTES = 16 * 1024 * 1024;
-const LARGE_REPLY_METHODS = new Set(["pane.read", "pane.selection.read", "session.snapshot"]);
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-type Reply = { result: unknown } | { error: { code: string; message: string } };
-
-/**
- * Whether `replyId` is how herdr 0.9.0 and 0.9.1, still supported, address an error to request
- * `id`: they answer a request they cannot deserialize with an empty id, and refuse an
- * events.subscribe with `<id>:sub:<n>:probe`; 0.9.2 and later echo the request's id. One connection
- * carries one request, so such an error can only answer it.
- */
-function isOlderHerdrErrorId(replyId: unknown, id: string): boolean {
-  return replyId === "" || (typeof replyId === "string" && replyId.startsWith(`${id}:sub:`));
-}
-
-/**
- * The reply to request `id` in a parsed line, or why the line is not one: herdr's envelope is an
- * object whose string `id` is the request's, with exactly one of `result` (which may be null) and
- * `error` (an object with string `code` and `message`). An error may also carry an id of herdr
- * 0.9.0 or 0.9.1 (isOlderHerdrErrorId). Fields herdr adds later are allowed.
- */
-function readReply(frame: unknown, id: string): Reply | string {
-  if (!isRecord(frame)) return "not an object";
-  const hasResult = Object.hasOwn(frame, "result");
-  const hasError = Object.hasOwn(frame, "error");
-  if (frame["id"] !== id && !(hasError && !hasResult && isOlderHerdrErrorId(frame["id"], id))) return "reply to another request";
-  if (hasResult === hasError) return hasResult ? "both result and error" : "neither result nor error";
-  if (hasResult) return { result: frame["result"] };
-  const error = frame["error"];
-  if (!isRecord(error) || typeof error["code"] !== "string" || typeof error["message"] !== "string") return "malformed error";
-  return { error: { code: error["code"], message: error["message"] } };
 }
 
 /**
@@ -262,120 +130,7 @@ export async function herdrRpc(
     phase: connectedAt === undefined ? "connect" as const : "response" as const,
   });
   try {
-    const served = servedWire(socketPath);
-    const result = served !== null ? await wireCall(served, id, method, params, timeoutMs, guard, confirm, () => { connectedAt = performance.now(); }) : await new Promise<unknown>((resolve, reject) => {
-      let settled = false;
-      let socket: { end: () => void; write: (data: Uint8Array) => number } | null = null;
-      let timer: ReturnType<typeof setTimeout> | null = null;
-      let request: Buffer | null = null;
-      let written = 0;
-
-      const finish = (fn: () => void) => {
-        if (settled) return;
-        settled = true;
-        if (timer) clearTimeout(timer);
-        try {
-          socket?.end();
-        } catch {
-        }
-        fn();
-      };
-
-      timer = setTimeout(
-        () => finish(() => reject(new HerdrError("timeout", `herdr ${method} timed out after ${timeoutMs}ms`))),
-        timeoutMs,
-      );
-
-      // A reply that breaks the protocol fails this request alone, as `bad_frame`: it says nothing
-      // about whether herdr is running. The message names the method, the reason and the size,
-      // never the reply's text.
-      const invalid = (reason: string, bytes: number) =>
-        finish(() => reject(new HerdrError("bad_frame", `herdr sent an invalid reply to ${method} (${reason}, ${bytes} bytes)`)));
-
-      const handleLine = (line: string, bytes: number) => {
-        if (settled) return;
-        let frame: unknown;
-        try {
-          frame = JSON.parse(line);
-        } catch {
-          invalid("unparseable frame", bytes);
-          return;
-        }
-        const reply = readReply(frame, id);
-        if (typeof reply === "string") invalid(reply, bytes);
-        else if ("error" in reply) finish(() => reject(new HerdrError(reply.error.code, reply.error.message, true)));
-        else finish(() => resolve(reply.result));
-      };
-
-      const limit = LARGE_REPLY_METHODS.has(method) ? LARGE_REPLY_BYTES : LINE_BYTES;
-      const onData = makeLineReader(limit, handleLine, (bytes) => invalid(`over the ${limit}-byte line limit`, bytes));
-      const connectFailed = (err: Error) => finish(() =>
-        reject(new HerdrError("connect_failed", `cannot reach herdr at ${socketPath}: ${err.message}`)));
-      let writing = false;
-      const writeRequest = async () => {
-        if (writing || settled || socket === null || request !== null && written === request.length) return;
-        writing = true;
-        try {
-          // The sender's authority is asked before every write. Before the first byte a revoked
-          // sender cancels. Once a frame has started it is never changed or replayed; if authority
-          // lapses mid-frame the connection ends with the frame cut short, which herdr cannot act
-          // on, and the outcome is reported as uncertain rather than as not sent
-          const confirmed = confirm ? await confirm() : true;
-          if (settled) return;
-          if (!confirmed || (guard && !guard())) {
-            finish(() => reject(written === 0
-              ? new HerdrError("cancelled", `herdr ${method} was not sent: the sender may no longer send`)
-              : new HerdrError("socket_error", `herdr ${method} was cut short: the sender lost the right to send mid-request`)));
-            return;
-          }
-          request ??= Buffer.from(`${JSON.stringify({ id, method, params })}\n`);
-          // Bun sockets are unbuffered: a partial write (or zero) leaves the suffix for drain.
-          // Offsets are UTF-8 bytes, never string indices; -1 means this connection is closed.
-          const accepted = socket.write(request.subarray(written));
-          if (accepted === -1) {
-            finish(() => reject(new HerdrError("closed", `herdr closed the connection before answering ${method}`)));
-            return;
-          }
-          written += accepted;
-        } catch (error) {
-          // A connected failure must not be mistaken for proof that no request was sent:
-          // prompt answers treat connect_failed as permission to retry the same asking.
-          finish(() => reject(new HerdrError("socket_error", (error as Error)?.message ?? "herdr socket error")));
-        } finally {
-          writing = false;
-        }
-      };
-
-      Bun.connect({
-        unix: socketAddress(socketPath),
-        socket: {
-          data(_sock, chunk) {
-            onData(chunk);
-          },
-          drain() {
-            void writeRequest();
-          },
-          error(_sock, err) {
-            finish(() => reject(new HerdrError("socket_error", err?.message ?? "herdr socket error")));
-          },
-          close() {
-            finish(() => reject(new HerdrError("closed", `herdr closed the connection before answering ${method}`)));
-          },
-        },
-      })
-        .then((sock) => {
-          connectedAt = performance.now();
-          socket = sock;
-          if (settled) {
-            try {
-              sock.end();
-            } catch {
-            }
-            return;
-          }
-          void writeRequest();
-        }, connectFailed);
-    });
+    const result = await callRuntime(socketPath, id, method, params, timeoutMs, guard, confirm, () => { connectedAt = performance.now(); });
     diagnostics.recovered(key, fields());
     return result;
   } catch (error) {
@@ -386,218 +141,6 @@ export async function herdrRpc(
   } finally {
     pendingRpcs--;
   }
-}
-
-/**
- * The runtime served in this process at `socketPath` (wire.ts), or null to dial it. Asked in the order a dial asks:
- * the live-session refusal on the address as given, then the machine profile's check; with nothing served (herdr),
- * nothing is asked here and the dial asks as before. (With some runtime served elsewhere, a dial asks the check again:
- * a machine profile, the one server that installs a check, serves herdr alone.)
- */
-function servedWire(socketPath: string): Served | null {
-  if (!anyServed()) return null;
-  refuseLiveHerdr(socketPath);
-  const address = checkedHerdrSocket(socketPath);
-  const registration = registrationAt(address);
-  return registration === null ? null : { wire: registration.wire, address, registration };
-}
-
-interface Served { wire: HerdrWire; address: string; registration: { readonly wire: HerdrWire } }
-
-/** What a failure in this process tells a caller, as a failure on herdr's socket does: `socket_error` with its message. */
-function socketError(error: unknown): HerdrError {
-  let message = "herdr socket error";
-  try { if (error instanceof Error && typeof error.message === "string") message = error.message; } catch {}
-  return new HerdrError("socket_error", message);
-}
-
-const ERROR_KINDS = new Set(["Error", "TypeError", "RangeError", "SyntaxError", "ReferenceError", "HerdrError", "AbortError"]);
-
-/** A failure's kind for a log line, one of a fixed few, never what it carried; nothing it does can throw here. */
-function failedAs(error: unknown): string {
-  try {
-    const name = error instanceof Error ? error.name : null;
-    return typeof name === "string" && ERROR_KINDS.has(name) ? name : "other";
-  } catch { return "other"; }
-}
-
-function logged(what: string, error: unknown): void {
-  try { console.error(`herdr wire: ${what} (${failedAs(error)})`); } catch {}
-}
-
-/** The bytes of one line of herdr's socket that would carry `frame`, or null for what JSON cannot carry. */
-function lineOf(frame: unknown): string | null {
-  try {
-    const line = JSON.stringify(frame);
-    return typeof line === "string" ? line : null;
-  } catch { return null; }
-}
-
-/**
- * An events subscription on a runtime served in this process, held to what a subscription over herdr's socket
- * promises its handlers. The wire's own calls only queue: the handlers run later, in order, once the runtime's code
- * and the caller's have returned (those queued together in one go, as lines read in one chunk are over the socket),
- * so none runs on the runtime's stack (where a throw would end hc's connection and every terminal on it), none
- * before this returns, and none after `close`. A handler that throws is logged and the next one still runs.
- * An event is a copy of its own, made when it is told; one that is no event (a string `event`, an object `data`),
- * cannot be copied, or is longer than a line of herdr's socket may be ends the subscription with `bad_frame`, as
- * on the socket, so the subscriber reads afresh. A request longer than a line is never sent: it ends at once.
- * `onClose` comes once, after any `onError`. The runtime's side is closed at most once, also when it ended
- * before the runtime's `subscribe` returned.
- */
-function wireSubscription(served: Served, id: string, subscriptions: HerdrSubscription[], handlers: SubscribeHandlers): Subscription {
-  let closed = false;
-  let ended = false;
-  let inner: Subscription | null = null;
-  let innerClosed = false;
-  let closeWanted = false;
-  const queue: (() => void)[] = [];
-  const drain = () => {
-    while (queue.length > 0 && !closed) {
-      try { queue.shift()!(); }
-      catch (error) { logged("an events handler failed", error); }
-    }
-    queue.length = 0;
-  };
-  const later = (told: () => void) => {
-    if (ended) return;
-    // a microtask, after the runtime's code and the caller's have returned: no timer, which a test's fake clock (or
-    // its restoring) can hold back, as an immediate and a timer of 0 were seen to be in core-wire.test.ts
-    if (queue.push(told) === 1) queueMicrotask(drain);
-  };
-  const closeInner = () => {
-    if (inner === null) { closeWanted = true; return; }
-    if (innerClosed) return;
-    innerClosed = true;
-    try { inner.close(); }
-    catch (error) { logged("a subscription did not close", error); }
-  };
-  const end = (error?: HerdrError) => {
-    if (error) later(() => handlers.onError?.(error));
-    later(() => { closed = true; handlers.onClose?.(); });
-    ended = true;
-  };
-  const request = lineOf({ id, method: "events.subscribe", params: { subscriptions } });
-  if (request === null || Buffer.byteLength(request) > LINE_BYTES) {
-    end();
-    return { close() { closed = true; ended = true; } };
-  }
-  // nothing is awaited from here to the hand-over: a registration that ended (or another took the place of) gets nothing
-  if (registrationAt(served.address) !== served.registration) {
-    end(new HerdrError("connect_failed", `cannot reach herdr at ${served.address}: it is no longer served`));
-    return { close() { closed = true; ended = true; } };
-  }
-  try {
-    inner = served.wire.subscribe((JSON.parse(request) as { params: { subscriptions: HerdrSubscription[] } }).params.subscriptions, {
-      onStarted: () => later(() => handlers.onStarted?.()),
-      onEvent: (frame) => {
-        if (ended) return;
-        const line = lineOf(frame);
-        const bytes = line === null ? 0 : Buffer.byteLength(line);
-        const copy = line === null || bytes > LINE_BYTES ? null : JSON.parse(line) as unknown;
-        if (copy === null || !isRecord(copy) || typeof copy["event"] !== "string" || !isRecord(copy["data"])) {
-          const reason = line === null ? "not a frame" : bytes > LINE_BYTES ? `over the ${LINE_BYTES}-byte line limit` : "malformed event";
-          end(new HerdrError("bad_frame", `herdr sent an invalid events.subscribe frame (${reason}, ${bytes} bytes)`));
-          closeInner();
-          return;
-        }
-        later(() => handlers.onEvent(copy as EventFrame));
-      },
-      onError: (error) => later(() => handlers.onError?.(error)),
-      onClose: () => end(),
-    });
-  } catch (error) {
-    end(new HerdrError("connect_failed", error instanceof Error ? error.message : String(error)));
-  }
-  if (closeWanted) closeInner();
-  return {
-    close() {
-      if (closed) return;
-      closed = true;
-      ended = true;
-      closeInner();
-    },
-  };
-}
-
-/**
- * One request to a runtime served in this process (wire.ts), kept as a request over herdr's socket is: the time
- * limit runs from the start; like the socket's connect, the call goes on only once the caller's own code has
- * returned, so the sender's confirm and guard are never asked before it has (a caller may still change what they read);
- * a confirm or guard that refuses sends nothing (`cancelled`), nor does a call whose time ran out meanwhile, nor one
- * whose registration ended before it was handed over (`connect_failed`), checked with nothing awaited between that
- * and the hand-over; a request line longer than herdr's socket takes is cut off (`closed`), and so is a reply line
- * (`bad_frame`); the wire and the caller each hold their own copy; a refusal is a HerdrError from the reply, and any
- * other failure on the way `socket_error`, as on the socket.
- */
-async function wireCall(served: Served, id: string, method: string, params: object, timeoutMs: number, guard: (() => boolean) | undefined, confirm: (() => Promise<boolean>) | undefined, connected: () => void): Promise<unknown> {
-  const timeout = new HerdrError("timeout", `herdr ${method} timed out after ${timeoutMs}ms`);
-  const { promise: timedOut, reject } = Promise.withResolvers<never>();
-  const timer = setTimeout(() => reject(timeout), timeoutMs);
-  // the timer may not get a turn before a call that is due is handed over: the deadline is also read off the clock
-  const deadline = performance.now() + timeoutMs;
-  const ours = (error: unknown): HerdrError => error === timeout ? timeout : socketError(error);
-  try {
-    // after the caller's own code has returned, without a timer: see wireSubscription
-    await Promise.resolve();
-    connected();
-    let allowed: boolean;
-    try { allowed = (confirm ? await Promise.race([confirm(), timedOut]) : true) && (!guard || guard()); }
-    catch (error) { throw ours(error); }
-    if (!allowed) throw new HerdrError("cancelled", `herdr ${method} was not sent: the sender may no longer send`);
-    const request = lineOf({ id, method, params });
-    if (request === null) throw socketError(new Error(`herdr ${method}'s request could not be written`));
-    if (Buffer.byteLength(request) > LINE_BYTES) throw new HerdrError("closed", `herdr closed the connection before answering ${method}`);
-    // the runtime's own copy, read before the last checks: nothing that takes time runs after them
-    const handed = (JSON.parse(request) as { params: Record<string, unknown> }).params;
-    // nothing is awaited from here to the hand-over: a call whose time ran out, or whose registration ended, is never
-    // handed over
-    if (performance.now() >= deadline) throw timeout;
-    if (registrationAt(served.address) !== served.registration) throw new HerdrError("connect_failed", `cannot reach herdr at ${served.address}: it is no longer served`);
-    let reply: WireReply;
-    try { reply = await Promise.race([served.wire.call(method, handed), timedOut]); }
-    catch (error) { throw ours(error); }
-    const limit = LARGE_REPLY_METHODS.has(method) ? LARGE_REPLY_BYTES : LINE_BYTES;
-    const answer = lineOf("error" in reply ? { id, error: { code: String(reply.error.code), message: String(reply.error.message) } } : { id, result: reply.result });
-    if (answer === null) throw socketError(new Error(`herdr-core answered ${method} with what JSON cannot carry`));
-    // sized before it is read back, as the socket's line reader does: an answer over the limit is never decoded
-    const bytes = Buffer.byteLength(answer);
-    if (bytes > limit) throw new HerdrError("bad_frame", `herdr sent an invalid reply to ${method} (over the ${limit}-byte line limit, ${bytes} bytes)`);
-    const parsed = JSON.parse(answer) as { result?: unknown; error?: { code: string; message: string } };
-    if (parsed.error) throw new HerdrError(parsed.error.code, parsed.error.message, true);
-    if (!("error" in reply) && reply.result !== undefined && !Object.hasOwn(parsed, "result")) throw socketError(new Error(`herdr-core answered ${method} with what JSON cannot carry`));
-    return parsed.result;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-/**
- * Whether herdr may be listening on its socket; sends no request. Only proof says it is stopped: no
- * socket, or one that refuses the connect (the file a killed herdr leaves behind, #2670). Anything
- * else, a connect that does not settle within a second too, counts as listening.
- */
-export function herdrMayListen(socketPath: string = herdrSocketPath()): Promise<boolean> {
-  try { if (servedWire(socketPath) !== null) return Promise.resolve(true); }
-  catch (error) { return Promise.reject(error); }
-  return new Promise((resolve) => {
-    const settle = (listening: boolean) => { clearTimeout(timer); resolve(listening); };
-    const timer = setTimeout(() => settle(true), 1000);
-    const failed = (error: Error) => settle(!new Set(["ECONNREFUSED", "ENOENT"]).has((error as NodeJS.ErrnoException).code ?? ""));
-    Bun.connect({ unix: socketAddress(socketPath), socket: { open(socket) { socket.end(); settle(true); }, data() {}, connectError(_socket, error) { failed(error); } } })
-      .catch(failed);
-  });
-}
-
-/** Discovery offers only a socket this account actually connected to, never a permission error. */
-export async function herdrAcceptsConnection(socketPath: string): Promise<boolean> {
-  try { if (servedWire(socketPath) !== null) return true; }
-  catch { return false; }
-  try {
-    const socket = await Bun.connect({ unix: socketAddress(socketPath), socket: { data() {} } });
-    socket.end();
-    return true;
-  } catch { return false; }
 }
 
 export async function ping(socketPath?: string, timeoutMs?: number): Promise<HerdrIdentity> {
@@ -1045,7 +588,7 @@ export async function paneClose(paneId: string, socketPath?: string): Promise<vo
 const focusQueues = new Map<string, Promise<void>>();
 
 function queueHerdrFocus<T>(socketPath: string | undefined, action: (socket: string) => Promise<T>): Promise<T> {
-  const socket = socketAddress(socketPath ?? herdrSocketPath());
+  const socket = dialAddress(socketPath ?? herdrSocketPath());
   const pending = (focusQueues.get(socket) ?? Promise.resolve()).then(() => action(socket));
   const settled = pending.then(() => {}, () => {});
   focusQueues.set(socket, settled);
@@ -1294,28 +837,6 @@ export async function paneClear(paneId: string, socketPath?: string): Promise<vo
   await herdrRpc("pane.clear", { pane_id: paneId }, socketPath);
 }
 
-export interface HerdrSubscription {
-  type: string;
-  pane_id?: string;
-  [key: string]: unknown;
-}
-
-export interface EventFrame {
-  event?: string;
-  data?: Record<string, unknown>;
-}
-
-export interface SubscribeHandlers {
-  onEvent: (frame: EventFrame) => void;
-  onStarted?: () => void;
-  onError?: (err: Error) => void;
-  onClose?: () => void;
-}
-
-export interface Subscription {
-  close: () => void;
-}
-
 /**
  * Long-lived connection. Unlike ordinary RPC, events.subscribe keeps the socket
  * open and streams frames until the caller closes it.
@@ -1326,110 +847,5 @@ export function subscribeEvents(
   socketPath: string = herdrSocketPath(),
 ): Subscription {
   if (rpcCounts) rpcCounts.set("events.subscribe", (rpcCounts.get("events.subscribe") ?? 0) + 1);
-  const served = servedWire(socketPath);
-  if (served !== null) return wireSubscription(served, nextId(), subscriptions, handlers);
-  let closed = false;
-  let socket: { end: () => void } | null = null;
-  let started = false;
-  const id = nextId();
-
-  // A frame that breaks the protocol ends this subscription, reported once as `bad_frame` and
-  // then closed; it is no proof that herdr stopped.
-  const invalid = (reason: string, bytes: number) => {
-    if (closed) return;
-    closed = true;
-    try {
-      handlers.onError?.(new HerdrError("bad_frame", `herdr sent an invalid events.subscribe frame (${reason}, ${bytes} bytes)`));
-    } finally {
-      // a throwing onError must still end the socket and report the close, or a subscriber that
-      // reopens on close never does
-      try {
-        socket?.end();
-      } catch {
-      }
-      handlers.onClose?.();
-    }
-  };
-
-  const onData = makeLineReader(LINE_BYTES, (line, bytes) => {
-    if (closed) return;
-    let frame: unknown;
-    try {
-      frame = JSON.parse(line);
-    } catch {
-      invalid("unparseable frame", bytes);
-      return;
-    }
-    // herdr's answer to the subscribe request itself: an error, or the acknowledgement. Once
-    // started, a frame with a string `event` is an event whatever else it carries (an extra
-    // `error: null` included); only a frame without one can be an error reply.
-    const isEvent = started && isRecord(frame) && typeof frame["event"] === "string";
-    if (!started || (!isEvent && isRecord(frame) && Object.hasOwn(frame, "error"))) {
-      const reply = readReply(frame, id);
-      if (typeof reply === "string") invalid(reply, bytes);
-      else if ("error" in reply) handlers.onError?.(new HerdrError(reply.error.code, reply.error.message, true));
-      else if (started || !isRecord(reply.result) || reply.result["type"] !== "subscription_started") invalid("unexpected acknowledgement", bytes);
-      else {
-        started = true;
-        handlers.onStarted?.();
-      }
-      return;
-    }
-    // events carry no request id: an object with a string `event` and an object `data`
-    if (!isRecord(frame) || typeof frame["event"] !== "string" || !isRecord(frame["data"])) {
-      invalid("malformed event", bytes);
-      return;
-    }
-    handlers.onEvent(frame as EventFrame);
-  }, (bytes) => invalid(`over the ${LINE_BYTES}-byte line limit`, bytes));
-
-  Bun.connect({
-    unix: socketAddress(socketPath),
-    socket: {
-      data(_sock, chunk) {
-        onData(chunk);
-      },
-      error(_sock, err) {
-        if (!closed) handlers.onError?.(new HerdrError("socket_error", err?.message ?? "herdr socket error"));
-      },
-      close() {
-        if (!closed) {
-          closed = true;
-          handlers.onClose?.();
-        }
-      },
-    },
-  })
-    .then((sock) => {
-      socket = sock;
-      if (closed) {
-        try {
-          sock.end();
-        } catch {
-        }
-        return;
-      }
-      sock.write(`${JSON.stringify({ id, method: "events.subscribe", params: { subscriptions } })}\n`);
-    })
-    .catch((err: Error) => {
-      handlers.onError?.(new HerdrError("connect_failed", err.message));
-      // a connect that never opened never closes either: report it as closed, or a
-      // subscriber that retries on close (the status collector) waits forever after
-      // one failed reconnect, e.g. while herdr restarts
-      if (!closed) {
-        closed = true;
-        handlers.onClose?.();
-      }
-    });
-
-  return {
-    close() {
-      if (closed) return;
-      closed = true;
-      try {
-        socket?.end();
-      } catch {
-      }
-    },
-  };
+  return subscribeRuntime(socketPath, subscriptions, handlers, nextId);
 }

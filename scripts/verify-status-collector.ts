@@ -7,7 +7,10 @@ export const pinsFile = ".claude/skills/verify-status-collector/pins.json";
 const declarations = {
   "apps/host/herdr-host/herdr-lifetime.ts": ["HerdrLifetime"],
   "apps/host/herdr-host/collector.ts": ["parseStatusFrame", "parseStructureFrame", "collectorLifetime", "resilientSubscription", "startStatusCollector"],
-  "apps/host/herdr/client.ts": ["subscribeEvents", "wireSubscription"],
+  "apps/host/herdr/client.ts": ["subscribeEvents"],
+  "apps/host/herdr/runtime-select.ts": ["subscribeRuntime"],
+  "apps/host/herdr/wire.ts": ["wireSubscription"],
+  "apps/host/herdr/legacy/socket.ts": ["socketSubscribe"],
 };
 
 export function collectorPins(source = read) {

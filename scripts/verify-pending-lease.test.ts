@@ -9,11 +9,12 @@ import {
   extractCodexWriteSlice,
   extractComposerLeaseSlice,
   extractConnectionsLeaseSlice,
-  extractHerdrClientWriteSlice,
+  extractHerdrWriteSlice,
   extractInputGuardLeaseSlice,
   extractLeaseCallerSlice,
   extractPendingInputLeaseSlice,
   extractSkillAttachLeaseSlice,
+  HERDR_WRITE_DECLS,
   PENDING_LEASE_PINS_PATH,
 } from "./verify-pending-lease.ts";
 
@@ -58,22 +59,30 @@ describe("verify-pending-lease enforcement", () => {
     expect(extractConnectionsLeaseSlice(connections.replace("if (state.revoked) throw new HerdrError", "if (false) throw new HerdrError")))
       .not.toBe(extractConnectionsLeaseSlice(connections));
 
-    const client = read("apps/host/herdr/client.ts");
-    const slice = extractHerdrClientWriteSlice(client);
     const confirm = "const confirmed = confirm ? await confirm() : true;";
     const writeGuard = "if (!confirmed || (guard && !guard()))";
-    const mutations = [
-      client.replace(writeGuard, "if (!confirmed)"),
-      client.replace(writeGuard, "if (guard && !guard())"),
-      client.replace(confirm, `const allowed = !guard || guard();\n${confirm}`).replace(writeGuard, "if (!confirmed || !allowed)"),
-      client.replace(`${confirm}\n          if (settled) return;`, confirm),
-      client.replace("if (writing || settled || socket === null", "if (settled || socket === null"),
-      ...["text", "keys"].map(field => client.replace(`{ pane_id: paneId, ${field} }, socketPath, undefined, guard, confirm)`,
+    const writeMutations: Record<string, ((code: string) => string)[]> = {
+      "apps/host/herdr/legacy/socket.ts": [
+        (code) => code.replace(writeGuard, "if (!confirmed)"),
+        (code) => code.replace(writeGuard, "if (guard && !guard())"),
+        (code) => code.replace(confirm, `const allowed = !guard || guard();\n${confirm}`).replace(writeGuard, "if (!confirmed || !allowed)"),
+        (code) => code.replace(`${confirm}\n      if (settled) return;`, confirm),
+        (code) => code.replace("if (writing || settled || socket === null", "if (settled || socket === null"),
+      ],
+      "apps/host/herdr/wire.ts": [(code) => code.replace("&& (!guard || guard())", "")],
+      "apps/host/herdr/runtime-select.ts": [(code) => code.replace("socketCall(socketPath, id, method, params, timeoutMs, guard, confirm, connected)", "socketCall(socketPath, id, method, params, timeoutMs, undefined, confirm, connected)")],
+      "apps/host/herdr/client.ts": ["text", "keys"].map((field) => (code: string) => code.replace(`{ pane_id: paneId, ${field} }, socketPath, undefined, guard, confirm)`,
         `{ pane_id: paneId, ${field} }, socketPath, undefined, undefined, confirm)`)),
-    ];
-    for (const mutated of mutations) {
-      expect(mutated).not.toBe(client);
-      expect(extractHerdrClientWriteSlice(mutated)).not.toBe(slice);
+    };
+    expect(Object.keys(writeMutations).sort()).toEqual(Object.keys(HERDR_WRITE_DECLS).sort());
+    for (const [file, mutations] of Object.entries(writeMutations)) {
+      const code = read(file);
+      const slice = extractHerdrWriteSlice(file, code);
+      for (const mutate of mutations) {
+        const mutated = mutate(code);
+        expect(mutated).not.toBe(code);
+        expect(extractHerdrWriteSlice(file, mutated)).not.toBe(slice);
+      }
     }
 
     // turn/start no longer asking its guard right before the request

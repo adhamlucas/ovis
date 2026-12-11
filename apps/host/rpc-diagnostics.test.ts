@@ -3,7 +3,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { createServer, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { HerdrError, herdrRpc, socketAddress } from "./herdr/client.ts";
+import { HerdrError, herdrRpc } from "./herdr/client.ts";
+import { socketAddress } from "./herdr/legacy/socket.ts";
 
 const cleanups: (() => void | Promise<void>)[] = [];
 afterEach(async () => { while (cleanups.length) await cleanups.pop()!(); });

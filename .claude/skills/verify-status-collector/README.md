@@ -84,7 +84,8 @@ fires (`ticks`). Rest is `idle` except `backstop` (`done`). Each run's `expect` 
 changes. `WRONG` or a missing mutation site is a failure.
 
 1. Walk the printed path. For each packet, check the filter, FIFO, close/ACK and frame shape
-   against `subscribeEvents` in `apps/host/herdr/client.ts`. For a snapshot, find its request,
+   against `subscribeEvents` in `apps/host/herdr/client.ts` and the socket subscription it reaches,
+   `socketSubscribe` in `apps/host/herdr/legacy/socket.ts`. For a snapshot, find its request,
    source revision, answer, outstanding generation and settle timer. Only I/O and timer
    boundaries admit another step. Check the oracle's obligation against the rules above;
    a later baseline is neither a done alert nor evidence that an older event never arrived.

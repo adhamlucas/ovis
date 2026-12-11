@@ -274,11 +274,10 @@ describe("herdr-core's socket transport", () => {
 
 describe("herdr socket", () => {
   // herdr closes the socket after each answer, so every RPC opens its own connection in
-  // apps/host/herdr/client.ts (no pooling), and only apps/host/herdr-host/collector.ts holds a status
+  // apps/host/herdr/legacy/socket.ts (no pooling), and only apps/host/herdr-host/collector.ts holds a status
   // subscription: a second subscribe on an open one is ignored, so it reopens with the full set.
   const UNIX_CONNECT_ALLOWED: Record<string, string> = {
-    [`${host}/herdr/client.ts`]: "the one herdr RPC client: one connection per call, plus subscribeEvents",
-    [`${host}/herdr-host/herdr-marker.ts`]: "a liveness probe: connects and ends at once, sends no request",
+    [`${host}/herdr/legacy/socket.ts`]: "the one client of herdr's socket, behind client.ts's wrappers: one connection per call, plus subscribeEvents",
     [`${host}/account/recovery.ts`]: "ovis recover's own private recovery socket in this PC's state folder, not herdr's",
     [SOCKET_TRANSPORT]: "herdr-core's socket, not herdr's: a line that never starts a core, for a client that must not",
     [`${host}/agents/prime/prime.ts`]: "Prime Agent's daemon socket, not herdr's: one read-only `list` per connection, named by the kernel as the pane's TUI's peer",
@@ -293,9 +292,9 @@ describe("herdr socket", () => {
     [`${host}/agents/omo/omo-control.ts`]: "OmO's own terminal-control socket, the one the pane's OmO process listens on, not herdr's: one request per connection",
   };
 
-  it(`opens herdr's socket only in ${host}/herdr/client.ts`, () => {
+  it(`opens herdr's socket only in ${host}/herdr/legacy/socket.ts`, () => {
     const uses = serverCode().flatMap((file) => unixConnects(file, stripComments(read(file))));
-    expect(uses.map((use) => use.file)).toContain(`${host}/herdr/client.ts`);
+    expect(uses.map((use) => use.file)).toContain(`${host}/herdr/legacy/socket.ts`);
     fail(uses.filter((use) => !(use.file in (use.bun ? UNIX_CONNECT_ALLOWED : NET_CONNECT_ALLOWED))).map((use) => use.at),
       `Call herdr through the typed wrappers in ${host}/herdr/client.ts: one connection per call, never a pooled or second client. A unix socket that is not herdr's gets an entry with its reason in UNIX_CONNECT_ALLOWED (Bun.connect) or NET_CONNECT_ALLOWED (node:net) in ${host}/conventions.test.ts. A TCP connection (\`{ host, port }\`) is not flagged.`);
   });
@@ -379,10 +378,12 @@ describe("herdr socket", () => {
   // packages/hc/core.fake.ts is the tests' stand-in for hc, answering the method as hc does
   // packages/hc/event-stream.ts opens that hc stream for the adapter (and the terminal screen)
   const HC_STREAM_TYPES = [`${host}/herdr-core/core-wire.ts`, ...["event-stream.ts", "hc-api.generated.ts", "connection.ts", "core.fake.ts"].map((name) => within(hc, name)), `${scripts}/hc-types.ts`, `${host}/herdr-core/pin-label.ts`, `${host}/herdr-core/machine-scope.ts`];
+  // subscribeEvents, and its two ways to the runtime: herdr's socket, and a runtime served in this process
+  const SENT_BY_SUBSCRIBE_EVENTS = [`${host}/herdr/client.ts`, `${host}/herdr/legacy/socket.ts`, `${host}/herdr/wire.ts`];
   /** Each status subscription in `serverFiles`, and each raw `events.subscribe` in `files`, outside the files that may hold one. */
   const statusSubscriptions = (serverFiles: readonly string[], files: readonly string[], source: (file: string) => string): string[] => [
     ...scan(serverFiles, source, SUBSCRIBE, (file) => file === `${host}/herdr/client.ts` || file === `${host}/herdr-host/collector.ts`).offenders,
-    ...scan(files, source, RAW_SUBSCRIBE, (file) => file.endsWith(".test.ts") || file === `${host}/herdr/client.ts` || HC_STREAM_TYPES.includes(file)).offenders,
+    ...scan(files, source, RAW_SUBSCRIBE, (file) => file.endsWith(".test.ts") || SENT_BY_SUBSCRIBE_EVENTS.includes(file) || HC_STREAM_TYPES.includes(file)).offenders,
   ];
 
   it(`calls herdrRpc only inside ${host}/herdr/`, () => {

@@ -3,7 +3,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { createServer, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { HerdrError, herdrRpc, socketAddress } from "./client.ts";
+import { HerdrError, herdrRpc } from "./client.ts";
+import { socketAddress } from "./legacy/socket.ts";
 
 async function peer(accept: (socket: Socket) => void) {
   const root = mkdtempSync(join(tmpdir(), "ovis-rpc-write-"));

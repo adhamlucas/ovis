@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { findHc } from "./discovery.ts";
 import { coreConnection, coreHistoryBudget, HC_MOVED, hcBin, hcRecovery, type RuntimeAgents, startRuntime } from "./runtime.ts";
 import { capabilities, HERDR, HERDR_CORE } from "../runtime/capabilities.ts";
-import { socketAddress } from "../herdr/client.ts";
+import { socketAddress } from "../herdr/legacy/socket.ts";
 import { finishHerdrIdentity } from "../panes/finishes.ts";
 import { FakeHcCore } from "../../../packages/hc/core.fake.ts";
 

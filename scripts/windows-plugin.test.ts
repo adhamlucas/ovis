@@ -3,7 +3,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync,
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { socketAddress } from "../apps/host/herdr/client.ts";
+import { socketAddress } from "../apps/host/herdr/legacy/socket.ts";
 import { descendantProcesses, windowsProcessTable } from "../apps/host/platform/windows-processes.ts";
 import { updateStateDir } from "../apps/host/platform/update-state.ts";
 

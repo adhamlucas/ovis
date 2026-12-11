@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { PiAskBridgeState, PiAskSubmitReply, PiAskSubmitRequest } from "../../../packages/protocol/pi-ask-bridge.ts";
 import type { InteractivePrompt } from "../../../packages/protocol/protocol.ts";
-import { socketAddress } from "../herdr/client.ts";
+import { socketAddress } from "../herdr/legacy/socket.ts";
 import { handlePromptRequest, promptWaitEnded } from "../panes/prompt.ts";
 import fixture from "../fixtures/pi-ask-user-1.2.0-bridge.json";
 

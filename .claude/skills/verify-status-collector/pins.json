@@ -5,6 +5,8 @@
   "apps/host/herdr-host/collector.ts#collectorLifetime": "043efab87f676732f2f617a61acc8504d851899ad81802e01f440b8d3a5da15f",
   "apps/host/herdr-host/collector.ts#resilientSubscription": "d1007f46f758cf6f89110a9a823da340714d49b2df5d343f8726256a43f4d5a8",
   "apps/host/herdr-host/collector.ts#startStatusCollector": "32984caef4780642879503ecee0250f54955120dfc1a99725b6f115745875e1f",
-  "apps/host/herdr/client.ts#subscribeEvents": "a33ca3c2518c390539de99421bd03d130c1eed54945f993d5a85e82e9b115eff",
-  "apps/host/herdr/client.ts#wireSubscription": "074949001fa7c484161d8c44fdb405b371cc064b28d5e60fbc947970e4e55fb3"
+  "apps/host/herdr/client.ts#subscribeEvents": "ab2e11ca4a7622fa26b9bc4a84238d35a1d226ff771c96be2c6b813e0e042b7e",
+  "apps/host/herdr/runtime-select.ts#subscribeRuntime": "7e105d08d3efec2f97d16180666566c1bfee43399b23b6929606fc6b01856bb1",
+  "apps/host/herdr/wire.ts#wireSubscription": "d983e7659138d50f112ea026692e443f04af908a249807b7a4c7467eb6b3df92",
+  "apps/host/herdr/legacy/socket.ts#socketSubscribe": "f6e3a89eafb14e31072ca6f44df658b37a1190245b9a783befc86b734ca2e006"
 }

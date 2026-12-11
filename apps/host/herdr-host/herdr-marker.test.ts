@@ -1,7 +1,8 @@
 import { expect, it } from "bun:test";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { markerOwner, parseProcessLine, refusedSocket, staleMarker } from "./herdr-marker.ts";
+import { markerOwner, parseProcessLine, staleMarker } from "./herdr-marker.ts";
+import { refusedSocket } from "../herdr/legacy/socket.ts";
 
 // a real marker and the process behind it, read from a Windows PC (herdr 0.9.3)
 const MARKER = "26540:1790829888292852700";

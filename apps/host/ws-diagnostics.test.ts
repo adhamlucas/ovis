@@ -4,7 +4,7 @@ import { createServer as createSocketServer, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "./index.ts";
-import { socketAddress } from "./herdr/client.ts";
+import { socketAddress } from "./herdr/legacy/socket.ts";
 
 const realServe = Bun.serve;
 
