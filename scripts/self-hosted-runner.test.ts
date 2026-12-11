@@ -2527,3 +2527,16 @@ PATH="\${PATH#*:}" exec stat "$@"
     expect(run.outbox).toEqual([`judged-${key}`]);
   });
 });
+
+describe("self-hosted runner image", () => {
+  // Self-hosted jobs never download a browser (scripts/ci-chromium.sh): the lockfile's playwright-core finds its
+  // Chromium only if the image installed that version's.
+  it("carries the Chromium of the lockfile's playwright-core", () => {
+    const dockerfile = readFileSync(fileURLToPath(new URL("./self-hosted-runner/Dockerfile", import.meta.url)), "utf8");
+    const lock = readFileSync(fileURLToPath(new URL("../bun.lock", import.meta.url)), "utf8");
+    const imageVersions = dockerfile.match(/^ARG PLAYWRIGHT_VERSIONS="([^"]+)"$/m)?.[1].split(" ");
+    const lockVersion = lock.match(/"playwright-core": \["playwright-core@([^"]+)"/)?.[1];
+    expect(lockVersion).toBeDefined();
+    expect(imageVersions).toContain(lockVersion);
+  });
+});

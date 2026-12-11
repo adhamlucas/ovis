@@ -5,8 +5,11 @@ ARG RUNNER_VERSION=2.338.2
 ARG RUNNER_SHA256=baebf204307bac6193480852732f0aba2ae97b6c5597c244f4d5558390147c40
 ARG GH_VERSION=2.102.0
 ARG GH_SHA256=bb766f710eef8ede859c18578c72c327597cd4c8a85b06001b1f3843c6019386
-# Keep in sync with playwright-core in bun.lock.
-ARG PLAYWRIGHT_VERSION=1.63.0
+# The image carries the Chromium of every playwright-core version listed here; playwright-core in bun.lock must be one
+# of them (scripts/self-hosted-runner.test.ts). A bump lists the old and the new version until every runner runs the
+# new image and the lockfile has moved (README "Playwright bump"), then drops the old one: each extra version is one
+# more Chromium.
+ARG PLAYWRIGHT_VERSIONS="1.63.0 1.65.2"
 ARG BUN_VERSION=1.4.4
 ARG BUN_SHA256=bf8ccbfb2b0b80159e0f9a6d15c55317add8077534dbc6130a3edb52fccb395c
 ARG NODE_VERSION=22.23.3
@@ -73,9 +76,13 @@ RUN useradd --create-home --uid 1001 --shell /bin/bash runner \
  && rm -rf /var/lib/apt/lists/* \
  && chown -R runner:runner /home/runner
 
-# Chromium and its system libraries are installed as root at build time so jobs never need sudo.
-RUN bunx playwright-core@${PLAYWRIGHT_VERSION} install-deps chromium \
- && bunx playwright-core@${PLAYWRIGHT_VERSION} install chromium \
+# Chromium and its system libraries are installed as root at build time so jobs never need sudo. Each install would
+# delete the browsers of the versions installed before it (Playwright's browser GC), so the GC is off.
+RUN for version in ${PLAYWRIGHT_VERSIONS}; do \
+      bunx "playwright-core@${version}" install-deps chromium \
+      && PLAYWRIGHT_SKIP_BROWSER_GC=1 bunx "playwright-core@${version}" install chromium \
+      || exit 1; \
+    done \
  && chmod -R a+rX "${PLAYWRIGHT_BROWSERS_PATH}" \
  && rm -rf /root/.bun /root/.cache /var/lib/apt/lists/*
 

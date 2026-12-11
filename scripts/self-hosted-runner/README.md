@@ -31,7 +31,39 @@ The image `herdr-ci-runner:local` is built when missing or with `--build`. Ctrl+
 
 ## Prepared tools and caches
 
-Self-hosted jobs use the image's tools instead of downloading them. Rebuild with `--build` after changing a tool pin or Playwright in `bun.lock`. The image's pins must match CI: `BUN_VERSION` the default in `.github/actions/setup-ci/action.yml`, `RUST_VERSION` `EXPECTED_RUST_VERSION` in `scripts/ci-preinstalled-tools.sh`, and `PLAYWRIGHT_VERSION` the lockfile.
+Self-hosted jobs use the image's tools instead of downloading them. Rebuild with `--build` after changing a tool pin or Playwright in `bun.lock`. The image's pins must match CI: `BUN_VERSION` the default in `.github/actions/setup-ci/action.yml`, `RUST_VERSION` `EXPECTED_RUST_VERSION` in `scripts/ci-preinstalled-tools.sh`, and `PLAYWRIGHT_VERSIONS` must include the lockfile's playwright-core ([Playwright bump](#playwright-bump)).
+
+### Playwright bump
+
+Self-hosted jobs never download a browser (`scripts/ci-chromium.sh`), so a job whose lockfile names a playwright-core its runner's image lacks fails. The image installs the Chromium of every version in `PLAYWRIGHT_VERSIONS`. A bump goes in three merges, and the lockfile moves only once every runner that takes browser jobs runs an image with the new Chromium:
+
+1. Add the new version to `PLAYWRIGHT_VERSIONS` and merge it.
+2. Update every runner image, then run the check below on every host. Only when it passes everywhere, bump playwright-core in `package.json` and `bun.lock`.
+3. Once no queued or running job still uses the old lockfile (merge queue groups and pull requests built before the bump included: re-run or update those first), drop the old version from `PLAYWRIGHT_VERSIONS` and update the images again.
+
+Which runners update their image by themselves:
+
+- `run.sh` launchers with the host caches on (the PC's, hosthatch, old-desktop) build the image of the default branch's `scripts/self-hosted-runner` within about a minute of the merge, and start no new runner until it is built ([The runner image follows the default branch](#the-runner-image-follows-the-default-branch)). A launcher with `--no-cache` does not: `--build` builds from the launcher's own copy of this directory (`~/.local/share/ovis-ci-runner` on the PC), so copy main's `scripts/self-hosted-runner` there first, then restart it with `--build`.
+- Cloud VM runners (`vm-runner.sh`) never do. Only `setup` builds their image, from public main, and running it again rebuilds the image in place. On each VM: `~/vm-runner.sh setup`. A copy of `vm-runner.sh` older than this folder's must be replaced first.
+
+Either way a runner that is already listening for a job keeps the container, and so the image, it started with, until it takes a job and ends. Replace one that holds no job: on a VM, when `~/.ovis-ci/busy` is absent, `~/vm-runner.sh stop && ~/vm-runner.sh ensure`. On a `run.sh` host, `docker rm -f <container>` for an idle slot's runner, and the slot starts a fresh one from the new image. A job handed to it in the moment between fails and needs a re-run.
+
+The check covers, on every host that takes browser jobs (each `run.sh` host, with every launcher on it, `run-pr.sh` included, and each VM in `ovis-vm-runners.service`'s list), both what the next runner starts from and what already waits:
+
+- the image: `herdr-ci-runner:local` (`IMAGE` in `run.sh` and `vm-runner.sh`) is what a launcher starts its next runner from, even while it has no runner container at all. A launcher that uses another tag is checked by that tag.
+- every running container that carries `/opt/playwright-browsers`, whatever launcher named it. A host with no such container passes this part.
+
+Every line must show the new `chromium-<revision>` (the `browsers.json` of the new playwright-core names it), and the old one until step 3:
+
+```sh
+# on a run.sh host; on a VM, the same with `sudo -n docker` for `docker`
+docker run --rm --entrypoint ls herdr-ci-runner:local /opt/playwright-browsers | tr '\n' ' '; echo ' (image)'
+for c in $(docker ps -q); do
+  b=$(docker exec "$c" ls /opt/playwright-browsers 2>/dev/null) && echo "$(docker inspect -f '{{.Name}}' "$c"): $(echo $b)"
+done
+```
+
+On a host with the caches on, the image's tree must also be main's: `docker image inspect -f '{{index .Config.Labels "org.ovis.runner-tree"}}' herdr-ci-runner:local` equals `git rev-parse origin/main:scripts/self-hosted-runner` after a fetch. Images built with `--build` or by `vm-runner.sh setup` carry no such label; for those the browser list is the check.
 
 ### Runner version
 
