@@ -157,7 +157,7 @@ export function launchCapabilities(kind: string): LaunchCapabilities {
 export interface LaunchChoices {
   model?: string;
   effort?: string;
-  ultracode?: boolean;
+  ultracode?: boolean | undefined;
   prompt?: string;
 }
 

@@ -8,7 +8,7 @@ interface Entry {
   intersecting: boolean;
   state: PlayState | null;
   count: number;
-  onResume?: (element: HTMLElement) => void;
+  onResume?: ((element: HTMLElement) => void) | undefined;
 }
 
 const entries = new Map<HTMLElement, Entry>();

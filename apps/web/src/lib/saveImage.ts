@@ -23,7 +23,8 @@ export function downloadLeavesApp(): boolean {
  */
 export async function imageFile(src: string, name: string, shown: HTMLImageElement | null, signal?: AbortSignal): Promise<File> {
   if (src.startsWith("/api/")) {
-    const response = await getTransport().fetch(src, { signal });
+    // lib.dom's RequestInit and FilePropertyBag cannot say a member is undefined, which they read as absent (WebIDL)
+    const response = await getTransport().fetch(src, { signal } as RequestInit);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const blob = await response.blob();
     return new File([blob], name, { type: blob.type });
@@ -72,7 +73,7 @@ export class FileSaveTooLargeError extends Error {
  */
 export async function pcFile(src: string, name: string, type: string, signal?: AbortSignal): Promise<File> {
   // Request at most the limit plus one byte, but also enforce the limit if the PC ignores Range.
-  const response = await getTransport().fetch(src, { signal, headers: { Range: `bytes=0-${SAVE_MAX_BYTES}` } });
+  const response = await getTransport().fetch(src, { signal, headers: { Range: `bytes=0-${SAVE_MAX_BYTES}` } } as RequestInit);
   return fileFromResponse(response, name, type);
 }
 
@@ -105,7 +106,7 @@ export async function fileFromResponse(response: Response, name: string, type: s
   if (response.status === 206 && (Number(total?.[1]) + 1 !== size || Number(total?.[2]) !== size)) {
     throw new Error("Incomplete file response");
   }
-  return new File(chunks, name, { type: type || response.headers.get("content-type")?.split(";")[0]?.trim() });
+  return new File(chunks, name, { type: type || response.headers.get("content-type")?.split(";")[0]?.trim() } as FilePropertyBag);
 }
 
 export type ShareOutcome = "shared" | "cancelled" | "failed";

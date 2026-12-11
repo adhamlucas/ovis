@@ -33,7 +33,7 @@ export function createTerminalOutput(m: TerminalMount) {
   // bridge marked `replay` (the screen from before this attach) is presentation history, and a
   // copy request in it was answered when it was new. The flag holds from the frame's write
   // until its callback; xterm's own parser state says whether a replayed OSC is still open.
-  const outputFrames: ({ data: string; replay: boolean; view?: boolean; done?: () => void; acknowledge?: () => void; mode?: { pane: string; generation: number; lifetime: number }; seq: number } | undefined)[] = [];
+  const outputFrames: ({ data: string; replay: boolean; view?: boolean; done?: (() => void) | undefined; acknowledge?: (() => void) | undefined; mode?: { pane: string; generation: number; lifetime: number } | undefined; seq: number } | undefined)[] = [];
   let outputHead = 0;
   let writingOutput = false;
   let parsingReplay = false;
@@ -132,7 +132,7 @@ export function createTerminalOutput(m: TerminalMount) {
       }
     });
   };
-  const acknowledgeFrame = (frame: { acknowledge?: () => void }): void => {
+  const acknowledgeFrame = (frame: { acknowledge?: (() => void) | undefined }): void => {
     const acknowledge = frame.acknowledge;
     frame.acknowledge = undefined;
     acknowledge?.();

@@ -52,7 +52,7 @@ export function statusCounts(panes: readonly HerdrPane[], statusOf: PaneStatusOf
 export interface PaletteSearchContext {
   tabs?: readonly TabInfo[];
   machineName?: string;
-  branches?: ReadonlyMap<string, { branch: string | null }>;
+  branches?: ReadonlyMap<string, { branch: string | null }> | undefined;
   t?: Translate;
 }
 

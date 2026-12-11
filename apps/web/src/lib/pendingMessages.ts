@@ -9,7 +9,7 @@ import { paneLifetimes, paneStateKey, type PaneLifetimes } from "./paneLifetime.
  * bridge never sends such a message by itself, so its saved copy stays held, with Send now, through a lost connection, a reload
  * and a restart of the server; it needs no receipt and takes no `heldUntil`.
  */
-export interface PendingMessageView extends PendingMessage { serverOwned: boolean; resendInFlight?: true; resendGeneration?: number; heldUntil?: number; heldBy?: string; heldByRequest?: true }
+export interface PendingMessageView extends PendingMessage { serverOwned: boolean; resendInFlight?: true; resendGeneration?: number | undefined; heldUntil?: number; heldBy?: string; heldByRequest?: true }
 const requestedHold = (message: PendingMessage): boolean => message.state === "held" && message.error === undefined;
 type StoragePort = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 export type Removal = PendingRemoval | { id: string; outcome: "held"; resumed: true; until: number };

@@ -18,7 +18,7 @@ export interface WaitingSend {
   text: string;
   at: number;
   after: WaitingBaseline | null;
-  readonly timing?: ReturnType<typeof timingPaint>;
+  readonly timing?: ReturnType<typeof timingPaint> | undefined;
   unanswered?: true;
   seen?: ReadonlySet<string>;
   /** the herdr (its lifetime) an unanswered send was kept under: a herdr that replaced it gives the pane id to another pane */

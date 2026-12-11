@@ -7,7 +7,7 @@ export const SEEN_LIMIT = 2000;
 const scope = (pc: string, epoch: string) => `${SEEN_PREFIX}${encodeURIComponent(pc)}:${encodeURIComponent(epoch)}:`;
 export const seenKey = (pc: string, epoch: string, pane: string): string => scope(pc, epoch) + encodeURIComponent(pane);
 
-interface StoredFinish { id: number; at: number; answer?: string }
+interface StoredFinish { id: number; at: number; answer?: string | undefined }
 interface CachedFinish extends StoredFinish { key: string; pc: string; epoch: string; pane: string; stored: boolean }
 export interface SeenChange { pc: string; epoch: string }
 type SeenListener = (changes: readonly SeenChange[]) => void;

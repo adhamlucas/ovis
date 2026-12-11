@@ -49,12 +49,12 @@ export interface InteractivePrompt {
   queued?: "collapsed" | "open";
   /** the questions of a form that asks several at once (omo), in order: which are answered and
    * which one the card asks now (none while the answers are reviewed). Absent for one question */
-  steps?: InteractivePromptStep[];
+  steps?: InteractivePromptStep[] | undefined;
   /** the answers a review asks to submit (Claude, omp), each question with what was picked for it,
    * read whole where the terminal wrapped them. A question cut off above the pane's top is null */
   answers?: InteractivePromptAnswer[];
   /** whether the prompt can step back to a previous question in a multi-step form */
-  can_step_back?: boolean;
+  can_step_back?: boolean | undefined;
   /** whether the prompt can go on to the next question without answering this one, as the agent's own
    * key does (omo's Tab, Codex's →, Hermes's Tab): answered with `step_next` */
   can_step_next?: boolean;
@@ -100,7 +100,7 @@ export interface InteractivePrompt {
     descriptions?: Record<number, CardText>;
     /** by index into `steps` */
     steps?: Record<number, CardText>;
-  };
+  } | undefined;
 }
 
 /** Card text the bridge wrote itself: an English key of the client's dictionaries, and the values of its `{placeholders}`, which may be card text too. */

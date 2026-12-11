@@ -5,7 +5,7 @@ export interface ChatRowMemory {
   readonly outputs: Map<string, string>;
   readonly runs: Map<number, string>;
   readonly dormant: Map<number, string>;
-  focused?: { readonly key: string };
+  focused?: { readonly key: string } | undefined;
   /** the row has been on the page: when the list draws it again, nothing in it arrives a second time */
   drawn?: true;
 }

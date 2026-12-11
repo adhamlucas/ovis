@@ -260,7 +260,8 @@ function readList(tokens: Token[], cursor: { at: number }, open: Token): ListBlo
   const counts = numbers.every((written, at) => written === start + at);
   const lazy = numbers.length > 1 && numbers[1] === start;
   const drawable = numbers.every((written) => written <= LIST_NUMBER_LIMIT);
-  if (!counts && !lazy && drawable) block.items.forEach((item, at) => { item.number = numbers[at]; });
+  // an ordered list pushed one number per item above (an unordered one none, and counts is then true), so each item has its own
+  if (!counts && !lazy && drawable) block.items.forEach((item, at) => { item.number = numbers[at]!; });
   return block;
 }
 

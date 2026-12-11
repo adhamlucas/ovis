@@ -133,7 +133,7 @@ export type SessionSnapshot = Omit<HerdrSnapshot, "panes" | "workspaces"> & {
   workspaces: HerdrWorkspace[];
   logout_warning?: LogoutWarning;
   /** Random per bridge start and observed herdr socket/marker replacement, independently per PC. */
-  finish_epoch?: string;
+  finish_epoch?: string | undefined;
   /**
    * An opaque digest of the herdr this snapshot was read from (apps/host/panes/finishes.ts): the same across
    * server restarts, new once herdr itself is replaced and gives its pane IDs out again. Absent when

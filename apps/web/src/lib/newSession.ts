@@ -14,7 +14,7 @@ export interface NewSessionFields {
   agent: string;
   model: string;
   effort: string;
-  ultracode?: boolean;
+  ultracode?: boolean | undefined;
   prompt: string;
 }
 

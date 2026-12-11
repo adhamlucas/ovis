@@ -533,10 +533,10 @@ export async function fetchPaneTranscript(paneId: string, lines: number, machine
 
 export type ConversationPageQuery = {
   before?: string; since?: string; from?: string;
-  history_id?: string;
-  prompts?: number;
+  history_id?: string | undefined;
+  prompts?: number | undefined;
   fresh?: boolean;
-  signal?: AbortSignal;
+  signal?: AbortSignal | undefined;
 };
 
 /**
@@ -1180,7 +1180,7 @@ export async function fetchPaneArtifacts(paneId: string, machineId = "local"): P
 }
 
 export async function fetchPaneBtw(paneId: string, machineId = "local", signal?: AbortSignal): Promise<OmpBtwHistory> {
-  const answer = await getJson<Partial<OmpBtwHistory>>(machinePath(machineId, `pane/btw?pane_id=${encodeURIComponent(paneId)}`), { signal });
+  const answer = await getJson<Partial<OmpBtwHistory>>(machinePath(machineId, `pane/btw?pane_id=${encodeURIComponent(paneId)}`), { signal } as RequestInit);
   return { topics: answer.topics ?? [], more: answer.more === true };
 }
 
@@ -1216,7 +1216,7 @@ export async function fetchPaneFiles(paneId: string, query: string, limit = 20, 
 }
 
 export async function fetchPaneDocuments(paneId: string, machineId = "local", signal?: AbortSignal): Promise<PaneDocuments> {
-  return getJson<PaneDocuments>(machinePath(machineId, `pane/docs?pane_id=${encodeURIComponent(paneId)}`), { signal });
+  return getJson<PaneDocuments>(machinePath(machineId, `pane/docs?pane_id=${encodeURIComponent(paneId)}`), { signal } as RequestInit);
 }
 
 export async function fetchPanePrompt(paneId: string, machineId = "local"): Promise<InteractivePrompt | null> {
@@ -1273,7 +1273,7 @@ export async function fetchPushSubscriptionStatus(subscription: PushSubscription
 
 export function fetchBridgeHealth(): Promise<BridgeHealth> { return getJson("/api/health?scope=bridge"); }
 export async function fetchMachines(signal?: AbortSignal, full = false): Promise<Machine[]> {
-  const response = await apiFetch(full ? `/api/machines?${MACHINE_ACTIONS_QUERY}` : `/api/machines?compact_agents=1&${MACHINE_ACTIONS_QUERY}`, { signal });
+  const response = await apiFetch(full ? `/api/machines?${MACHINE_ACTIONS_QUERY}` : `/api/machines?compact_agents=1&${MACHINE_ACTIONS_QUERY}`, { signal } as RequestInit);
   if (!response.ok) throw await errorFrom("/api/machines", response);
   if (full) return ((await response.json()) as { machines: Machine[] }).machines;
   const { machines } = (await response.json()) as { machines: WireMachine[] };
