@@ -117,10 +117,11 @@ function fixtures(): { main: string; detached: string; plain: string; long: stri
   mkdirSync(join(long, "src"), { recursive: true });
   git(long, "init", "-q", "-b", "main");
   const tall = `export const tall = "${"word ".repeat(3000)}haystack";\n`;
-  writeFileSync(join(long, "src/long.ts"), `export const short = 1;\nexport const wide = "${"x".repeat(600)} old";\n${tall}`);
+  // both matches sit past column 1 000, where Pierre cuts a row by default (tokenizeMaxLineLength)
+  writeFileSync(join(long, "src/long.ts"), `export const short = 1;\nexport const wide = "${"x".repeat(1200)} old";\n${tall}`);
   git(long, "add", ".");
   git(long, "commit", "-q", "-m", "long");
-  writeFileSync(join(long, "src/long.ts"), `export const short = 1;\nexport const wide = "${"x".repeat(600)} needle";\n${tall}`);
+  writeFileSync(join(long, "src/long.ts"), `export const short = 1;\nexport const wide = "${"x".repeat(1200)} needle";\n${tall}`);
 
   const fork = join(root, "fork");
   mkdirSync(join(fork, "src"), { recursive: true });
@@ -1106,7 +1107,7 @@ try {
       const gutter = scroller.querySelector("[data-gutter]")?.getBoundingClientRect().right ?? box.left;
       return { text: range.toString(), left: rect.left, right: rect.right, from: Math.max(box.left, gutter), to: box.left + scroller.clientWidth, scrolled: scroller.scrollLeft };
     });
-    const inViewAcross = async (step: string): Promise<{ scrolled: number }> => {
+    const inViewAcross = async (step: string): Promise<{ text: string; scrolled: number }> => {
       try {
         await page.waitForFunction(() => {
           const range = [...(CSS.highlights.get("repo-diff-find") ?? [])][0] as Range | undefined;
@@ -1125,6 +1126,7 @@ try {
     await query.fill("needle");
     await foundAt(page, "1 of 1", "Added line 2", `${label} long line`);
     const far = await inViewAcross("needle");
+    assert.equal(far.text, "needle", `${label}: the match past column 1 000 is painted: ${JSON.stringify(far)}`);
     assert.ok(far.scrolled > 0, `${label}: the rows scrolled across to the match: ${JSON.stringify(far)}`);
     await findShot(page, width, theme, "long-line");
     await query.fill("export const wide");

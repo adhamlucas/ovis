@@ -47,7 +47,7 @@ async function withEnvironment<T>(name: string, value: string, body: () => Promi
     else process.env[name] = inherited;
   }
 }
-const parsed = (patch: string | null) => parsePatchFiles(patch ?? "", undefined, true).flatMap((entry) => entry.files);
+const parsed = (patch: string | null) => parsePatchFiles(patch ?? "", { throwOnError: true }).flatMap((entry) => entry.files);
 
 const UNICODE = "dir with space/ünï 文件.txt";
 

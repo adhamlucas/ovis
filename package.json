@@ -55,7 +55,7 @@
     "@noble/curves": "2.4.0",
     "@noble/hashes": "2.4.0",
     "@noble/post-quantum": "0.7.1",
-    "@pierre/diffs": "1.5.2",
+    "@pierre/diffs": "1.7.2",
     "@sindresorhus/slugify": "2.2.1",
     "@tanstack/highlight": "1.2.12",
     "base64-js": "1.5.1",
@@ -69,6 +69,7 @@
     "qrcode-generator": "2.0.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "shiki": "4.5.0",
     "tweetnacl": "1.0.3",
     "web-push": "3.6.7"
   },

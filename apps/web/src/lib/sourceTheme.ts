@@ -1,8 +1,11 @@
-import { createCSSVariablesTheme, registerCustomTheme } from "@pierre/diffs";
+import { registerCustomTheme } from "@pierre/diffs";
+import { createCssVariablesTheme } from "shiki/core";
 
 export const SOURCE_THEME = "herdr-source";
+// A TextMate theme for Shiki: Pierre's own createCSSVariablesTheme builds its TextMate rules when the
+// theme resolves, from options alone, so the heading rule below could not ride along.
 registerCustomTheme(SOURCE_THEME, async () => {
-  const theme = createCSSVariablesTheme({
+  const theme = createCssVariablesTheme({
     name: SOURCE_THEME,
     variablePrefix: "--herdr-code-",
     fontStyle: false,
@@ -63,7 +66,13 @@ export const SCROLL_CONFIG = { overscrollSize: 600, intersectionObserverMargin: 
  * be megabytes of heap, and stepping through a repository's changes keeps the pool alive.
  */
 export const POOL_OPTIONS = { workerFactory: (): Worker => new Worker(new URL("@pierre/diffs/worker/worker.js", import.meta.url), { type: "module" }), poolSize: 2, totalASTLRUCacheSize: 12 };
-export const HIGHLIGHTER_OPTIONS = { theme: SOURCE_THEME, preferredHighlighter: "shiki-js" as const };
+/**
+ * tokenizeMaxLineLength 0 draws every row whole: past its limit Pierre cuts a row to a prefix and a
+ * "show full line" button, so Find's match (and a copy) past column 1 000 would not be on the page.
+ * The pool's value wins over the component's. A colored file or diff is held to
+ * VIRTUAL_HIGHLIGHT_CHARS in all, so no line the worker colors is longer than that.
+ */
+export const HIGHLIGHTER_OPTIONS = { theme: SOURCE_THEME, preferredHighlighter: "shiki-js" as const, tokenizeMaxLineLength: 0 };
 
 /** A key for the worker's highlight cache: two contents of one name and length must not share one (FNV-1a, 32 bit). */
 export function contentKey(name: string, text: string): string {

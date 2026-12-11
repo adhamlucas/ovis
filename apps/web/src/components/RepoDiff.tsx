@@ -113,7 +113,7 @@ type Options = FileDiffOptions<undefined, undefined>;
 
 /** Pierre's reading of the patch: its one file, parsed strictly so a form it does not read fails here, not in a row. */
 function parseFile(text: string): FileDiffMetadata | null {
-  return parsePatchFiles(text, contentKey("repo-diff", text), true)[0]?.files[0] ?? null;
+  return parsePatchFiles(text, { cacheKeyPrefix: contentKey("repo-diff", text), throwOnError: true })[0]?.files[0] ?? null;
 }
 
 /**
