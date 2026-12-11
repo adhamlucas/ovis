@@ -497,9 +497,11 @@ it.skipIf(platform !== "win32")("serves herdr-core on Windows through a named pi
     expect(socketAddress(adapter.socketPath)).toBe(adapter.socketPath);
     // refused by the folder's lock (LockFileEx), before the pipe is tried
     await expect(startRuntime(join(dir, "state"), noAgents, standIn, noLogin)).rejects.toThrow(/Another Ovis owns this state directory: .*herdr-core\.own is held/);
-    // and through a junction to the same folder, which reaches the same file
+    // a junction to the same folder is refused as a link before its lock is tried, and what it points to is left as it was
     symlinkSync(join(dir, "state"), join(dir, "alias"), "junction");
-    await expect(startRuntime(join(dir, "alias"), noAgents, standIn, noLogin)).rejects.toThrow(/Another Ovis owns this state directory: .*herdr-core\.own is held/);
+    const before = readdirSync(join(dir, "state")).sort();
+    await expect(startRuntime(join(dir, "alias"), noAgents, standIn, noLogin)).rejects.toThrow(/the state directory is a link: .*alias/);
+    expect(readdirSync(join(dir, "state")).sort()).toEqual(before);
   } finally {
     await adapter.stop();
   }

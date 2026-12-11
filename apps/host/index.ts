@@ -68,7 +68,8 @@ import { AccountMailbox, accountServiceUrl, passAccountService } from "./account
 import { PcAccountState } from "./account/pc-binding.ts";
 import { savedServerId } from "./relay/identity.ts";
 import { snapshotPorts } from "./account/snapshot-ports.ts";
-import { mergeLocalRevokes, migrateAccountState, realStateDirectory } from "./account/legacy-state.ts";
+import { mergeLocalRevokes, migrateAccountState } from "./account/legacy-state.ts";
+import { claimStateFolder, realStateDirectory, refuseDotSegments, stateFolderEntry } from "./platform/state-folder.ts";
 import { deviceStoreRows } from "./account/device-store-rows.ts";
 import { mergeAccountState } from "./account/account-merge.ts";
 import { AccountMove } from "./account/account-move.ts";
@@ -825,6 +826,15 @@ export async function serve(): Promise<void> {
     console.log(machineHerdrBinary());
     if (process.env["OVIS_TOKEN"]) console.log(`OVIS_TOKEN is not used by the machine profile: this account's programs reach it on ${ownership.socket}, and its port tells anyone only that it is alive.`);
   } else {
+    // with no OVIS_STATE_DIR, XDG_CONFIG_HOME names the state folder: its dot segments are refused before defaultStateDir's
+    // join drops them, and an XDG_CONFIG_HOME an OVIS_STATE_DIR leaves unused is not looked at
+    if (!process.env["OVIS_STATE_DIR"]) {
+      try { refuseDotSegments(process.env["XDG_CONFIG_HOME"] ?? "", "XDG_CONFIG_HOME"); }
+      catch (err) {
+        console.error(`Ovis cannot start: ${err instanceof Error ? err.message : String(err)}.`);
+        process.exit(1);
+      }
+    }
     // a folder a machine profile marked is its own, with or without the preview, before anything reads, moves or writes it
     const refusal = profileFolderRefusal(defaultStateDir());
     if (refusal !== null) {
@@ -834,8 +844,14 @@ export async function serve(): Promise<void> {
   }
   // SSH connection folders an earlier server left in /tmp; here, not in createServer, so tests never touch them
   if (!profile) void sweepSshDirs();
-  // resolved once, for the same reason as in createServer
-  const stateDir = ownership?.stateDir ?? defaultStateDir();
+  // resolved once, for the same reason as in createServer, and spelled once (stateFolderEntry) as every check and writer
+  // below names it: the runtime's start, the folder's claim, telemetry, recover/ and the account state
+  let stateDir: string;
+  try { stateDir = stateFolderEntry(ownership?.stateDir ?? defaultStateDir()); }
+  catch (err) {
+    console.error(`Ovis cannot start: ${err instanceof Error ? err.message : String(err)}.`);
+    process.exit(1);
+  }
   if (!profile && fleetPreview() && process.platform !== "win32") {
     try {
       mkdirSync(stateDir, { recursive: true, mode: 0o700 });
@@ -896,6 +912,17 @@ export async function serve(): Promise<void> {
     console.error(markedSince);
     void herdrCore?.stop();
     process.exit(1);
+  }
+  // the folder this server writes to from here on (telemetry.json first), checked as it is now, whichever runtime it
+  // serves and after any fallback, and leased for this server's life (let go of as the process ends): a machine
+  // profile's own folder was claimed above (claimServerState)
+  if (!profile) {
+    try { claimStateFolder(stateDir, { heldHere: herdrCore !== null }); }
+    catch (err) {
+      console.error(`Ovis cannot start: ${err instanceof Error ? err.message : String(err)}.`);
+      void herdrCore?.stop();
+      process.exit(1);
+    }
   }
   // named after any fallback above, so the line says what this server serves
   if (!profile) console.log(`Runtime: ${choice.runtime} (${choice.reason})`);

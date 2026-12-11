@@ -136,13 +136,13 @@ export function holdForLife(path: string, kind: "shared" | "exclusive"): () => v
 }
 
 /**
- * Holds the folder `dir` itself, alone, for the rest of this process, POSIX only (an flock on the folder, never
- * through a link): nothing is written in it, so a holder that has to leave the folder as it found it can. The kernel
- * drops the hold when the process ends, however it ends.
+ * Holds the folder `dir` itself for the rest of this process, POSIX only (an flock on the folder, never through a
+ * link): `exclusive` alone, `shared` beside other shared holders. Nothing is written in it, so a holder that has to
+ * leave the folder as it found it can. The kernel drops the hold when the process ends, however it ends.
  */
-export function holdFolderForLife(dir: string): () => void {
+export function holdFolderForLife(dir: string, kind: "shared" | "exclusive" = "exclusive"): () => void {
   if (process.platform === "win32") throw new OwnerGuardUnavailable("a folder cannot be locked on Windows: hold a file in it");
-  return lockGuard(dir, false, false, true);
+  return lockGuard(dir, false, kind === "shared", true);
 }
 
 export function withOwnerGuard<T>(lockPath: string, fn: () => T, { wait = true }: { wait?: boolean } = {}): T {

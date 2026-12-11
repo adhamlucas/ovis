@@ -7,6 +7,7 @@ import { isAccountKeyEncoding, isIsoTime } from "../../../packages/crypto/accoun
 import { pairedAfterRemoval, parseTombstones, readDeviceRegistry, type AccountTombstone } from "../services/access/device-registry.ts";
 import { isJsonObject } from "../platform/http.ts";
 import { privateStateRefusal, writePrivateState } from "../platform/private-state.ts";
+import { realStateDirectory } from "../platform/state-folder.ts";
 
 // Keep this conversion until a release after 0.5.16 is the floor every updater passes through: a 0.5.7-0.5.15 PC jumps to the newest tag and must keep its local Revokes.
 const RETIRED = ["account-log.json", "account-log-overflowed.json", "account-order.json", "account-held.json",
@@ -62,10 +63,6 @@ export function blockMade(records: readonly unknown[] | undefined): boolean {
 /** The id of a local Revoke, the same whether it is made here or read back from a tombstone (P13). */
 export function localRevokeId(key: string, account: string, at: string): string {
   return createHash("sha256").update(`${key}\n${account}\n${at}`).digest("hex").slice(0, 32);
-}
-
-export function realStateDirectory(dir: string): boolean {
-  return lstatSync(dir, { throwIfNoEntry: false })?.isDirectory() === true;
 }
 
 function regular(dir: string, name: string): boolean {
