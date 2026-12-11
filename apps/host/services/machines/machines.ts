@@ -6,7 +6,7 @@ import { hostname } from "node:os";
 import { basename, join } from "node:path";
 import { accountAddRelay, BRIDGE_PROTOCOL, LOCAL_MACHINE, pcServerId, REMOTE_BUNDLE_VERSION, WINDOW_PC_GRACE_MS, windowPcId, type AccountAddRelay, type AccountAddTarget, type BridgeIdentity, type HerdrIdentity, type RemoteOvis, type Machine, type SetupStepCode, type MachineEvent, type MachineSettings, type PcInstallJob, type PcInstallRequest, type PcUpdateAll, type PcUpdateOffer, type SetupAction, type SetupJob, type SetupProgress, type SetupRequest, type SshTarget } from "../../../../packages/protocol/machines.ts";
 import type { ServerMessage, SessionSnapshot, HerdrPane } from "../../../../packages/protocol/protocol.ts";
-import type { PushService } from "../notify/push.ts";
+import type { PushService } from "../notify/push-payload.ts";
 import { alertStatus } from "../../../../packages/protocol/notify-policy.ts";
 import type { BridgeDescriptor } from "./bridge.ts";
 import { HerdrError, sessionSnapshot } from "../../herdr/client.ts";

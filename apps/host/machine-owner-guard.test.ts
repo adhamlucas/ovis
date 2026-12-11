@@ -7,7 +7,7 @@ import type { CompletionTracker } from "./panes/completion.ts";
 import { createServer } from "./index.ts";
 import { handleMachineRequest } from "./routes/machine-api.ts";
 import { MachineManager } from "./services/machines/machines.ts";
-import type { PushService } from "./services/notify/push.ts";
+import type { PushService } from "./services/notify/push-payload.ts";
 import { SshConnection } from "./services/machines/ssh.ts";
 
 // Every change to this PC's PCs goes through one rule: the owner, from any device he signed in or paired himself, from

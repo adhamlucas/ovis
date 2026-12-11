@@ -37,7 +37,7 @@ export interface PushPayload {
    * a pane alert to the phone app's push relay: the app keeps one endpoint per PC, so its tap opens
    * the PC that sent the alert (apps/mobile/android/ovis-push OvisMessagingService). A browser's worker
    * knows its PC by its own scope and never gets them. Absent from an older server, and from an
-   * alert they would take past what the relay passes on (apps/host/services/notify/push.ts RELAY_MAX_BODY_BYTES).
+   * alert they would take past what the relay passes on (apps/host/services/notify/push-payload.ts RELAY_MAX_BODY_BYTES).
    */
   endpoint?: string;
   server_id?: string;

@@ -18,7 +18,7 @@ import type { Finishes } from "../panes/finishes.ts";
 import { openCodeVerificationCheckpoint } from "../panes/opencode-native.ts";
 import type { AgentNews, MachineManager } from "../services/machines/machines.ts";
 import type { ownStatuses } from "../panes/own-status.ts";
-import type { PushService } from "../services/notify/push.ts";
+import type { PushService } from "../services/notify/push-payload.ts";
 import type { createStatusHub } from "./status.ts";
 
 /** one lost holder reports every terminal it held in one burst: reports this soon after are the same loss, later ones another */

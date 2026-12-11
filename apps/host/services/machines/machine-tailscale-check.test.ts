@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { Machine, MachineEvent } from "../../../../packages/protocol/machines.ts";
 import type { CompletionTracker } from "../../panes/completion.ts";
 import { MachineManager } from "./machines.ts";
-import type { PushService } from "../notify/push.ts";
+import type { PushService } from "../notify/push-payload.ts";
 
 type Runtime = { machine: Machine; generation: number };
 type Internals = { runtime(machine: Machine): Runtime; machines: Map<string, Runtime>; reconnect(runtime: Runtime): Promise<void>; lost(runtime: Runtime, generation: number, error: unknown): void };

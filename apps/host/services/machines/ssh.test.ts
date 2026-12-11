@@ -7,7 +7,7 @@ import { join } from "node:path";
 import type { BridgeDescriptor } from "./bridge.ts";
 import type { CompletionTracker } from "../../panes/completion.ts";
 import { MachineManager } from "./machines.ts";
-import type { PushService } from "../notify/push.ts";
+import type { PushService } from "../notify/push-payload.ts";
 import { forwardSaysReady, refusalHint, SshConnection, sshClient, sshVerboseLine, stdioSocketForward, sweepSshDirs } from "./ssh.ts";
 import { posixHost, type HostInspection } from "./remote-host.ts";
 import { withTempDir } from "../../../../packages/protocol/fs-test-helpers.ts";

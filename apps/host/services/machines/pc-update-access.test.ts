@@ -7,7 +7,7 @@ import type { CompletionTracker } from "../../panes/completion.ts";
 import { createServer } from "../../index.ts";
 import { handleMachineRequest } from "../../routes/machine-api.ts";
 import { MachineManager } from "./machines.ts";
-import type { PushService } from "../notify/push.ts";
+import type { PushService } from "../notify/push-payload.ts";
 
 // Changing what runs on this PC's PCs is the owner's, from any device he paired (relay included): never an open-LAN
 // visitor's, a Portal visitor's or a watching device's.

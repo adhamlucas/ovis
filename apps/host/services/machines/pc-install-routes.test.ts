@@ -8,7 +8,7 @@ import { appBuild } from "../updates/app-revision.ts";
 import { handleMachineRequest } from "../../routes/machine-api.ts";
 import { MachineManager } from "./machines.ts";
 import { appRelease } from "./pc-install.ts";
-import type { PushService } from "../notify/push.ts";
+import type { PushService } from "../notify/push-payload.ts";
 import { SshConnection } from "./ssh.ts";
 /** the release a replacement or a fresh install shows and installs: this app's release tag */
 const APP_VERSION = appRelease().slice(1);

@@ -7,7 +7,7 @@ import type { CompletionTracker } from "../../panes/completion.ts";
 import { createServer } from "../../index.ts";
 import { handleMachineRequest } from "../../routes/machine-api.ts";
 import { MachineManager } from "./machines.ts";
-import type { PushService } from "../notify/push.ts";
+import type { PushService } from "../notify/push-payload.ts";
 
 // GET /api/machines/ssh-candidates on a live server: the owner's window gets the list, an open LAN window and a
 // watching device do not (apps/host/routes/dispatch.ts, apps/host/routes/machine-api.ts)

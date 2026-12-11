@@ -9,7 +9,7 @@ import type { SessionSnapshot } from "../../../../packages/protocol/protocol.ts"
 import { CompletionTracker } from "../../panes/completion.ts";
 import { handleMachineRequest } from "../../routes/machine-api.ts";
 import { MachineManager } from "../machines/machines.ts";
-import type { PushService } from "./push.ts";
+import type { PushService } from "./push-payload.ts";
 import { handleSeenRequest, SeenStore } from "./seen.ts";
 
 const roots: string[] = [];

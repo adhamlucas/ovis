@@ -9,7 +9,7 @@ import { handleMachineRequest } from "./machine-api.ts";
 import { posixHost } from "../services/machines/remote-host.ts";
 import { SshConnection } from "../services/machines/ssh.ts";
 import { CompletionTracker } from "../panes/completion.ts";
-import type { PushService } from "../services/notify/push.ts";
+import type { PushService } from "../services/notify/push-payload.ts";
 import type { HerdrProfileState } from "../services/machines/herdr-profile-state.ts";
 
 // Nothing is installed, stopped or started on any PC, and no user's herdr or Ovis is touched.

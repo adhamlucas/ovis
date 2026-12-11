@@ -11,7 +11,9 @@ import type { AgentStatus, HerdrPane, InteractivePrompt, SessionSnapshot } from 
 import { CompletionTracker } from "../../panes/completion.ts";
 import { handlePreferencesRequest, PreferenceStore } from "../preferences.ts";
 import { DeviceStore } from "../access/devices.ts";
-import { createPushService, handlePushRequest, parseSubscription, RELAY_MAX_BODY_BYTES, type PushService } from "./push.ts";
+import { createPushService } from "./push.ts";
+import { parseSubscription, RELAY_MAX_BODY_BYTES, type PushService } from "./push-payload.ts";
+import { handlePushRequest } from "./push-requests.ts";
 import { startFakePushService, type FakePushService } from "./push.fake.ts";
 import { privateStateFs } from "../../platform/private-state.ts";
 import { parseInteractivePrompt } from "../../panes/prompt.ts";

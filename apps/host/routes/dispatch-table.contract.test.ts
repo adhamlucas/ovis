@@ -38,7 +38,7 @@ import * as fileRoutes from "./file-routes.ts";
 import * as machineFiles from "../services/files/machine-files.ts";
 import * as backgroundAgent from "../panes/background-agent.ts";
 import * as herdrClient from "../herdr/client.ts";
-import * as pushModule from "../services/notify/push.ts";
+import * as pushModule from "../services/notify/push-requests.ts";
 import * as prompt from "../panes/prompt.ts";
 import * as updateApi from "../services/updates/update-api.ts";
 import * as herdrUpdate from "../services/updates/herdr-update.ts";

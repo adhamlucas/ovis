@@ -14,7 +14,7 @@ import * as net from "node:net";
 import { join } from "node:path";
 import { BRIDGE_PROTOCOL, REMOTE_BUNDLE_VERSION, type Machine, type SetupJob, type SshTarget } from "../../../../packages/protocol/machines.ts";
 import { CompletionTracker } from "../../panes/completion.ts";
-import type { PushService } from "../notify/push.ts";
+import type { PushService } from "../notify/push-payload.ts";
 import { WAITING_FOR_WINDOWS_LOGIN } from "../../herdr-host/windows-herdr-start.ts";
 import type { BridgeDescriptor } from "./bridge.ts";
 import { MachineManager } from "./machines.ts";

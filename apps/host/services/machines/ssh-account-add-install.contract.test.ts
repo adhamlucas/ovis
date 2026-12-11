@@ -18,7 +18,7 @@ import { importPublicKey } from "../../../../packages/mux/relay-e2ee.ts";
 import { CompletionTracker } from "../../panes/completion.ts";
 import { shellQuote } from "../access/machine-security.ts";
 import { MachineManager } from "./machines.ts";
-import type { PushService } from "../notify/push.ts";
+import type { PushService } from "../notify/push-payload.ts";
 
 const SSHD = "/usr/sbin/sshd";
 const herdrSocket = process.env["HERDR_SOCKET"] ?? "";

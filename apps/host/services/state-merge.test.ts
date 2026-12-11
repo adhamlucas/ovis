@@ -9,7 +9,8 @@ import type { StoredDevice } from "./access/device-registry.ts";
 import { PreferenceStore } from "./preferences.ts";
 import { privateStateFs, writePrivateState } from "../platform/private-state.ts";
 import { startFakePushService, type FakePushService } from "./notify/push.fake.ts";
-import { createPushService, PUSH_EXTRA_KEYS } from "./notify/push.ts";
+import { createPushService } from "./notify/push.ts";
+import { PUSH_EXTRA_KEYS } from "./notify/push-payload.ts";
 import { mergeRegistries, mergeSiblingState, recordedLegacyCredential, siblingStateDir } from "./state-merge.ts";
 
 it("settled sibling twins share membership and the signed add only for the reconciled binding", () => {

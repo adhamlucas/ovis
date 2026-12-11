@@ -10,7 +10,7 @@ import * as conversation from "../panes/conversation.ts";
 import * as herdr from "../herdr/client.ts";
 import * as service from "../agents/opencode/opencode-service.ts";
 import { PendingInputs } from "../panes/pending-input.ts";
-import type { AlertTiming } from "../services/notify/push.ts";
+import type { AlertTiming } from "../services/notify/push-payload.ts";
 import { connectionData, type Client } from "./connections.ts";
 
 type Handlers = { onStatus: collector.StatusCollectorHandlers["onStatus"]; onBaseline: (panes: readonly unknown[], newer?: ReadonlySet<string>, askedAt?: number, created?: ReadonlyMap<string, AgentStatus>, tabs?: readonly Pick<TabInfo, "tab_id" | "workspace_id" | "label" | "number">[]) => void; onReconciled: NonNullable<collector.StatusCollectorHandlers["onReconciled"]>; onResync: NonNullable<collector.StatusCollectorHandlers["onResync"]>; onPaneEnded: (paneId: string) => void; onPaneClosed: (paneId: string) => void; onPaneMoved: (from: string, to: string, status?: AgentStatus) => void; onHolderLost: () => void; onStructureChange: () => void; herdrLive?: { identity: () => string | null; onChange: (identity: string | null) => void } };

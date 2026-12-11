@@ -10,7 +10,7 @@ import { createServer } from "../../index.ts";
 import { bindTestPc, expectPcAddRefused, pcAddCases, type PcAddMode } from "../access/pc-add-policy.test-helpers.ts";
 import { handleMachineRequest } from "../../routes/machine-api.ts";
 import { MachineManager } from "./machines.ts";
-import type { PushService } from "../notify/push.ts";
+import type { PushService } from "../notify/push-payload.ts";
 import { RelayService } from "../../relay/service.ts";
 import { bounded, deferred } from "../../relay/test-helpers.ts";
 import { TailnetPcError, TailnetPcs, tailnetPeers } from "./tailnet-pcs.ts";

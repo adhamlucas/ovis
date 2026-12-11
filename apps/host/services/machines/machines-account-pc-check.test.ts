@@ -10,7 +10,7 @@ import { deriveServerId } from "../../../../packages/crypto/relay-server-proof.t
 import type { CompletionTracker } from "../../panes/completion.ts";
 import { handleMachineRequest } from "../../routes/machine-api.ts";
 import { ACCOUNT_PC_CHECK_WINDOW_MS, ACCOUNT_PC_CHECKS_PER_WINDOW, MachineManager } from "./machines.ts";
-import type { PushService } from "../notify/push.ts";
+import type { PushService } from "../notify/push-payload.ts";
 import { loadRelayIdentity } from "../../relay/identity.ts";
 import { RelayService } from "../../relay/service.ts";
 import { bounded, deferred, relayFixture } from "../../relay/test-helpers.ts";

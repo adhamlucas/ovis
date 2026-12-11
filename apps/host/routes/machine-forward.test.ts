@@ -6,7 +6,7 @@ import type { Machine } from "../../../packages/protocol/machines.ts";
 import type { CompletionTracker } from "../panes/completion.ts";
 import { handleMachineRequest } from "./machine-api.ts";
 import { MachineManager } from "../services/machines/machines.ts";
-import type { PushService } from "../services/notify/push.ts";
+import type { PushService } from "../services/notify/push-payload.ts";
 import { SshConnection } from "../services/machines/ssh.ts";
 
 const origin = "http://127.0.0.1:7317";

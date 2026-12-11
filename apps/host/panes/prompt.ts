@@ -1789,7 +1789,7 @@ async function withPlanFile(prompt: InteractivePrompt | null, transcript: string
 
 /**
  * The prompt the pane shows now, as GET /api/pane/prompt reads it (without a plan's file), and the screen
- * it was read from: what a question's alert offers as buttons (apps/host/services/notify/push.ts promptActions, which checks
+ * it was read from: what a question's alert offers as buttons (apps/host/services/notify/push-payload.ts promptActions, which checks
  * the one against the other). Null when none stands, or the read is not one an answer could be checked against.
  */
 export async function currentPrompt(paneId: string, options: { codexHome?: string; openCodeStateDir?: string; openCodeState?: OpenCodePromptState; signal?: AbortSignal }): Promise<{ prompt: InteractivePrompt; screen?: string } | null> {

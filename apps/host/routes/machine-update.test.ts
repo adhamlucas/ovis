@@ -8,7 +8,7 @@ import { handleMachineRequest } from "./machine-api.ts";
 import { posixHost } from "../services/machines/remote-host.ts";
 import { SshConnection } from "../services/machines/ssh.ts";
 import { CompletionTracker } from "../panes/completion.ts";
-import type { PushService } from "../services/notify/push.ts";
+import type { PushService } from "../services/notify/push-payload.ts";
 import { RemoteResponseTooLarge } from "../platform/remote-json.ts";
 
 describe("approved bridge replacement", () => {

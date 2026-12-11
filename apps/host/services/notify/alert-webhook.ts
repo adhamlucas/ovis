@@ -79,7 +79,7 @@ export interface AlertWebhookOptions {
   telegramApi?: string;
   /** accept a plain-http loopback URL for every preset: only for the tests' fake destination */
   loopbackHttp?: boolean;
-  /** whether whoever saved it may still hear alerts (push.ts canDeliver): asked before each try */
+  /** whether whoever saved it may still hear alerts (push-payload.ts canDeliver): asked before each try */
   canDeliver?: (owner: string | null | undefined) => boolean;
 }
 

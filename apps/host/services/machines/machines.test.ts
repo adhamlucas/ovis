@@ -18,7 +18,7 @@ import { decodeClixml, SshConnection } from "./ssh.ts";
 import { terminalAttachSupported } from "../../herdr/client.ts";
 import { attachableIdentity } from "../../pty/sidecar.ts";
 import { CompletionTracker } from "../../panes/completion.ts";
-import type { PushService } from "../notify/push.ts";
+import type { PushService } from "../notify/push-payload.ts";
 import { recentSshOutput } from "./ssh.ts";
 import { RemoteResponseInvalid, RemoteResponseTooLarge } from "../../platform/remote-json.ts";
 

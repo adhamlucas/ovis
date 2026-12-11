@@ -6,7 +6,7 @@ import type { SessionSnapshot } from "../../../../packages/protocol/protocol.ts"
 import { CompletionTracker } from "../../panes/completion.ts";
 import { HerdrError } from "../../herdr/client.ts";
 import { MachineManager } from "./machines.ts";
-import type { PushService } from "../notify/push.ts";
+import type { PushService } from "../notify/push-payload.ts";
 import { SshConnection } from "./ssh.ts";
 
 const cleanups: (() => void | Promise<void>)[] = [];
