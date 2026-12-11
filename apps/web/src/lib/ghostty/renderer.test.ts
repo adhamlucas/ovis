@@ -463,6 +463,33 @@ test("a guess painted by the full repaint after native scrolling turns off is er
   }
 });
 
+test("a row the full repaint restores after native scrolling turns off is drawn again when only the selection changes", async () => {
+  Object.defineProperty(globalThis, "document", { configurable: true, value: { createElement: (tag: string) => makeElement(tag) } });
+  const vt = await GhosttyVt.create(20, 4);
+  try {
+    vt.resize(20, 4, 8, 16);
+    vt.setScrollback(1_000_000);
+    const screen = makeElement("div");
+    const renderer = createRowsRenderer(screen as unknown as HTMLElement, vt, () => ({ fontFamily: "monospace", fontSize: 13, minimumContrastRatio: 4.5 }));
+    renderer.fit(20, 4, 8, 16);
+    renderer.setNativeScroll(true);
+    vt.write("\x1b[41mRED\x1b[0m");
+    renderer.drawNative(() => null, true, false, { baseY: 0, fromBottom: 0, subRow: 0, hadOutput: true, syncScrollTop: true });
+    const textLayer = screen.children[0]!.children[1]!;
+    const first = () => textLayer.children.find((row) => row.className === "ghostty-row")?.innerHTML ?? "";
+    // mouse reporting turns on with no cell changed: the rows come back through the full repaint alone
+    renderer.setNativeScroll(false);
+    renderer.draw(() => null, true, false);
+    expect(first()).toContain("background");
+    // a selection over the row, no output: its cells give up their background so the selection shows
+    renderer.draw((y) => (y === 0 ? [0, 3] : null), true, false);
+    expect(first()).not.toContain("background");
+    renderer.dispose();
+  } finally {
+    vt.dispose();
+  }
+});
+
 test("a view scrolled part of a row off the bottom drops a guess at once and draws none", async () => {
   Object.defineProperty(globalThis, "document", { configurable: true, value: { createElement: (tag: string) => makeElement(tag) } });
   const vt = await GhosttyVt.create(20, 4);

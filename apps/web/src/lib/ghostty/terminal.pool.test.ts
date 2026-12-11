@@ -273,6 +273,22 @@ test("a culprit that traps again takes no other terminal down, and one that give
   expect(enginePoolStats().some((each) => each.lost)).toBe(false);
 });
 
+test("a terminal that gave up names no text layer, as it draws none", async () => {
+  await openTerminals(1);
+  const culprit = terms[0]!;
+  const host = hostOf(culprit);
+  expect(host.getAttribute("data-renderer-kind")).toBe("dom");
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const again = nextFailure(host, (detail) => detail.restarting);
+    trapByWrite(culprit);
+    await again;
+  }
+  const givenUp = nextFailure(host, (detail) => !detail.restarting);
+  trapByWrite(culprit);
+  await givenUp;
+  expect(host.hasAttribute("data-renderer-kind")).toBe(false);
+});
+
 test("a terminal disposed while it waits to start over leaves no timer behind", async () => {
   await openTerminals(1);
   const term = terms[0]!;

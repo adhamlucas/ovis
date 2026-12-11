@@ -84,6 +84,7 @@
   "scripts/render-crash-demo-regression.ts": 14,
   "scripts/terminal-arrows-clicks-regression.ts": 13,
   "scripts/terminal-ghostty-demo-regression.ts": 13,
+  "scripts/terminal-webgl2-frame-demo-regression.ts": 12,
   "scripts/account-device-list-regression.ts": 12,
   "scripts/phone-glass-header-demo-regression.ts": 12,
   "scripts/prompt-card-timing-demo-regression.ts": 12,

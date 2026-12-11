@@ -78,6 +78,7 @@ run_script scripts/core-kept-grid-demo-regression.ts
 run_script scripts/terminal-tap-click-demo-regression.ts
 run_script scripts/terminal-images-demo-regression.ts
 run_script scripts/terminal-ghostty-demo-regression.ts
+run_script scripts/terminal-webgl2-frame-demo-regression.ts
 run_script scripts/tab-switch-keeps-scroll-demo-regression.ts
 run_script scripts/terminal-selection-cell-bg-regression.ts
 run_script scripts/terminal-sync-output-regression.ts

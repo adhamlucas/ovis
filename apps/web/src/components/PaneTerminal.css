@@ -499,6 +499,10 @@
 /* the row over the view's first, shown a strip of while the view is scrolled part of a row (terminal.ts subRow) */
 .pane-terminal .ghostty-edge { position: absolute; left: 0; right: 0; top: calc(-1 * var(--ghostty-ch)); }
 .pane-terminal .ghostty-edge[hidden] { display: none; }
+/* the WebGL2 text layer: a see-through canvas one row taller than the grid (the row over the first on top), over its rows
+   kept as plain text for screen readers and scripts, which take no ink */
+.pane-terminal .ghostty-canvas { position: absolute; left: 0; top: calc(-1 * var(--ghostty-ch)); pointer-events: none; }
+.pane-terminal .ghostty-text.is-mirror .ghostty-row { color: transparent; }
 /* Browser-native compositor scrolling for touch local history (nativeScroller.ts). Its rows take touches, so the
    terminal is a stacking context of its own there: Jump to bottom, drawn after it, stays over them. */
 .pane-terminal[data-native-scroll] { touch-action: pan-y; isolation: isolate; }
