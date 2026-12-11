@@ -24,12 +24,12 @@ export interface FilesDialogProps {
   onOpenFile: (path: string) => void;
   onOpenDiff: (comparison: RepoComparison, file: RepoDiffFile) => void;
   onBrowseFolders: (path: string) => void;
-  onReopenPanel?: (() => void) | null;
+  onReopenPanel?: (() => void) | null | undefined;
   onClose: () => void;
   docked?: boolean;
   panelStart?: ReactNode;
   covered?: boolean;
-  machineName?: string;
+  machineName?: string | undefined;
   phoneBackOwned?: boolean;
 }
 

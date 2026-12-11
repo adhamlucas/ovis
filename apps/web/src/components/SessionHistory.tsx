@@ -22,7 +22,7 @@ import { readSessionHistory } from "../lib/sessionHistoryRetry.ts";
 
 interface Props {
   workspace: WorkspaceInfo;
-  machineName?: string;
+  machineName?: string | undefined;
   panes: readonly HerdrPane[];
   agent: SessionHistoryAgent;
   sourcePaneId?: string | null;

@@ -48,13 +48,13 @@ interface Props {
   onSelect: (paneId: string, focusInput?: boolean) => void;
   onChanged: () => void;
   renderPane: (pane: HerdrPane | null, active: boolean, split: boolean) => ReactNode;
-  actionsRef?: MutableRefObject<PaneActions | null>;
-  onOpenInHalf?: (paneId: string, side: SplitSide) => void;
+  actionsRef?: MutableRefObject<PaneActions | null> | undefined;
+  onOpenInHalf?: ((paneId: string, side: SplitSide) => void) | undefined;
   mirrored?: boolean;
   onRecoverUnsent?: (target: HerdrPane) => void;
   onSearchConversation?: (target: HerdrPane) => (() => void) | null;
-  onNewTab?: () => void;
-  onNewTerminal?: () => Promise<void>;
+  onNewTab?: (() => void) | undefined;
+  onNewTerminal?: (() => Promise<void>) | undefined;
   onMoveToWorkspace?: (tabId: string, workspaceId: string) => Promise<void>;
   renameRequest?: RenameRequest | null;
   closeTabRequest?: RenameRequest | null;

@@ -32,7 +32,7 @@ export function useMoreMenu(paneKey: string | null, paneMenuInMore: boolean, she
   return { more, toggleMore, closeMore, group, openGroup, closeGroup, paneActionsInMore: paneMenuInMore || (sheet && (more?.paneKey != null || group?.kind === "pane")) };
 }
 
-export function openGroupItems<T extends { divider?: boolean }>(kind: MoreGroup | null, sheet: boolean, find: T[], pane: T[]): T[] {
+export function openGroupItems<T extends { divider?: boolean | undefined }>(kind: MoreGroup | null, sheet: boolean, find: T[], pane: T[]): T[] {
   const items = !sheet ? [] : kind === "find" ? find : kind === "pane" ? pane : [];
   return items.map((item, index) => index === 0 ? { ...item, divider: false } : item);
 }

@@ -64,7 +64,7 @@ export function AppLoadFailed({ retry }: { retry: () => void }) {
 }
 
 export function RegionCrash({ message, retry, retryLabel, buttonRef, onShown }: {
-  message: string; retry: () => void; retryLabel?: string; buttonRef?: Ref<HTMLButtonElement>; onShown?: () => void;
+  message: string; retry: () => void; retryLabel?: string; buttonRef?: Ref<HTMLButtonElement>; onShown?: (() => void) | undefined;
 }) {
   const t = useT();
   useEffect(() => { onShown?.(); }, [onShown]);

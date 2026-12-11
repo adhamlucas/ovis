@@ -24,7 +24,7 @@ interface Props {
   selectedMachineId: string;
   /** every PC of the roster, hidden ones too: the sidebar leaves the PCs it lists as trees out of its link rows by this list */
   listed?: readonly Pick<Machine, "server_id" | "relay" | "view_only">[];
-  logoutWarning?: LogoutWarning;
+  logoutWarning?: LogoutWarning | undefined;
   onPick(machineId: string, paneId: string | null): void;
 }
 

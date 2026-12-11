@@ -25,7 +25,7 @@ export const SESSION_HISTORY_AGENTS: readonly SessionHistoryAgent[] = ["claude",
  * own agent or nothing: a Copilot chat never gets Claude's sessions, whose Resume would start another
  * agent.
  */
-export function sessionHistoryListAgent(request: { agent?: string | null; scope?: "pane" | "workspace" } | undefined, front: string | null | undefined, workspaceAgents: readonly (string | null | undefined)[]): SessionHistoryAgent | null {
+export function sessionHistoryListAgent(request: { agent?: string | null | undefined; scope?: "pane" | "workspace" } | undefined, front: string | null | undefined, workspaceAgents: readonly (string | null | undefined)[]): SessionHistoryAgent | null {
   const named = sessionHistoryAgent(request?.agent);
   if (request?.scope === "pane") return named;
   return named ?? sessionHistoryAgent(front) ?? workspaceAgents.map((agent) => sessionHistoryAgent(agent)).find((kind) => kind !== null) ?? "claude";

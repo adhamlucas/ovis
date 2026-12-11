@@ -87,9 +87,9 @@ import { useInputSlotLayout } from "../lib/useInputSlotLayout.ts";
 import { usePaneHostClasses } from "../lib/usePaneHostClasses.ts";
 
 export interface PaneTerminalProps {
-  presentationKey?: string;
-  finishEpoch?: string;
-  finishId?: number;
+  presentationKey?: string | undefined;
+  finishEpoch?: string | undefined;
+  finishId?: number | undefined;
   paneId: string | null;
   /** A restored pane keeps its ID but gets a new terminal after herdr restarts. */
   terminalId?: string | null;
@@ -101,7 +101,7 @@ export interface PaneTerminalProps {
   restoreError?: string | null;
   title?: string | null;
   agent?: string | null;
-  agentStatus?: AgentStatus;
+  agentStatus?: AgentStatus | undefined;
   agentSession?: string | null;
   /** the session is only the one last seen on the pane's screen (packages/protocol/opencode-session.ts) */
   agentSessionLastSeen?: boolean;
@@ -112,14 +112,14 @@ export interface PaneTerminalProps {
   workspaceLabel?: string | null;
   machineName?: string;
   view: PaneView;
-  onOpenTerminal?: () => void;
+  onOpenTerminal?: (() => void) | undefined;
   peek?: TerminalPeek | null;
-  onPeek?: (request: PeekRequest) => void;
+  onPeek?: ((request: PeekRequest) => void) | undefined;
   onEndPeek?: (peek: TerminalPeek) => void;
-  onOpenHistory?: () => void;
+  onOpenHistory?: (() => void) | undefined;
   findRequest?: number;
   searchRequest?: number;
-  controls?: { current: PaneControls | null };
+  controls?: { current: PaneControls | null } | undefined;
   active?: boolean;
   autoSelected?: boolean;
   terminalFontSize: number;
@@ -133,8 +133,8 @@ export interface PaneTerminalProps {
   onRoleAck?: (mode: ClientRole) => void;
   /** this device's pairing may only watch (App's auth): the prompt card answers nothing. Not the connection's role, which the user toggles */
   deviceWatching?: boolean;
-  onConnectionChange?: (connected: boolean, connectedBefore: boolean) => void;
-  onServerMessage?: (message: ServerMessage) => void;
+  onConnectionChange?: ((connected: boolean, connectedBefore: boolean) => void) | undefined;
+  onServerMessage?: ((message: ServerMessage) => void) | undefined;
 }
 
 function isDemoWatch(): boolean {

@@ -18,7 +18,7 @@ export interface StatusBarProps {
   machineId: string;
   workspaceId: string;
   machine: string;
-  logoutWarning?: LogoutWarning;
+  logoutWarning?: LogoutWarning | undefined;
   place: string;
   path: string | null;
   session: string | null;

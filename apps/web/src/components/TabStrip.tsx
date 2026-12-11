@@ -59,11 +59,11 @@ export interface TabStripProps {
    * the tab's removal first, the page then takes this strip off and mounts another, and this strip's last open tab, the
    * closed one, no longer says what is open.
    */
-  picks?: RefObject<number>;
+  picks?: RefObject<number> | undefined;
   onNewTab: () => void;
   onNewTerminal: () => Promise<void>;
   onMoveToWorkspace?: (tabId: string, workspaceId: string) => Promise<void>;
-  paneActions?: (paneId: string) => RowMenuItem[];
+  paneActions?: ((paneId: string) => RowMenuItem[]) | undefined;
   panelId?: string;
   splitDrag?: boolean;
   renameRequest?: RenameRequest | null;

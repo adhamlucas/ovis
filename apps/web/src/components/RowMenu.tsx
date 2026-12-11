@@ -18,7 +18,7 @@ export interface RowMenuItem {
   title?: string;
   icon: LucideIcon;
   glyph?: ReactNode;
-  divider?: boolean;
+  divider?: boolean | undefined;
   danger?: boolean;
   current?: boolean;
   checked?: boolean;
