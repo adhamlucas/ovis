@@ -326,6 +326,38 @@ for (const [how, name] of [
   });
 }
 
+it("starts one attachment for two clients whose attaches arrive while its creation is still pending", async () => {
+  let spawned = 0;
+  const creating = Promise.withResolvers<void>();
+  spyOn(terminalProcess, "createSpawnAttachment").mockImplementation(({ attachments }) => ({
+    spawnAttachment: async (pane: string) => { spawned++; await creating.promise; attachments.set(pane, attachment); return attachment; },
+  }));
+  const client = () => ({
+    data: connectionData({ deviceId: undefined, readOnly: false }), readyState: WebSocket.OPEN,
+    getBufferedAmount: () => 0, send: (text: string) => text.length, close() {},
+  });
+  const first = client();
+  const second = client();
+  attachment = {
+    kind: "pty", ready: true, cols: 80, rows: 24, clients: new Set(), grids: new Map(), stalled: new Map(), replay: new ReplayBuffer(1024),
+    process: { exited: Promise.resolve(), pause() {}, resume() {}, resize() {}, winch() {}, kill() {}, write() {} } as unknown as Extract<PaneAttachment, { kind: "pty" }>["process"],
+  };
+  const registry = createTerminalRegistry({
+    options: {}, clients: new Set([first, second]), stopped: () => false, terminalAttach: async () => true,
+    holdFor: 0, heldRetry: 0, retryFor: 0, relookupFor: 0,
+    holdPending() {}, holdPendingPane() {}, attached() {}, inputReady() {}, end() {},
+  });
+  try {
+    // the handler reaches the creation before its first await: both attaches are in while it is pending
+    const attaches = [first, second].map((each) => registry.terminalFrames.attach(each, { type: "attach", pane_id: "p", cols: 80, rows: 24 }));
+    expect(spawned).toBe(1);
+    creating.resolve();
+    await Promise.all(attaches);
+    expect(spawned).toBe(1);
+    expect([...attachment.clients]).toEqual([first, second]);
+  } finally { registry.conversations.stop(); }
+});
+
 it("retains only a bounded opaque resume ID on an attach claim", async () => {
   const valid = crypto.randomUUID();
   for (const value of [valid, "", "not-a-resume-id", "x".repeat(4096), "-".repeat(36),

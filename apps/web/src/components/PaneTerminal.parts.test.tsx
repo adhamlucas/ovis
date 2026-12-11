@@ -123,6 +123,34 @@ describe("PaneTerminal parts (characterisation)", () => {
     expect(text(".terminal-banner-observe")).toEqual(["View only"]);
   });
 
+  it("draws the composer on a chat pane, and takes it away once the pane ended", async () => {
+    const sockets: LiveSocket[] = [];
+    class LiveSocket {
+      static readonly CONNECTING = 0;
+      static readonly OPEN = 1;
+      static readonly CLOSING = 2;
+      static readonly CLOSED = 3;
+      readyState = LiveSocket.CONNECTING;
+      private readonly listeners = new Map<string, ((event: unknown) => void)[]>();
+      constructor(readonly url: string) { sockets.push(this); }
+      addEventListener(type: string, listener: (event: unknown) => void): void { this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]); }
+      send(): void {}
+      close(): void { this.readyState = LiveSocket.CLOSED; }
+      emit(type: string, event: unknown): void { for (const listener of this.listeners.get(type) ?? []) listener(event); }
+    }
+    Object.defineProperty(globalThis, "WebSocket", { configurable: true, value: LiveSocket });
+    await draw(pane({ paneId: "p1", view: "chat" }));
+    expect(page.container.querySelectorAll(".composer-text").length).toBe(1);
+    const socket = sockets[0]!;
+    await act(async () => {
+      socket.readyState = LiveSocket.OPEN;
+      socket.emit("open", {});
+      socket.emit("message", { data: JSON.stringify({ type: "features", features: ["input-ready"] }) });
+      socket.emit("message", { data: JSON.stringify({ type: "pty-exit", pane_id: "p1", code: 0 }) });
+    });
+    expect(page.container.querySelectorAll(".composer-text").length).toBe(0);
+  });
+
   it("counts the key bar class on the shared terminal host across split panes", async () => {
     const host = () => page.container.querySelector(".terminal-host")!;
     await draw(<>{pane({ paneId: "p1" })}{pane({ paneId: "p2", active: false })}</>);

@@ -2215,6 +2215,28 @@ it("keeps what is typed while the network is gone out of the socket, which would
   }
 });
 
+it("never queues typing refused while the socket is closed: the connection that replaces it carries none of it", () => {
+  const { client, socket } = liveClient(["submit", "ping"]);
+  try {
+    socket.disconnect();
+    expect(client.canInput("w1:p1")).toBe(false);
+    expect(client.sendInput("w1:p1", "rm -rf build")).toBe(false);
+    expect(client.sendKeys("w1:p1", ["Enter"])).toBe(false);
+    client.wake();
+    const again = FakeSocket.last;
+    expect(again).not.toBe(socket);
+    again.open();
+    again.receive(snapshot(["input-ready", "submit", "ping"]));
+    again.receive({ type: "input-ready", pane_id: "w1:p1" });
+    // the new connection takes typing, so a queue would have flushed by now: it carries only what is typed on it
+    expect(client.sendInput("w1:p1", "ls")).toBe(true);
+    expect(submissions(socket)).toEqual([]);
+    expect(submissions(again)).toEqual([{ type: "input", pane_id: "w1:p1", text: "ls" }]);
+  } finally {
+    client.close();
+  }
+});
+
 it("takes no typing while the network is gone over a remote connection until it answers a ping sent since, never on a bridge without ping; a server on this device does", () => {
   jest.useFakeTimers();
   const network = networkSwitch();

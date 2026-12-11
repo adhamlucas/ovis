@@ -236,6 +236,21 @@ describe("release.yml", () => {
     expect(publish.steps!.every((candidate) => candidate.if === undefined)).toBe(true);
   });
 
+  test("tags the commit both validation paths read: GITHUB_SHA, which every validating checkout checks out and the reuse job asks about", () => {
+    const publishing = step(publish, (candidate) => candidate.name === "Publish the validated commit").run!;
+    expect(publishing.match(/--target\b[^\n]*/g)).toEqual([expect.stringMatching(/^--target "\$GITHUB_SHA" /)]);
+    // a checkout of another ref, or a GITHUB_SHA set by hand, would validate one commit and tag another
+    const checkouts = (workflow: typeof wrapper) => Object.entries(workflow.jobs).flatMap(([id, candidate]) => (candidate.steps ?? [])
+      .filter((entry) => entry.uses?.startsWith("actions/checkout@") && (entry.with as Record<string, unknown> | undefined)?.["sparse-checkout"] === undefined)
+      .map((entry) => [id, (entry.with as Record<string, unknown> | undefined)?.["ref"]]));
+    for (const workflow of [wrapper, ciYml]) {
+      expect(checkouts(workflow).length).toBeGreaterThan(0);
+      expect(checkouts(workflow).filter(([, ref]) => ref !== "${{ github.sha }}")).toEqual([]);
+    }
+    const setsSha = (workflow: typeof wrapper) => JSON.stringify(workflow).includes('"GITHUB_SHA":');
+    expect([setsSha(wrapper), setsSha(ciYml), setsSha(release)]).toEqual([false, false, false]);
+  });
+
   test("gives a token that can tag only to publish and the jobs after it", () => {
     /** What `candidate`'s token may write: by its own permissions, else by the workflow's. */
     const writes = (candidate: Job, workflow: Pick<typeof release, "permissions"> = release): string[] => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
+import { act } from "react";
 import { viewRows } from "./terminalScreen.ts";
-import { dispatchTouch, terminalMountHarness, type LayoutBox } from "./useTerminalMount.fixture.ts";
+import { dispatchTouch, PANE, terminalMountHarness, type LayoutBox } from "./useTerminalMount.fixture.ts";
 
 describe("useTerminalMount follow-cursor typing re-engagement (#3329)", () => {
   const { mountTerminal, flushRaf } = terminalMountHarness();
@@ -232,5 +233,27 @@ describe("useTerminalMount follow-cursor typing re-engagement (#3329)", () => {
     flushRaf();
     expect(viewRows(term).viewportY).toBe(viewRows(term).baseY);
     expect(scroller.scrollTop).toBe(scroller.scrollHeight - scroller.clientHeight);
+  });
+
+  it("makes the terminal read-only while the server says observe and once the pane ended, and types nothing then", async () => {
+    const { term, ws } = await mountTerminal();
+    const typed = () => ws.sent.filter((frame) => frame.type === "input").map((frame) => frame.text);
+    term.input("a");
+    expect(typed()).toEqual(["a"]);
+
+    await act(async () => { ws.receive({ type: "role-ack", mode: "observe" }); });
+    expect(term.options.disableStdin).toBe(true);
+    expect(term.textarea!.readOnly).toBe(true);
+    term.input("b");
+    await act(async () => { ws.receive({ type: "role-ack", mode: "interact" }); });
+    expect(term.textarea!.readOnly).toBe(false);
+    term.input("c");
+    expect(typed()).toEqual(["a", "c"]);
+
+    await act(async () => { ws.receive({ type: "pty-exit", pane_id: PANE, code: 0 }); });
+    expect(term.options.disableStdin).toBe(true);
+    expect(term.textarea!.readOnly).toBe(true);
+    term.input("d");
+    expect(typed()).toEqual(["a", "c"]);
   });
 });

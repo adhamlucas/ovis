@@ -165,6 +165,24 @@ describe("a terminal another web bridge holds", () => {
       await b.open;
       b.send({ type: "attach", pane_id: paneId, cols: 100, rows: 30 });
       await until(() => b.state.errors.includes("attach_held"), "second bridge told the pane is held");
+      // a click names one pane: the second bridge, held on another pane the first one has, takes only the one it clicked
+      const other = await pane();
+      const on = (ws: WebSocket) => {
+        const seen = { frames: 0, held: 0, resumed: 0 };
+        ws.addEventListener("message", (event) => {
+          const frame = JSON.parse(String(event.data)) as ServerMessage;
+          if (frame.type === "pty-data" && frame.pane_id === other) seen.frames++;
+          if (frame.type === "error" && frame.code === "attach_held" && frame.pane_id === other) seen.held++;
+          if (frame.type === "attach-resumed" && frame.pane_id === other) seen.resumed++;
+        });
+        return seen;
+      };
+      const aOther = on(a.ws);
+      const bOther = on(b.ws);
+      a.send({ type: "attach", pane_id: other, cols: 100, rows: 30 });
+      await until(() => aOther.frames > 0, "first bridge attached the other pane");
+      b.send({ type: "attach", pane_id: other, cols: 100, rows: 30 });
+      await until(() => bOther.held > 0, "second bridge told the other pane is held");
 
       // an observer may not take it
       await watcher.open;
@@ -179,10 +197,14 @@ describe("a terminal another web bridge holds", () => {
       const marker = join(rootA, "typed-after-take-over");
       b.send({ type: "input", pane_id: paneId, text: `touch '${marker}'\r` });
       await until(() => existsSync(marker), "second bridge types into the pane");
+      const kept = join(rootA, "typed-into-the-pane-not-clicked");
+      a.send({ type: "input", pane_id: other, text: `touch '${kept}'\r` });
+      await until(() => existsSync(kept), "first bridge still types into the pane the click did not name");
+      expect([aOther.held, bOther.resumed]).toEqual([0, 0]);
 
       a.send({ type: "take-over", pane_id: paneId });
       await until(() => a.state.resumed === 1, "first bridge took it back");
-      await until(() => b.state.errors.filter((code) => code === "attach_held").length === 2, "second bridge waits again");
+      await until(() => b.state.errors.filter((code, at) => code === "attach_held" && b.state.errorPanes[at] === paneId).length === 2, "second bridge waits again");
       expect(b.state.exits).toBe(0);
       expect(a.state.exits).toBe(0);
     } finally {
