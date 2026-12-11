@@ -47,7 +47,7 @@ import { ADMISSION_MS, ASSIGNMENT_MS, PC_ANSWER_MS } from "../apps/web/src/lib/r
 import { chromePath } from "./chrome-path.ts";
 import { assertCspClean, watchCsp } from "./csp-violations.ts";
 import type { CspWatch } from "./csp-violations.ts";
-import { servePagesSite } from "./pages-static.ts";
+import { fulfillFromPages, loadPagesSite, servePagesSite } from "./pages-static.ts";
 import { relayBrowserSocket, relayServerTree } from "./relay-browser-bridge.ts";
 import { closeMarked, whileOpen } from "./relay-qa-teardown.ts";
 import type { RelayServerTree } from "./relay-browser-bridge.ts";
@@ -157,6 +157,7 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
     hostRequests.push(`${request.method} ${url.pathname}${url.search}${referer ? ` referer=${referer}` : ""}`);
   });
   const origin = `http://127.0.0.1:${site.port}`;
+  const pages = loadPagesSite(shellDir);
 
   const serverOffer = async (name = "Desk PC"): Promise<RelayOffer> => {
     const response = await relayApi("/offer");
@@ -533,10 +534,7 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
       contexts.push(context);
       const bridge = new Bridge();
       await bridgeRelay(context, bridge);
-      await context.route(/^https:\/\/app\.ovis\.sh\//, whileOpen(context, async (route) => {
-        const url = new URL(route.request().url());
-        await route.fulfill({ response: await route.fetch({ url: `${origin}${url.pathname}${url.search}` }) });
-      }));
+      await context.route(/^https:\/\/app\.ovis\.sh\//, whileOpen(context, (route) => fulfillFromPages(route, pages)));
       await context.route(/^https:\/\/account\.ovis\.sh\//, async (route) => {
         const request = route.request();
         const cors = { "access-control-allow-origin": APP, "access-control-allow-headers": "authorization, content-type", "access-control-allow-methods": "GET, POST, PUT, DELETE" };

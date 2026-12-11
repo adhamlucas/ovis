@@ -26,7 +26,7 @@ import { FakeAccountService } from "../packages/mux/account-service-fake.ts";
 import { importPublicKey } from "../packages/mux/relay-e2ee.ts";
 import { decodeOffer } from "../packages/mux/relay-offer.ts";
 import { ensureEvidenceDir, launchBrowser, saveEvidence } from "./browser-page.ts";
-import { servePagesSite } from "./pages-static.ts";
+import { fulfillFromPages, loadPagesSite, type PagesSite } from "./pages-static.ts";
 import { relayBrowserSocket } from "./relay-browser-bridge.ts";
 import { closeMarked, whileOpen } from "./relay-qa-teardown.ts";
 
@@ -102,7 +102,7 @@ async function newPc(account: string) {
 /**
  * A device signs in and reaches its account's new PC by `way`, without a pairing press.
  */
-async function device(browser: Browser, site: string, size: Size, way: Way): Promise<void> {
+async function device(browser: Browser, site: PagesSite, size: Size, way: Way): Promise<void> {
   const name = `${size.width}-${way}`;
   const account = `acct_${name.replaceAll("-", "_")}`;
   const pc = await newPc(account);
@@ -112,10 +112,7 @@ async function device(browser: Browser, site: string, size: Size, way: Way): Pro
   const context = await browser.newContext({ viewport: size, deviceScaleFactor: mobile ? 3 : 1, isMobile: mobile, hasTouch: mobile, serviceWorkers: "block", locale: "en-US" });
   cleanup.push(() => closeMarked(context));
   await context.addInitScript(() => { if (localStorage.getItem("ovis:settings") === null) localStorage.setItem("ovis:settings", JSON.stringify({ language: "en" })); });
-  await context.route(/^https:\/\/app\.ovis\.sh\//, whileOpen(context, async (route) => {
-    const url = new URL(route.request().url());
-    await route.fulfill({ response: await route.fetch({ url: `${site}${url.pathname}${url.search}` }) });
-  }));
+  await context.route(/^https:\/\/app\.ovis\.sh\//, whileOpen(context, (route) => fulfillFromPages(route, site)));
   const keys: string[] = [];
   let admissionPosts = 0;
   await context.route(/^https:\/\/account\.ovis\.sh\//, async (route) => {
@@ -185,12 +182,10 @@ const shellDir = join(import.meta.dir, "..", "dist-shell");
 let code = 0;
 try {
   if (!existsSync(join(shellDir, "index.html"))) throw new Error("no dist-shell/: run bun run build:shell first");
-  const site = servePagesSite(shellDir, 0, "127.0.0.1");
-  cleanup.push(() => site.stop(true));
+  const site = loadPagesSite(shellDir);
   const browser = await launchBrowser();
   cleanup.push(() => closeMarked(browser));
-  const at = `http://127.0.0.1:${site.port}`;
-  for (const [size, way] of [[PHONE, "address"], [DESK, "address"], [PHONE, "row"], [DESK, "row"], [PHONE, "launch"], [DESK, "launch"]] as const) await device(browser, at, size, way);
+  for (const [size, way] of [[PHONE, "address"], [DESK, "address"], [PHONE, "row"], [DESK, "row"], [PHONE, "launch"], [DESK, "launch"]] as const) await device(browser, site, size, way);
   console.log("PASS relay account-key open: at 390 and 1440, the address, My PCs row, launch and reload open without pressing or asking for approval");
 } catch (error) {
   code = 1;

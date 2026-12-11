@@ -22,7 +22,7 @@ import { generateKeyPair } from "../packages/mux/relay-e2ee.ts";
 import { loadLanguage, translate } from "../apps/web/src/lib/i18n.ts";
 import { deriveServerId } from "../packages/crypto/relay-server-proof.ts";
 import { chromePath } from "./chrome-path.ts";
-import { servePagesSite } from "./pages-static.ts";
+import { fulfillFromPages, loadPagesSite } from "./pages-static.ts";
 import { closeMarked, whileOpen } from "./relay-qa-teardown.ts";
 
 // the page shows Korean in some runs: its dictionary loads on demand (apps/web/src/lib/i18n.ts)
@@ -59,7 +59,7 @@ try {
     if (await build.exited !== 0) fail("the shell build failed");
     shellDir = built;
   }
-  const site = servePagesSite(shellDir!, 0, "127.0.0.1");
+  const site = loadPagesSite(shellDir!);
   const browser = await chromium.launch({ executablePath: chromePath(), headless: true, args: ["--no-sandbox"] });
   try {
     const cases = [
@@ -77,10 +77,7 @@ try {
         const fake = new FakeAccountService();
         const errors: string[] = [];
         await context.route(/.*/, async (route) => { errors.push(`unexpected request ${route.request().url()}`); await route.abort(); });
-        await context.route(/^https:\/\/app\.ovis\.sh\//, whileOpen(context, async (route) => {
-          const url = new URL(route.request().url());
-          await route.fulfill({ response: await route.fetch({ url: `http://127.0.0.1:${site.port}${url.pathname}${url.search}` }) });
-        }));
+        await context.route(/^https:\/\/app\.ovis\.sh\//, whileOpen(context, (route) => fulfillFromPages(route, site)));
         await context.route(/^https:\/\/account\.ovis\.sh\//, async (route) => {
           const request = route.request();
           const cors = { "access-control-allow-origin": APP, "access-control-allow-headers": "authorization, content-type", "access-control-allow-methods": "GET, POST, PUT, DELETE" };
@@ -151,7 +148,6 @@ try {
     }
   } finally {
     await closeMarked(browser);
-    await site.stop(true);
   }
 } catch (error) {
   code = 1;

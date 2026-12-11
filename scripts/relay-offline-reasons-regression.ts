@@ -38,7 +38,7 @@ import { loadLanguage, translate, type Language } from "../apps/web/src/lib/i18n
 import { CHECK_GAP_MS } from "../apps/web/src/lib/relay/pcSweep.ts";
 import { saveEvidence } from "./browser-page.ts";
 import { withLiveBrowser } from "./live-browser-harness.ts";
-import { loadPagesSite, pagesResponse, type PagesSite } from "./pages-static.ts";
+import { fulfillFromPages, loadPagesSite, type PagesSite } from "./pages-static.ts";
 import { relayBrowserSocket } from "./relay-browser-bridge.ts";
 import { closeMarked, whileOpen } from "./relay-qa-teardown.ts";
 
@@ -192,17 +192,7 @@ try {
           colorScheme: run.theme, locale: run.language === "ko" ? "ko-KR" : "en-US", serviceWorkers: "block" });
         cleanup.push(() => closeMarked(context));
         const fake = new FakeAccountService();
-        await context.route(/^https:\/\/app\.ovis\.sh\//, whileOpen(context, async (route) => {
-          const url = new URL(route.request().url());
-          // answered in this process: route.fetch's pooled sockets to a local server can hang up mid-load and leave the page waiting
-          let answer = await pagesResponse(site, new Request(url));
-          // a redirect within the shell (`/s/<id>` to `/s/<id>/`) is followed here too, as route.fetch followed it: fulfilled as
-          // a 3xx, the browser would follow it past this route to the real host
-          for (let location = answer.headers.get("location"); answer.status >= 300 && answer.status < 400 && location?.startsWith("/"); location = answer.headers.get("location")) {
-            answer = await pagesResponse(site, new Request(new URL(location, url)));
-          }
-          await route.fulfill({ status: answer.status, headers: Object.fromEntries(answer.headers), body: Buffer.from(await answer.arrayBuffer()) });
-        }));
+        await context.route(/^https:\/\/app\.ovis\.sh\//, whileOpen(context, (route) => fulfillFromPages(route, site)));
         await context.route(/^https:\/\/account\.ovis\.sh\//, async (route) => {
           const request = route.request();
           const cors = { "access-control-allow-origin": APP, "access-control-allow-headers": "authorization, content-type", "access-control-allow-methods": "GET, POST, PUT, DELETE" };
