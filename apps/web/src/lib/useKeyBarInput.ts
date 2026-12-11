@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore, type RefObject } from "react";
 import type { HerdrSocket } from "./ws.ts";
-import type { Settings, useSettings } from "./settings.ts";
+import type { useSettings } from "./settings.ts";
+import type { Settings } from "./settings-model.ts";
 import type { Translate } from "./i18n.ts";
 import type { TerminalInputHandle } from "../components/TerminalInput.tsx";
 import { paneStorageId } from "../../../../packages/protocol/machines.ts";

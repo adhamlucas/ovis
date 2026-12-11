@@ -4,7 +4,9 @@ import { AppWindow, AudioLines, Brain, ClipboardPaste, CornerDownLeft, ExternalL
 import { FILE_OPEN_TARGETS } from "../lib/filePresentation.ts";
 import { WEB_LINK_TARGETS } from "../lib/webPanel.ts";
 import { canReuseExternalLinkTab } from "../lib/externalLink.ts";
-import { CHAT_WIDTHS, DEFAULT_SETTINGS, QUICK_REPLIES_MAX, QUICK_REPLY_MAX_CHARS, DICTATION_LANGUAGES, VOICE_BUTTONS, VOICE_ENGINES, enterSendsOn, useSettings, forgetPaneViews, type DictationLanguage, type VoiceButton } from "../lib/settings.ts";
+import { enterSendsOn, useSettings, forgetPaneViews } from "../lib/settings.ts";
+import { CHAT_WIDTHS, DEFAULT_SETTINGS, DICTATION_LANGUAGES, VOICE_BUTTONS, VOICE_ENGINES, type DictationLanguage, type VoiceButton } from "../lib/settings-model.ts";
+import { QUICK_REPLIES_MAX, QUICK_REPLY_MAX_CHARS } from "../lib/settings-sanitize.ts";
 import { useLocale, useT } from "../lib/i18n.ts";
 import { FilesPanelRow } from "./FilesPanelRow.tsx";
 import { LinkBrowserRow } from "./LinkBrowserRow.tsx";

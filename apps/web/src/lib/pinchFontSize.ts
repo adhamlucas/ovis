@@ -1,4 +1,4 @@
-import { TERMINAL_FONT_MAX, TERMINAL_FONT_MIN } from "./settings.ts";
+import { TERMINAL_FONT_MAX, TERMINAL_FONT_MIN } from "./settings-sanitize.ts";
 
 export function pinchFontSize(startSize: number, startDistance: number, distance: number): number {
   if (!(startDistance > 0) || !Number.isFinite(distance)) return startSize;

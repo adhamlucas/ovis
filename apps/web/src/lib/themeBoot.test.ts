@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { DEFAULT_SETTINGS, loadSettings, resolveTheme, sanitizeSettings } from "./settings.ts";
+import { loadSettings, resolveTheme } from "./settings.ts";
+import { DEFAULT_SETTINGS } from "./settings-model.ts";
+import { sanitizeSettings } from "./settings-sanitize.ts";
 import { applyThemeEntry, CUSTOM_ROWS_STORAGE_KEY, CUSTOM_THEMES_STORAGE_KEY, DEFAULT_APPEARANCE, MARKDOWN_STYLE_STORAGE_KEY, readStoredAppearance, sanitizeAppearance, savedMarkdownStyle, savedThemeEntry, SETTINGS_STORAGE_KEY, storedAppearance, THEME_VARS, THEMES_STORAGE_KEY } from "./themeBoot.ts";
 import { bootRows, customRow, drawnTheme, NO_CUSTOM_THEMES, readThemeFile, withTheme, type CustomTheme } from "./customThemes.ts";
 import { themeFor } from "./themeFor.ts";

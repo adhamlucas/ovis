@@ -1,5 +1,7 @@
 import { FileText } from "lucide-react";
-import { CHAT_FONT_MAX, CHAT_FONT_MIN, chatFontSize, fileFontSize, uiFontSize, useSettings, type FileFontBase } from "../lib/settings.ts";
+import { chatFontSize, fileFontSize, uiFontSize, useSettings } from "../lib/settings.ts";
+import type { FileFontBase } from "../lib/settings-model.ts";
+import { CHAT_FONT_MAX, CHAT_FONT_MIN } from "../lib/settings-sanitize.ts";
 import { useT } from "../lib/i18n.ts";
 import { SettingsRow, Stepper } from "./SettingsControls.tsx";
 

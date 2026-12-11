@@ -2,7 +2,8 @@ import { describe, expect, it } from "bun:test";
 import type { AgentStatus, HerdrPane, SessionSnapshot } from "../../../../packages/protocol/protocol.ts";
 import machines from "../../site/demo/fixtures/machines.json";
 import { activityOrder, isSeenDone, liveSeqs, newSeqMemory, shownStatus, stateSeqs } from "./sidebarOrder.ts";
-import { DEFAULT_SETTINGS, sanitizeSettings } from "./settings.ts";
+import { DEFAULT_SETTINGS } from "./settings-model.ts";
+import { sanitizeSettings } from "./settings-sanitize.ts";
 import { oldestFirst } from "./agentRoster.ts";
 import { applyPaneStatus } from "./snapshot.ts";
 

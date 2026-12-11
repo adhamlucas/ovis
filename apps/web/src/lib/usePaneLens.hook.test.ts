@@ -3,7 +3,7 @@ import { act, createElement } from "react";
 import type { HerdrPane } from "../../../../packages/protocol/protocol.ts";
 import * as api from "./api.ts";
 import { openPage, type Page } from "./page.fixture.ts";
-import { DEFAULT_SETTINGS, type Settings } from "./settings.ts";
+import { DEFAULT_SETTINGS, type Settings } from "./settings-model.ts";
 import { usePaneLens, usePaneLensState } from "./usePaneLens.ts";
 import type { PaneView } from "./actions.ts";
 import type { NotificationTarget } from "./notificationTarget.ts";

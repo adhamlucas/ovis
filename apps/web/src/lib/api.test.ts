@@ -5,7 +5,8 @@ import { AttachmentTooLargeError, ApiError, cancelUsageLogin, changeTelemetry, e
 import { chatReadDeadlineMs } from "./chatReadDeadline.ts";
 import { movingHerdrFocusOn } from "./followFocus.ts";
 import { setCurrentLanguage } from "./i18n.ts";
-import { DEFAULT_SETTINGS, telemetrySettingsSnapshot } from "./settings.ts";
+import { telemetrySettingsSnapshot } from "./settings.ts";
+import { DEFAULT_SETTINGS } from "./settings-model.ts";
 import { MACHINE_ACTIONS, MACHINE_ACTIONS_QUERY } from "../../../../packages/protocol/machines.ts";
 
 const realFetch = globalThis.fetch;

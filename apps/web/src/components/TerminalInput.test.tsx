@@ -3,6 +3,7 @@ import { act } from "react";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 import { TerminalInput } from "./TerminalInput.tsx";
 import * as settingsModule from "../lib/settings.ts";
+import { DEFAULT_SETTINGS } from "../lib/settings-model.ts";
 import * as voiceModule from "./VoiceInput.tsx";
 import { paneLifetimes } from "../lib/paneLifetime.ts";
 import { readTerminalDraft, writeTerminalDraft } from "../lib/terminalDraft.ts";
@@ -16,7 +17,7 @@ beforeEach(() => {
   spyOn(paneLifetimes.paneStorage, "getItem").mockImplementation((key) => data.get(key) ?? null);
   spyOn(paneLifetimes.paneStorage, "setItem").mockImplementation((key, value) => { data.set(key, value); });
   spyOn(paneLifetimes.paneStorage, "removeItem").mockImplementation((key) => { data.delete(key); });
-  spyOn(settingsModule, "useSettings").mockImplementation(() => ({ settings: settingsModule.DEFAULT_SETTINGS, resolvedLanguage: "en" }) as ReturnType<typeof settingsModule.useSettings>);
+  spyOn(settingsModule, "useSettings").mockImplementation(() => ({ settings: DEFAULT_SETTINGS, resolvedLanguage: "en" }) as ReturnType<typeof settingsModule.useSettings>);
   spyOn(voiceModule, "useDictation").mockReturnValue({ shown: false, voice: { state: "idle" }, forget() {} } as unknown as ReturnType<typeof voiceModule.useDictation>);
   writeTerminalDraft(owner, "");
 });

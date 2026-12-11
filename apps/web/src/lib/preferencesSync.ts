@@ -8,7 +8,9 @@ import { mirrorPalette, SHARED_SETTING_KEYS, type PreferencesChange, type Prefer
 import { ApiError, fetchPreferences, PreferencesConflictError, savePreferences } from "./api.ts";
 import { rebasePreferenceList } from "./preferencesList.ts";
 import { DEFAULT_THEME } from "./themes.ts";
-import { sanitizeSettings, sharedSettings, useSettings, type Settings } from "./settings.ts";
+import { sharedSettings, useSettings } from "./settings.ts";
+import type { Settings } from "./settings-model.ts";
+import { sanitizeSettings } from "./settings-sanitize.ts";
 import { currentPaneMutes, setPaneMutes, subscribePaneMutes } from "./paneMutes.ts";
 import { currentSidebarPins, loadSharedPins, saveSharedPins, setSidebarPins, subscribeSidebarPins } from "./sidebarPins.ts";
 import { attachmentTabLabel, currentTabLabels, setTabLabels, subscribeTabLabels } from "./tabLabels.ts";

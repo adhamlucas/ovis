@@ -7,7 +7,8 @@ import { paneLifetimes } from "./paneLifetime.ts";
 import type { PaneView } from "./actions.ts";
 import { notificationViewForPane, type NotificationTarget } from "./notificationTarget.ts";
 import type { TerminalPeek } from "./terminalPeek.ts";
-import { HISTORY_PROMPTS, type Settings } from "./settings.ts";
+import { HISTORY_PROMPTS } from "./settings.ts";
+import type { Settings } from "./settings-model.ts";
 import type { TelemetryViewSource } from "../../../../packages/protocol/telemetry.ts";
 import { tally, usageCounters, type UsageCounters } from "./usageCounters.ts";
 

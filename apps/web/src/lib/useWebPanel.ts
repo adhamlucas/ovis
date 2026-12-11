@@ -5,7 +5,7 @@ import { WEB_PANEL_KEY as HISTORY_KEY, WEB_PANEL_DOCKED_KEY as DOCKED_KEY, WEB_P
 import { backUnderCurrentEntry } from "./historyNavigation.ts";
 import { outsideSettings, settingsEntry } from "./settingsHistory.ts";
 import { panelUrl, wantsPanel } from "./webPanel.ts";
-import type { Settings } from "./settings.ts";
+import type { Settings } from "./settings-model.ts";
 
 function webPanelFromState(state: unknown): string | null {
   if (state === null || typeof state !== "object") return null;

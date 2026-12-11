@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { fc } from "../../../../packages/protocol/property.test-helpers.ts";
-import { applyToDocument, sanitizeSettings } from "./settings.ts";
+import { applyToDocument } from "./settings.ts";
+import { sanitizeSettings } from "./settings-sanitize.ts";
 import { themeFor } from "./themeFor.ts";
 
 const size = fc.integer({ min: 12, max: 20 });

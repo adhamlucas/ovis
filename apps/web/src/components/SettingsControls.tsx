@@ -2,7 +2,8 @@ import { Children, cloneElement, createContext, Fragment, isValidElement, useCon
 import { createPortal } from "react-dom";
 import { ChevronDown, ChevronRight, Minus, Plus, RotateCcw, type LucideIcon } from "lucide-react";
 
-import { DEFAULT_SETTINGS, useSettings, type Settings } from "../lib/settings.ts";
+import { useSettings } from "../lib/settings.ts";
+import { DEFAULT_SETTINGS, type Settings } from "../lib/settings-model.ts";
 import { useT } from "../lib/i18n.ts";
 import { focusInOtherModal } from "../lib/useFocusTrap.ts";
 import { useMediaQuery } from "../lib/useMediaQuery.ts";

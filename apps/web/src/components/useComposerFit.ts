@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 
 import { useFacesArrived } from "../lib/fontFaces.ts";
-import type { Settings } from "../lib/settings.ts";
+import type { Settings } from "../lib/settings-model.ts";
 import { fitComposerStatus } from "./ComposerStatus.tsx";
 
 export interface ComposerFitInput {

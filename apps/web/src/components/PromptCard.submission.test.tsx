@@ -6,6 +6,7 @@ import type { InteractivePrompt, PromptAnswer } from "../../../../packages/proto
 import { ApiError } from "../lib/api.ts";
 import * as machineContext from "../lib/machineContext.tsx";
 import * as settingsModule from "../lib/settings.ts";
+import { DEFAULT_SETTINGS } from "../lib/settings-model.ts";
 import { PromptCard, type PromptCardProps } from "./PromptCard.tsx";
 
 let page: Page;
@@ -36,7 +37,7 @@ describe("a pending answer sends once, keeps its place, and offers Retry on fail
       },
     } as ReturnType<typeof machineContext.useMachineApi>);
     const settingsSpy = spyOn(settingsModule, "useSettings").mockReturnValue({
-      settings: settingsModule.DEFAULT_SETTINGS,
+      settings: DEFAULT_SETTINGS,
       resolvedLanguage: "en",
     } as ReturnType<typeof settingsModule.useSettings>);
     const answered: boolean[] = [];
@@ -94,7 +95,7 @@ describe("a pending answer sends once, keeps its place, and offers Retry on fail
       },
     } as ReturnType<typeof machineContext.useMachineApi>);
     const settingsSpy = spyOn(settingsModule, "useSettings").mockReturnValue({
-      settings: settingsModule.DEFAULT_SETTINGS,
+      settings: DEFAULT_SETTINGS,
       resolvedLanguage: "en",
     } as ReturnType<typeof settingsModule.useSettings>);
     try {
@@ -139,7 +140,7 @@ async function withFailingCard(prompt: InteractivePrompt, run: (card: { sent: Pr
     },
   } as ReturnType<typeof machineContext.useMachineApi>);
   const settingsSpy = spyOn(settingsModule, "useSettings").mockReturnValue({
-    settings: settingsModule.DEFAULT_SETTINGS,
+    settings: DEFAULT_SETTINGS,
     resolvedLanguage: "en",
   } as ReturnType<typeof settingsModule.useSettings>);
   try {

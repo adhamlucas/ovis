@@ -2,7 +2,9 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { ALargeSmall, ArrowDownUp, ChevronLeft, ChevronRight, CircleDot, FileText, Filter, Gauge, Languages, Layers, ListTree, MessageSquare, MousePointer2, Palette, PanelLeft, PanelTop, Rows3, Search, Shapes, Smartphone, Sparkles, SquareTerminal, SunMoon, Tag, Type } from "lucide-react";
 
 import { Markdown } from "./Markdown.tsx";
-import { CHAT_FONT_MAX, CHAT_FONT_MIN, chatFontSize, DEFAULT_SETTINGS, MARKDOWN_STYLES, TERMINAL_FONT_MAX, TERMINAL_FONT_MIN, useSettings, uiFontSize, WORKING_STYLES, type MarkdownStyle, type WorkingStyle } from "../lib/settings.ts";
+import { chatFontSize, MARKDOWN_STYLES, useSettings, uiFontSize, type MarkdownStyle } from "../lib/settings.ts";
+import { DEFAULT_SETTINGS, WORKING_STYLES, type WorkingStyle } from "../lib/settings-model.ts";
+import { CHAT_FONT_MAX, CHAT_FONT_MIN, TERMINAL_FONT_MAX, TERMINAL_FONT_MIN } from "../lib/settings-sanitize.ts";
 import { WorkingSpark, WorkingWool } from "./WorkingSpark.tsx";
 import { isThemeId, pickTheme, rowFor, THEME_IDS, type Mode, type ThemeId } from "../lib/themes.ts";
 import { chosenTheme, customRow, customRowId, type CustomTheme } from "../lib/customThemes.ts";

@@ -4,7 +4,7 @@ import { ClipboardList } from "lucide-react";
 import type { AgentStatus, ConversationMetadata } from "../../../../packages/protocol/protocol.ts";
 import { composerModelDraw, composerStatusWord } from "../lib/compose.ts";
 import { useT } from "../lib/i18n.ts";
-import type { Settings } from "../lib/settings.ts";
+import type { Settings } from "../lib/settings-model.ts";
 import { composerUsage, formatPercent, formatResetIn, HIGH_PERCENT, isCurrent, meterPercent, meterText, recordedNote, resetSinceReadText, startedOver, statusWindows, usageName, useUsage, windowLabel } from "../lib/usage.ts";
 import { AgentMark } from "./AgentMark.tsx";
 import { ContextRing } from "./ComposerContextRing.tsx";

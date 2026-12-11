@@ -9,7 +9,7 @@ import { useFocusReturn } from "./useFocusTrap.ts";
 import { useFileViewer } from "./useFileViewer.ts";
 import { useRepoDiffViewer } from "./useRepoDiffViewer.ts";
 import { useWebPanel } from "./useWebPanel.ts";
-import type { Settings } from "./settings.ts";
+import type { Settings } from "./settings-model.ts";
 
 export interface FilePanelsParams {
   settings: Settings;

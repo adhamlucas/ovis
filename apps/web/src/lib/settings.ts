@@ -4,78 +4,32 @@
  */
 
 import type { TelemetrySettings } from "../../../../packages/protocol/telemetry.ts";
-import { MAX_PINS, mirrorPalette, SHARED_SETTING_KEYS, type SharedSettingKey } from "../../../../packages/protocol/preferences.ts";
-import { cutText } from "../../../../packages/protocol/cut-text.ts";
+import { SHARED_SETTING_KEYS, type SharedSettingKey } from "../../../../packages/protocol/preferences.ts";
 import { TERMINAL_SCROLLBACK_BYTES } from "../../../../packages/protocol/terminal-flow.ts";
 import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { DEFAULT_THEME, terminalColors, themeColor as themeTableColor, type DrawnTheme, type ThemeId } from "./themes.ts";
-import { bootRows, drawnTheme, NO_CUSTOM_THEMES, sanitizeCustomThemes, type CustomThemes } from "./customThemes.ts";
-import { LANGUAGE_SETTINGS, resolveLanguage, type Language, type LanguageSetting } from "./i18n/language.ts";
+import { terminalColors, themeColor as themeTableColor, type DrawnTheme } from "./themes.ts";
+import { bootRows, drawnTheme, sanitizeCustomThemes, type CustomThemes } from "./customThemes.ts";
+import { resolveLanguage, type Language } from "./i18n/language.ts";
 import { languageLoaded, loadLanguage } from "./i18n/dictionaries.ts";
 import { LOCALE_TAGS, setCurrentLanguage } from "./i18n/current.ts";
-import type { AlertPrefs, DoneAlerts } from "../../../../packages/protocol/notify-policy.ts";
-import { AGENT_GROUP_SORTS, type AgentGroupSort } from "../../../../packages/protocol/attention.ts";
+import type { AlertPrefs } from "../../../../packages/protocol/notify-policy.ts";
 import { chatFontStack, sanitizeFontFamily } from "./fontFamily.ts";
-import { fontScale, sanitizeUiFontSize, uiFontStack } from "./typography.ts";
-import { sanitizeKeyBarExtras, type KeyBarExtra } from "./keys.ts";
-import { DEFAULT_KEY_BAR_ITEMS, migrateKeyBarItems, sanitizeKeyBarItems, withControls, withHistoryKey, type KeyBarCustomStyle, type KeyBarItem } from "./keyBar.ts";
-import { applyThemeEntry, CUSTOM_ROWS_STORAGE_KEY, CUSTOM_THEMES_STORAGE_KEY, DARK_QUERY, DEFAULT_MARKDOWN_STYLE, defaultThemeSetting, MARKDOWN_STYLE_STORAGE_KEY, MARKDOWN_STYLES, readStoredAppearance, resolveTheme, sanitizeAppearance, sanitizeMarkdownStyle, savedMarkdownStyle, SETTINGS_STORAGE_KEY, THEMES_STORAGE_KEY, type MarkdownStyle, type ResolvedTheme, type ThemeSetting } from "./themeBoot.ts";
+import { fontScale, uiFontStack } from "./typography.ts";
+import { sanitizeKeyBarItems, withControls, withHistoryKey, type KeyBarItem } from "./keyBar.ts";
+import { applyThemeEntry, CUSTOM_ROWS_STORAGE_KEY, CUSTOM_THEMES_STORAGE_KEY, DARK_QUERY, DEFAULT_MARKDOWN_STYLE, defaultThemeSetting, MARKDOWN_STYLE_STORAGE_KEY, MARKDOWN_STYLES, readStoredAppearance, resolveTheme, savedMarkdownStyle, SETTINGS_STORAGE_KEY, THEMES_STORAGE_KEY, type MarkdownStyle, type ResolvedTheme, type ThemeSetting } from "./themeBoot.ts";
+import { DEFAULT_SETTINGS, isDictationLanguage, type Density, type DictationLanguage, type Palette, type SidebarLists, type Settings, type VoiceButton } from "./settings-model.ts";
+import { sanitizeFileFontBase, sanitizeKeyBarRevision, sanitizeSettings } from "./settings-sanitize.ts";
+// apps/web/src/lib/useTerminalMount.ts (w1-e2ee's until #6122 lands) keeps its one import line from here
+export type { Settings } from "./settings-model.ts";
 
 export { DEFAULT_MARKDOWN_STYLE, MARKDOWN_STYLE_STORAGE_KEY, MARKDOWN_STYLES, resolveTheme };
 export type { MarkdownStyle, ResolvedTheme, ThemeSetting };
-export type Density = "compact" | "comfortable";
-export type PhoneTabs = "row" | "header";
-export type SidebarRows = "one" | "two";
-export type AgentOrder = "waiting" | "workspace" | "activity";
-/**
- * The Agents list's sort, kept on this device as By state is (agentGroups): Agents order's own value (`order`) or
- * Name, and whether Name or Activity runs the other way (Z to A, the oldest change first)
- */
-export interface AgentSort { by: "order" | "name"; reverse: boolean }
 export { AGENT_GROUP_SORTS, type AgentGroupSort } from "../../../../packages/protocol/attention.ts";
-export type AgentMarks = "color" | "mono";
-export type UsageCount = "used" | "left";
-/** the limit a plan meter shows: the plan's week, or its short session (5 hours on Claude and Codex) */
-export type UsageGlance = "week" | "session";
-export type Palette = ThemeId;
-export type ChatWidth = "narrow" | "default" | "wide" | "full";
-export const CHAT_WIDTHS: readonly ChatWidth[] = ["narrow", "default", "wide", "full"];
-export type VoiceButton = "auto" | "on" | "off";
-export const VOICE_BUTTONS: readonly VoiceButton[] = ["auto", "on", "off"];
-export type VoiceEngineChoice = "auto" | "browser" | "server";
-export const VOICE_ENGINES: readonly VoiceEngineChoice[] = ["auto", "browser", "server"];
-/**
- * The languages dictation can be set to, as BCP 47 tags (SpeechRecognition.lang; the transcribe
- * route takes the first subtag).
- */
-export const DICTATION_LANGUAGES = [
-  "ar-SA", "cs-CZ", "da-DK", "de-DE", "el-GR", "en-GB", "en-US", "es-419", "es-ES", "fi-FI", "fr-FR", "he-IL", "hi-IN",
-  "hu-HU", "id-ID", "it-IT", "ja-JP", "ko-KR", "nb-NO", "nl-NL", "pl-PL", "pt-BR", "pt-PT", "ro-RO", "ru-RU",
-  "sk-SK", "sv-SE", "th-TH", "tr-TR", "uk-UA", "vi-VN", "zh-CN", "zh-TW",
-] as const;
-export type DictationLanguage = "auto" | (typeof DICTATION_LANGUAGES)[number];
-function isDictationLanguage(value: unknown): value is DictationLanguage {
-  return value === "auto" || DICTATION_LANGUAGES.some((tag) => tag === value);
-}
 
 // Older app bundles, PCs and the deployed telemetry collector do not accept es-419.
 function legacyDictationLanguage(language: DictationLanguage): TelemetrySettings["voiceLanguage"] {
   return language === "es-419" ? "auto" : language;
 }
-
-export type DefaultView = "auto" | "chat" | "terminal";
-export const WORKING_STYLES = ["wool", "spark", "minimal", "dot"] as const;
-export type WorkingStyle = (typeof WORKING_STYLES)[number];
-export interface FileFontBase { size: number; chat: number; ui: number }
-import { sanitizeShortcutOverrides, type ShortcutOverrides } from "./shortcutBindings.ts";
-import type { StatusIndicators } from "./status.ts";
-import { sanitizeGroupNames, sanitizeGroupOf } from "./namedAgentGroups.ts";
-import { WEB_LINK_TARGETS, type WebLinkTarget } from "./webPanel.ts";
-import { FILE_OPEN_TARGETS, type FilePresentation } from "./filePresentation.ts";
-import { CLAUDE_EFFORTS, CLAUDE_LAUNCH_MODES, CODEX_EFFORTS, CODEX_LAUNCH_MODES, launchChoiceFault, sanitizeAgentModels, sanitizeAgentPermissions, type AgentModels, type AgentPermissions, type ClaudeLaunchMode, type CodexLaunchMode } from "./agentLaunchMode.ts";
-
-/** Settings → the switch atop the sidebar: the PCs and workspaces list and the Agents list, or one of them alone */
-export type SidebarLists = "all" | "workspaces" | "agents";
 
 /**
  * The switch's choice of lists while Settings → Appearance turns the switch on; null while it is off, with both lists and
@@ -94,188 +48,6 @@ export function showsWorkspaceTree(settings: Pick<Settings, "sidebarListSwitch" 
   const lists = shownSidebarLists(settings);
   return lists !== "agents" && (settings.sidebarAgentTree || lists === "workspaces");
 }
-
-export interface Settings {
-  terminalInputMode: "auto" | "line" | "direct";
-  keyBarExtras: KeyBarExtra[];
-  keyBarItems: KeyBarItem[];
-  /** the custom bar kept aside while a fixed layout (Lean, Basic) is chosen; Custom brings it back */
-  keyBarCustomItems: KeyBarItem[] | null;
-  /** the keys the person made in the key bar editor (text keys, sequences, combinations): kept when one leaves the bar */
-  keyBarOwnKeys: KeyBarItem[];
-  /** incremented on each save that changes the key bar or My keys, so cross-tab edits ending on identical values are told apart */
-  keyBarRevision: number;
-  /** how a Custom bar is drawn on this device: Basic's bar the screen's width, or Lean's rounded row floating over the keyboard */
-  keyBarCustomStyle: KeyBarCustomStyle;
-  shortcutOverrides: ShortcutOverrides;
-  /** herdr's prefix, then a key its config.toml binds, runs the app's action for it (lib/herdrKeys.ts); off until chosen,
-   *  since the prefix (Ctrl+B by default) then no longer reaches the pane */
-  herdrPrefixKeys: boolean;
-  theme: ThemeSetting;
-  density: Density;
-  phoneTabs: PhoneTabs;
-  sidebarRows: SidebarRows;
-  sidebarFilter: boolean;
-  sidebarContext: boolean;
-  foldHelpers: boolean;
-  sidebarAgentTree: boolean;
-  sidebarHideAgentsList: boolean;
-  /** Settings → Appearance: the switch atop the sidebar, off by default */
-  sidebarListSwitch: boolean;
-  /** the lists this device's sidebar shows, from the switch at its top: both, or one of them at full height */
-  sidebarLists: SidebarLists;
-  pcLoad: boolean | null;
-  agentOrder: AgentOrder;
-  agentGroups: boolean;
-  agentGroupSort: AgentGroupSort;
-  agentSort: AgentSort;
-  agentMarks: AgentMarks;
-  agentLocks: boolean;
-  /** Settings -> Experimental -> OpenCode: subagent ends from their session: the server ends an OpenCode subagent where its parent session's record does (apps/host/agents/opencode/opencode-subagents.ts); off, by its own rows */
-  opencodeParentEnds: boolean;
-  /** Settings -> Experimental -> OMP on macOS herdr-core: the server reads an omp pane's chat from the session its omp holds open, through lsof (apps/host/agents/omp/omp.ts ompHeldOpen); off, the chat there falls back to the terminal */
-  ompHeldFiles: boolean;
-  restoreReplacedServer: boolean;
-  /** hc 0.1.23's restore_screen: a terminal hc brings back after a loss shows the screen it lost (apps/host/herdr-core/restore-screen.ts) */
-  restoreLostScreen: boolean;
-  lockedAgents: string[];
-  agentNamedGroups: boolean;
-  agentGroupNames: string[];
-  agentGroupOf: Record<string, string>;
-  statusIndicators: StatusIndicators;
-  /** Settings -> Appearance -> More -> Chat -> Working indicator: how a running turn animates in Chat (data-working-style on <html>) */
-  workingStyle: WorkingStyle;
-  palette: Palette;
-  paletteLight: Palette;
-  paletteDark: Palette;
-  darkTheme: ThemeId;
-  lightTheme: ThemeId;
-  customThemes: CustomThemes;
-  markdownStyle: MarkdownStyle;
-  terminalFontSize: number;
-  /** mouse reports sent to herdr per wheel event in the terminal: 1 is what xterm sends by itself */
-  terminalWheelSpeed: number;
-  /** the history a herdr-core terminal pane keeps on this device, in MB (one of TERMINAL_SCROLLBACK_MB_CHOICES); a
-   *  terminal takes it as it opens. null: TERMINAL_SCROLLBACK_BYTES, Ghostty's 10 MB */
-  terminalScrollbackMb: number | null;
-  terminalFontFamily: string;
-  /** let a pane's OSC 52 sequence write the clipboard (lib/osc52.ts), as vim, tmux and Claude Code copy;
-   *  on unless chosen off, since any process in the pane can then plant text the user pastes elsewhere.
-   *  Stored under this key, not 0.4.1's `terminalOsc52`: settings are saved whole, so a `false` there
-   *  was written by any change at all, not chosen, and is ignored. */
-  paneClipboard: boolean;
-  /** draw the pictures a pane program prints as sixel or iTerm2 inline images (lib/terminalImages.ts). Only herdr-core
-   *  passes them on: herdr redraws a pane from its own grid, which keeps no pictures. null, not chosen: on where the
-   *  pane's server keeps the terminal's history (herdr-core), off on herdr; a choice made on this device stays. */
-  terminalImages: boolean | null;
-  terminalAttachButton: boolean;
-  terminalKeyboardOnRequest: boolean;
-  terminalFoldKeyBar: boolean;
-  /** Esc, Tab, arrows and Enter over the keyboard in Chat, on this touch device (off by default) */
-  chatKeyRow: boolean;
-  /** a double tap on the terminal pastes, as the key bar's Paste key does (off by default: it is a word selection's gesture too) */
-  terminalDoubleTapPaste: boolean;
-  /** a short vibration on each key bar key, where the device has one (off by default) */
-  keyBarHaptics: boolean;
-  /** a terminal's password prompt is answered in a masked field of its own (SecretInput) instead of the grid; null, not
-   *  chosen: on a touch screen, where the keyboard would learn and complete what is typed, and off with a mouse, where
-   *  the grid takes it as any terminal does (secretFieldOn). The chat lens has no grid and always shows the field. */
-  terminalSecretField: boolean | null;
-  /** a pane whose grid this device does not size and is wider than this screen (a mirrored pane: a Windows
-   *  PC, no terminal attach; an attached pane it only watches, or holds under the keyboard, at the grid
-   *  another device gave the pty) is drawn folded to the screen's width (lib/terminalFold.ts); false draws
-   *  the grid at its original width, panned sideways. The name and its `ovis:mirror-wrap` key are kept from
-   *  when only mirrors folded, so a choice made then still holds. */
-  terminalMirrorWrap: boolean | null;
-  /** a desktop tab out of use for a moment detaches its pane (PaneTerminal's release) and only watches it, so herdr's own
-   *  window keeps the pane at its size; paused where the server cannot watch. */
-  releasePaneAway: boolean;
-  /** a plain drag in a Codex pane is Codex's, which selects and scrolls its own history (lib/useTerminalMount.ts);
-   *  off: Ovis's selection, which stops at the screen's edge but copies on every device */
-  codexDrag: boolean;
-  /** this device opens the pane herdr's own focus moves to (a `pane-focused` frame from the selected PC), as
-   *  herdr's window does after `herdr tab focus` or a click there; off: only this device's own picks move it */
-  followHerdrFocus: boolean;
-  sidebarPeek: boolean;
-  sidebarBackgroundWorkspaces: boolean;
-  chatFontSize: number | null;
-  chatFontFamily: string;
-  fileFontSize: number | null;
-  fileFontBase: FileFontBase | null;
-  uiFontSize: number | null;
-  uiFontFamily: string;
-  chatWidth: ChatWidth;
-  /** true: Enter sends in the composer, Shift+Enter breaks the line; false: Ctrl/Cmd+Enter sends. Chosen in
-   *  Settings for this device; null until then: Return breaks the line on a touch screen, as in the ChatGPT and
-   *  Claude apps, and Enter sends elsewhere (enterSendsOn). Kept in a key of its own (ENTER_SENDS_STORAGE_KEY) */
-  enterSends: boolean | null;
-  autoSendQueued: boolean;
-  /** true: a tab herdr still names by its number shows a few words of its first message (lib/tabLabels.ts); false keeps tabs as they are */
-  autoTabNames: boolean;
-  composerArtifacts: boolean;
-  composerPasteSend: boolean;
-  composerAttachLongPaste: boolean;
-  /** the Side conversations chip in an OMP pane's composer, listing what was asked and answered with `/btw`; off until
-   *  chosen, so the composer's row stays minimal */
-  composerBtw: boolean;
-  /** on a touch screen, a chip above the message box offers the prompt the agent suggests next.
-   * Not `showSuggestionChip`: that key was on by default until 0.4.9 and is still stored on phones */
-  suggestionChip: boolean;
-  showThinking: boolean;
-  expandThinking: boolean;
-  foldWork: boolean;
-  keepScreenOn: boolean;
-  language: LanguageSetting;
-  alertsOn: boolean;
-  alertInput: boolean;
-  alertDone: DoneAlerts;
-  /** an open tab chimes for the same alerts (lib/alertSound.ts), heard also when a Focus silences notifications; off until chosen */
-  alertSound: boolean;
-  quickReplies: string[];
-  showQuickReplies: boolean;
-  /** the plan meters beside Settings in the sidebar (GET /api/usage); off until chosen, as it sends this PC's sign-ins out */
-  showUsage: boolean;
-  usageCount: UsageCount;
-  usageGlance: UsageGlance;
-  defaultView: DefaultView;
-  usageOrder: string[];
-  usageHidden: string[];
-  /** the microphone button in the composer and the terminal input line; nothing is recorded until it is pressed */
-  voiceInput: VoiceButton;
-  voiceLanguage: DictationLanguage;
-  voiceEngine: VoiceEngineChoice;
-  voicePolishChat: boolean;
-  voicePolishTerminal: boolean;
-  wrapCode: boolean;
-  editTextFiles: boolean;
-  reopenFileOnReturn: boolean;
-  diffStyle: DiffStyle;
-  fileOpen: FilePresentation;
-  filesPanel: boolean;
-  webLinks: WebLinkTarget;
-  reuseExternalLinkTab: boolean;
-  /** the mode a Claude Code started from the new workspace, tab and worktree dialogs runs in (lib/agentLaunchMode.ts); default adds no flag */
-  claudeLaunchMode: ClaudeLaunchMode;
-  /** the same for Codex: a sandbox and approval preset */
-  codexLaunchMode: CodexLaunchMode;
-  /** the model (`--model`) a Claude Code started from those dialogs is filled in with; "" is its own (lib/agentLaunchMode.ts launchDefaults) */
-  claudeLaunchModel: string;
-  /** the same for its effort level (`--effort`) */
-  claudeLaunchEffort: (typeof CLAUDE_EFFORTS)[number] | "";
-  /** the same for Codex's model (`--model`) */
-  codexLaunchModel: string;
-  /** and Codex's effort (`-c model_reasoning_effort=`) */
-  codexLaunchEffort: (typeof CODEX_EFFORTS)[number] | "";
-  /** Settings -> Agents -> pi: a pi this PC's server starts asks before each shell command (apps/host/approvals/pi.ts); off, it gets no approval extension */
-  piApprovals: boolean;
-  /** Settings -> Permissions: the permission flag each other agent starts with from Ovis (lib/agentLaunchMode.ts AGENT_PERMISSIONS); an agent absent adds none */
-  agentPermissions: AgentPermissions;
-  /** Settings -> Models: the model and effort each agent other than Claude Code and Codex starts with (lib/agentLaunchMode.ts) */
-  agentModels: AgentModels;
-}
-
-export const DIFF_STYLES = ["unified", "split"] as const;
-export type DiffStyle = (typeof DIFF_STYLES)[number];
 
 /** Raw custom text, key combinations and account keys are never copied. Requiring every other
  * Settings field in the projection makes a new field require an explicit collection decision. */
@@ -406,147 +178,6 @@ export function sharedSettings(settings: Settings): Partial<Record<SharedSetting
   return Object.fromEntries(SHARED_SETTING_KEYS.map((key) => [key, settings[key]]));
 }
 
-export const DEFAULT_SETTINGS: Settings = {
-  terminalInputMode: "auto",
-  keyBarExtras: ["alt"],
-  keyBarItems: DEFAULT_KEY_BAR_ITEMS,
-  keyBarCustomItems: null,
-  keyBarOwnKeys: [],
-  keyBarRevision: 0,
-  keyBarCustomStyle: "full",
-  shortcutOverrides: {},
-  herdrPrefixKeys: false,
-  theme: "system",
-  density: "comfortable",
-  phoneTabs: "row",
-  sidebarRows: "one",
-  sidebarFilter: false,
-  sidebarContext: false,
-  foldHelpers: false,
-  sidebarAgentTree: false,
-  sidebarHideAgentsList: false,
-  sidebarListSwitch: false,
-  sidebarLists: "all",
-  pcLoad: null,
-  agentOrder: "waiting",
-  agentGroups: false,
-  agentGroupSort: "wait",
-  agentSort: { by: "order", reverse: false },
-  agentMarks: "color",
-  agentLocks: false,
-  opencodeParentEnds: false,
-  ompHeldFiles: false,
-  restoreReplacedServer: false,
-  restoreLostScreen: false,
-  lockedAgents: [],
-  agentNamedGroups: false,
-  agentGroupNames: [],
-  agentGroupOf: {},
-  statusIndicators: "classic",
-  workingStyle: "wool",
-  palette: DEFAULT_THEME,
-  paletteLight: DEFAULT_THEME,
-  paletteDark: DEFAULT_THEME,
-  darkTheme: DEFAULT_THEME,
-  lightTheme: DEFAULT_THEME,
-  customThemes: NO_CUSTOM_THEMES,
-  markdownStyle: DEFAULT_MARKDOWN_STYLE,
-  terminalFontSize: 13,
-  terminalWheelSpeed: 1,
-  terminalFontFamily: "",
-  paneClipboard: true,
-  terminalImages: null,
-  terminalScrollbackMb: null,
-  terminalAttachButton: false,
-  terminalKeyboardOnRequest: false,
-  terminalFoldKeyBar: false,
-  chatKeyRow: false,
-  terminalDoubleTapPaste: false,
-  keyBarHaptics: false,
-  terminalSecretField: null,
-  terminalMirrorWrap: null,
-  releasePaneAway: false,
-  followHerdrFocus: false,
-  codexDrag: false,
-  sidebarPeek: false,
-  sidebarBackgroundWorkspaces: false,
-  chatFontSize: null,
-  fileFontSize: null,
-  fileFontBase: null,
-  chatFontFamily: "",
-  uiFontSize: null,
-  uiFontFamily: "",
-  chatWidth: "default",
-  enterSends: null,
-  autoSendQueued: true,
-  autoTabNames: true,
-  composerArtifacts: false,
-  composerPasteSend: false,
-  composerAttachLongPaste: true,
-  composerBtw: false,
-  suggestionChip: false,
-  showThinking: false,
-  expandThinking: false,
-  foldWork: true,
-  keepScreenOn: false,
-  language: "system",
-  alertsOn: true,
-  alertInput: true,
-  alertDone: "long",
-  alertSound: false,
-  quickReplies: ["continue", "yes", "no", "commit and push", "retry"],
-  showQuickReplies: false,
-  showUsage: false,
-  usageCount: "left",
-  usageGlance: "session",
-  defaultView: "auto",
-  usageOrder: [],
-  usageHidden: [],
-  voiceInput: "off",
-  voiceLanguage: "auto",
-  voiceEngine: "auto",
-  voicePolishChat: true,
-  voicePolishTerminal: false,
-  wrapCode: false,
-  editTextFiles: false,
-  reopenFileOnReturn: false,
-  diffStyle: "unified",
-  fileOpen: "popup",
-  filesPanel: false,
-  webLinks: "tab",
-  reuseExternalLinkTab: false,
-  claudeLaunchMode: "default",
-  codexLaunchMode: "default",
-  claudeLaunchModel: "",
-  claudeLaunchEffort: "",
-  codexLaunchModel: "",
-  codexLaunchEffort: "",
-  piApprovals: true,
-  agentPermissions: {},
-  agentModels: {},
-};
-
-export const QUICK_REPLIES_MAX = 12;
-export const USAGE_KEYS_MAX = 64;
-
-function launchModel(kind: "claude" | "codex", value: unknown): string {
-  const model = typeof value === "string" ? value.trim() : "";
-  return launchChoiceFault(kind, { model }) === null ? model : "";
-}
-
-function usageKeys(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  return [...new Set(value.filter((key): key is string => typeof key === "string" && key.length > 0 && key.length <= 512))].slice(0, USAGE_KEYS_MAX);
-}
-export const QUICK_REPLY_MAX_CHARS = 200;
-
-function voiceButton(value: unknown): VoiceButton {
-  if (value === true) return "on";
-  // a saved switch from before the three places: off was the switch's default, and Auto took its place (#559)
-  if (value === false) return "auto";
-  return VOICE_BUTTONS.includes(value as VoiceButton) ? value as VoiceButton : DEFAULT_SETTINGS.voiceInput;
-}
-
 export function wantsVoiceInput(setting: VoiceButton, mode: "chat" | "terminal", phone: boolean): boolean {
   return setting === "on" || (setting === "auto" && mode === "chat" && !phone);
 }
@@ -559,27 +190,14 @@ export function alertPrefs(settings: Settings, language: Language = resolveLangu
   return { input: settings.alertInput, done: settings.alertDone, language };
 }
 
-export const TERMINAL_FONT_MIN = 9;
-export const TERMINAL_FONT_MAX = 22;
-export const TERMINAL_WHEEL_SPEED_MIN = 1;
-export const TERMINAL_WHEEL_SPEED_MAX = 10;
-/** the amounts of terminal history Settings offers, in MB: 2 is about 1,800 rows of 120 columns, 50 about 48,000 */
-export const TERMINAL_SCROLLBACK_MB_CHOICES: readonly number[] = [2, 5, 10, 20, 50];
-
 /** the bytes of history a terminal opened now keeps on this device */
 export function terminalScrollbackBytes(settings: Pick<Settings, "terminalScrollbackMb">): number {
   return settings.terminalScrollbackMb === null ? TERMINAL_SCROLLBACK_BYTES : settings.terminalScrollbackMb * 1_000_000;
 }
 
-export const CHAT_FONT_MIN = 9;
 export const HISTORY_PROMPTS = 10;
 
-export const CHAT_FONT_MAX = 24;
 const BODY_FONT: Record<Density, number> = { comfortable: 14, compact: 13 };
-
-function clampFont(size: number): number {
-  return Math.min(TERMINAL_FONT_MAX, Math.max(TERMINAL_FONT_MIN, Math.round(size)));
-}
 
 export function uiFontSize(settings: Settings): number {
   return settings.uiFontSize ?? BODY_FONT[settings.density];
@@ -618,153 +236,6 @@ function chatLaneFollow(paneWidth: number): number {
  */
 export function chatLaneLength(paneWidth: number): string {
   return `min(max(${CHAT_LANE_MIN}px, ${CHAT_LANE_MAX_REM}rem), ${chatLaneFollow(paneWidth)}px)`;
-}
-
-function sanitizeAgentSort(raw: unknown): AgentSort {
-  const record = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
-  return { by: record["by"] === "name" ? "name" : "order", reverse: record["reverse"] === true };
-}
-
-export function sanitizeSettings(raw: unknown): Settings {
-  const record = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
-  const { theme, darkTheme, lightTheme } = sanitizeAppearance(record);
-  const density = record["density"];
-  const font = record["terminalFontSize"];
-  const chatFont = record["chatFontSize"];
-  const keyBarExtras = sanitizeKeyBarExtras(record["keyBarExtras"], DEFAULT_SETTINGS.keyBarExtras);
-  const keyBarFallback = Array.isArray(record["keyBarExtras"])
-    ? migrateKeyBarItems(keyBarExtras)
-    : DEFAULT_KEY_BAR_ITEMS;
-  return {
-    terminalInputMode: record["terminalInputMode"] === "line" || record["terminalInputMode"] === "direct" ? record["terminalInputMode"] : "auto",
-    keyBarExtras,
-    keyBarItems: sanitizeKeyBarItems(record["keyBarItems"], keyBarFallback),
-    keyBarCustomItems: Array.isArray(record["keyBarCustomItems"]) ? sanitizeKeyBarItems(record["keyBarCustomItems"], []) : null,
-    keyBarOwnKeys: sanitizeKeyBarItems(record["keyBarOwnKeys"], []),
-    keyBarRevision: sanitizeKeyBarRevision(record["keyBarRevision"]),
-    keyBarCustomStyle: record["keyBarCustomStyle"] === "lean" ? "lean" : "full",
-    shortcutOverrides: sanitizeShortcutOverrides(record["shortcutOverrides"]),
-    herdrPrefixKeys: typeof record["herdrPrefixKeys"] === "boolean" ? record["herdrPrefixKeys"] : DEFAULT_SETTINGS.herdrPrefixKeys,
-    theme,
-    density: density === "compact" || density === "comfortable" ? density : DEFAULT_SETTINGS.density,
-    sidebarRows: record["sidebarRows"] === "one" || record["sidebarRows"] === "two" ? record["sidebarRows"] : DEFAULT_SETTINGS.sidebarRows,
-    sidebarFilter: typeof record["sidebarFilter"] === "boolean" ? record["sidebarFilter"] : DEFAULT_SETTINGS.sidebarFilter,
-    sidebarContext: typeof record["sidebarContext"] === "boolean" ? record["sidebarContext"] : DEFAULT_SETTINGS.sidebarContext,
-    foldHelpers: typeof record["foldHelpers"] === "boolean" ? record["foldHelpers"] : DEFAULT_SETTINGS.foldHelpers,
-    sidebarAgentTree: typeof record["sidebarAgentTree"] === "boolean" ? record["sidebarAgentTree"] : DEFAULT_SETTINGS.sidebarAgentTree,
-    sidebarHideAgentsList: typeof record["sidebarHideAgentsList"] === "boolean" ? record["sidebarHideAgentsList"] : DEFAULT_SETTINGS.sidebarHideAgentsList,
-    sidebarListSwitch: typeof record["sidebarListSwitch"] === "boolean" ? record["sidebarListSwitch"] : DEFAULT_SETTINGS.sidebarListSwitch,
-    sidebarLists: record["sidebarLists"] === "all" || record["sidebarLists"] === "workspaces" || record["sidebarLists"] === "agents" ? record["sidebarLists"] : DEFAULT_SETTINGS.sidebarLists,
-    pcLoad: typeof record["pcLoad"] === "boolean" ? record["pcLoad"] : null,
-    agentOrder: record["agentOrder"] === "waiting" || record["agentOrder"] === "workspace" || record["agentOrder"] === "activity" ? record["agentOrder"] : DEFAULT_SETTINGS.agentOrder,
-    agentGroups: typeof record["agentGroups"] === "boolean" ? record["agentGroups"] : DEFAULT_SETTINGS.agentGroups,
-    agentGroupSort: AGENT_GROUP_SORTS.includes(record["agentGroupSort"] as AgentGroupSort) ? record["agentGroupSort"] as AgentGroupSort : DEFAULT_SETTINGS.agentGroupSort,
-    agentSort: sanitizeAgentSort(record["agentSort"]),
-    agentMarks: record["agentMarks"] === "color" || record["agentMarks"] === "mono" ? record["agentMarks"] : DEFAULT_SETTINGS.agentMarks,
-    agentLocks: typeof record["agentLocks"] === "boolean" ? record["agentLocks"] : DEFAULT_SETTINGS.agentLocks,
-    opencodeParentEnds: typeof record["opencodeParentEnds"] === "boolean" ? record["opencodeParentEnds"] : DEFAULT_SETTINGS.opencodeParentEnds,
-    ompHeldFiles: typeof record["ompHeldFiles"] === "boolean" ? record["ompHeldFiles"] : DEFAULT_SETTINGS.ompHeldFiles,
-    restoreReplacedServer: typeof record["restoreReplacedServer"] === "boolean" ? record["restoreReplacedServer"] : DEFAULT_SETTINGS.restoreReplacedServer,
-    restoreLostScreen: typeof record["restoreLostScreen"] === "boolean" ? record["restoreLostScreen"] : DEFAULT_SETTINGS.restoreLostScreen,
-    lockedAgents: Array.isArray(record["lockedAgents"])
-      ? [...new Set(record["lockedAgents"].filter((key): key is string => typeof key === "string" && key.length > 0))].slice(0, MAX_PINS)
-      : [...DEFAULT_SETTINGS.lockedAgents],
-    agentNamedGroups: typeof record["agentNamedGroups"] === "boolean" ? record["agentNamedGroups"] : DEFAULT_SETTINGS.agentNamedGroups,
-    agentGroupNames: sanitizeGroupNames(record["agentGroupNames"]),
-    agentGroupOf: sanitizeGroupOf(record["agentGroupOf"]),
-    phoneTabs: record["phoneTabs"] === "row" || record["phoneTabs"] === "header" ? record["phoneTabs"] : DEFAULT_SETTINGS.phoneTabs,
-    statusIndicators: record["statusIndicators"] === "classic" || record["statusIndicators"] === "dots" || record["statusIndicators"] === "symbols" ? record["statusIndicators"] : DEFAULT_SETTINGS.statusIndicators,
-    workingStyle: WORKING_STYLES.includes(record["workingStyle"] as WorkingStyle) ? record["workingStyle"] as WorkingStyle : DEFAULT_SETTINGS.workingStyle,
-    darkTheme,
-    lightTheme,
-    customThemes: sanitizeCustomThemes(record["customThemes"]),
-    markdownStyle: sanitizeMarkdownStyle(record["markdownStyle"]),
-    palette: mirrorPalette(theme, darkTheme, lightTheme),
-    paletteLight: lightTheme,
-    paletteDark: darkTheme,
-    terminalFontSize: typeof font === "number" && Number.isFinite(font) ? clampFont(font) : DEFAULT_SETTINGS.terminalFontSize,
-    terminalWheelSpeed: typeof record["terminalWheelSpeed"] === "number" && Number.isFinite(record["terminalWheelSpeed"])
-      ? Math.min(TERMINAL_WHEEL_SPEED_MAX, Math.max(TERMINAL_WHEEL_SPEED_MIN, Math.round(record["terminalWheelSpeed"])))
-      : DEFAULT_SETTINGS.terminalWheelSpeed,
-    chatFontSize: typeof chatFont === "number" && Number.isFinite(chatFont)
-      ? Math.min(CHAT_FONT_MAX, Math.max(CHAT_FONT_MIN, Math.round(chatFont)))
-      : DEFAULT_SETTINGS.chatFontSize,
-    fileFontSize: typeof record["fileFontSize"] === "number" && Number.isFinite(record["fileFontSize"])
-      ? Math.min(CHAT_FONT_MAX, Math.max(CHAT_FONT_MIN, Math.round(record["fileFontSize"])))
-      : DEFAULT_SETTINGS.fileFontSize,
-    fileFontBase: sanitizeFileFontBase(record["fileFontBase"]),
-    terminalFontFamily: sanitizeFontFamily(record["terminalFontFamily"]),
-    uiFontSize: sanitizeUiFontSize(record["uiFontSize"]),
-    uiFontFamily: sanitizeFontFamily(record["uiFontFamily"]),
-    paneClipboard: typeof record["paneClipboard"] === "boolean" ? record["paneClipboard"] : DEFAULT_SETTINGS.paneClipboard,
-    terminalImages: typeof record["terminalImages"] === "boolean" ? record["terminalImages"] : null,
-    terminalScrollbackMb: typeof record["terminalScrollbackMb"] === "number" && TERMINAL_SCROLLBACK_MB_CHOICES.includes(record["terminalScrollbackMb"]) ? record["terminalScrollbackMb"] : null,
-    terminalAttachButton: record["terminalAttachButton"] === true,
-    terminalKeyboardOnRequest: record["terminalKeyboardOnRequest"] === true,
-    terminalFoldKeyBar: record["terminalFoldKeyBar"] === true,
-    chatKeyRow: record["chatKeyRow"] === true,
-    terminalDoubleTapPaste: record["terminalDoubleTapPaste"] === true,
-    keyBarHaptics: record["keyBarHaptics"] === true,
-    terminalSecretField: typeof record["terminalSecretField"] === "boolean" ? record["terminalSecretField"] : null,
-    terminalMirrorWrap: typeof record["terminalMirrorWrap"] === "boolean" ? record["terminalMirrorWrap"] : null,
-    releasePaneAway: typeof record["releasePaneAway"] === "boolean" ? record["releasePaneAway"] : DEFAULT_SETTINGS.releasePaneAway,
-    followHerdrFocus: typeof record["followHerdrFocus"] === "boolean" ? record["followHerdrFocus"] : DEFAULT_SETTINGS.followHerdrFocus,
-    codexDrag: record["codexDrag"] === true,
-    sidebarPeek: record["sidebarPeek"] === true,
-    sidebarBackgroundWorkspaces: record["sidebarBackgroundWorkspaces"] === true,
-    chatFontFamily: sanitizeFontFamily(record["chatFontFamily"]),
-    chatWidth: CHAT_WIDTHS.includes(record["chatWidth"] as ChatWidth) ? record["chatWidth"] as ChatWidth : DEFAULT_SETTINGS.chatWidth,
-    enterSends: typeof record["enterSends"] === "boolean" ? record["enterSends"] : null,
-    autoSendQueued: typeof record["autoSendQueued"] === "boolean" ? record["autoSendQueued"] : DEFAULT_SETTINGS.autoSendQueued,
-    autoTabNames: typeof record["autoTabNames"] === "boolean" ? record["autoTabNames"] : DEFAULT_SETTINGS.autoTabNames,
-    composerArtifacts: typeof record["composerArtifacts"] === "boolean" ? record["composerArtifacts"] : DEFAULT_SETTINGS.composerArtifacts,
-    composerPasteSend: typeof record["composerPasteSend"] === "boolean" ? record["composerPasteSend"] : DEFAULT_SETTINGS.composerPasteSend,
-    composerAttachLongPaste: typeof record["composerAttachLongPaste"] === "boolean" ? record["composerAttachLongPaste"] : DEFAULT_SETTINGS.composerAttachLongPaste,
-    composerBtw: typeof record["composerBtw"] === "boolean" ? record["composerBtw"] : DEFAULT_SETTINGS.composerBtw,
-    suggestionChip: typeof record["suggestionChip"] === "boolean" ? record["suggestionChip"] : DEFAULT_SETTINGS.suggestionChip,
-    showThinking: typeof record["showThinking"] === "boolean" ? record["showThinking"] : DEFAULT_SETTINGS.showThinking,
-    expandThinking: typeof record["expandThinking"] === "boolean" ? record["expandThinking"] : DEFAULT_SETTINGS.expandThinking,
-    foldWork: typeof record["foldWork"] === "boolean" ? record["foldWork"] : DEFAULT_SETTINGS.foldWork,
-    keepScreenOn: typeof record["keepScreenOn"] === "boolean" ? record["keepScreenOn"] : DEFAULT_SETTINGS.keepScreenOn,
-    language: LANGUAGE_SETTINGS.includes(record["language"] as LanguageSetting) ? record["language"] as LanguageSetting : DEFAULT_SETTINGS.language,
-    alertsOn: typeof record["alertsOn"] === "boolean" ? record["alertsOn"] : DEFAULT_SETTINGS.alertsOn,
-    alertInput: typeof record["alertInput"] === "boolean" ? record["alertInput"] : DEFAULT_SETTINGS.alertInput,
-    alertDone: record["alertDone"] === "off" || record["alertDone"] === "long" || record["alertDone"] === "always" ? record["alertDone"] : DEFAULT_SETTINGS.alertDone,
-    alertSound: typeof record["alertSound"] === "boolean" ? record["alertSound"] : DEFAULT_SETTINGS.alertSound,
-    quickReplies: Array.isArray(record["quickReplies"])
-      ? record["quickReplies"].filter((reply): reply is string => typeof reply === "string").slice(0, QUICK_REPLIES_MAX).map((reply) => cutText(reply, QUICK_REPLY_MAX_CHARS))
-      : [...DEFAULT_SETTINGS.quickReplies],
-    showQuickReplies: typeof record["showQuickReplies"] === "boolean" ? record["showQuickReplies"] : DEFAULT_SETTINGS.showQuickReplies,
-    showUsage: typeof record["showUsage"] === "boolean" ? record["showUsage"] : DEFAULT_SETTINGS.showUsage,
-    usageCount: record["usageCount"] === "used" || record["usageCount"] === "left" ? record["usageCount"] : DEFAULT_SETTINGS.usageCount,
-    usageGlance: record["usageGlance"] === "week" || record["usageGlance"] === "session" ? record["usageGlance"] : DEFAULT_SETTINGS.usageGlance,
-    defaultView: record["defaultView"] === "chat" || record["defaultView"] === "terminal" || record["defaultView"] === "auto" ? record["defaultView"] : DEFAULT_SETTINGS.defaultView,
-    usageOrder: usageKeys(record["usageOrder"]),
-    usageHidden: usageKeys(record["usageHidden"]),
-    voiceInput: voiceButton(record["voiceInput"]),
-    voiceLanguage: isDictationLanguage(record["voiceLanguage"]) ? record["voiceLanguage"] : DEFAULT_SETTINGS.voiceLanguage,
-    voiceEngine: VOICE_ENGINES.includes(record["voiceEngine"] as VoiceEngineChoice) ? record["voiceEngine"] as VoiceEngineChoice : DEFAULT_SETTINGS.voiceEngine,
-    voicePolishChat: typeof record["voicePolishChat"] === "boolean" ? record["voicePolishChat"] : DEFAULT_SETTINGS.voicePolishChat,
-    voicePolishTerminal: typeof record["voicePolishTerminal"] === "boolean" ? record["voicePolishTerminal"] : DEFAULT_SETTINGS.voicePolishTerminal,
-    wrapCode: typeof record["wrapCode"] === "boolean" ? record["wrapCode"] : DEFAULT_SETTINGS.wrapCode,
-    editTextFiles: typeof record["editTextFiles"] === "boolean" ? record["editTextFiles"] : DEFAULT_SETTINGS.editTextFiles,
-    reopenFileOnReturn: record["reopenFileOnReturn"] === true,
-    diffStyle: DIFF_STYLES.find((style) => style === record["diffStyle"]) ?? DEFAULT_SETTINGS.diffStyle,
-    fileOpen: FILE_OPEN_TARGETS.find((target) => target === record["fileOpen"]) ?? DEFAULT_SETTINGS.fileOpen,
-    filesPanel: typeof record["filesPanel"] === "boolean" ? record["filesPanel"] : DEFAULT_SETTINGS.filesPanel,
-    webLinks: WEB_LINK_TARGETS.find((target) => target === record["webLinks"]) ?? DEFAULT_SETTINGS.webLinks,
-    reuseExternalLinkTab: typeof record["reuseExternalLinkTab"] === "boolean" ? record["reuseExternalLinkTab"] : DEFAULT_SETTINGS.reuseExternalLinkTab,
-    claudeLaunchMode: CLAUDE_LAUNCH_MODES.find((mode) => mode === record["claudeLaunchMode"]) ?? DEFAULT_SETTINGS.claudeLaunchMode,
-    codexLaunchMode: CODEX_LAUNCH_MODES.find((mode) => mode === record["codexLaunchMode"]) ?? DEFAULT_SETTINGS.codexLaunchMode,
-    // only a name the agent's launch takes: anything else would start it on a flag nobody chose
-    claudeLaunchModel: launchModel("claude", record["claudeLaunchModel"]),
-    claudeLaunchEffort: CLAUDE_EFFORTS.find((level) => level === record["claudeLaunchEffort"]) ?? DEFAULT_SETTINGS.claudeLaunchEffort,
-    codexLaunchModel: launchModel("codex", record["codexLaunchModel"]),
-    codexLaunchEffort: CODEX_EFFORTS.find((level) => level === record["codexLaunchEffort"]) ?? DEFAULT_SETTINGS.codexLaunchEffort,
-    piApprovals: typeof record["piApprovals"] === "boolean" ? record["piApprovals"] : DEFAULT_SETTINGS.piApprovals,
-    agentPermissions: sanitizeAgentPermissions(record["agentPermissions"]),
-    agentModels: sanitizeAgentModels(record["agentModels"]),
-  };
 }
 
 /**
@@ -843,10 +314,6 @@ function plainKeyBarItems(items: readonly KeyBarItem[]): KeyBarItem[] {
   return items.filter((item) => (item.type === "key" && item.label === undefined) || item.type === "modifier");
 }
 
-function sanitizeKeyBarRevision(raw: unknown): number {
-  return typeof raw === "number" && Number.isSafeInteger(raw) && raw >= 0 ? raw : 0;
-}
-
 function sameKeyBarContent(
   a: Pick<Settings, "keyBarItems" | "keyBarCustomItems" | "keyBarOwnKeys">,
   b: Pick<Settings, "keyBarItems" | "keyBarCustomItems" | "keyBarOwnKeys">,
@@ -901,14 +368,6 @@ function readChosen(key: string): boolean | null {
 
 function readBool(key: string, fallback: boolean): boolean {
   return readChosen(key) ?? fallback;
-}
-
-function sanitizeFileFontBase(value: unknown): FileFontBase | null {
-  if (typeof value !== "object" || value === null) return null;
-  const { size, chat, ui } = value as Record<string, unknown>;
-  const chatSize = (px: unknown): number | null => typeof px === "number" && Number.isFinite(px) ? Math.min(CHAT_FONT_MAX, Math.max(CHAT_FONT_MIN, Math.round(px))) : null;
-  const base = { size: chatSize(size), chat: chatSize(chat), ui: sanitizeUiFontSize(ui) };
-  return base.size === null || base.chat === null || base.ui === null ? null : { size: base.size, chat: base.chat, ui: base.ui };
 }
 
 function readFileFont(): Pick<Settings, "fileFontSize" | "fileFontBase"> {

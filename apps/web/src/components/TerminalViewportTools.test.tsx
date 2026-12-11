@@ -5,6 +5,7 @@ import type { GhosttyTerminal } from "../lib/ghostty/terminal.ts";
 import type { PaneScrollInfo } from "../../../../packages/protocol/protocol.ts";
 import * as machineContext from "../lib/machineContext.tsx";
 import * as settingsModule from "../lib/settings.ts";
+import { DEFAULT_SETTINGS } from "../lib/settings-model.ts";
 import { SCROLL_POLL_BUSY_MS } from "../lib/terminalViewport.ts";
 import { ViewportIntentGate } from "../lib/viewportIntent.ts";
 import { TerminalViewportTools } from "./TerminalViewportTools.tsx";
@@ -43,7 +44,7 @@ describe("a page held for a scroll read on stale zero-history metrics", () => {
         scrollPane: async (_pane: string, offset: number) => { scrolledTo.push(offset); return metrics(273, offset); },
       } as unknown as ReturnType<typeof machineContext.useMachineApi>),
       spyOn(settingsModule, "useSettings").mockReturnValue({
-        settings: settingsModule.DEFAULT_SETTINGS, resolvedLanguage: "en",
+        settings: DEFAULT_SETTINGS, resolvedLanguage: "en",
       } as ReturnType<typeof settingsModule.useSettings>),
     ];
     const disposable = { dispose() {} };
@@ -237,7 +238,7 @@ describe("history scrolls by every wheel line while the view's own writes are sl
     define("CustomEvent", page.window.CustomEvent);
     define("ResizeObserver", class { observe() {} disconnect() {} });
     spyOn(settingsModule, "useSettings").mockReturnValue({
-      settings: settingsModule.DEFAULT_SETTINGS, resolvedLanguage: "en",
+      settings: DEFAULT_SETTINGS, resolvedLanguage: "en",
     } as ReturnType<typeof settingsModule.useSettings>);
   });
 
@@ -890,7 +891,7 @@ describe("the scroll poll's pace while output flows", () => {
         scrollPane: async () => null,
       } as unknown as ReturnType<typeof machineContext.useMachineApi>),
       spyOn(settingsModule, "useSettings").mockReturnValue({
-        settings: settingsModule.DEFAULT_SETTINGS, resolvedLanguage: "en",
+        settings: DEFAULT_SETTINGS, resolvedLanguage: "en",
       } as ReturnType<typeof settingsModule.useSettings>),
     ];
   });

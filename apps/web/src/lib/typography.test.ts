@@ -3,7 +3,9 @@ import { readFileSync } from "node:fs";
 
 import { sanitizeFontFamily, TERMINAL_FONT_STACK } from "./fontFamily.ts";
 import { UI_FONT_MAX, UI_FONT_MIN, UI_FONT_PRESETS, UI_FONT_PRESET_FAMILY, UI_FONT_STACK, fontScale, sanitizeUiFontSize, uiFontPreset, uiFontStack } from "./typography.ts";
-import { CHAT_FONT_MAX, CHAT_FONT_MIN, DEFAULT_SETTINGS, SETTING_SCOPE, chatFontSize, fileFontSize, sanitizeSettings, uiFontSize } from "./settings.ts";
+import { SETTING_SCOPE, chatFontSize, fileFontSize, uiFontSize } from "./settings.ts";
+import { DEFAULT_SETTINGS } from "./settings-model.ts";
+import { CHAT_FONT_MAX, CHAT_FONT_MIN, sanitizeSettings } from "./settings-sanitize.ts";
 
 const styles = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
 const token = (name: string): string => new RegExp(`${name}:\\s*([^;]+);`).exec(styles)![1]!.trim();

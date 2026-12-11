@@ -6,7 +6,7 @@ import { Plus } from "lucide-react";
 import { DiffWorkerPool } from "./DiffWorkerPool.tsx";
 import { useT } from "../lib/i18n.ts";
 import { diffFindLines, type DiffSide } from "../lib/repoDiffFind.ts";
-import type { DiffStyle } from "../lib/settings.ts";
+import type { DiffStyle } from "../lib/settings-model.ts";
 import { VIRTUAL_HIGHLIGHT_LINES } from "../lib/sourcePreview.ts";
 import { contentKey, keepEmptyRows, SCROLL_CONFIG, SHADOW_CSS, SOURCE_THEME } from "../lib/sourceTheme.ts";
 import "./RepoDiff.css";

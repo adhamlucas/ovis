@@ -1,7 +1,7 @@
 import { CheckCheck, MessageCircleQuestionMark, OctagonX, ShieldAlert, Timer, type LucideIcon } from "lucide-react";
 import { updateAlertFilters, type AlertFilters } from "../lib/alertFilters.ts";
 import type { Translate } from "../lib/i18n.ts";
-import type { Settings } from "../lib/settings.ts";
+import type { Settings } from "../lib/settings-model.ts";
 
 export interface AlertChip { label: string; title: string; icon: LucideIcon; on: boolean; onChange: (on: boolean) => void }
 

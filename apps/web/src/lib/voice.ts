@@ -11,7 +11,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchVoiceStatus } from "./api.ts";
 import { getTransport } from "./transport.ts";
 import { LOCALE_TAGS, type Language, type LanguageSetting } from "./i18n.ts";
-import { useSettings, type DictationLanguage, type VoiceEngineChoice } from "./settings.ts";
+import { useSettings } from "./settings.ts";
+import type { DictationLanguage, VoiceEngineChoice } from "./settings-model.ts";
 import {
   VOICE_FORM,
   VOICE_KEYWORDS_MAX,

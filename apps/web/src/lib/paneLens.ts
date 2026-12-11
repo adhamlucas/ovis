@@ -1,5 +1,5 @@
 import type { PaneView } from "./actions.ts";
-import type { DefaultView } from "./settings.ts";
+import type { DefaultView } from "./settings-model.ts";
 
 export function defaultLens(hasAgent: boolean | null, defaultView: DefaultView, coarse: boolean): PaneView {
   if (defaultView === "chat") return hasAgent !== false ? "chat" : "terminal";

@@ -12,8 +12,11 @@ import { DEFAULT_KEY_BAR_ITEMS, KEY_BAR_FULL_ITEMS, KEY_BAR_LEAN_ITEMS, migrateK
 import { SHARED_SETTING_KEYS } from "../../../../packages/protocol/preferences.ts";
 import { TELEMETRY_SETTINGS_KEYS, TELEMETRY_THEME_SIDE_KEYS, telemetrySettings } from "../../../../packages/protocol/telemetry.ts";
 import { NOTICE_VERSION } from "../../../../packages/protocol/telemetry-notice.ts";
-import { SETTING_SCOPE, telemetrySettingsSnapshot, alertPrefs, CHAT_FONT_MAX, CHAT_FONT_MIN, CHAT_LANE_MAX_REM, CHAT_LANE_MIN, CHAT_WIDTHS, chatFontSize, chatLaneLength, DEFAULT_SETTINGS, QUICK_REPLIES_MAX, QUICK_REPLY_MAX_CHARS, quickReplyButtons, sanitizeSettings, terminalScrollbackBytes, terminalTheme, forgetPaneViews, DICTATION_LANGUAGES, VOICE_BUTTONS, VOICE_ENGINES, wantsVoiceInput } from "./settings.ts";
-import { applyToDocument, KEY_BAR_REVISION_STORAGE_KEY, KEY_BAR_STORAGE_KEY, loadSettings, pcLoadOn, saveBootRows, saveSettings, secretFieldOn, TERMINAL_SECRET_FIELD_STORAGE_KEY, WORKING_STYLE_STORAGE_KEY, WORKING_STYLES } from "./settings.ts";
+import { SETTING_SCOPE, telemetrySettingsSnapshot, alertPrefs, CHAT_LANE_MAX_REM, CHAT_LANE_MIN, chatFontSize, chatLaneLength, quickReplyButtons, terminalScrollbackBytes, terminalTheme, forgetPaneViews, wantsVoiceInput } from "./settings.ts";
+import { CHAT_WIDTHS, DEFAULT_SETTINGS, DICTATION_LANGUAGES, VOICE_BUTTONS, VOICE_ENGINES } from "./settings-model.ts";
+import { CHAT_FONT_MAX, CHAT_FONT_MIN, QUICK_REPLIES_MAX, QUICK_REPLY_MAX_CHARS, sanitizeSettings } from "./settings-sanitize.ts";
+import { applyToDocument, KEY_BAR_REVISION_STORAGE_KEY, KEY_BAR_STORAGE_KEY, loadSettings, pcLoadOn, saveBootRows, saveSettings, secretFieldOn, TERMINAL_SECRET_FIELD_STORAGE_KEY, WORKING_STYLE_STORAGE_KEY } from "./settings.ts";
+import { WORKING_STYLES } from "./settings-model.ts";
 import { customRow, NO_CUSTOM_THEMES, readThemeFile, withTheme } from "./customThemes.ts";
 import { CUSTOM_ROWS_STORAGE_KEY, CUSTOM_THEMES_STORAGE_KEY } from "./themeBoot.ts";
 import { sanitizeSettings as oldSanitizeSettings, saveSettings as oldSaveSettings } from "./settings.legacy-fixture.ts";

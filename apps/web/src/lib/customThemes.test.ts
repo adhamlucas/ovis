@@ -4,7 +4,8 @@ import {
   bootRows, chosenTheme, customRow, customRowId, drawnTheme, MAX_CUSTOM_THEMES, MAX_THEME_FILE_BYTES, MAX_THEME_NAME, NO_CUSTOM_THEMES,
   nameKey, readThemeFile, sanitizeCustomThemes, withImported, withoutTheme, withTheme, type CustomTheme, type CustomThemes,
 } from "./customThemes.ts";
-import { DEFAULT_SETTINGS, sanitizeSettings } from "./settings.ts";
+import { DEFAULT_SETTINGS } from "./settings-model.ts";
+import { sanitizeSettings } from "./settings-sanitize.ts";
 import { BASE16_KEYS } from "./themeDerive.ts";
 import { THEME_VARS } from "./themeBoot.ts";
 import { rowFor } from "./themes.ts";

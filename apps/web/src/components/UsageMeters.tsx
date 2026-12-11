@@ -5,7 +5,8 @@ import "./UsageMeters.css";
 
 import type { ProviderUsage, UsageCredits, UsageWindow } from "../../../../packages/protocol/protocol.ts";
 import { useT, type Translate } from "../lib/i18n.ts";
-import { useSettings, type UsageCount, type UsageGlance } from "../lib/settings.ts";
+import { useSettings } from "../lib/settings.ts";
+import type { UsageCount, UsageGlance } from "../lib/settings-model.ts";
 import { usePhoneSheetBack } from "../lib/sheetHistory.ts";
 import { canSignInAgain, creditsText, formatPercent, formatResetAt, formatResetIn, glanceWindow, HIGH_PERCENT, meterPercent, meterText, orderProviders, PROVIDER_MARK, PROVIDER_NAME, recordedNote, startedOver, usageName, useStatuslineSwitch, useUsage, windowLabel, type ShownUsage } from "../lib/usage.ts";
 import { AgentMark } from "./AgentMark.tsx";

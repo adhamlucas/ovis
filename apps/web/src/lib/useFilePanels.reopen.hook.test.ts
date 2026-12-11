@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it } from "bun:test";
 import { act, createElement } from "react";
 import { openPage, type Page } from "./page.fixture.ts";
-import { DEFAULT_SETTINGS } from "./settings.ts";
+import { DEFAULT_SETTINGS } from "./settings-model.ts";
 import { FILE_PREVIEW_KEY, sheetStep } from "./historyKeys.ts";
 import { useFilePanels } from "./useFilePanels.ts";
 

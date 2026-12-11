@@ -4,6 +4,7 @@ import type { PaneModelState } from "../../../../packages/protocol/pane-model.ts
 import { openPage, type Page } from "../lib/page.fixture.ts";
 import { Composer } from "./Composer.tsx";
 import * as settingsModule from "../lib/settings.ts";
+import { DEFAULT_SETTINGS } from "../lib/settings-model.ts";
 import * as commandsModule from "../lib/usePaneCommands.ts";
 import * as usageModule from "../lib/usage.ts";
 import * as facesModule from "../lib/fontFaces.ts";
@@ -27,7 +28,7 @@ beforeEach(() => {
   Object.defineProperty(globalThis, "ResizeObserver", { configurable: true, value: page.window.ResizeObserver });
   spyOn(paneLifetimes.paneStorage, "getItem").mockReturnValue(null);
   spyOn(paneLifetimes.paneStorage, "setItem").mockImplementation(() => {});
-  spyOn(settingsModule, "useSettings").mockImplementation(() => ({ settings: { ...settingsModule.DEFAULT_SETTINGS, showUsage: false }, resolvedLanguage: "en" }) as ReturnType<typeof settingsModule.useSettings>);
+  spyOn(settingsModule, "useSettings").mockImplementation(() => ({ settings: { ...DEFAULT_SETTINGS, showUsage: false }, resolvedLanguage: "en" }) as ReturnType<typeof settingsModule.useSettings>);
   spyOn(commandsModule, "usePaneCommands").mockReturnValue([]);
   spyOn(usageModule, "useUsage").mockReturnValue({ report: null } as ReturnType<typeof usageModule.useUsage>);
   spyOn(facesModule, "useFacesArrived").mockReturnValue(0);

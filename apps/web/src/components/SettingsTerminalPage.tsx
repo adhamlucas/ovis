@@ -1,7 +1,8 @@
 import { useContext, type RefObject } from "react";
 import { AppWindow, ClipboardCopy, History, Image as ImageIcon, Keyboard, LockKeyhole, Mouse, PanelBottom, TextCursorInput } from "lucide-react";
 
-import { TERMINAL_SCROLLBACK_MB_CHOICES, TERMINAL_WHEEL_SPEED_MAX, TERMINAL_WHEEL_SPEED_MIN, secretFieldOn, terminalScrollbackBytes, useSettings } from "../lib/settings.ts";
+import { secretFieldOn, terminalScrollbackBytes, useSettings } from "../lib/settings.ts";
+import { TERMINAL_SCROLLBACK_MB_CHOICES, TERMINAL_WHEEL_SPEED_MAX, TERMINAL_WHEEL_SPEED_MIN } from "../lib/settings-sanitize.ts";
 import { useT } from "../lib/i18n.ts";
 import { useMediaQuery } from "../lib/useMediaQuery.ts";
 import { KeyBarLayoutPreview, KeyBarLayouts, KeyBarToggles, useKeyBarLayoutChooser } from "./KeyBarSettings.tsx";

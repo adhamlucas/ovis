@@ -3,6 +3,7 @@ import { act } from "react";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 import { Composer, type ComposerProps } from "./Composer.tsx";
 import * as settingsModule from "../lib/settings.ts";
+import { DEFAULT_SETTINGS } from "../lib/settings-model.ts";
 import * as commandsModule from "../lib/usePaneCommands.ts";
 import * as usageModule from "../lib/usage.ts";
 import * as voiceModule from "./VoiceInput.tsx";
@@ -34,7 +35,7 @@ beforeEach(() => {
   spyOn(paneLifetimes.paneStorage, "setItem").mockImplementation((key, value) => { data.set(key, value); });
   spyOn(paneLifetimes.paneStorage, "removeItem").mockImplementation((key) => { data.delete(key); });
   spyOn(settingsModule, "useSettings").mockImplementation(() => ({
-    settings: { ...settingsModule.DEFAULT_SETTINGS, showUsage: false },
+    settings: { ...DEFAULT_SETTINGS, showUsage: false },
     resolvedLanguage: "en",
   }) as ReturnType<typeof settingsModule.useSettings>);
   spyOn(commandsModule, "usePaneCommands").mockReturnValue([]);

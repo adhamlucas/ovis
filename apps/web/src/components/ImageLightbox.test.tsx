@@ -3,6 +3,7 @@ import { act } from "react";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 import { ImageLightbox } from "./ImageLightbox.tsx";
 import * as settingsModule from "../lib/settings.ts";
+import { DEFAULT_SETTINGS } from "../lib/settings-model.ts";
 import type { GalleryImage } from "../lib/imageViewer.ts";
 
 const domGlobals = ["ResizeObserver", "HTMLElement", "Element", "Node"] as const;
@@ -20,7 +21,7 @@ beforeEach(() => {
   Object.defineProperty(globalThis, "Element", { configurable: true, writable: true, value: page.window.Element });
   Object.defineProperty(globalThis, "Node", { configurable: true, writable: true, value: page.window.Node });
   spyOn(settingsModule, "useSettings").mockImplementation(() => ({
-    settings: settingsModule.DEFAULT_SETTINGS,
+    settings: DEFAULT_SETTINGS,
     resolvedLanguage: "en",
   }) as ReturnType<typeof settingsModule.useSettings>);
 });

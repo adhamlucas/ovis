@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, mock } from "bun:test";
 import { act, createElement } from "react";
 import { openPage, type Page } from "./page.fixture.ts";
-import { DEFAULT_SETTINGS } from "./settings.ts";
+import { DEFAULT_SETTINGS } from "./settings-model.ts";
 import { useFilePanels } from "./useFilePanels.ts";
 
 let page: Page;

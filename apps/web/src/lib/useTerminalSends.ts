@@ -14,7 +14,7 @@ import type { PaneSubmitRetention } from "./paneSubmitRetention.ts";
 import type { Translate } from "./i18n.ts";
 import type { GhosttyTerminal } from "./ghostty/terminal.ts";
 import type { InputDraft } from "./draft.ts";
-import type { Settings } from "./settings.ts";
+import type { Settings } from "./settings-model.ts";
 
 export interface TerminalSendsDeps {
   activeRef: RefObject<boolean>;

@@ -6,6 +6,7 @@ import { openPage } from "../lib/page.fixture.ts";
 import type { InteractivePrompt } from "../../../../packages/protocol/protocol.ts";
 import { translate } from "../lib/i18n.ts";
 import * as settingsModule from "../lib/settings.ts";
+import { DEFAULT_SETTINGS } from "../lib/settings-model.ts";
 import { SettingsProvider } from "../lib/settings.ts";
 import { PromptCard, type PromptCardProps } from "./PromptCard.tsx";
 
@@ -193,7 +194,7 @@ describe("a question's typed answer survives a page reload (G-008)", () => {
 
   it("hands the typed text to its owner, keeps no store of its own, and shows the owner's text again after a reload", async () => {
     const settingsSpy = spyOn(settingsModule, "useSettings").mockReturnValue({
-      settings: settingsModule.DEFAULT_SETTINGS,
+      settings: DEFAULT_SETTINGS,
       resolvedLanguage: "ko",
     } as ReturnType<typeof settingsModule.useSettings>);
     const page = openPage();
