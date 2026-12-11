@@ -176,7 +176,7 @@ licenses follow. Tokyo Night Day uses folke's Apache-2.0 port, not the original 
 
 ## Legend List
 
-The chat timeline uses [`@legendapp/list`](https://github.com/LegendApp/legend-list) 3.3.5.
+The chat timeline uses [`@legendapp/list`](https://github.com/LegendApp/legend-list) 3.9.2.
 
 ```
 MIT License
@@ -204,9 +204,10 @@ SOFTWARE.
 
 ### t3code DOM reorder adaptation
 
-The web ESM entry adapts t3code's state-preserving `Element.moveBefore` approach
-from revision `bed923986fbcbe8279f23b9367efde1596bde1f9`, under the MIT License
-printed above, with this copyright notice:
+Up to `@legendapp/list` 3.3.5, Ovis's patch of the web ESM entry adapted t3code's
+state-preserving `Element.moveBefore` approach from revision
+`bed923986fbcbe8279f23b9367efde1596bde1f9`, under the MIT License printed above, with this
+copyright notice (3.9.2 reorders rows with `moveBefore` itself, and the patch no longer carries it):
 
 ```
 Copyright (c) 2026 T3 Tools Inc.

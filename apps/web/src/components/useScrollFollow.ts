@@ -16,9 +16,9 @@ export const READER_ALLOWANCE_PX = 1;
 export function useScrollFollow({
   ChatTimeline, active, agentStatus, connected, ended, fallbackWaitVisible, followed, lastScrollTop, liveStreamActive,
   manualLayout, markScrollInput, measureEndRef, navigated, onScrollRef, pagingAway, pointerDragAt, prompt, restoring,
-  scrollGesture, scrollUpInputAt, scrollbarInputAt, scrollbarPress, scroller, selecting, state, stickToBottom,
+  scrollEventHeight, scrollGesture, scrollUpInputAt, scrollbarInputAt, scrollbarPress, scroller, selecting, state, stickToBottom,
   strokeHold, timeline, visible
-}: Pick<ChatViewScope, "ChatTimeline" | "active" | "agentStatus" | "connected" | "ended" | "fallbackWaitVisible" | "followed" | "lastScrollTop" | "liveStreamActive" | "manualLayout" | "markScrollInput" | "measureEndRef" | "navigated" | "onScrollRef" | "pagingAway" | "pointerDragAt" | "prompt" | "restoring" | "scrollGesture" | "scrollUpInputAt" | "scrollbarInputAt" | "scrollbarPress" | "scroller" | "selecting" | "state" | "stickToBottom" | "strokeHold" | "timeline" | "visible">): void {
+}: Pick<ChatViewScope, "ChatTimeline" | "active" | "agentStatus" | "connected" | "ended" | "fallbackWaitVisible" | "followed" | "lastScrollTop" | "liveStreamActive" | "manualLayout" | "markScrollInput" | "measureEndRef" | "navigated" | "onScrollRef" | "pagingAway" | "pointerDragAt" | "prompt" | "restoring" | "scrollEventHeight" | "scrollGesture" | "scrollUpInputAt" | "scrollbarInputAt" | "scrollbarPress" | "scroller" | "selecting" | "state" | "stickToBottom" | "strokeHold" | "timeline" | "visible">): void {
   useLayoutEffect(() => {
     const node = scroller.current;
     // a stroke under way keeps its place (a key's or the scrollbar's input window does not: nothing would
@@ -213,7 +213,14 @@ export function useScrollFollow({
       stroke = null;
     };
     const ended = (event: Event): void => { if (event.target === scroller.current && strokeHold.current === "scroll") release(); };
-    const moved = (event: Event): void => { if (event.target === scroller.current && strokeHold.current === "scroll") settleLater(); };
+    const moved = (event: Event): void => {
+      const node = scroller.current;
+      if (node === null || event.target !== node) return;
+      // the height that made this scroll, if it shrank: the list measures the rows it mounts for the new place
+      // before it reports the scroll (3.9), and that later shrink did not move the view
+      scrollEventHeight.current = node.scrollHeight;
+      if (strokeHold.current === "scroll") settleLater();
+    };
     const options = { capture: true, passive: true } as const;
     const types = ["wheel", "touchstart", "touchmove", "pointerdown", "pointermove", "pointerup", "pointercancel", "keydown", LAYOUT_SCROLL_START, LAYOUT_SCROLL_END] as const;
     for (const type of types) document.addEventListener(type, mark, options);

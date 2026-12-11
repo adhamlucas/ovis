@@ -329,6 +329,7 @@ export const ChatView = memo(function ChatView({ paneId, presentationKey, finish
   const pagingAway = useRef(false);
   const openedAway = useRef(false);
   const lastScrollTop = useRef(0);
+  const scrollEventHeight = useRef<number | null>(null);
   const lastScrollGeometry = useRef<{ readonly node: HTMLDivElement; readonly height: number; readonly viewport: number } | null>(null);
   const scrollUpInputAt = useRef(-Infinity);
   const scrollDownInputAt = useRef(-Infinity);
@@ -510,7 +511,7 @@ export const ChatView = memo(function ChatView({ paneId, presentationKey, finish
   useScrollFollow({
     ChatTimeline, active, agentStatus, connected, ended, fallbackWaitVisible, followed, lastScrollTop, liveStreamActive,
     manualLayout, markScrollInput, measureEndRef, navigated, onScrollRef, pagingAway, pointerDragAt, prompt, restoring,
-    scrollGesture, scrollUpInputAt, scrollbarInputAt, scrollbarPress, scroller, selecting, state, stickToBottom,
+    scrollEventHeight, scrollGesture, scrollUpInputAt, scrollbarInputAt, scrollbarPress, scroller, selecting, state, stickToBottom,
     strokeHold, timeline, visible
   });
   const onScroll = (listCorrected = false): void => {
@@ -523,8 +524,11 @@ export const ChatView = memo(function ChatView({ paneId, presentationKey, finish
     lastScrollTop.current = node.scrollTop;
     const geometry = lastScrollGeometry.current;
     lastScrollGeometry.current = { node, height: node.scrollHeight, viewport: node.clientHeight };
+    // a shrink moves the view only before its scroll event: what the list measured while handling it did not
+    const heightAtScroll = scrollEventHeight.current ?? node.scrollHeight;
+    scrollEventHeight.current = null;
     const shrank = geometry?.node === node
-      && (geometry.height - node.scrollHeight > READER_ALLOWANCE_PX || node.clientHeight < geometry.viewport);
+      && (geometry.height - heightAtScroll > READER_ALLOWANCE_PX || node.clientHeight < geometry.viewport);
     if (scrollingUp && scrollbarPress.current !== null) scrollbarPress.current.movedUp = true;
     const directionalInput = scrollingDown ? scrollDownInputAt : scrollUpInputAt;
     if (scrollingUp || scrollingDown) {

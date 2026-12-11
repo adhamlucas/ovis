@@ -286,7 +286,9 @@ try {
           const end = [...node?.querySelectorAll("p") ?? []].find((p) => p.textContent === "LONG-CHAT-END");
           if (node && node.querySelector("[data-chat-row]")) {
             const view = node.getBoundingClientRect(), box = end?.getBoundingClientRect();
-            frames.push({ gap: Math.round(node.scrollHeight - node.clientHeight - node.scrollTop), newestInView: box !== undefined && box.top >= view.top - 1 && box.bottom <= view.bottom + 1 });
+            // the transcript's end, without the room the list adds past it for a frame to hold rows in place (followScroll.ts)
+            const room = Number.parseFloat(node.querySelector<HTMLElement>(".chat-transcript-virtual > [data-legend-scroll-adjust-spacer]")?.style.height ?? "") || 0;
+            frames.push({ gap: Math.round(node.scrollHeight - room - node.clientHeight - node.scrollTop), newestInView: box !== undefined && box.top >= view.top - 1 && box.bottom <= view.bottom + 1 });
             const now = `${node.scrollTop}:${node.scrollHeight}`;
             same = now === last ? same + 1 : 0;
             last = now;
@@ -322,22 +324,32 @@ try {
     clearTimeout(unasked);
     await page.evaluate(() => {
       const scrollTop = Object.getOwnPropertyDescriptor(Element.prototype, "scrollTop")!;
+      const scrollTo = Object.getOwnPropertyDescriptor(Element.prototype, "scrollTo")!;
       const state = { wheeled: false };
       Object.assign(window, { wheelDuringJump: state });
+      // the jump to the end writes the view to the end, by the chat (scrollTop) or by the list (scrollTo)
+      const wrote = (node: Element, value: number | undefined) => {
+        if (state.wheeled || !node.classList.contains("chat-view") || node.scrollHeight <= node.clientHeight || value === undefined || value < node.scrollHeight - node.clientHeight - 1) return;
+        state.wheeled = true;
+        Object.defineProperty(Element.prototype, "scrollTop", scrollTop);
+        Object.defineProperty(Element.prototype, "scrollTo", scrollTo);
+        // the wheel comes as the next task, as input does, before the frame that sends the write's scroll event
+        const input = new MessageChannel();
+        input.port1.onmessage = () => {
+          (node.querySelector("[data-chat-row]") ?? node).dispatchEvent(new WheelEvent("wheel", { deltaY: -120, bubbles: true }));
+          scrollTop.set!.call(node, scrollTop.get!.call(node) - 120);
+        };
+        input.port2.postMessage(null);
+      };
       Object.defineProperty(Element.prototype, "scrollTop", {
         configurable: true, get() { return scrollTop.get!.call(this); },
-        set(this: Element, value: number) {
-          scrollTop.set!.call(this, value);
-          if (state.wheeled || !this.classList.contains("chat-view") || this.scrollHeight <= this.clientHeight || value !== this.scrollHeight) return;
-          state.wheeled = true;
-          Object.defineProperty(Element.prototype, "scrollTop", scrollTop);
-          // the wheel comes as the next task, as input does, before the frame that sends the write's scroll event
-          const input = new MessageChannel();
-          input.port1.onmessage = () => {
-            (this.querySelector("[data-chat-row]") ?? this).dispatchEvent(new WheelEvent("wheel", { deltaY: -120, bubbles: true }));
-            scrollTop.set!.call(this, scrollTop.get!.call(this) - 120);
-          };
-          input.port2.postMessage(null);
+        set(this: Element, value: number) { scrollTop.set!.call(this, value); wrote(this, value); },
+      });
+      Object.defineProperty(Element.prototype, "scrollTo", {
+        configurable: true, writable: true,
+        value(this: Element, ...args: [ScrollToOptions?] | [number, number]) {
+          (scrollTo.value as (...rest: typeof args) => void).apply(this, args);
+          wrote(this, typeof args[0] === "number" ? args[1] as number : args[0]?.top);
         },
       });
     });
@@ -389,7 +401,7 @@ try {
     const after = await settled(page);
     assert.ok(Math.abs(after - before) <= 1, `unfolding the newest output keeps a following reader where they were: ${before} -> ${after}`);
     console.log(`PASS ${width}: unfolding the newest tool output at the end stops following and keeps the view`);
-    // The list's own scroll to the end is not over once it has moved the view: for 100 ms more it
+    // The list's own scroll to the end is not over once it has moved the view: until it ends it
     // keeps that end in view as rows change size. A reader who unfolds the output within that time
     // reads it too, and is not scrolled past it. The output is folded again where the reader
     // stands, which leaves the view at the end: Jump to latest then moves nothing, so no scroll
@@ -404,9 +416,9 @@ try {
       const scrollTo = Element.prototype.scrollTo;
       Element.prototype.scrollTo = function (this: Element, ...args: [ScrollToOptions?] | [number, number]) {
         (scrollTo as (this: Element, ...args: unknown[]) => void).apply(this, args);
-        // the list scrolls the chat with behavior "auto"
+        // the list scrolls the chat at once (behavior "auto" or "instant", by its version)
         const [options] = args;
-        if (this !== view || typeof options !== "object" || options.behavior !== "auto") return;
+        if (this !== view || typeof options !== "object" || options.behavior === "smooth") return;
         Element.prototype.scrollTo = scrollTo;
         requestAnimationFrame(() => {
           unfold.from = view.scrollTop;

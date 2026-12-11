@@ -296,7 +296,7 @@ export function ChatTimeline<Row extends ChatTimelineRow>(given: ChatTimelinePro
   const selectionMark = useRef<Mark | null>(null);
   const anchor = useRef<{ key: string; mark: Mark; y: number; top: number } | null>(null);
   const room = useRef<string | null>(null);
-  // @legendapp/list 3.3.5 puts a row's shrink off to the next frame (scheduleWebShrinkMeasurement):
+  // @legendapp/list 3.9.2 puts a row's shrink off to the next frame (scheduleWebShrinkMeasurement):
   // a block folding above the held words inside their own row is heard only by watching that row.
   const observer = useRef<ResizeObserver | null>(null);
   const heldRow = useRef<Element | null>(null);
@@ -399,7 +399,12 @@ export function ChatTimeline<Row extends ChatTimelineRow>(given: ChatTimelinePro
     const node = scroller.current;
     if (node === null) return;
     const scrolled = () => { if (anchor.current !== null) keep(); };
-    const resized = new ResizeObserver(scrolled);
+    // What the list draws below its measured rows (a header or footer it measures later, room it has not
+    // measured yet) can come after its scroll to the end has landed: the transcript growing follows again.
+    const resized = new ResizeObserver(() => {
+      if (anchor.current !== null) keep();
+      else if (following.current && !manualLayout.current && !selecting.current) followMeasured();
+    });
     const content = node.querySelector<HTMLElement>(".chat-transcript-virtual");
     if (content !== null) resized.observe(content);
     observer.current = resized;
