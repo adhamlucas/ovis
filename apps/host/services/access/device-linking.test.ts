@@ -392,6 +392,61 @@ describe("a link from a row on disk (linkAccountKey)", () => {
     expect(w.log.at(-1)).toBe("relinked R \"s1\"");
   });
 
+  it("tells no link, relinks nothing and ends the row's sessions when the moved key's enrollment refuses it after its write", async () => {
+    const w = world();
+    const r = await relayRow(w, "R");
+    const moved = await key();
+    // the account rows turn unreadable as the link writes the row: enroll lets it in no further and answers false
+    let linking = false;
+    w.store.attachAccountRows({ blocked: () => linking && w.log.includes("write devices.json") ? "account rows unreadable" : null, missing: () => false, rows: () => [], row: () => null, rowsByKey: () => [] } as never);
+    w.log.splice(0);
+    linking = true;
+    expect(w.store.linkAccountKey(r.id, r.key, moved, ACCOUNT, "s1", false)).toBeNull();
+    expect(rowOnDisk(w.dir, r.id)?.relay_public_key).toBe(moved);
+    expect(w.log.filter(line => line.startsWith("relinked"))).toEqual([]);
+    expect(w.log).toContain("closed R");
+  });
+
+  it("ends the row's sessions when the moved key's enrollment refuses it and the binding's last write then fails", async () => {
+    const w = world();
+    const r = await relayRow(w, "R");
+    const moved = await key();
+    let linking = false;
+    // once the row is written the account rows turn unreadable (enroll answers false), and the binding's commit after it fails
+    const blocked = () => {
+      if (!linking || !w.log.includes("write devices.json")) return null;
+      w.fail.add("account-pc.json");
+      return "account rows unreadable";
+    };
+    w.store.attachAccountRows({ blocked, missing: () => false, rows: () => [], row: () => null, rowsByKey: () => [] } as never);
+    w.log.splice(0);
+    linking = true;
+    expect(() => w.store.linkAccountKey(r.id, r.key, moved, ACCOUNT, "s1", false)).toThrow("planted write failure");
+    expect(w.log.slice(w.log.indexOf("write devices.json"))).toEqual(expect.arrayContaining(["write devices.json", "fail account-pc.json"]));
+    expect(w.log).toContain("closed R");
+    expect(w.log.filter(line => line.startsWith("relinked"))).toEqual([]);
+  });
+
+  it("ends the row's sessions when the confirmed replacement's enrollment refuses it and the binding's last write then fails", async () => {
+    const w = world();
+    const s = await screenApproved(w, "S");
+    const moved = await key();
+    w.store.linkAccountKey(s.id, s.key, moved, ACCOUNT, "s1", true, true);
+    let confirming = false;
+    const blocked = () => {
+      if (!confirming || !w.log.includes("write devices.json")) return null;
+      w.fail.add("account-pc.json");
+      return "account rows unreadable";
+    };
+    w.store.attachAccountRows({ blocked, missing: () => false, rows: () => [], row: () => null, rowsByKey: () => [] } as never);
+    w.log.splice(0);
+    confirming = true;
+    expect(() => w.store.replaceConfirmed({ row: s.id, key: moved, source: "screen" })).toThrow("planted write failure");
+    expect(w.log.slice(w.log.indexOf("write devices.json"))).toEqual(expect.arrayContaining(["write devices.json", "fail account-pc.json"]));
+    expect(w.log).toContain("closed S");
+    expect(w.log.filter(line => line.startsWith("relinked"))).toEqual([]);
+  });
+
   it("refuses a moved key the admission guard keeps out, writing nothing", async () => {
     const w = world();
     const r = await relayRow(w, "R");
@@ -416,6 +471,23 @@ describe("a link from a row on disk (linkAccountKey)", () => {
     expect(w.log.at(-1)).toBe("relinked S \"s1\"");
     expect(rowOnDisk(w.dir, s.id)).toMatchObject({ relay_public_key: moved, account: ACCOUNT, link_moved_key: true, joined_by: "service", origin: { from: "pc", how: "link", by: null, admit_no: next } });
     expect(w.store.replaceConfirmed({ row: s.id, key: moved, source: "screen" })).toBeNull();
+  });
+
+  it("tells no link, relinks nothing and ends the row's sessions when the confirmed replacement's enrollment refuses it", async () => {
+    const w = world();
+    const s = await screenApproved(w, "S");
+    const moved = await key();
+    w.store.linkAccountKey(s.id, s.key, moved, ACCOUNT, "s1", true, true);
+    // the account rows turn unreadable as the confirm writes the row: enroll lets it in no further and answers false
+    let confirming = false;
+    w.store.attachAccountRows({ blocked: () => confirming && w.log.includes("write devices.json") ? "account rows unreadable" : null, missing: () => false, rows: () => [], row: () => null, rowsByKey: () => [] } as never);
+    w.log.splice(0);
+    confirming = true;
+    expect(w.store.replaceConfirmed({ row: s.id, key: moved, source: "screen" })).toBeNull();
+    expect(w.log).toContain("write devices.json");
+    expect(w.log.filter(line => line.startsWith("relinked"))).toEqual([]);
+    // the row holds the new key on disk by then: every session signed in with the old one ends
+    expect(w.log).toContain("closed S");
   });
 
   it("drops a declined replacement", async () => {

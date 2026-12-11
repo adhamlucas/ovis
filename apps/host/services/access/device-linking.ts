@@ -324,7 +324,7 @@ export class DeviceLinking {
     if (this.ports.pc()?.account() === account && (device.account !== account || oldKey !== key)) this.ports.pc()!.setOthersEver();
     if (!this.bindingWith(account, key, () => {
       if (key !== oldKey) {
-        return this.ports.enroll(movedKey, Date.now(), [], false, { replaces: device });
+        return this.enrollNewKey(movedKey, Date.now(), { replaces: device });
       } else {
         this.replaceDevice(device, linked);
         return true;
@@ -333,6 +333,17 @@ export class DeviceLinking {
     this.ports.endNoAccountCode();
     for (const listener of [...this.relinks.get(deviceId) ?? []]) listener(sessionId);
     return this.ports.listed(deviceId);
+  }
+
+  /**
+   * enroll()'s write of a row that takes a new key. It refuses only after that write, when the PC fails closed: the row
+   * holds the new key by then, so every session of the row ends here, before the link's binding commits (which can fail
+   * and throw in turn), and the caller tells no link and relinks nothing.
+   */
+  private enrollNewKey(row: StoredDevice, now: number, path: { replaces: StoredDevice; confirm?: ConfirmProof }): boolean {
+    const enrolled = this.ports.enroll(row, now, [], false, path);
+    if (!enrolled) this.ports.closeAccountSessions(row.id);
+    return enrolled;
   }
 
   /** The key waiting to replace the screen-approved key of row `id` (T72), or null: dropped after five minutes. */
@@ -371,7 +382,8 @@ export class DeviceLinking {
     const updated: StoredDevice = { ...pairing, relay_public_key: confirm.key, account: waiting.account, linked_at: new Date(now).toISOString(), link_moved_key: true, ...(ownWord ? { joined_by: vouched ? "service" as const : "word" as const } : {}), origin: this.ports.pc()!.admit("pc", "link", null, now) };
     delete updated.imported;
     delete updated.invalid_origin;
-    this.bindingWith(waiting.account, confirm.key, () => this.ports.enroll(updated, now, [], false, { replaces: device, confirm: proof }));
+    // a refused enrollment links nothing (enrollNewKey ended the row's sessions), as the moved-key link above
+    if (!this.bindingWith(waiting.account, confirm.key, () => this.enrollNewKey(updated, now, { replaces: device, confirm: proof }))) return null;
     this.ports.endNoAccountCode();
     for (const listener of [...this.relinks.get(confirm.row) ?? []]) listener(sessionId);
     return { id: updated.id, label: updated.label, role: updated.role };
