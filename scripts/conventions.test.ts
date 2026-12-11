@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, posix, relative } from "node:path";
 import ts from "typescript-api";
@@ -8,8 +8,9 @@ import { demoLaunchCounts, demoLaunches, directContextCounts, directContextKeys,
 import { fixedSleepCounts, fixedSleepKeys, fixedSleeps, isTurnWaitFile, markedWaitCounts, markedWaitKeys, markedWaits, sleepScopeOf, turnWaitCounts, turnWaitFiles, turnWaits } from "./fixed-sleeps.ts";
 import { INSTEAD, pendingTable, say, scanImports, serverCode, unplaced, wrongWay } from "./layer-scan.ts";
 import { pcRowOffenders, pcSurfaces } from "./pc-row-convention.ts";
+import { type CountChanges, type MovedInto, atBase, changedSince, fileText, gitIn, movesInto, raisedAbove, renamesSince } from "./ratchets/count-moves.ts";
 import { AGENT_FOLDERS, AGENTS, CYCLES, LONG_FILES, type LongFiles, SUPPRESSIONS, VIOLATIONS, agentFolderCrossings, agentFolderImports, countByFile, cycleGraph, fileLengths, importCycles, specifiersIn, suppressionCounts, suppressionFiles, suppressionScope, suppressionScopeOf, suppressions, valueImports } from "./ratchets/measure.ts";
-import { FOLDERS, HOME, fail, files, folderOf, folders, importClosure, isTestCode, lineOf, named, read, repo, resolveSource, roleOf, staleEntries, stripComments, under, within } from "./source-scan.ts";
+import { FOLDERS, HOME, fail, files, folderOf, folders, importClosure, isTestCode, lineOf, named, read, repo, roleOf, staleEntries, stripComments, under, within } from "./source-scan.ts";
 
 // The top-level folders, by role, each named by its home (ratchets/roots.json gives a role one folder or a list, its
 // home first). Every path in this file is written from them (the last describe holds it to that), so a move of a
@@ -216,8 +217,6 @@ describe("what the browser loads", () => {
   });
 });
 
-const gitIn = (cwd: string, ...args: string[]) => spawnSync("git", args, { cwd, encoding: "utf8" });
-
 function ratchetBase(env: Record<string, string | undefined> = process.env, cwd: string = repo): string | null {
   const named = env["RATCHET_BASE"];
   if (named) {
@@ -229,39 +228,6 @@ function ratchetBase(env: Record<string, string | undefined> = process.env, cwd:
   if (env["CI"]) console.log("No base for the ratchets here (no RATCHET_BASE, no origin/main): they compare with nothing.");
   return null;
 }
-
-/**
- * Whether the code file at `from` in the checkout at `cwd` loads `to` when it runs: a stub left at a moved file's old path.
- * Read by Bun's scanner, as the cycle rule reads imports: it lists only what loads, so a type import of any shape is left out.
- */
-const loads = (cwd: string, from: string, to: string): boolean =>
-  /\.[cm]?[jt]sx?$/.test(from) && existsSync(join(cwd, from))
-  && new Bun.Transpiler({ loader: /x$/.test(from) ? "tsx" : "ts" }).scanImports(readFileSync(join(cwd, from), "utf8"))
-    .some(({ path, kind }) => path.startsWith(".") && kind !== "require-resolve"
-      && resolveSource(posix.normalize(posix.join(posix.dirname(from), path.replace(/\?.*$/, ""))), new Set([to])) === to);
-
-/**
- * Each file moved since `base`, by its path now, to its path at `base`. A move is a rename, or one that leaves at the old
- * path a stub loading the new file, for what still runs the old path (an installed release): git sees that as a changed
- * file and a copy of it.
- */
-function renamesSince(base: string, cwd: string = repo): Map<string, string> {
-  const changes = (...args: string[]): string[][] => gitIn(cwd, "diff", "--name-status", ...args).stdout.split("\n").filter(Boolean).map((line) => line.split("\t"));
-  const now = changes("-M", base);
-  const moves = new Map(now.filter(([status]) => status!.startsWith("R")).map(([, from, to]) => [to!, from!]));
-  const paths = (status: string): string[] => now.filter(([kind]) => kind === status).map(([, path]) => path!);
-  const [added, changed] = [paths("A"), paths("M")];
-  // a copy from a changed file to an added one: naming only those keeps the search small, so it runs with no rename limit
-  if (added.length > 0 && changed.length > 0) {
-    for (const [, from, to] of changes("-C", "-l0", "--diff-filter=C", base, "--", ...added, ...changed)) if (loads(cwd, from!, to!)) moves.set(to!, from!);
-  }
-  return moves;
-}
-
-const atBase = (base: string, file: string, cwd: string = repo): string | null => {
-  const shown = gitIn(cwd, "show", `${base}:${file}`);
-  return shown.status === 0 ? shown.stdout : null;
-};
 
 describe("the ratchets' base", () => {
   it("follows a file renamed, or moved with a stub left at its old path that loads it, and nothing copied", () => {
@@ -301,6 +267,25 @@ describe("the ratchets' base", () => {
     }
   });
 
+  it("follows a rename between paths that are not ASCII, by their own names", () => {
+    const root = mkdtempSync(join(tmpdir(), "ovis-ratchet-names-"));
+    try {
+      const git = (...args: string[]) => gitIn(root, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", ...args);
+      git("init", "-q", "-b", "work");
+      mkdirSync(join(root, "old"));
+      mkdirSync(join(root, "new"));
+      writeFileSync(join(root, "old/café.ts"), Array.from({ length: 12 }, (_, at) => `export const café${at} = ${at};`).join("\n"));
+      git("add", "-A");
+      git("commit", "-q", "-m", "base");
+      const base = git("rev-parse", "HEAD").stdout.trim();
+      git("mv", "old/café.ts", "new/naïve.ts");
+      git("commit", "-q", "-m", "move");
+      expect(renamesSince(base, root)).toEqual(new Map([["new/naïve.ts", "old/café.ts"]]));
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("is the commit CI names, fails when that commit is not in the checkout, and is else where the branch left origin/main", () => {
     const root = mkdtempSync(join(tmpdir(), "ovis-ratchet-base-"));
     try {
@@ -319,9 +304,6 @@ describe("the ratchets' base", () => {
     }
   });
 });
-
-/** The files of those given that a move since the ratchets' base covers, each with how much it took in. */
-type MovedInto = (files: readonly string[]) => ReadonlyMap<string, number>;
 
 /**
  * How a count ratchet tells a move of what it counts: `keys`, the move key of each item it counts in a file's text, and
@@ -369,21 +351,6 @@ function countRatchet({ json, what, counts, list, instead, moved }: {
     fail(overCeiling(counts(), baseline).flatMap(([file, count]) => [`${file}: ${count} ${what}s, baseline ${baseline[file] ?? 0}`, ...list(file).map((line) => `  ${line}`)]),
       `${instead} Never raise ${json}; when a file was renamed, move its entry to the new path with the same count.`);
   });
-}
-
-/**
- * The entries of `record` above the base's `before` (a renamed file's under its old path) by more than `movedInto`
- * says moved into them, and a total above the base's.
- */
-function raisedAbove(record: Readonly<Record<string, number>>, before: Readonly<Record<string, number>>, renames: ReadonlyMap<string, string>, movedInto?: MovedInto): string[] {
-  const was = (file: string): number => before[file] ?? before[renames.get(file) ?? ""] ?? 0;
-  const total = (counts: Readonly<Record<string, number>>) => Object.values(counts).reduce((sum, count) => sum + count, 0);
-  const raised = Object.entries(record).filter(([file, count]) => count > was(file));
-  const moved = raised.length > 0 && movedInto ? movedInto(raised.map(([file]) => file)) : new Map<string, number>();
-  return [
-    ...raised.filter(([file, count]) => count - was(file) > (moved.get(file) ?? 0)).map(([file, count]) => `${file}: ${count}, the base has ${was(file)}`),
-    ...total(record) > total(before) ? [`total: ${total(record)}, the base has ${total(before)}`] : [],
-  ];
 }
 
 /** The files of `now` above their ceiling in `baseline` (none for a file it leaves out), with their counts. */
@@ -934,16 +901,6 @@ describe("server layers", () => {
 });
 
 /**
- * The changed files' counted items, each by its move key: each file's at the base and now, with the base path it comes
- * from (its own, or the one it was renamed or copied from), and each base path's at the base, for every base path the
- * count read at the base (only those may give lines).
- */
-type CountChanges = {
-  files: ReadonlyMap<string, { before: readonly string[]; after: readonly string[]; source: string }>;
-  sources: ReadonlyMap<string, readonly string[]>;
-};
-
-/**
  * The move keys of `code`'s suppressions: each comment's whole physical span, every line it touches with the code and
  * indentation on them, so a block comment matches only when all of it does.
  */
@@ -960,23 +917,13 @@ function suppressionKeys(code: string, file: string): string[] {
  * base, under the base's own scope.
  */
 function countChanges(base: string, rule: MoveRule, cwd: string = repo): CountChanges {
-  const listed = (...args: string[]): string[] => gitIn(cwd, ...args).stdout.split("\0").filter(Boolean);
   const renames = renamesSince(base, cwd);
   const renamedFrom = new Set(renames.values());
   const keys = (code: string | null, file: string): string[] => code === null ? [] : rule.keys(code, file);
-  const now = (file: string): string | null => {
-    const path = join(cwd, file);
-    try {
-      return statSync(path).isFile() ? readFileSync(path, "utf8") : null;
-    } catch (error) {
-      // gone, or a folder on its path is a file now
-      if (error instanceof Error && "code" in error && (error.code === "ENOENT" || error.code === "ENOTDIR")) return null;
-      throw error;
-    }
-  };
+  const now = (file: string): string | null => fileText(join(cwd, file));
   const readNow = rule.checkout?.(cwd) ?? rule.scopeOf(now) ?? (() => false);
   const readAtBase = rule.scopeOf((file) => atBase(base, file, cwd)) ?? (() => false);
-  const changed = new Set([...listed("diff", "-z", "--name-only", "--no-renames", base), ...listed("ls-files", "-z", "--others", "--exclude-standard"), ...renames.keys()]);
+  const changed = changedSince(base, cwd, renames);
   const baseKeys = new Map<string, string[]>();
   const keysAtBase = (source: string): string[] => baseKeys.get(source) ?? baseKeys.set(source, keys(atBase(base, source, cwd), source)).get(source)!;
   const files = new Map<string, { before: string[]; after: string[]; source: string }>();
@@ -989,116 +936,6 @@ function countChanges(base: string, rule: MoveRule, cwd: string = repo): CountCh
     if (sourceRead) sources.set(source, keysAtBase(source));
   }
   return { files, sources };
-}
-
-/** `from` less one of its lines for each line of `less`: a difference of multisets. */
-const without = (from: readonly string[], less: readonly string[]): string[] => {
-  const left = [...from];
-  for (const line of less) {
-    const at = left.indexOf(line);
-    if (at >= 0) left.splice(at, 1);
-  }
-  return left;
-};
-
-/** How many times each line of `lines` comes. */
-const tally = (lines: readonly string[]): Map<string, number> => {
-  const counts = new Map<string, number>();
-  for (const line of lines) counts.set(line, (counts.get(line) ?? 0) + 1);
-  return counts;
-};
-
-/** The most flow from `source` to `sink` through `edges` (from, to, capacity) among `size` nodes: Edmonds-Karp, each augmenting path found breadth first. */
-function maxFlow(size: number, edges: readonly (readonly [number, number, number])[], source: number, sink: number): number {
-  const left = Array.from({ length: size }, () => new Array<number>(size).fill(0));
-  for (const [from, to, capacity] of edges) left[from]![to]! += capacity;
-  let flow = 0;
-  for (;;) {
-    const via = new Array<number>(size).fill(-1);
-    via[source] = source;
-    const queue = [source];
-    while (queue.length > 0 && via[sink] === -1) {
-      const at = queue.shift()!;
-      for (let next = 0; next < size; next += 1) if (via[next] === -1 && left[at]![next]! > 0) {
-        via[next] = at;
-        queue.push(next);
-      }
-    }
-    if (via[sink] === -1) return flow;
-    let push = Infinity;
-    for (let at = sink; at !== source; at = via[at]!) push = Math.min(push, left[via[at]!]![at]!);
-    for (let at = sink; at !== source; at = via[at]!) {
-      left[via[at]!]![at]! -= push;
-      left[at]![via[at]!]! += push;
-    }
-    flow += push;
-  }
-}
-
-/**
- * The files of `into` a move covers, each with the suppression lines it took in. Every line such a file gained since the
- * base is, by its key, one that a base path of `changes` lost, each lost line given once. A base path is one donor
- * however many files now come from it (renamed, or copied out of it beside a stub): it loses what none of them still
- * has, and gives only when the count read it at the base and the base's record (`baseRecord`) had an entry for it, at
- * most as many lines as both its count over all of those files and their entries in `record` fell. Lines go to donors
- * by a maximum flow, so no order of reading rejects a valid move. A file with a line no donor can give takes nothing;
- * files drawing on a common donor are judged together, and when their lines cannot all be given, none of them takes anything.
- */
-function movesInto(into: readonly string[], changes: CountChanges, record: Readonly<Record<string, number>>, baseRecord: Readonly<Record<string, number>>): Map<string, number> {
-  const { files, sources } = changes;
-  const comeFrom = new Map<string, string[]>();
-  for (const [file, { source }] of files) comeFrom.set(source, [...comeFrom.get(source) ?? [], file]);
-  const lost = new Map<string, string[]>();
-  const room = new Map<string, number>();
-  for (const [source, before] of sources) {
-    const entry = baseRecord[source] ?? 0;
-    if (entry === 0) continue;
-    const paths = new Set([source, ...comeFrom.get(source) ?? []]);
-    const after = [...paths].flatMap((file) => files.get(file)?.after ?? []);
-    const entryNow = [...paths].reduce((sum, file) => sum + (record[file] ?? 0), 0);
-    const capacity = Math.min(before.length - after.length, entry - entryNow);
-    if (capacity > 0) {
-      lost.set(source, without(before, after));
-      room.set(source, capacity);
-    }
-  }
-  const sourceOf = (file: string): string => files.get(file)?.source ?? file;
-  const gained = new Map(into.flatMap((file): [string, string[]][] => {
-    const change = files.get(file);
-    const lines = change === undefined ? [] : without(change.after, change.before);
-    return lines.length > 0 ? [[file, lines]] : [];
-  }));
-  const donorsOf = (file: string): string[] => [...lost].filter(([donor, lines]) => donor !== sourceOf(file) && gained.get(file)!.some((key) => lines.includes(key))).map(([donor]) => donor);
-  const covers = (files: readonly string[]): boolean => {
-    const ids = new Map<string, number>();
-    const id = (...name: string[]): number => {
-      const key = JSON.stringify(name);
-      if (!ids.has(key)) ids.set(key, ids.size);
-      return ids.get(key)!;
-    };
-    const [source, sink] = [id("source"), id("sink")];
-    const edges: [number, number, number][] = [];
-    let demand = 0;
-    for (const file of files) for (const [key, count] of tally(gained.get(file)!)) {
-      demand += count;
-      edges.push([source, id("wants", file, key), count]);
-      for (const [donor, lines] of lost) if (donor !== sourceOf(file) && lines.includes(key)) edges.push([id("wants", file, key), id("gives", donor, key), count]);
-    }
-    for (const [donor, lines] of lost) {
-      for (const [key, count] of tally(lines)) edges.push([id("gives", donor, key), id("donor", donor), count]);
-      edges.push([id("donor", donor), sink, room.get(donor)!]);
-    }
-    return maxFlow(ids.size, edges, source, sink) === demand;
-  };
-  let groups: { files: string[]; donors: Set<string> }[] = [];
-  for (const file of [...gained.keys()].filter((one) => covers([one]))) {
-    const donors = donorsOf(file);
-    const joined = groups.filter((group) => donors.some((donor) => group.donors.has(donor)));
-    groups = [...groups.filter((group) => !joined.includes(group)), { files: [file, ...joined.flatMap((group) => group.files)], donors: new Set([...donors, ...joined.flatMap((group) => [...group.donors])]) }];
-  }
-  const moved = new Map<string, number>();
-  for (const { files } of groups) if (covers(files)) for (const file of files) moved.set(file, gained.get(file)!.length);
-  return moved;
 }
 
 /** How the suppressions ratchet tells a move: by each comment's whole span, over the files oxlint and the roles read. */
@@ -1311,6 +1148,13 @@ describe("suppression comments", () => {
       expect(judge({ ...renamed, change: { "src/c.ts": [x], "src/d.ts": plain("d") } })).toEqual({ grown: [], raised: ["src/c.ts: 1, the base has 0"] });
       // the renamed file swaps its line for a fresh one: the line it gave away was never a drop
       expect(judge({ ...renamed, change: { "src/b.ts": [...plain("a"), fresh], "src/c.ts": [x], "src/d.ts": plain("d") } })).toEqual({ grown: [], raised: ["src/c.ts: 1, the base has 0"] });
+    });
+
+    it("fails a copy that the old file loads and keeps, given the old file's entry while another file drops as many", () => {
+      const body = [x, y, ...plain("a")];
+      const copied = { start: { "src/a.ts": body, "src/d.ts": [...other.slice(0, 2), ...plain("d")] }, before: { "src/a.ts": 2, "src/d.ts": 2 }, record: { "src/a.ts": 2, "src/b.ts": 2 } };
+      expect(judge({ ...copied, change: { "src/a.ts": ['import "./b.ts";', ...body], "src/b.ts": body, "src/d.ts": plain("d") } }))
+        .toEqual({ grown: [], raised: ["src/a.ts and src/b.ts: 4 together, the base has 2 for src/a.ts"] });
     });
 
     it("matches a block comment by every line it spans, so one whose directive changed fails and one moved whole passes", () => {
@@ -1627,7 +1471,8 @@ describe("the build", () => {
   it("is what bun run typecheck builds, before it checks the tests and the scripts", () => {
     expect(build.files, "tsconfig.build.json checks nothing of its own: it lists the projects.").toEqual([]);
     const text = read(`${scripts}/typecheck.ts`);
-    expect(text, "bun run typecheck builds tsconfig.build.json, declarations only: the vendor's own config emits JavaScript, and the build cache takes nothing but declarations in its dist/.").toContain('["-b", "tsconfig.build.json", "--emitDeclarationOnly"]');
+    expect(read(`${scripts}/declarations.ts`), "bun run typecheck builds tsconfig.build.json, declarations only: the vendor's own config emits JavaScript, and the build cache takes nothing but declarations in its dist/.").toContain('["-b", "tsconfig.build.json", "--emitDeclarationOnly"]');
+    expect(text, `bun run typecheck runs that declaration build (${scripts}/declarations.ts) first.`).toContain("await run(DECLARATION_BUILD);");
     expect(text, "bun run typecheck checks the tests (tsconfig.json) and the scripts (tsconfig.tools.json).").toContain('[["tsconfig.json", "base"], ["tsconfig.tools.json", "tools"]]');
   });
 });

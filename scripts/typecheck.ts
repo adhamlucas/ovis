@@ -1,21 +1,12 @@
-import { availableParallelism } from "node:os";
+import { DECLARATION_BUILD, TSC, tscEnv } from "./declarations.ts";
 import { pcRowOffenders } from "./pc-row-convention.ts";
 
 export {};
 
-// Native TypeScript uses Go's GC. Trade RAM for CPU: no proportional collection, only a
-// memory limit (a check peaks near 1.7 GiB, so it rarely collects; 12 runs measured 14% less
-// CPU than GOGC=400). Bound its scheduler width on large hosts. Caller settings stay in force.
-const env = {
-  ...process.env,
-  GOGC: process.env["GOGC"] ?? "off",
-  GOMEMLIMIT: process.env["GOMEMLIMIT"] ?? "8GiB",
-  GOMAXPROCS: process.env["GOMAXPROCS"] ?? String(Math.min(32, availableParallelism())),
-};
-const tsc = [process.execPath, "--bun", "tsc"];
+const env = tscEnv();
 
 const run = async (args: string[]): Promise<void> => {
-  const code = await Bun.spawn([...tsc, ...args], { env, stdin: "inherit", stdout: "inherit", stderr: "inherit" }).exited;
+  const code = await Bun.spawn([...TSC, ...args], { env, stdin: "inherit", stdout: "inherit", stderr: "inherit" }).exited;
   if (code !== 0) process.exit(code);
 };
 
@@ -31,7 +22,7 @@ const run = async (args: string[]): Promise<void> => {
 // The build starts with the vendor boundary, so importing it does not recheck upstream sources with the application's
 // noUncheckedIndexedAccess policy. Declarations only: the vendor's own config emits JavaScript, and the build cache
 // (scripts/build-cache.ts) accepts nothing but declarations in its dist/.
-await run(["-b", "tsconfig.build.json", "--emitDeclarationOnly"]);
+await run(DECLARATION_BUILD);
 
 // The tests, fixtures, fakes and test helpers of every root run on Bun beside the DOM, and reach into the code under
 // test, so tsconfig.json checks them with the sources (a built declaration drops a private member's type); so does

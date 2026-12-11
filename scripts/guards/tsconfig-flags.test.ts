@@ -69,11 +69,11 @@ const isSolution = (root: string, file: string): boolean => {
 };
 
 /**
- * Every tsconfig `bun run typecheck` reaches: the ones scripts/typecheck.ts names, then their references, which
- * `tsc -b` builds first.
+ * Every tsconfig `bun run typecheck` reaches: the ones scripts/typecheck.ts and the declaration build it runs
+ * (scripts/declarations.ts) name, then their references, which `tsc -b` builds first.
  */
 function reached(root: string): string[] {
-  const text = readFileSync(join(root, "scripts/typecheck.ts"), "utf8");
+  const text = ["scripts/typecheck.ts", "scripts/declarations.ts"].map((file) => readFileSync(join(root, file), "utf8")).join("\n");
   const queue = [...text.matchAll(/"([^"\s]*tsconfig[^"\s]*\.json)"/g)].map((match) => match[1]!);
   const seen = new Set<string>();
   for (let file = queue.shift(); file !== undefined; file = queue.shift()) {
@@ -250,7 +250,8 @@ describe("the typecheck projects' compiler flags", () => {
 
   describe("on a planted checkout", () => {
     const FILES: Record<string, string> = {
-      "scripts/typecheck.ts": 'await run(["-b", "tsconfig.build.json"]);\nfor (const [project] of [["tsconfig.json", "base"]]) await run(["-p", project!]);\n',
+      "scripts/declarations.ts": 'export const DECLARATION_BUILD = ["-b", "tsconfig.build.json"];\n',
+      "scripts/typecheck.ts": 'await run(DECLARATION_BUILD);\nfor (const [project] of [["tsconfig.json", "base"]]) await run(["-p", project!]);\n',
       // JSONC, as tsc reads it: a comment and a trailing comma
       "tsconfig.json": '// the base\n{ "compilerOptions": { "strict": true, "noUncheckedIndexedAccess": true, "verbatimModuleSyntax": true, }, "include": ["a", "b"] }\n',
       "tsconfig.build.json": '{ "files": [], "references": [{ "path": "./a" }, { "path": "./b/tsconfig.b.json" }] }\n',
