@@ -19,7 +19,7 @@ const REVIEWED_ACTIONS: Record<string, { fetchesArtifact: boolean }> = {
   "actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333": { fetchesArtifact: true },
   "actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8": { fetchesArtifact: false },
   "oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6": { fetchesArtifact: false },
-  "actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1": { fetchesArtifact: false },
+  "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce": { fetchesArtifact: false },
   "github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934": { fetchesArtifact: false },
   "github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934": { fetchesArtifact: false },
 };
@@ -27,7 +27,7 @@ const reviewed = (uses: string): boolean => Object.hasOwn(REVIEWED_ACTIONS, uses
 /** The actions setup-ci's own steps may use, each at the exact reference reviewed. */
 const SETUP_CI_ACTIONS = [
   "oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6",
-  "actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+  "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce",
   "actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9",
   "actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9",
 ];
@@ -747,7 +747,7 @@ describe("a whole-run run (a Pages run, or one whose privileged job takes an art
     ["refuses a cache step gated on hosted_only outside a call that passes it", pages(HOSTED_JOB, undefined, { "runs-on": "ubuntu-24.04", steps: [{ uses: CACHE, if: "!inputs.hosted_only" }] }), [`${CHECK}: actions/cache if "!inputs.hosted_only" ${NO_TERM}`]],
     ["refuses a reviewed action at another reference", pages({ ...HOSTED_JOB, steps: [{ uses: "actions/checkout@v7" }] }, { hosted_only: true }, HOSTED_JOB), [`${SIBLING}: uses actions/checkout@v7, which is not a reviewed action reference`]],
     ["refuses an action that is not reviewed", pages({ ...HOSTED_JOB, steps: [{ uses: "Swatinem/rust-cache@v2" }] }, { hosted_only: true }, HOSTED_JOB), [`${SIBLING}: uses Swatinem/rust-cache@v2, which is not a reviewed action reference`]],
-    ["refuses a cache input on an action", pages({ ...HOSTED_JOB, steps: [{ uses: "actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1", with: { cache: "npm" } }] }, { hosted_only: true }, HOSTED_JOB), [`${SIBLING}: actions/setup-node without package-manager-cache: false, or with a cache input`]],
+    ["refuses a cache input on an action", pages({ ...HOSTED_JOB, steps: [{ uses: "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce", with: { cache: "npm" } }] }, { hosted_only: true }, HOSTED_JOB), [`${SIBLING}: actions/setup-node without package-manager-cache: false, or with a cache input`]],
     ["refuses a run that calls the Pages workflow from a self-hosted one", {
       ...pages(HOSTED_JOB, { hosted_only: true }, HOSTED_JOB),
       "site.yml": { ...pages(HOSTED_JOB, { hosted_only: true }, HOSTED_JOB)["site.yml"]!, on: { workflow_call: {} } },
@@ -807,7 +807,7 @@ describe("a whole-run run (a Pages run, or one whose privileged job takes an art
     ["finds a job that downloads and publishes, and refuses a self-hosted job in its run", release({ "runs-on": LIGHT }), [`rel.yml: rel.yml build: runs-on ${JSON.stringify(LIGHT)} ${RUNS_ON}`]],
     ["allows a pattern download in a run that is hosted and cacheless as a whole", release(HOSTED_JOB), []],
     ["refuses setup-bun's cache in that run", release({ ...HOSTED_JOB, steps: [{ uses: "oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6", with: { "bun-version": "1.4.2" } }] }), ["rel.yml: rel.yml build: oven-sh/setup-bun without no-cache: true"]],
-    ["refuses setup-node's automatic package cache in that run", release({ ...HOSTED_JOB, steps: [{ uses: "actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1", with: { "node-version": "22" } }] }), ["rel.yml: rel.yml build: actions/setup-node without package-manager-cache: false, or with a cache input"]],
+    ["refuses setup-node's automatic package cache in that run", release({ ...HOSTED_JOB, steps: [{ uses: "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce", with: { "node-version": "22" } }] }), ["rel.yml: rel.yml build: actions/setup-node without package-manager-cache: false, or with a cache input"]],
     ["refuses a download by artifact id or from another run, a form no whole-run run uses", release(HOSTED_JOB, { ...PUBLISH, steps: [{ uses: DOWNLOAD, with: { "artifact-ids": "${{ needs.build.outputs.id }}", "run-id": "1" } }] }), ["rel.yml: rel.yml publish: actions/download-artifact with artifact-ids, a form these runs do not use", "rel.yml: rel.yml publish: actions/download-artifact with run-id, a form these runs do not use"]],
     ["finds a download written in another spelling, and refuses it and the self-hosted sibling", release({ "runs-on": "self-hosted" }, { ...PUBLISH, steps: [{ uses: "actions//download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333" }] }), [`rel.yml: rel.yml build: runs-on "self-hosted" ${RUNS_ON}`, "rel.yml: rel.yml publish: uses actions//download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333, which is not a reviewed action reference"]],
     ["holds a push to gh-pages that takes an artifact as a whole run, though it shows none of the Pages signs", release({ "runs-on": "self-hosted" }, GH_PAGES), [`rel.yml: rel.yml build: runs-on "self-hosted" ${RUNS_ON}`]],
@@ -816,7 +816,7 @@ describe("a whole-run run (a Pages run, or one whose privileged job takes an art
     ["reads a download's inputs without regard to case: Run-Id and Github-Token are refused", release(HOSTED_JOB, { ...PUBLISH, steps: [{ uses: DOWNLOAD, with: { "Run-Id": "1", "Github-Token": "${{ secrets.T }}" } }] }), ["rel.yml: rel.yml publish: actions/download-artifact with run-id, a form these runs do not use", "rel.yml: rel.yml publish: actions/download-artifact with github-token, a form these runs do not use"]],
     ["refuses a download with a token or from another repository", release(HOSTED_JOB, { ...PUBLISH, steps: [{ uses: DOWNLOAD, with: { name: "x", "github-token": "${{ secrets.T }}", repository: "o/r" } }] }), ["rel.yml: rel.yml publish: actions/download-artifact with github-token, a form these runs do not use", "rel.yml: rel.yml publish: actions/download-artifact with repository, a form these runs do not use"]],
     ["reads setup-bun's No-Cache: true as the cache off, as the runner does (an exact lookup would refuse it)", release({ ...HOSTED_JOB, steps: [{ uses: "oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6", with: { "bun-version": "1.4.2", "No-Cache": true } }] }), []],
-    ["reads setup-node's Cache: npm as a cache input, and refuses it", release({ ...HOSTED_JOB, steps: [{ uses: "actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1", with: { "node-version": "22", "package-manager-cache": false, Cache: "npm" } }] }), ["rel.yml: rel.yml build: actions/setup-node without package-manager-cache: false, or with a cache input"]],
+    ["reads setup-node's Cache: npm as a cache input, and refuses it", release({ ...HOSTED_JOB, steps: [{ uses: "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce", with: { "node-version": "22", "package-manager-cache": false, Cache: "npm" } }] }), ["rel.yml: rel.yml build: actions/setup-node without package-manager-cache: false, or with a cache input"]],
     ["refuses an action's inputs that differ only in case", release({ ...HOSTED_JOB, steps: [{ uses: "oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6", with: { "no-cache": true, "No-Cache": false } }] }), ["rel.yml: rel.yml build: oven-sh/setup-bun has inputs that differ only in case"]],
   ];
   for (const [name, workflows, problems] of consumers) {
