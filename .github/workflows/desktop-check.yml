@@ -19,6 +19,7 @@ on:
       - 'scripts/size-budgets.json'
       - 'scripts/size-budgets.ts'
       - 'packages/protocol/**'
+      - 'packages/hc/app-hc.ts'
       - 'packages/hc/app-session.ts'
       - 'packages/hc/config-file.ts'
       - 'packages/hc/core-socket.ts'

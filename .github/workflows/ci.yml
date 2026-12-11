@@ -474,6 +474,8 @@ jobs:
             ./apps/host/agents/resume-report.live.test.ts
             ./apps/host/herdr-core/terminal-env.contract.test.ts
             ./apps/host/herdr-core/attach-session.contract.test.ts
+            ./apps/host/herdr-core/runtime-owner.contract.test.ts
+            ./apps/desktop/src/children.contract.test.ts
             ./apps/tui/testing/with-core.contract.test.ts
             ./apps/tui/core/link.live.test.ts
             ./apps/tui/core/pane.live.test.ts

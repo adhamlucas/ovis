@@ -20,7 +20,6 @@ it("ends the keepers this state folder started, leaves every other terminal, and
     { address: "t3", argv: ["bash"], labels: { "ovis.acp": "0123456789ab" } },
     { address: "t4", argv: ["claude"], labels: {} },
   ];
-  const settled = spyOn(runtime, "coreEnvironmentSettled").mockResolvedValue(undefined);
   const core = spyOn(runtime, "coreConnection").mockReturnValue({ call: async (method: string, params: { terminal?: string }) => {
     if (method === "terminal.list") return { terminals };
     if (method === "terminal.kill") { killed.push(params.terminal); return {}; }
@@ -30,5 +29,5 @@ it("ends the keepers this state folder started, leaves every other terminal, and
     expect(await endLeftoverAcpKeepers(state)).toBe(1);
     expect(killed).toEqual(["t1"]);
     expect([existsSync(join(state, "acp")), existsSync(join(state, "agent-tools"))]).toEqual([false, false]);
-  } finally { core.mockRestore(); settled.mockRestore(); }
+  } finally { core.mockRestore(); }
 });

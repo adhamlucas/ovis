@@ -1,6 +1,6 @@
 import { rmSync } from "node:fs";
 import { join } from "node:path";
-import { coreConnection, coreEnvironmentSettled } from "../herdr-core/runtime.ts";
+import { coreConnection } from "../herdr-core/runtime.ts";
 
 /**
  * Ovis 0.5.16 and older ran an agent another agent called under an ACP keeper (crates/acp-keeper, since removed): in a
@@ -11,7 +11,6 @@ import { coreConnection, coreEnvironmentSettled } from "../herdr-core/runtime.ts
  */
 export async function endLeftoverAcpKeepers(stateDir: string): Promise<number> {
   const dir = join(stateDir, "acp");
-  await coreEnvironmentSettled();
   const { terminals } = await coreConnection().call("terminal.list", {});
   let ended = 0;
   for (const terminal of terminals) {

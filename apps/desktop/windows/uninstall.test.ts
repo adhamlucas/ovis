@@ -16,6 +16,8 @@ const STEPS = [
   { step: "lists the pipes", at: /\$pipes = \[IO\.Directory\]::GetFiles\('\\\\\.\\pipe\\'\)/, refuses: false },
   { step: "refuses a pipe that differs from the session's only in case", at: /\$_ -ieq \$pipe -and \$_ -cne \$pipe/, refuses: true },
   { step: "returns early when the session's pipe is not there", at: /\$pipes -cnotcontains \$pipe/, refuses: true },
+  { step: "refuses a pipe other than the one the app recorded", at: /\$endpoint -cne \$pipe/, refuses: true },
+  { step: "takes the hc hc-current selects, else the one it was given", at: /'bin\\hc-current'/, refuses: false },
   { step: "hands hc that pipe", at: /\$env:HC_SOCKET = \$pipe/, refuses: false },
   { step: "asks for the stop", at: /& \$Hc server stop/, refuses: false },
   { step: "believes only a reply that says it stopped", at: /'"stopped":true'/, refuses: false },

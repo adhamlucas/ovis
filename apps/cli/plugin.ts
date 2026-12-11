@@ -136,6 +136,8 @@ const fileVars = CONFIG_FILES.map(readEnvFile);
 const shadowed = fileVars.length === 2 ? Object.keys(fileVars[0]!).filter((key) => key in fileVars[1]! && fileVars[0]![key] !== fileVars[1]![key]) : [];
 // under the names now, as renameLegacySettings wrote them, or would have where a file could not be written
 const env: Record<string, string | undefined> = Object.assign({}, process.env, fileSettings(fileVars, startedWith));
+// the desktop app's word to its own server about which core is its own (app-session.ts): a server this starts is not that one
+delete env["OVIS_APP_SESSION_FILE"];
 if (desktopPort !== null) {
   env["PORT"] = String(desktopPort);
   env["HOST"] = "127.0.0.1";

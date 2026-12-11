@@ -40,6 +40,8 @@ export const SETTINGS_LAYOUT_ZH: Record<string, string> = {
   "In use": "使用中",
   "herdr's TUI server is not running: start herdr after the switch.": "herdr 的 TUI 服务器未运行：切换后请启动 herdr。",
   "herdr's TUI server is not running.": "herdr 的 TUI 服务器未运行。",
+  "A newer terminal engine is installed; it will be used the next time the engine starts.": "已安装更新的终端引擎，将在引擎下次启动时使用。",
+  "Terminals pick up your login environment the next time the engine starts.": "终端将在引擎下次启动时使用你的登录环境。",
 
   "Enter {min}–{max}px": "请输入 {min}–{max}px 之间的数值。",
 };

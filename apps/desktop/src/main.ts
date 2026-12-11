@@ -7,7 +7,7 @@ import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { readSaved } from "../../../packages/protocol/desktop-command-listener.ts";
 import { isFile, processStartSync } from "../../../packages/protocol/desktop-process.ts";
-import { choosePort, coreEnv, coreSession, endLeftover, installCore, layout, openLog, processCommand, serverEnv, startCore, startServer, stopServer, writeSaved, type RunningServer } from "./children.ts";
+import { choosePort, coreEnv, coreSession, endLeftover, layout, openLog, processCommand, serverEnv, startAppCore, startServer, stopServer, writeSaved, type RunningServer } from "./children.ts";
 import { accountServiceOf, startLoopbackSignIn, type LoopbackSignIn } from "./accountSignIn.ts";
 import { awakeLabel, DESKTOP_ACTIVITY_FILE, holdAwake, readAwakeSettings, readWorking, writeAwakeSettings, type AwakeSettings } from "./awake.ts";
 import { readUpdateChannel, type UpdateChannel } from "../../../packages/protocol/update.ts";
@@ -24,7 +24,7 @@ import { choosableLinkBrowser, findBrowsers, linkBrowserChoices, readLinkBrowser
 import { homedir, userInfo } from "node:os";
 import { commandState, installCommand, READ_TERMINAL_PATH, readMacShellPath, SHELL_PATH_SCRIPT, shellPath, writeLauncher, type CommandHost } from "./terminalCommand.ts";
 import { readStagingProfile } from "./stagingProfile.ts";
-import { APP_SESSION_FILE, writeAppSession } from "../../../packages/hc/app-session.ts";
+import { APP_SESSION_FILE } from "../../../packages/hc/app-session.ts";
 import { WINDOW_SECRET_HEADER } from "../../../packages/protocol/machines.ts";
 
 type StepState = "pending" | "ok" | "failed";
@@ -258,10 +258,7 @@ async function launch(): Promise<void> {
     let hc: string;
     try {
       log = openLog(join(logs, "ovis.log"));
-      hc = await installCore(programs.hc, join(app.getPath("userData"), "bin"), coreEnv(process.env), log);
-      // the session it starts its core on, for whatever later asks which core is the app's (its uninstall above all)
-      writeAppSession(join(app.getPath("userData"), APP_SESSION_FILE), coreSession(process.env));
-      await startCore(hc, coreEnv(process.env), log);
+      hc = await startAppCore(programs.hc, app.getPath("userData"), coreEnv(process.env), log);
       setStatus({ core: "ok" });
     } catch (error) {
       setStatus({ core: "failed", detail: message(error) });
@@ -272,7 +269,7 @@ async function launch(): Promise<void> {
     const path = await startupPath;
     const port = await choosePort(saved.port);
     try {
-      const env = await serverEnv(process.env, { hc, stateDir, port, terminalPath: async () => path, windowSecret, ...(commandLauncher === null ? {} : { commandDir }) });
+      const env = await serverEnv(process.env, { hc, stateDir, port, appSessionFile: join(app.getPath("userData"), APP_SESSION_FILE), terminalPath: async () => path, windowSecret, ...(commandLauncher === null ? {} : { commandDir }) });
       if (quitting) return;
       // recorded as soon as it runs, so a crash of the app before it listens still leaves its pid behind
       const running = await startServer(programs, { ...env, OVIS_DESKTOP_COMMAND_RECORD: savedPath }, log, 60_000, (child) => {

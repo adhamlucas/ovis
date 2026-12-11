@@ -31,7 +31,21 @@ function ConfigMayNameSocket([string]$Path) {
 }
 try {
     $file = Join-Path $Data 'hc-session'
-    $session = if (Test-Path -LiteralPath $file -PathType Leaf) { [IO.File]::ReadAllText($file).TrimEnd("`n") } else { '' }
+    # the record (packages/hc/app-session.ts readAppRecord): the session on its first line, then the pipe the app's core
+    # listened at where it names one; a file that is no record names neither
+    $session = ''
+    $endpoint = ''
+    if ((Test-Path -LiteralPath $file -PathType Leaf) -and (Get-Item -LiteralPath $file -Force).Length -le 8192) {
+        $text = [IO.File]::ReadAllText($file)
+        $lines = @($text.TrimEnd("`n").Split("`n"))
+        if (-not $text.Contains([char]0) -and $lines.Count -le 2) {
+            $session = $lines[0]
+            if ($lines.Count -eq 2) {
+                $endpoint = $lines[1]
+                if ($endpoint.Length -gt 4096 -or -not ($endpoint.StartsWith('/') -or $endpoint.StartsWith('\\.\pipe\'))) { $session = '' }
+            }
+        }
+    }
     if ($session -cnotmatch '^[A-Za-z0-9_.-]{1,64}$' -or $session -ceq '.' -or $session -ceq '..') {
         Write-Output "this install records no hc session of its own ($file), so no herdr-core server is stopped"
         exit 0
@@ -54,6 +68,29 @@ try {
     }
     if ($pipes -cnotcontains $pipe) {
         Write-Output "no herdr-core server listens on session $session, so none is stopped; cores on other sessions keep running"
+        exit 0
+    }
+    # the app recorded where its core listened: another core of that session's name on another pipe is not the app's,
+    # and a record from before endpoints names none
+    if ($endpoint -cne $pipe) {
+        Write-Output "this install recorded $(if ($endpoint) { $endpoint } else { 'no pipe' }) for session $session, not $pipe, so no herdr-core server is stopped. $hand"
+        exit 0
+    }
+    # the hc the app's next start of its core runs (packages/hc/app-hc.ts selectedHc): the set bin\hc-current names,
+    # else the copy -Hc names, from before sets
+    $pointer = Join-Path $Data 'bin\hc-current'
+    $plain = { param($path) -not ((Get-Item -LiteralPath $path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) }
+    if ((Test-Path -LiteralPath $pointer -PathType Leaf) -and (& $plain $pointer) -and (Get-Item -LiteralPath $pointer -Force).Length -le 128) {
+        $name = [IO.File]::ReadAllText($pointer).TrimEnd("`n")
+        # only a name the app gives a set, and only a set and hc that are no links (ReparsePoint)
+        if ($name -cmatch '^hc-([0-9]+\.[0-9]+\.[0-9]+|unknown)-[0-9a-f]{8}$') {
+            $folder = Join-Path $Data "bin\$name"
+            $set = Join-Path $folder 'herdr-core.exe'
+            if ((Test-Path -LiteralPath $folder -PathType Container) -and (& $plain $folder) -and (Test-Path -LiteralPath $set -PathType Leaf) -and (& $plain $set)) { $Hc = $set }
+        }
+    }
+    if (-not (Test-Path -LiteralPath $Hc -PathType Leaf)) {
+        Write-Output "this install has no copy of hc, so the herdr-core server of session $session is not stopped. $hand"
         exit 0
     }
     $env:HC_SESSION = $session

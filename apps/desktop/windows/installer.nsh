@@ -48,7 +48,7 @@ Var pid
 ; there: it is named after this package (package.json name, as electron-updater names it).
 !macro customUnInstall
   ${ifNot} ${isUpdated}
-    ${if} ${FileExists} "$APPDATA\${PRODUCT_NAME}\bin\herdr-core.exe"
+    ${if} ${FileExists} "$APPDATA\${PRODUCT_NAME}\hc-session"
       InitPluginsDir
       File "/oname=$PLUGINSDIR\stop-ovis-core.ps1" "${PROJECT_DIR}\windows\stop-ovis-core.ps1"
       nsExec::ExecToLog /TIMEOUT=15000 '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\stop-ovis-core.ps1" -Hc "$APPDATA\${PRODUCT_NAME}\bin\herdr-core.exe" -Data "$APPDATA\${PRODUCT_NAME}"'

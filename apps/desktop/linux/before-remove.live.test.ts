@@ -30,8 +30,12 @@ interface Account {
   socketOf(session: string): string;
 }
 
-/** a scratch account whose app recorded `recorded` as its session (null: no hc-session file), with the app's copy of hc */
-function account(recorded: string | null, copy: "real" | { asked: string } = "real"): Account {
+/**
+ * a scratch account whose app recorded `recorded` as its session (null: no hc-session file), with the app's copy of hc;
+ * the record names `endpoint` as where its core listened: by default that session's socket under the account's runtime
+ * folder, null for a record from before endpoints
+ */
+function account(recorded: string | null, copy: "real" | { asked: string } = "real", endpoint?: string | null): Account {
   const { root } = coreFolder();
   const data = join(root, "home", ".config", "Ovis");
   const app = join(data, "bin", "herdr-core");
@@ -41,8 +45,9 @@ function account(recorded: string | null, copy: "real" | { asked: string } = "re
     copyFileSync(bin!, app);
     chmodSync(app, 0o755);
   } else executable(app, `#!/bin/sh\necho "$*" >> '${copy.asked}'\nexec '${bin}' "$@"\n`);
-  if (recorded !== null) writeFileSync(join(data, "hc-session"), `${recorded}\n`);
   const socketOf = (session: string) => join(root, "run", "herdr-core", `${session}.sock`);
+  const recordedAt = endpoint === undefined && recorded !== null ? socketOf(recorded) : endpoint ?? null;
+  if (recorded !== null) writeFileSync(join(data, "hc-session"), `${recorded}\n${recordedAt === null ? "" : `${recordedAt}\n`}`);
   return { root, data, copy: app, socketOf, core: (session, socket = socketOf(session)) => ({ root, env: isolatedHcEnv(root, { HC_SESSION: session, HC_SOCKET: socket }) }) };
 }
 
@@ -143,6 +148,31 @@ describe.skipIf(!bin || process.platform !== "linux")("removing the .deb, agains
     const removed = await removePackage(place, { HC_SOCKET: named.socket });
 
     expect({ exit: removed.exit, alive: pids.map((pid) => pidAlive(pid!)), answering: [await answering(own), await answering(named)] }).toEqual({ exit: 0, alive: [true, true], answering: pids });
+  }, TEST_MS);
+
+  it("stops nothing for a record that names no endpoint, as one written before endpoints", async () => {
+    const place = account("ovis", "real", null);
+    roots.push(place.root);
+    const core = await started(place.core("ovis"), place.copy);
+    const pid = core.pids[0];
+
+    const removed = await removePackage(place);
+
+    expect({ exit: removed.exit, alive: pidAlive(pid!), answering: await answering(core) }).toEqual({ exit: 0, alive: true, answering: pid });
+  }, TEST_MS);
+
+  it("stops nothing where removal works the session's socket out elsewhere than the launch recorded (no /run/user/<uid> then, one now)", async () => {
+    // the launch had no runtime folder: its core listened beside its state; removal finds the runtime folder there now,
+    // and another core of the same session name listening in it
+    const { root } = coreFolder();
+    const place = account("ovis", "real", join(root, "home", ".local", "state", "herdr-core", "ovis", "ovis.sock"));
+    roots.push(place.root, root);
+    const other = await started(place.core("ovis"));
+    const pid = other.pids[0];
+
+    const removed = await removePackage(place);
+
+    expect({ exit: removed.exit, alive: pidAlive(pid!), answering: await answering(other) }).toEqual({ exit: 0, alive: true, answering: pid });
   }, TEST_MS);
 
   it("stops nothing when the core listening at the app's session's address serves another session", async () => {

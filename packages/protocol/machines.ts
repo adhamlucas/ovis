@@ -374,12 +374,17 @@ export interface HerdrRuntimeFacts {
  * is there for `session`; nothing connects to it, since any hc command but `--version` starts a core.
  * `session` is null when HC_SESSION is not a plain name (hc refuses such names), so no path is told.
  * `bundled_unused`: the desktop app's own hc did not answer, and `version` is another hc's found in its place.
+ * `newer_waiting`: the desktop app has a newer hc than its own core runs, used the next time that core starts.
+ * `login_env_missing`: the core hands the terminals it starts by itself an environment the login does not have
+ * (an agent's NO_COLOR); they get the login's the next time the core starts.
  */
 export interface HerdrCoreFacts {
   version: string | null;
   session: string | null;
   running: boolean;
   bundled_unused?: true;
+  newer_waiting?: true;
+  login_env_missing?: true;
 }
 export interface FoundHerdrSession { socket_path: string; session?: string; label: string }
 /**

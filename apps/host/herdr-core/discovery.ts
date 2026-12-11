@@ -492,6 +492,15 @@ export async function rediscoverHc(options: Omit<FindHcOptions, "loginShellPath"
   return discoverHc(options);
 }
 
+let running: { newer_waiting?: true; login_env_missing?: true } = {};
+/** What the server running herdr-core found of its running core this run (runtime.ts), told with herdrCoreFacts. */
+export function runningCoreFacts(): { newer_waiting?: true; login_env_missing?: true } {
+  return running;
+}
+export function setRunningCoreFacts(found: { newer_waiting?: true; login_env_missing?: true }): void {
+  running = found;
+}
+
 /**
  * What this PC has of herdr-core, for Settings: never waits. Undefined until the first look for hc
  * has ended; a look older than FIND_TTL_MS starts another, and this answer stays meanwhile.
@@ -501,5 +510,5 @@ export function herdrCoreFacts(): HerdrCoreFacts | undefined {
   if (found === null) return undefined;
   const socket = coreSocket();
   // hc takes only a plain folder name for a session; anything else is not told, so no path can be
-  return { version: found.hc?.version ?? null, session: plainSession(socket.session), running: socket.running, ...(found.hc?.insteadOf ? { bundled_unused: true } : {}) };
+  return { version: found.hc?.version ?? null, session: plainSession(socket.session), running: socket.running, ...(found.hc?.insteadOf ? { bundled_unused: true } : {}), ...running };
 }

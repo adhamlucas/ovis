@@ -2,7 +2,7 @@ import { afterAll, expect, it } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
-import { coreEnvFix, coreEnvironment, coreStartEnv, envAfterCommand, fixCoreEnvironment, forCore, loginTerminalEnv, terminalEnvFor, userTerminalEnv, withShellHook, withTerminalCommand, writeShellHooks } from "./terminal-env.ts";
+import { coreEnvironment, lacksLoginEnv, coreStartEnv, envAfterCommand, forCore, loginTerminalEnv, terminalEnvFor, userTerminalEnv, withShellHook, withTerminalCommand, writeShellHooks } from "./terminal-env.ts";
 
 it("puts the desktop app's ovis command first on its terminals' PATH, once, and names it in full in OVIS_CLI", () => {
   const list = (...folders: string[]) => folders.join(delimiter);
@@ -296,31 +296,14 @@ it("starts a core in the terminal environment, found where the server's own vari
   expect(coreStartEnv(server, terminal)).toEqual({ ...server, NO_COLOR: "", PATH: "/b:/a", GH_TOKEN: "from-profile" });
 });
 
-it("finds a running core's environment wrong only where forCore patches each terminal", () => {
+it("finds a running core short of the login environment only where it hands its terminals a NO_COLOR the login does not set", () => {
   const login = { PATH: "/home/u/.local/bin:/usr/bin", EDITOR: "vim" };
-  // an agent's `hc server start`: its NO_COLOR and its short PATH
-  expect(coreEnvFix({ PATH: "/usr/bin", NO_COLOR: "1", HOME: "/home/u", AGENT: "x" }, login)).toEqual({ PATH: "/home/u/.local/bin:/usr/bin", HOME: "/home/u", AGENT: "x" });
-  expect(coreEnvFix({ PATH: "/home/u/.local/bin:/usr/bin:/opt/bin", HOME: "/home/u" }, login)).toBeNull();
-  // a PATH alone is no reason to restart: the login's can differ at every read (fnm), and forCore covers Ovis's panes
-  expect(coreEnvFix({ PATH: "/usr/bin", HOME: "/home/u" }, login)).toBeNull();
+  // an agent's `hc server start`: its NO_COLOR
+  expect(lacksLoginEnv({ PATH: "/usr/bin", NO_COLOR: "1", HOME: "/home/u" }, login)).toBe(true);
+  // a PATH alone counts for nothing: the login's can differ at every read (fnm), and forCore covers Ovis's panes
+  expect(lacksLoginEnv({ PATH: "/usr/bin", HOME: "/home/u" }, login)).toBe(false);
   // the login's own NO_COLOR is the person's choice
-  expect(coreEnvFix({ PATH: "/home/u/.local/bin:/usr/bin", NO_COLOR: "1" }, { ...login, NO_COLOR: "1" })).toBeNull();
-  // the login said nothing of PATH (the same as this server's): only the colour is the core's fault
-  expect(coreEnvFix({ PATH: "/usr/bin", NO_COLOR: "1" }, {})).toEqual({ PATH: "/usr/bin" });
-});
-
-it("restarts a core with the fixed environment only where hc takes one", async () => {
-  const restarts: unknown[] = [];
-  const hc = (features: string[]) => ({
-    hello: async () => ({ version: "0.1.23", core: { id: "c", name: "pc" }, methods: [], features }),
-    call: async (method: string, params: unknown) => { restarts.push({ method, params }); return { stopped: true }; },
-  }) as unknown as Parameters<typeof fixCoreEnvironment>[0];
-  const read = async () => ({ PATH: "/usr/bin", NO_COLOR: "1" });
-  expect(await fixCoreEnvironment(hc([]), { PATH: "/usr/bin" }, read)).toBe(false);
-  expect(await fixCoreEnvironment(hc(["restart_environment"]), { PATH: "/usr/bin", NO_COLOR: "1" }, read)).toBe(false);
-  expect(restarts).toEqual([]);
-  expect(await fixCoreEnvironment(hc(["restart_environment"]), { PATH: "/usr/bin" }, read)).toBe(true);
-  expect(restarts).toEqual([{ method: "server.restart", params: { environment: { PATH: "/usr/bin" } } }]);
+  expect(lacksLoginEnv({ PATH: "/usr/bin", NO_COLOR: "1" }, { ...login, NO_COLOR: "1" })).toBe(false);
 });
 
 it("asks a core that takes an environment on a restart, never its holder, which a restart keeps", async () => {

@@ -9,12 +9,12 @@ import { MachineScopedConnection } from "./machine-scope.ts";
 import { SeenMarker } from "../../../packages/hc/seen-label.ts";
 import { editHcConfig, hcConfigPath, withHistoryMb } from "./hc-config.ts";
 import { restoreScreenSupported, writeRestoreScreen } from "./restore-screen.ts";
-import { answeredTerminalEnv, coreEnvironment, coreStartEnv, fixCoreEnvironment, terminalEnvFor, userTerminalEnv } from "./terminal-env.ts";
+import { answeredTerminalEnv, coreEnvironment, coreStartEnv, lacksLoginEnv, terminalEnvFor, userTerminalEnv } from "./terminal-env.ts";
 import { existsSync } from "node:fs";
-import { createConnection } from "node:net";
-import { coreSocket } from "../../../packages/hc/core-socket.ts";
+import { coreAnswers, coreSocket } from "../../../packages/hc/core-socket.ts";
 import { herdrSocketPath } from "../herdr/client.ts";
-import { BUNDLED_PROBE_TIMEOUT_MS, findHc, type FoundHc } from "./discovery.ts";
+import { BUNDLED_PROBE_TIMEOUT_MS, findHc, runningCoreFacts, setRunningCoreFacts, type FoundHc } from "./discovery.ts";
+import { newerHcWaiting } from "./newer-hc.ts";
 import { adapterAddress } from "./pipe.ts";
 import { HERDR_CORE, serveRuntime } from "../runtime/capabilities.ts";
 import { holdStateFolder, refuseStateFolderEntry, StateFolderRefusal, stateFolderEntry } from "../platform/state-folder.ts";
@@ -128,31 +128,18 @@ async function reachedCore(hc: HcConnection): Promise<{ socket: string; pid: num
   }
 }
 
-/**
- * Whether a core answers on `path`: a connect, not the file, decides, as a core that crashed or was
- * killed leaves its socket file (on macOS in the state folder, also across a reboot).
- */
-function coreAnswers(path: string): Promise<boolean> {
-  return new Promise((resolve) => {
-    const probe = createConnection(path);
-    const done = (answers: boolean) => { probe.destroy(); resolve(answers); };
-    probe.setTimeout(1000, () => done(false));
-    probe.once("connect", () => done(true));
-    probe.once("error", () => done(false));
-  });
-}
-
 /** HERDR_SOCKET as this process had it before startRuntime pointed it at the adapter (null until then): a core `hc connect` starts hands its env to every pane */
 let herdrSocketBefore: { HERDR_SOCKET: string | undefined } | null = null;
 let adapterSocket: string | null = null;
 let reached: { socket: string; pid: number } | null = null;
 
 let terminalEnvironment: Record<string, string> = {};
-/** a running core's environment is fixed once per server (fixCoreEnvironment), never again after its restart */
-let coreEnvironmentFixed = false;
-let coreFix: Promise<void> = Promise.resolve();
-export function coreEnvironmentSettled(): Promise<void> {
-  return coreFix;
+/** the run of the server's core that is current: what an earlier run found of its core is dropped */
+let run = 0;
+let facts: Promise<void> = Promise.resolve();
+/** Settles once what this run finds of its running core for Settings (discovery.ts runningCoreFacts) is told. */
+export function coreFactsSettled(): Promise<void> {
+  return facts;
 }
 
 let connection: HcConnection | null = null;
@@ -333,19 +320,22 @@ export async function startRuntime(stateDirGiven: string, agents: RuntimeAgents,
     throw error;
   }
   const won = hc!;
-  // only a start that won the folder and its address reaches the core to fix its environment
-  // a core someone else started (an agent's `hc server start`) hands its own NO_COLOR or short PATH to the terminals hc
-  // starts by itself: restarted once with the login's, its programs running on, where the login shell was read
-  if (coreRuns && unix && hcMachine() === null && !coreEnvironmentFixed) {
-    coreEnvironmentFixed = true;
-    coreFix = reading.then(async () => {
-      const source = hcEnv() ?? process.env;
-      const read = answeredTerminalEnv(source);
-      if (read === null || connection !== won) return;
-      // the read keeps only what differs from this server's own: a PATH it left out is this server's
-      const login = { ...(source["PATH"] ? { PATH: source["PATH"] } : {}), ...read };
-      if (await fixCoreEnvironment(won, login)) console.log("[herdr-core] restarted the running core with the login shell's PATH and colour; its programs kept running");
-    }).catch((error: unknown) => console.warn(`[herdr-core] the running core's environment could not be fixed: ${error instanceof Error ? error.message : String(error)}`));
+  // What Settings says of this PC's running core, found once per run and dropped with it. No core is restarted: no
+  // process of Ovis starts one as its own child (`hc connect` and `hc server start` leave it to a process of its own), so
+  // nothing here can prove which core a restart would reach. A core that hands the terminals it starts by itself a
+  // NO_COLOR the login does not set keeps it until it stops; Ovis's own terminals get colour back meanwhile (forCore)
+  if (unix && hcMachine() === null) {
+    const current = ++run;
+    const source = hcEnv() ?? process.env;
+    const told = (found: { newer_waiting?: true; login_env_missing?: true }) => { if (current === run) setRunningCoreFacts({ ...runningCoreFacts(), ...found }); };
+    facts = Promise.all([
+      won.hello().then((hello) => newerHcWaiting(hello.version, process.env, source)).then((newer) => told(newer ? { newer_waiting: true } : {})),
+      reading.then(async () => {
+        const login = answeredTerminalEnv(source);
+        const core = coreRuns && login !== null ? await coreEnvironment(won) : null;
+        if (core !== null && login !== null && lacksLoginEnv(core, login)) told({ login_env_missing: true });
+      }),
+    ]).then(() => {}, (error: unknown) => console.warn(`[herdr-core] what Settings says of the running core could not be read: ${error instanceof Error ? error.message : String(error)}`));
   }
   const held = presence;
   const answers = core!;
@@ -384,6 +374,8 @@ export async function startRuntime(stateDirGiven: string, agents: RuntimeAgents,
     marker = null;
     terminalEnvironment = {};
     serveRuntime(null);
+    run++;
+    setRunningCoreFacts({});
     reached = null;
     found = null;
     search = null;

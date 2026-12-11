@@ -238,7 +238,7 @@ function statusPids(out: string): number[] {
 const surelyRuns = (pids: number[], socket: string) => pids.length > 0 && pids.every(pidAlive) && existsSync(socket);
 
 /** until `done()` holds or `waitMs` passed: hc's core and holder are daemons, whose exit no event announces */
-async function settle(done: () => boolean, waitMs: number): Promise<void> {
+export async function settle(done: () => boolean, waitMs: number): Promise<void> {
   const deadline = Date.now() + waitMs;
   while (!done() && Date.now() < deadline) await Bun.sleep(25);
 }

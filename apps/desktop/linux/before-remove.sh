@@ -13,14 +13,50 @@
 # (app-session.test.ts runs app_session and session_socket against the TypeScript).
 HAND="To stop it yourself: check which core listens on that session's socket, then run hc server stop with HC_SOCKET set to it."
 
-app_session() {
-  local name
+# the record in hc-session $1, as app-session.ts readAppRecord reads it: the session on its first line, then the
+# endpoint the app's core listened at where the record names one (an absolute socket path, or a pipe); nothing for a
+# file that is no record
+app_record() {
+  local text session endpoint=""
   [ -f "$1" ] || return 0
-  # a NUL byte, which the shell would drop from the name, makes it no record at all
+  [ "$(wc -c < "$1")" -le 8192 ] 2>/dev/null || return 0
+  # a NUL byte, which the shell would drop, makes it no record at all
   [ "$(wc -c < "$1")" -eq "$(tr -d '\000' < "$1" | wc -c)" ] 2>/dev/null || return 0
-  name="$(cat -- "$1" 2>/dev/null)" || return 0
-  case "$name" in '' | . | .. | *[!A-Za-z0-9_.-]*) return 0 ;; esac
-  [ "${#name}" -gt 64 ] || printf '%s\n' "$name"
+  text="$(cat -- "$1" 2>/dev/null)" || return 0
+  session="${text%%$'\n'*}"
+  if [ "$session" != "$text" ]; then
+    endpoint="${text#*$'\n'}"
+    case "$endpoint" in '' | *$'\n'*) return 0 ;; esac
+    [ "${#endpoint}" -le 4096 ] || return 0
+    case "$endpoint" in /* | '\\.\pipe\'*) ;; *) return 0 ;; esac
+  fi
+  case "$session" in '' | . | .. | *[!A-Za-z0-9_.-]*) return 0 ;; esac
+  [ "${#session}" -le 64 ] || return 0
+  printf '%s\n%s\n' "$session" "$endpoint"
+}
+
+app_session() {
+  app_record "$1" | sed -n 1p
+}
+
+app_endpoint() {
+  app_record "$1" | sed -n 2p
+}
+
+# the hc the app's next start of its core runs, as packages/hc/app-hc.ts selectedHc finds it: the set bin/hc-current
+# names, else the copy in bin from before sets; nothing when neither is there
+app_hc() {
+  local bin="$1/bin" name
+  if [ -f "$bin/hc-current" ] && [ ! -L "$bin/hc-current" ] && [ "$(wc -c < "$bin/hc-current")" -le 128 ] 2>/dev/null; then
+    # only a name the app gives a set, and only a set and hc that are no links
+    name="$(head -c 128 -- "$bin/hc-current" 2>/dev/null)"
+    if [[ $name =~ ^hc-([0-9]+\.[0-9]+\.[0-9]+|unknown)-[0-9a-f]{8}$ ]] && [ -d "$bin/$name" ] && [ ! -L "$bin/$name" ] && [ -f "$bin/$name/herdr-core" ] && [ ! -L "$bin/$name/herdr-core" ]; then
+      printf '%s\n' "$bin/$name/herdr-core"
+      return 0
+    fi
+  fi
+  [ -f "$bin/herdr-core" ] && [ ! -L "$bin/herdr-core" ] && printf '%s\n' "$bin/herdr-core"
+  return 0
 }
 
 # the folder's trailing slashes dropped, as path.join leaves them
@@ -97,7 +133,7 @@ peer_serves() {
 }
 
 stop_app_core() {
-  local hc="$1" user="$2" data="$3" session socket inodes holders pid out code
+  local user="$1" data="$2" hc session endpoint socket inodes holders pid out code
   session="$(app_session "$data/hc-session")"
   if [ -z "$session" ]; then
     echo "Ovis: this install records no hc session of its own ($data/hc-session), so no herdr-core server is stopped for $user."
@@ -112,6 +148,12 @@ stop_app_core() {
     return 0
   fi
   socket="$(session_socket "$session")"
+  # the app recorded where its core listened: another core of that session's name somewhere else is not the app's
+  endpoint="$(app_endpoint "$data/hc-session")"
+  if [ "$endpoint" != "$socket" ]; then
+    echo "Ovis: this install recorded ${endpoint:-no address} for session $session, not $socket where removal finds it, so no herdr-core server is stopped for $user. $HAND"
+    return 0
+  fi
   if ! inodes="$(listening_inodes "$socket" 2>/dev/null)"; then
     echo "Ovis: could not read the list of listening sockets, so the herdr-core server of session $session for $user is not stopped. $HAND"
     return 0
@@ -135,6 +177,11 @@ stop_app_core() {
       return 0
     fi
   done
+  hc="$(app_hc "$data")"
+  if [ -z "$hc" ] || [ ! -x "$hc" ]; then
+    echo "Ovis: this install has no copy of hc, so the herdr-core server of session $session for $user is not stopped. $HAND"
+    return 0
+  fi
   out="$(HC_SOCKET="$socket" HC_SESSION="$session" "$hc" server stop 2>/dev/null)"
   code=$?
   case "$code:$out" in
@@ -153,14 +200,13 @@ uid="$(printf '%s' "$entry" | cut -d: -f3)"
 home="$(printf '%s' "$entry" | cut -d: -f6)"
 [ "$uid" != 0 ] || exit 0
 data="$home/.config/Ovis"
-hc="$data/bin/herdr-core"
-[ -n "$user" ] && [ -x "$hc" ] || exit 0
+[ -n "$user" ] && [ -d "$data" ] || exit 0
 
 runtime="/run/user/$uid"
 [ -d "$runtime" ] || runtime=""
 command -v runuser >/dev/null 2>&1 || exit 0
 timeout 20 runuser -u "$user" -- env -i HOME="$home" USER="$user" LOGNAME="$user" PATH=/usr/local/bin:/usr/bin:/bin \
-  ${runtime:+XDG_RUNTIME_DIR="$runtime"} HAND="$HAND" /bin/bash -c "$(declare -f app_session session_socket config_names_socket listening_inodes socket_holders peer_serves stop_app_core); stop_app_core \"\$@\"" \
-  stop_app_core "$hc" "$user" "$data" \
+  ${runtime:+XDG_RUNTIME_DIR="$runtime"} HAND="$HAND" /bin/bash -c "$(declare -f app_record app_session app_endpoint app_hc session_socket config_names_socket listening_inodes socket_holders peer_serves stop_app_core); stop_app_core \"\$@\"" \
+  stop_app_core "$user" "$data" \
   || echo "Ovis: could not check the herdr-core server of this install for $user; it may still run. $HAND"
 exit 0

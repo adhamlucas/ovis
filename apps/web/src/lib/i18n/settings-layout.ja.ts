@@ -40,6 +40,8 @@ export const SETTINGS_LAYOUT_JA: Record<string, string> = {
   "In use": "使用中",
   "herdr's TUI server is not running: start herdr after the switch.": "herdr の TUI サーバーは動いていません。切り替えた後で herdr を起動してください。",
   "herdr's TUI server is not running.": "herdr の TUI サーバーは動いていません。",
+  "A newer terminal engine is installed; it will be used the next time the engine starts.": "より新しいターミナルエンジンがインストールされています。次にエンジンが起動するときに使われます。",
+  "Terminals pick up your login environment the next time the engine starts.": "ターミナルは、次にエンジンが起動するときにログイン環境を引き継ぎます。",
 
   "Enter {min}–{max}px": "{min}–{max}px の範囲で入力してください。",
 };
