@@ -3,7 +3,7 @@ import type { TelemetryOpenWay } from "../../../../../packages/protocol/telemetr
 import { usageCounters } from "../usageCounters.ts";
 import { collapsedKey } from "../../components/MachineHeader.tsx";
 import { accountDevice, withAccountDevice } from "../account/accountDevice.ts";
-import type { SignInKey } from "../account/store.ts";
+import type { SignInKey } from "../../../../../packages/account/store.ts";
 import type { PcNameSources } from "../pcNames.ts";
 import { serverIdOfPath } from "../shellMode.ts";
 import { keepRosterFeed } from "../rosterFeed.ts";

@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
 
-import { AccountService } from "../lib/account/service.ts";
-import { memoryAccountStore, memoryLock, type AccountSession } from "../lib/account/store.ts";
+import { AccountService } from "../../../../packages/account/service.ts";
+import { memoryAccountStore, memoryLock, type AccountSession } from "../../../../packages/account/store.ts";
 import { translate } from "../lib/i18n.ts";
 import { accountListsOf, accountLimitsOf, formatAccountLimits, formatRelayBytes, probeUntilReachable, reachabilityProbe, REPROBE_MS } from "./AccountSection.tsx";
 

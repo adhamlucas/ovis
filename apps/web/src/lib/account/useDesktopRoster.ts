@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { drivenHere, isWindowPc, type Machine } from "../../../../../packages/protocol/machines.ts";
-import { ACCOUNT_SIGN_OUT_EVENT } from "./service.ts";
-import { ACCOUNT_SESSION_EVENT, indexedAccountStore } from "./store.ts";
+import { ACCOUNT_SIGN_OUT_EVENT } from "../../../../../packages/account/service.ts";
+import { ACCOUNT_SESSION_EVENT, indexedAccountStore } from "../../../../../packages/account/store.ts";
 
 /**
  * The local sign-in owns the window PCs, not the lifetime of the server's signs stream. Until the stored sign-in has been

@@ -1,7 +1,7 @@
 /** Pieces the phone dialog's screens share: the sign-in link, the PC's address and scan button, and the relay and code routes a phone joins by. */
 import { useEffect, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import { Check, Copy, RefreshCw, Smartphone } from "lucide-react";
-import type { AccountProvider } from "../lib/account/store.ts";
+import type { AccountProvider } from "../../../../packages/account/store.ts";
 import { requestRelayOffer, startPairing, type RelayOffer } from "../lib/api.ts";
 import { copyText } from "../lib/clipboard.ts";
 import { useT } from "../lib/i18n.ts";

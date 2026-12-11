@@ -7,7 +7,7 @@ import type { AccountMoveRequest, AccountMoveStatus, RelayStatus } from "../../.
 import { MOVE_STATUS_MS } from "../lib/account/movePc.ts";
 import { exportPublicKey, generateKeyPair } from "../../../../packages/mux/relay-e2ee.ts";
 import { deriveServerId } from "../../../../packages/crypto/relay-server-proof.ts";
-import { indexedAccountStore } from "../lib/account/store.ts";
+import { indexedAccountStore } from "../../../../packages/account/store.ts";
 import { useLinkPageSignIn } from "../lib/account/useLinkPageSignIn.ts";
 import { handOverReturn } from "../lib/account/ownWindow.ts";
 import { fakeIndexedDB } from "../lib/indexedDB.fake.ts";

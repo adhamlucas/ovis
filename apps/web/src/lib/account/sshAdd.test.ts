@@ -4,9 +4,9 @@ import { FakeAccountService } from "../../../../../packages/mux/account-service-
 import type { AccountAddTarget } from "../../../../../packages/protocol/machines.ts";
 import { exportPublicKey, generateKeyPair, importPublicKey } from "../../../../../packages/mux/relay-e2ee.ts";
 import { deriveServerId } from "../../../../../packages/crypto/relay-server-proof.ts";
-import { AccountService } from "./service.ts";
+import { AccountService } from "../../../../../packages/account/service.ts";
 import { addOverSsh, sshAddListed, sshAddOffered, type SshTake } from "./sshAdd.ts";
-import { memoryAccountStore } from "./store.ts";
+import { memoryAccountStore } from "../../../../../packages/account/store.ts";
 
 const ACCOUNT = "acct_1";
 const SERVICE = "https://account.test";

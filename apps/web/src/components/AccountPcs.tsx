@@ -5,9 +5,9 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { ChevronRight } from "lucide-react";
 
 import { ACCOUNT_PCS_CHANGED_EVENT, type MyPc } from "../lib/account/myPcs.ts";
-import type { AccountService } from "../lib/account/service.ts";
-import { SignedOutError } from "../lib/account/service-wire.ts";
-import type { AccountProvider, AccountSession } from "../lib/account/store.ts";
+import type { AccountService } from "../../../../packages/account/service.ts";
+import { SignedOutError } from "../../../../packages/account/service-wire.ts";
+import type { AccountProvider, AccountSession } from "../../../../packages/account/store.ts";
 import { useT } from "../lib/i18n.ts";
 import { nameTails } from "../lib/pcNames.ts";
 import { pcRow, type PcRow } from "../lib/relay/pcRow.ts";

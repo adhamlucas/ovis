@@ -11,6 +11,7 @@
     "@ovis/crypto": "workspace:*",
     "@ovis/mux": "workspace:*",
     "@ovis/ghostty-wasm": "workspace:*",
-    "@ovis/fap-link": "workspace:*"
+    "@ovis/fap-link": "workspace:*",
+    "@ovis/account": "workspace:*"
   }
 }

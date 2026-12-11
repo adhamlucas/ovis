@@ -3,11 +3,11 @@ import { FakeAccountService, WEB_REDIRECT } from "../../../../../packages/mux/ac
 import { generateKeyPair } from "../../../../../packages/mux/relay-e2ee.ts";
 import { deriveServerId } from "../../../../../packages/crypto/relay-server-proof.ts";
 import { deleteAccount } from "./deleteAccount.ts";
-import { AccountService } from "./service.ts";
-import { SignedOutError } from "./service-wire.ts";
-import { beginSignIn, finishSignIn, signInReturn } from "./signin.ts";
-import type { AccountProvider, AccountStore } from "./store.ts";
-import { memoryAccountStore, memoryLock } from "./store.ts";
+import { AccountService } from "../../../../../packages/account/service.ts";
+import { SignedOutError } from "../../../../../packages/account/service-wire.ts";
+import { beginSignIn, finishSignIn, signInReturn } from "../../../../../packages/account/signin.ts";
+import type { AccountProvider, AccountStore } from "../../../../../packages/account/store.ts";
+import { memoryAccountStore, memoryLock } from "../../../../../packages/account/store.ts";
 
 const SERVICE = "https://account.example";
 

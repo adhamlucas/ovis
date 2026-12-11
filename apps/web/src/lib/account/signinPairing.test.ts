@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import { FakeAccountService, WEB_REDIRECT } from "../../../../../packages/mux/account-service-fake.ts";
 import type { RelayOffer } from "../../../../../packages/mux/relay-offer.ts";
-import { beginSignIn, finishSignIn, SIGN_IN_MS, signInReturn, takePendingSignIn } from "./signin.ts";
-import { memoryAccountStore, type PendingPairing } from "./store.ts";
+import { beginSignIn, finishSignIn, SIGN_IN_MS, signInReturn, takePendingSignIn } from "../../../../../packages/account/signin.ts";
+import { memoryAccountStore, type PendingPairing } from "../../../../../packages/account/store.ts";
 
 const SERVICE = "https://account.example";
 const offer: RelayOffer = { v: 1, server_id: "a".repeat(32), server_public_key: "key", relay: "wss://relay.example", name: "Desk", code: "123456", admission: 1 };

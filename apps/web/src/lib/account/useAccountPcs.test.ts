@@ -2,9 +2,9 @@ import { afterEach, beforeEach, expect, it } from "bun:test";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { generateKeyPair } from "../../../../../packages/mux/relay-e2ee.ts";
 import { deriveServerId } from "../../../../../packages/crypto/relay-server-proof.ts";
-import { AccountService } from "./service.ts";
-import { SignedOutError, type DirectoryPc } from "./service-wire.ts";
-import { memoryAccountStore, type AccountSession } from "./store.ts";
+import { AccountService } from "../../../../../packages/account/service.ts";
+import { SignedOutError, type DirectoryPc } from "../../../../../packages/account/service-wire.ts";
+import { memoryAccountStore, type AccountSession } from "../../../../../packages/account/store.ts";
 import { signedInAccount } from "./useAccountPcs.ts";
 
 const saved = Object.getOwnPropertyDescriptor(globalThis, "navigator");

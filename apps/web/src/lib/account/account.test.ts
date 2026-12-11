@@ -2,13 +2,13 @@ import { describe, expect, it, spyOn } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DEVICE_CODE_TTL_S, FakeAccountService, WEB_REDIRECT } from "../../../../../packages/mux/account-service-fake.ts";
-import { startDeviceSignIn, startLinkPageSignIn } from "./deviceSignIn.ts";
+import { startDeviceSignIn, startLinkPageSignIn } from "../../../../../packages/account/deviceSignIn.ts";
 import type { RelayDevice } from "../relay/device.ts";
 import { myPcs, OFFLINE_AFTER_MS } from "./myPcs.ts";
-import { accountNow, AccountService, indexedAccountService } from "./service.ts";
-import { accountProvidersOf, AccountServiceError, AccountServiceUnreachableError, accountServiceOf, pcAccountServiceOf, shellAccountServiceOf, SignedOutError } from "./service-wire.ts";
-import { beginSignIn, finishOwnSignIn, finishSignIn, SignInError, signInReturn } from "./signin.ts";
-import { memoryAccountStore, memoryLock, type AccountStore } from "./store.ts";
+import { accountNow, AccountService, indexedAccountService } from "../../../../../packages/account/service.ts";
+import { accountProvidersOf, AccountServiceError, AccountServiceUnreachableError, accountServiceOf, pcAccountServiceOf, shellAccountServiceOf, SignedOutError } from "../../../../../packages/account/service-wire.ts";
+import { beginSignIn, finishOwnSignIn, finishSignIn, SignInError, signInReturn } from "../../../../../packages/account/signin.ts";
+import { memoryAccountStore, memoryLock, type AccountStore } from "../../../../../packages/account/store.ts";
 import { desktopProviders } from "./desktop.ts";
 
 const SERVICE = "https://account.example";
@@ -573,7 +573,7 @@ describe("the account key", () => {
     const opens = (file: string) => [...readFileSync(join(root, file), "utf8").matchAll(/indexedDB\.open\(([^)]*)\)/g)].map(([, args]) => args);
     expect(opens("public/sw.js")).toEqual(['"ovis-relay", 2']);
     expect(opens("src/lib/relay/device.ts")).toEqual(['"ovis-relay", 2']);
-    expect(opens("src/lib/account/store.ts")).toEqual(["DATABASE, 1"]);
+    expect(opens("../../packages/account/store.ts")).toEqual(["DATABASE, 1"]);
   });
 });
 

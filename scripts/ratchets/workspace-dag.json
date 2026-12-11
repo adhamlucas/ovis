@@ -1,6 +1,11 @@
 {
-  "hcDependencies": ["packages/protocol"],
-  "bundled": ["apps/desktop", "apps/mobile"],
+  "hcDependencies": [
+    "packages/protocol"
+  ],
+  "bundled": [
+    "apps/desktop",
+    "apps/mobile"
+  ],
   "leaves": [
     "packages/crypto",
     "packages/fap-link",
@@ -13,9 +18,6 @@
       ],
       "apps/tui": [
         "**"
-      ],
-      "apps/web": [
-        "src/lib/account/**"
       ]
     },
     "apps/desktop": {

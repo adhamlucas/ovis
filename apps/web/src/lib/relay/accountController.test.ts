@@ -7,7 +7,7 @@ import { exportPublicKey, generateKeyPair } from "../../../../../packages/mux/re
 import { deriveServerId } from "../../../../../packages/crypto/relay-server-proof.ts";
 import { RelayShell, type RelayShellProps } from "../../components/RelayShell.tsx";
 import { keepKnownPcs } from "../account/knownPcs.ts";
-import { indexedAccountStore, memoryAccountStore } from "../account/store.ts";
+import { indexedAccountStore, memoryAccountStore } from "../../../../../packages/account/store.ts";
 import { useHostedSignIn, type HostedSignIn } from "../account/hostedSignIn.ts";
 import type { RelayDevice, ShellDeviceStore } from "./device.ts";
 import { mountRelayShell, type RelayShellMount } from "./shell.tsx";

@@ -6,8 +6,8 @@ import { ACCOUNT_ENROLL_MAX, AccountRecordError, isAccountKeyEncoding, newRecord
 import type { AddRecord, LinkRecord, RemoveRecord } from "../../../../../packages/crypto/account-records.ts";
 import { isSignInMethod, type SignInMethod } from "../../../../../packages/protocol/account-devices-api.ts";
 import type { RelayDevice, RelayDeviceStore } from "../relay/device.ts";
-import type { AccountService } from "./service.ts";
-import type { AccountKey, AccountStore } from "./store.ts";
+import type { AccountService } from "../../../../../packages/account/service.ts";
+import type { AccountKey, AccountStore } from "../../../../../packages/account/store.ts";
 
 export type PcFetch = (input: string, init?: RequestInit) => Promise<Response>;
 

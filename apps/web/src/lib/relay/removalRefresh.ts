@@ -1,6 +1,6 @@
 import { accountDevice } from "../account/accountDevice.ts";
 import type { MyPc } from "../account/myPcs.ts";
-import type { SignInKey } from "../account/store.ts";
+import type { SignInKey } from "../../../../../packages/account/store.ts";
 import type { Transport } from "../transport.ts";
 import type { RelayDevice } from "./device.ts";
 import { pairingTakesOver } from "./pcHub.ts";

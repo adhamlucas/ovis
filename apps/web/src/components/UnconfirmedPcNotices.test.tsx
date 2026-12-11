@@ -5,10 +5,10 @@ import { FakeAccountService, PC_NEW_MS, WEB_REDIRECT } from "../../../../package
 import { generateKeyPair } from "../../../../packages/mux/relay-e2ee.ts";
 import { deriveServerId } from "../../../../packages/crypto/relay-server-proof.ts";
 import type { MyPc } from "../lib/account/myPcs.ts";
-import { AccountService } from "../lib/account/service.ts";
+import { AccountService } from "../../../../packages/account/service.ts";
 import type { AccountOs } from "../../../../packages/protocol/account-asker.ts";
-import { beginSignIn, finishSignIn, signInReturn } from "../lib/account/signin.ts";
-import { memoryAccountStore, memoryLock, newKey, type AccountProvider, type AccountStore } from "../lib/account/store.ts";
+import { beginSignIn, finishSignIn, signInReturn } from "../../../../packages/account/signin.ts";
+import { memoryAccountStore, memoryLock, newKey, type AccountProvider, type AccountStore } from "../../../../packages/account/store.ts";
 import { accountOpenablePcs } from "../lib/relay/pcPick.ts";
 import { readSeenPcs } from "../lib/account/seenPcs.ts";
 import { SettingsProvider } from "../lib/settings.ts";

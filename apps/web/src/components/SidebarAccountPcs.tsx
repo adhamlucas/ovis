@@ -4,7 +4,7 @@ import { Monitor } from "lucide-react";
 import "./Machines.css";
 import "./SidebarAccountPcs.css";
 
-import { ACCOUNT_SESSION_EVENT, indexedAccountStore } from "../lib/account/store.ts";
+import { ACCOUNT_SESSION_EVENT, indexedAccountStore } from "../../../../packages/account/store.ts";
 import { CheckOpenAgain, AddBack, usePagePcs, type PageAccountRow } from "./PagePcs.tsx";
 import { StatusDot } from "./StatusDot.tsx";
 import { pcWordText } from "./relayPcState.tsx";

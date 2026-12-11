@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import type { AccountView } from "./shellState.ts";
-import { memoryAccountStore, type AccountSession, type AccountStore } from "../account/store.ts";
+import { memoryAccountStore, type AccountSession, type AccountStore } from "../../../../../packages/account/store.ts";
 import { createAccountController } from "./accountController.ts";
 import type { ShellDeviceStore } from "./device.ts";
 import { createShellTestPage } from "./shell.test.tsx";

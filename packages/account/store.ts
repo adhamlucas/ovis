@@ -5,9 +5,9 @@
  * (relay/device.ts) is shared with the service worker at a fixed version, and the worker never
  * opens this one.
  */
-import { exportAccountKey } from "../../../../../packages/crypto/account-records.ts";
-import type { AddRecord, RemoveRecord } from "../../../../../packages/crypto/account-records.ts";
-import type { RelayOffer } from "../../../../../packages/mux/relay-offer.ts";
+import { exportAccountKey } from "../crypto/account-records.ts";
+import type { AddRecord, RemoveRecord } from "../crypto/account-records.ts";
+import type { RelayOffer } from "../mux/relay-offer.ts";
 
 export interface AccountKey {
   readonly private_key: CryptoKey;

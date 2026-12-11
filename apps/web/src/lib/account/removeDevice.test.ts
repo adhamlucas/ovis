@@ -1,9 +1,9 @@
 import { expect, it } from "bun:test";
 import { act, createElement } from "react";
 import { openPage } from "../page.fixture.ts";
-import type { RegisteredDevice } from "./registeredDevices.ts";
+import type { RegisteredDevice } from "../../../../../packages/account/registeredDevices.ts";
 import { unlistedAccountKeys, useAccountDevices, type AccountDevices } from "./removeDevice.ts";
-import type { AccountSession } from "./store.ts";
+import type { AccountSession } from "../../../../../packages/account/store.ts";
 
 const registered = (key: string, no: number): RegisteredDevice => ({ key, no, label: "", os: null, lastUse: null, current: false });
 

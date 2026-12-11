@@ -15,7 +15,7 @@ import { clearPcRefusal, onPcRefusals, pcRefusal, pcRefusals, refusePc } from ".
 import { usePageVisible } from "../visibility.ts";
 import { backoffDelay } from "../ws.ts";
 import { accountDevice } from "./accountDevice.ts";
-import type { AccountStore } from "./store.ts";
+import type { AccountStore } from "../../../../../packages/account/store.ts";
 
 /**
  * Why a window open failed, as the row says it, and whether its checks go on offering it again. A changed security offer

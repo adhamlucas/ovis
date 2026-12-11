@@ -5,9 +5,9 @@ import { RelayShell, type RelayShellProps } from "../../components/RelayShell.ts
 import { encodeOffer, type RelayOffer } from "../../../../../packages/mux/relay-offer.ts";
 import { exportPublicKey, generateKeyPair } from "../../../../../packages/mux/relay-e2ee.ts";
 import { deriveServerId } from "../../../../../packages/crypto/relay-server-proof.ts";
-import { beginSignIn, finishSignIn, signInReturn } from "../account/signin.ts";
+import { beginSignIn, finishSignIn, signInReturn } from "../../../../../packages/account/signin.ts";
 import { moveQueryToFragment } from "../pageQuery.ts";
-import { memoryAccountStore, type AccountStore } from "../account/store.ts";
+import { memoryAccountStore, type AccountStore } from "../../../../../packages/account/store.ts";
 import { bootRelayShell, takeEntryUrl } from "./boot.ts";
 import type { ShellDeviceStore } from "./device.ts";
 import { mountRelayShell } from "./shell.tsx";

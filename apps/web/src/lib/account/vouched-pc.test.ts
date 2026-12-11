@@ -3,8 +3,8 @@ import { bytesToHex } from "@noble/hashes/utils.js";
 import { exportPublicKey, generateKeyPair } from "../../../../../packages/mux/relay-e2ee.ts";
 import { deriveServerId } from "../../../../../packages/crypto/relay-server-proof.ts";
 import type { RelayDevice } from "../relay/device.ts";
-import type { AccountService } from "./service.ts";
-import type { DirectoryPc } from "./service-wire.ts";
+import type { AccountService } from "../../../../../packages/account/service.ts";
+import type { DirectoryPc } from "../../../../../packages/account/service-wire.ts";
 import { vouchedPcName } from "./vouched-pc.ts";
 
 const ACCOUNT = "acct_1";

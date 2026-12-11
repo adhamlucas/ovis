@@ -1,8 +1,8 @@
 import { FakeAccountService, WEB_REDIRECT } from "../../../../../packages/mux/account-service-fake.ts";
 import type { KeyPcsDeps } from "./desktopPcs.ts";
-import { AccountService } from "./service.ts";
-import { beginSignIn, finishSignIn, signInReturn } from "./signin.ts";
-import { memoryAccountStore, memoryLock, type AccountStore } from "./store.ts";
+import { AccountService } from "../../../../../packages/account/service.ts";
+import { beginSignIn, finishSignIn, signInReturn } from "../../../../../packages/account/signin.ts";
+import { memoryAccountStore, memoryLock, type AccountStore } from "../../../../../packages/account/store.ts";
 
 const SERVICE = "https://account.example";
 

@@ -6,9 +6,9 @@ import { answerMachineSetup, fetchHealth, fetchMachineSetup, fetchPcInstall, sta
 import { apiFetch } from "../lib/api-request-id.ts";
 import { pcAccountStatus } from "../lib/account/join.ts";
 import { accountServiceHere } from "../lib/account/ownWindow.ts";
-import { AccountService } from "../lib/account/service.ts";
+import { AccountService } from "../../../../packages/account/service.ts";
 import { addOverSsh, sshAddListed, type SshAddOutcome } from "../lib/account/sshAdd.ts";
-import { indexedAccountStore, type AccountSession } from "../lib/account/store.ts";
+import { indexedAccountStore, type AccountSession } from "../../../../packages/account/store.ts";
 import { hostKeyFingerprints } from "../lib/hostKey.ts";
 import { useAnnouncedText } from "../lib/useAnnouncedText.ts";
 import { usePhoneSheetBack } from "../lib/sheetHistory.ts";

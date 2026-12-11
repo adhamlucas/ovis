@@ -7,9 +7,9 @@ import { nativeTransport, setTransport } from "../transport.ts";
 import { AddPcWaitOver, addInOnePress, ownWindowHere, keepAddPcWaiting, listOfferedPc, listThisPc, onAddPcWaiting, pagePc, pcAnswers, reopenAddWindow } from "./addThisPc.ts";
 import { FakeAccountService } from "../../../../../packages/mux/account-service-fake.ts";
 import { readSeenPcs } from "./seenPcs.ts";
-import { AccountService } from "./service.ts";
-import { AccountServiceError } from "./service-wire.ts";
-import { memoryAccountStore, memoryLock } from "./store.ts";
+import { AccountService } from "../../../../../packages/account/service.ts";
+import { AccountServiceError } from "../../../../../packages/account/service-wire.ts";
+import { memoryAccountStore, memoryLock } from "../../../../../packages/account/store.ts";
 
 afterEach(() => setTransport(nativeTransport));
 

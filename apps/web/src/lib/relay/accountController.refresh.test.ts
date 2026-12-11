@@ -3,7 +3,7 @@ import { exportPublicKey, generateKeyPair, importPublicKey } from "../../../../.
 import { deriveServerId } from "../../../../../packages/crypto/relay-server-proof.ts";
 import { knownPcs } from "../account/knownPcs.ts";
 import { newRecordId, signAccountRecord } from "../../../../../packages/crypto/account-records.ts";
-import { memoryAccountStore, newKey, type AccountSession, type AccountStore } from "../account/store.ts";
+import { memoryAccountStore, newKey, type AccountSession, type AccountStore } from "../../../../../packages/account/store.ts";
 import { createAccountController } from "./accountController.ts";
 import type { RelayDevice, ShellDeviceStore } from "./device.ts";
 import type { AccountView } from "./shellState.ts";

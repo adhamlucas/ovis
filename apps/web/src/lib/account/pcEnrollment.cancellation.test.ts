@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
 import { enrollPc } from "./join.ts";
-import { memoryAccountStore } from "./store.ts";
+import { memoryAccountStore } from "../../../../../packages/account/store.ts";
 
 const plan = { account: "account", done: [], introduce: {
   keys: ["key-already-admitted"],

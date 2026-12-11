@@ -15,7 +15,7 @@ export const ACCOUNT_PROVIDERS = ["github", "google", "apple"];
 
 /** The sign-ins a `/v1/providers` answer names, in the app's order, or null for an answer that names nothing readable. */
 export function listedProviders(body) {
-  // the hosted app's own reading (src/lib/account/store.ts): an answer without both lists names nothing
+  // the hosted app's own reading (packages/account/store.ts): an answer without both lists names nothing
   if (typeof body !== "object" || body === null || !Array.isArray(body.providers) || !Array.isArray(body.device)) return null;
   return ACCOUNT_PROVIDERS.filter((provider) => body.providers.includes(provider));
 }
@@ -289,7 +289,7 @@ const OFFER = "#offer=";
 const SCOPE = /^\/s\/([0-9a-f]{32})\/?$/;
 /** a PC's page that asks for that provider's sign-in first (the QR code a PC in an account shows): no key, code or token */
 const SIGN_IN = /^#sign-in=[a-z]{1,32}$/;
-/** the user code of an account service's link page, as a PC's sign-in checks it (src/lib/account/deviceSignIn.ts) */
+/** the user code of an account service's link page, as a PC's sign-in checks it (packages/account/deviceSignIn.ts) */
 const USER_CODE = /^[A-Z0-9-]{4,16}$/;
 
 /**

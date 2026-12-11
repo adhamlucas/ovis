@@ -1,10 +1,10 @@
 import { seedOpenCaches } from "./openCaches.fixture.ts";
-import { newKey } from "../account/store.ts";
+import { newKey } from "../../../../../packages/account/store.ts";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { act, createElement, useEffect } from "react";
 import type { Machine } from "../../../../../packages/protocol/machines.ts";
 import type { MyPc } from "../account/myPcs.ts";
-import type { SignInKey } from "../account/store.ts";
+import type { SignInKey } from "../../../../../packages/account/store.ts";
 import { fakeIndexedDB } from "../indexedDB.fake.ts";
 import { openPage } from "../page.fixture.ts";
 import { AccountOpenUnsupportedError } from "../../../../../packages/mux/relay-channel.ts";

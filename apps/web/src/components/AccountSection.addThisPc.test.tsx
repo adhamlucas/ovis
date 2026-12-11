@@ -10,9 +10,9 @@ import { exportPublicKey, generateKeyPair, importPublicKey } from "../../../../p
 import { decodeOffer, encodeOffer } from "../../../../packages/mux/relay-offer.ts";
 import { deriveServerId } from "../../../../packages/crypto/relay-server-proof.ts";
 import { CLOSE_ANSWER_MS } from "../lib/account/addThisPc.ts";
-import type { AccountService } from "../lib/account/service.ts";
-import { AccountServiceError, SignedOutError } from "../lib/account/service-wire.ts";
-import type { AccountSession } from "../lib/account/store.ts";
+import type { AccountService } from "../../../../packages/account/service.ts";
+import { AccountServiceError, SignedOutError } from "../../../../packages/account/service-wire.ts";
+import type { AccountSession } from "../../../../packages/account/store.ts";
 import { SettingsProvider } from "../lib/settings.ts";
 import { nativeTransport, setTransport } from "../lib/transport.ts";
 import { ADDED_POLL_MS, ADDING_MS, AddThisPc, ANSWER_MS, REOPEN_MS, SIGNED_IN_RETRY_MS, WAITING_MS } from "./AddThisPc.tsx";

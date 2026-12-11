@@ -3,9 +3,9 @@ import type { AccountMoveAnswer, AccountMoveRequest, AccountMoveStatus } from ".
 import { importPublicKey } from "../../../../../packages/mux/relay-e2ee.ts";
 import { apiFetch } from "../api-request-id.ts";
 import { pcAccountStatus } from "./join.ts";
-import { ownPcProof } from "./pcProof.ts";
-import { type AccountService, indexedAccountService } from "./service.ts";
-import { AccountServiceError, sameSignIn, SignedOutError } from "./service-wire.ts";
+import { ownPcProof } from "../../../../../packages/account/pcProof.ts";
+import { type AccountService, indexedAccountService } from "../../../../../packages/account/service.ts";
+import { AccountServiceError, sameSignIn, SignedOutError } from "../../../../../packages/account/service-wire.ts";
 
 const path = "/api/account/move";
 /** How often an open dialog reads a move this PC still finishes by itself. */

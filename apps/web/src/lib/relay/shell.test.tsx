@@ -21,8 +21,8 @@ import { deriveServerId } from "../../../../../packages/crypto/relay-server-proo
 import { RelayShell, type RelayShellProps } from "../../components/RelayShell.tsx";
 import { usePagePcWorking } from "../../components/PagePcs.tsx";
 import { shellAccountActions } from "../account/hostedSignIn.ts";
-import { beginSignIn } from "../account/signin.ts";
-import { memoryAccountStore, newKey, type AccountStore } from "../account/store.ts";
+import { beginSignIn } from "../../../../../packages/account/signin.ts";
+import { memoryAccountStore, newKey, type AccountStore } from "../../../../../packages/account/store.ts";
 import { getTransport, nativeTransport, setTransport } from "../transport.ts";
 import type { RelayDevice, ShellDeviceStore } from "./device.ts";
 import { ACCOUNT_READ_WAIT_MS, ACCOUNT_STEPS_WAIT_MS, DIRECTORY_HINT_WAIT_MS, mountRelayShell, type RelayShellMount } from "./shell.tsx";

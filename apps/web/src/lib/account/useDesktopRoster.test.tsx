@@ -3,8 +3,8 @@ import { act } from "react";
 
 import { windowPcId, type Machine } from "../../../../../packages/protocol/machines.ts";
 import { openPage, type Page } from "../page.fixture.ts";
-import { ACCOUNT_SIGN_OUT_EVENT } from "./service.ts";
-import { indexedAccountStore, type AccountSession } from "./store.ts";
+import { ACCOUNT_SIGN_OUT_EVENT } from "../../../../../packages/account/service.ts";
+import { indexedAccountStore, type AccountSession } from "../../../../../packages/account/store.ts";
 import { useDesktopRoster } from "./useDesktopRoster.ts";
 
 const local: Machine = { id: "local", name: "This PC", kind: "local", enabled: true, state: "connected", error: null, snapshot: null };

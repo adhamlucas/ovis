@@ -7,7 +7,7 @@ import { exportPublicKey, generateKeyPair, importPublicKey } from "../../../../p
 import { encodeOffer } from "../../../../packages/mux/relay-offer.ts";
 import { deriveServerId } from "../../../../packages/crypto/relay-server-proof.ts";
 import { handOverReturn } from "../lib/account/ownWindow.ts";
-import { indexedAccountStore } from "../lib/account/store.ts";
+import { indexedAccountStore } from "../../../../packages/account/store.ts";
 import { fakeIndexedDB } from "../lib/indexedDB.fake.ts";
 import { SettingsProvider } from "../lib/settings.ts";
 import { nativeTransport, setTransport } from "../lib/transport.ts";

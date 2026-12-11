@@ -3,7 +3,7 @@ import "./RelayShell.css";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { ACCOUNT_PCS_CHANGED_EVENT, type MyPc } from "../lib/account/myPcs.ts";
-import type { AccountProvider } from "../lib/account/store.ts";
+import type { AccountProvider } from "../../../../packages/account/store.ts";
 import { useT } from "../lib/i18n.ts";
 import { hasNativePlugin } from "../lib/nativeApp.ts";
 import { serverIdOfPath } from "../lib/shellMode.ts";

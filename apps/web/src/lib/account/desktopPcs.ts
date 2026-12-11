@@ -17,10 +17,10 @@ import { clearPcRemoved, markPcRemoved, pcRemoval, readRemovals, supersededBy, u
 import { thisDeviceLabel } from "../phone.ts";
 import { useWindowPcTunnels } from "./windowPcTunnels.ts";
 import { ACCOUNT_PCS_CHANGED_EVENT, myPcs } from "./myPcs.ts";
-import { accountNow, indexedAccountService, type AccountService } from "./service.ts";
-import { AccountServiceError, SIGN_IN_AGAIN_CODES, SignedOutError } from "./service-wire.ts";
+import { accountNow, indexedAccountService, type AccountService } from "../../../../../packages/account/service.ts";
+import { AccountServiceError, SIGN_IN_AGAIN_CODES, SignedOutError } from "../../../../../packages/account/service-wire.ts";
 import { signInKey } from "./signInKey.ts";
-import { ACCOUNT_SESSION_EVENT, indexedAccountStore, type AccountSession, type AccountStore, type LinkSignIn, type ListedPcName } from "./store.ts";
+import { ACCOUNT_SESSION_EVENT, indexedAccountStore, type AccountSession, type AccountStore, type LinkSignIn, type ListedPcName } from "../../../../../packages/account/store.ts";
 
 /** A PC is checked again at most this often by a read, and the list is read again this often while shown; Check again asks at once. */
 export { PC_RECHECK_MS as RECHECK_MS, WINDOW_RETRY_MS as OPEN_RETRY_MS } from "../relay/pcHub.ts";

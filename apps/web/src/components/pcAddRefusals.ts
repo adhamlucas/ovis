@@ -1,5 +1,5 @@
 /** What a person is told when a PC was not added to the account, by the card of a PC that asks (UnconfirmedPcNotices). */
-import { AccountServiceError } from "../lib/account/service-wire.ts";
+import { AccountServiceError } from "../../../../packages/account/service-wire.ts";
 import type { Translate } from "../lib/i18n.ts";
 
 /** `signInAgain`: a fresh own sign-in may pass the refusal, so the card offers it. */

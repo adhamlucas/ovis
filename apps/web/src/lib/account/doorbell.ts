@@ -1,8 +1,8 @@
 import { PAIR_APPROVAL_MS } from "../../../../../packages/crypto/relay-pair-sas.ts";
 import { callNative, hasNativeMethod, PUSH_PLUGIN } from "../nativeApp.ts";
 import { onNotificationsGranted, refreshNotificationState } from "../notifications.ts";
-import type { AccountService } from "./service.ts";
-import { ACCOUNT_SESSION_EVENT } from "./store.ts";
+import type { AccountService } from "../../../../../packages/account/service.ts";
+import { ACCOUNT_SESSION_EVENT } from "../../../../../packages/account/store.ts";
 
 /**
  * The account's doorbell on a phone (docs/account.md, "Push (the doorbell)"): the account service rings every other

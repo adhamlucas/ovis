@@ -4,8 +4,8 @@ import type { RelayDevice } from "../relay/device.ts";
 import { MemoryDeviceStore } from "../relay/device.test.ts";
 import { deleteAccount } from "./deleteAccount.ts";
 import { leaveAccount } from "./leave.ts";
-import type { AccountService } from "./service.ts";
-import { memoryAccountStore, newKey, type AccountSession } from "./store.ts";
+import type { AccountService } from "../../../../../packages/account/service.ts";
+import { memoryAccountStore, newKey, type AccountSession } from "../../../../../packages/account/store.ts";
 
 const ACCOUNT = "acct_owner";
 const PC = "12".repeat(16);

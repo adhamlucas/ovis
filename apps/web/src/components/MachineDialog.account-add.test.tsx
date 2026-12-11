@@ -10,9 +10,9 @@ import type { AccountAddTarget, SetupJob, SetupRequest } from "../../../../packa
 import { exportPublicKey, generateKeyPair } from "../../../../packages/mux/relay-e2ee.ts";
 import type { AddPcPreset } from "../lib/actions.ts";
 import { deriveServerId } from "../../../../packages/crypto/relay-server-proof.ts";
-import { AccountService } from "../lib/account/service.ts";
-import { AccountServiceError } from "../lib/account/service-wire.ts";
-import type { AccountSession } from "../lib/account/store.ts";
+import { AccountService } from "../../../../packages/account/service.ts";
+import { AccountServiceError } from "../../../../packages/account/service-wire.ts";
+import type { AccountSession } from "../../../../packages/account/store.ts";
 import * as i18n from "../lib/i18n.ts";
 import { getTransport, setTransport } from "../lib/transport.ts";
 import * as signInAgainHere from "./useSignInAgainHere.ts";

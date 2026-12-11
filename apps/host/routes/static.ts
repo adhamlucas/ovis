@@ -158,7 +158,7 @@ export function renameShell(html: string, name: string): string {
 
 /**
  * The shell with the account service its own pages sign in to (`ovis-pc-account-service`, read by
- * apps/web/src/lib/account/service.ts): the very origin `connect-src` admits, so the two never disagree, and
+ * packages/account/service.ts): the very origin `connect-src` admits, so the two never disagree, and
  * none when the account is off. The hosted shell's `ovis-account-service` is another meta.
  */
 export function accountShell(html: string): string {

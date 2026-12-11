@@ -5,7 +5,7 @@
  */
 import { useSyncExternalStore } from "react";
 
-import { ACCOUNT_PROVIDERS, type AccountProvider } from "./store.ts";
+import { ACCOUNT_PROVIDERS, type AccountProvider } from "../../../../../packages/account/store.ts";
 
 const KEY = "ovis:account-row";
 const CHANGED = "ovis:account-row";

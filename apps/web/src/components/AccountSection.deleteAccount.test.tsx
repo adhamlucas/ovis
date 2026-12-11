@@ -3,7 +3,7 @@ import { act } from "react";
 import { openPage, reactProps, type Page } from "../lib/page.fixture.ts";
 
 import { FakeAccountService } from "../../../../packages/mux/account-service-fake.ts";
-import { indexedAccountStore } from "../lib/account/store.ts";
+import { indexedAccountStore } from "../../../../packages/account/store.ts";
 import { fakeIndexedDB } from "../lib/indexedDB.fake.ts";
 import { SettingsProvider } from "../lib/settings.ts";
 import { nativeTransport, setTransport } from "../lib/transport.ts";
@@ -324,7 +324,7 @@ describe("deleting the account from Settings", () => {
 
   it("asks nothing after Manage account closed while the press still read the sign-in", async () => {
     await signedIn();
-    const { AccountService } = await import("../lib/account/service.ts");
+    const { AccountService } = await import("../../../../packages/account/service.ts");
     const read = Promise.withResolvers<void>();
     const session = AccountService.prototype.session;
     const held = spyOn(AccountService.prototype, "session").mockImplementationOnce(async function (this: InstanceType<typeof AccountService>) { await read.promise; return await session.call(this); });

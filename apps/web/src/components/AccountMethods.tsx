@@ -3,8 +3,8 @@ import { Check, Plus, X } from "lucide-react";
 
 import type { HostedSignIn } from "../lib/account/hostedSignIn.ts";
 import { availableFrom, settlingUntil, useSettlingDeadline } from "../lib/account/methodSettling.ts";
-import type { AccountIdentity, AccountIdentityChange, AccountIdentityList } from "../lib/account/identityAnswers.ts";
-import type { AccountProvider, AccountSession } from "../lib/account/store.ts";
+import type { AccountIdentity, AccountIdentityChange, AccountIdentityList } from "../../../../packages/account/identityAnswers.ts";
+import type { AccountProvider, AccountSession } from "../../../../packages/account/store.ts";
 import { ExternalLink } from "../lib/externalLink.ts";
 import { useLocale, useT, type Translate } from "../lib/i18n.ts";
 import { PROVIDER_NAMES, ProviderMark } from "./AccountPcs.tsx";

@@ -7,9 +7,9 @@ import { FakeAccountService } from "../../../../../packages/mux/account-service-
 import { exportPublicKey, generateKeyPair, importPublicKey } from "../../../../../packages/mux/relay-e2ee.ts";
 import { deriveServerId } from "../../../../../packages/crypto/relay-server-proof.ts";
 import { RelayShell, type RelayShellProps } from "../../components/RelayShell.tsx";
-import { AccountService } from "../account/service.ts";
+import { AccountService } from "../../../../../packages/account/service.ts";
 import { signInKey, trySignInKey } from "../account/signInKey.ts";
-import { memoryAccountStore } from "../account/store.ts";
+import { memoryAccountStore } from "../../../../../packages/account/store.ts";
 import type { ShellDeviceStore } from "./device.ts";
 import { ADMISSION_WAIT_MS, FRESH_KEY_WAIT_MS } from "./accountController.ts";
 import { mountRelayShell, type RelayShellMount } from "./shell.tsx";

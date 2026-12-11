@@ -1,12 +1,12 @@
 import { describe, expect, it } from "bun:test";
 import { FakeAccountService, WEB_REDIRECT } from "../../../../../packages/mux/account-service-fake.ts";
 import { desktopSignIn, DesktopSignInNotWanted } from "./desktop.ts";
-import { startDeviceSignIn } from "./deviceSignIn.ts";
-import { AccountService } from "./service.ts";
-import { offeredProviders, parseAccountLimits, SignedOutError } from "./service-wire.ts";
-import { beginSignIn, finishSignIn, signInReturn } from "./signin.ts";
-import type { AccountProvider, AccountStore } from "./store.ts";
-import { memoryAccountStore, memoryLock } from "./store.ts";
+import { startDeviceSignIn } from "../../../../../packages/account/deviceSignIn.ts";
+import { AccountService } from "../../../../../packages/account/service.ts";
+import { offeredProviders, parseAccountLimits, SignedOutError } from "../../../../../packages/account/service-wire.ts";
+import { beginSignIn, finishSignIn, signInReturn } from "../../../../../packages/account/signin.ts";
+import type { AccountProvider, AccountStore } from "../../../../../packages/account/store.ts";
+import { memoryAccountStore, memoryLock } from "../../../../../packages/account/store.ts";
 
 const SERVICE = "https://account.example";
 

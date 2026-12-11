@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { act, createElement } from "react";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 import type { SetupJob, SetupRequest } from "../../../../packages/protocol/machines.ts";
-import { AccountService } from "../lib/account/service.ts";
+import { AccountService } from "../../../../packages/account/service.ts";
 import * as i18n from "../lib/i18n.ts";
 import { getTransport, setTransport } from "../lib/transport.ts";
 import { MachineDialog } from "./MachineDialog.tsx";

@@ -34,6 +34,7 @@
     "crypto/vendor/**",
     "crypto/fixtures/**",
     "**/package.json",
-    "mux/account-service-fake.ts"
+    "mux/account-service-fake.ts",
+    "account/**"
   ]
 }

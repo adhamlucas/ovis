@@ -1,11 +1,14 @@
-import { accountLabel, accountOsOf, type AccountAsker } from "../../../../../packages/protocol/account-asker.ts";
-import type { AccountLimits } from "../../../../../packages/protocol/protocol.ts";
+import { accountLabel, accountOsOf, type AccountAsker } from "../protocol/account-asker.ts";
+import type { AccountLimits } from "../protocol/protocol.ts";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
-import { isIsoTime, newRecordId } from "../../../../../packages/crypto/account-records.ts";
-import { isWssOrigin } from "../../../../../packages/mux/relay-offer.ts";
-import { GLOBAL_APP } from "../../../../../packages/protocol/relay-regions.ts";
+import { isIsoTime, newRecordId } from "../crypto/account-records.ts";
+import { isWssOrigin } from "../mux/relay-offer.ts";
+import { GLOBAL_APP } from "../protocol/relay-regions.ts";
 import { ACCOUNT_PROVIDERS, type AccountLock, type AccountProvider, type AccountSession, type AccountStore, type Doorbell } from "./store.ts";
+
+/** How long a PC added to the account counts as new: its invitation lasts as long (myPcs.ts invitationEndsAt). */
+export const NEW_PC_MS = 10 * 60_000;
 
 export interface PcApprovalRequest extends AccountAsker {
   readonly request: string; readonly key: string; readonly server_id: string;
@@ -40,7 +43,7 @@ export function shellAccountServiceOf(document: { querySelector(selector: string
 }
 
 /**
- * The account service a PC's own page signs in with (GitHub's device flow, lib/account/deviceSignIn.ts),
+ * The account service a PC's own page signs in with (GitHub's device flow, packages/account/deviceSignIn.ts),
  * from `<meta name="ovis-pc-account-service">`, which only the PC's server writes (server/static.ts):
  * an https origin, and only on a secure page, where WebCrypto works and no one on the network could
  * have rewritten the script that holds the sign-in. The hosted shell has its own meta and redirect.

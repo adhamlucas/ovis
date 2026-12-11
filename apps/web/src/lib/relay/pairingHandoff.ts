@@ -1,11 +1,11 @@
-import { signInIdOf } from "../account/service-wire.ts";
+import { signInIdOf } from "../../../../../packages/account/service-wire.ts";
 import type { PendingConsent, RelayDeviceStore, SavedDevice, ShellDeviceStore } from "./device.ts";
-import type { AccountStore, PairingHandoff, AccountSession } from "../account/store.ts";
+import type { AccountStore, PairingHandoff, AccountSession } from "../../../../../packages/account/store.ts";
 import type { RelayOffer } from "../../../../../packages/mux/relay-offer.ts";
 import { offerDigest } from "./shellState.ts";
 import { setShellRoute, shellRoute } from "./shellRoute.ts";
 
-export type { PairingHandoff } from "../account/store.ts";
+export type { PairingHandoff } from "../../../../../packages/account/store.ts";
 
 const HANDOFF_MS = 60_000;
 

@@ -6,8 +6,8 @@ import { FakeAccountService } from "../../../../packages/mux/account-service-fak
 import { exportPublicKey, generateKeyPair, importPublicKey } from "../../../../packages/mux/relay-e2ee.ts";
 import { encodeOffer } from "../../../../packages/mux/relay-offer.ts";
 import { deriveServerId } from "../../../../packages/crypto/relay-server-proof.ts";
-import { AccountService } from "../lib/account/service.ts";
-import { indexedAccountStore, type AccountSession } from "../lib/account/store.ts";
+import { AccountService } from "../../../../packages/account/service.ts";
+import { indexedAccountStore, type AccountSession } from "../../../../packages/account/store.ts";
 import { fakeIndexedDB } from "../lib/indexedDB.fake.ts";
 import { SettingsProvider } from "../lib/settings.ts";
 import { nativeTransport, setTransport } from "../lib/transport.ts";

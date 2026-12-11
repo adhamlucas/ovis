@@ -1,8 +1,8 @@
 import { holdingSessionStore, installSignInAgain } from "../lib/account/deleteAccount.ts";
 import { desktopAccount, type DesktopAccountBridge } from "../lib/account/desktop.ts";
 import { ownSignIn, pcServiceHere, useOwnWindowRedirect } from "../lib/account/ownWindow.ts";
-import type { SignInPurpose } from "../lib/account/signin.ts";
-import { indexedAccountStore, type AccountSession } from "../lib/account/store.ts";
+import type { SignInPurpose } from "../../../../packages/account/signin.ts";
+import { indexedAccountStore, type AccountSession } from "../../../../packages/account/store.ts";
 
 /**
  * Signs this device in again, fresh, with the provider `from` signed in with (called in the press itself, so no popup

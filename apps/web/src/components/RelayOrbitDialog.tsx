@@ -9,7 +9,7 @@ import { Laptop, X } from "lucide-react";
 
 import "./RelayOrbitDialog.css";
 
-import type { RegisteredDevice } from "../lib/account/registeredDevices.ts";
+import type { RegisteredDevice } from "../../../../packages/account/registeredDevices.ts";
 import type { PairedDevice } from "../../../../packages/protocol/access.ts";
 import type { Machine } from "../../../../packages/protocol/machines.ts";
 import type { RelayStatus } from "../../../../packages/protocol/protocol.ts";

@@ -3,7 +3,7 @@ import { bytesToHex } from "@noble/hashes/utils.js";
 import { importPublicKey } from "../../../../../packages/mux/relay-e2ee.ts";
 import { deriveServerId } from "../../../../../packages/crypto/relay-server-proof.ts";
 import { enrollmentOf, type RelayDeviceStore } from "../relay/device.ts";
-import type { AccountService } from "./service.ts";
+import type { AccountService } from "../../../../../packages/account/service.ts";
 
 export interface MemberPcEvidence {
   readonly account: string;

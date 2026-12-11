@@ -4,7 +4,7 @@ import type { PendingKey, RelayPairingRequest } from "../../../../packages/proto
 import { useOwnJoins } from "../components/OwnJoins.tsx";
 import { firstJoinPrompts, pendingKeyPrompts, tailnetPrompts, type PromptPairing } from "../components/RelayPairingPrompt.tsx";
 import { GONE_CHECK_MS, moveFromGoneAccount, resumePcMove } from "./account/movePc.ts";
-import { ACCOUNT_SESSION_EVENT } from "./account/store.ts";
+import { ACCOUNT_SESSION_EVENT } from "../../../../packages/account/store.ts";
 import type { MachineSessionRegistry } from "./machineSession.ts";
 import { useTailnetNodes } from "./useTailnetNodes.ts";
 

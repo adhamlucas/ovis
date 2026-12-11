@@ -2,7 +2,7 @@ import type { Root } from "react-dom/client";
 import type { HoldState } from "../../../../../packages/protocol/account-devices-api.ts";
 import type { PendingPushStore } from "../push.ts";
 import type { AppPlatform } from "../appShell.ts";
-import type { AccountStore } from "../account/store.ts";
+import type { AccountStore } from "../../../../../packages/account/store.ts";
 import type { EnrollmentState, ShellDeviceStore } from "./device.ts";
 import type { KeptMark } from "./keptStorage.ts";
 import type { openRelayTransport } from "./transport.ts";
@@ -20,7 +20,7 @@ import type { RelayOffer } from "../../../../../packages/mux/relay-offer.ts";
 import type { KnownPc } from "../account/knownPcs.ts";
 import type { MyPc } from "../account/myPcs.ts";
 import type { TelemetryOpenWay } from "../../../../../packages/protocol/telemetry.ts";
-import type { AccountProvider, AccountSession, SignInKey } from "../account/store.ts";
+import type { AccountProvider, AccountSession, SignInKey } from "../../../../../packages/account/store.ts";
 import { inNativeApp, onIos } from "../nativeApp.ts";
 import { serverIdOfPath } from "../shellMode.ts";
 import { RelayAdmissionTimeoutError, RelayNewSessionsRefusedError, RelayRefusedError, RelayUnreachableError, SecurityOfferChangedError, UnsafeRelayDestinationError } from "./channel.ts";
@@ -341,7 +341,7 @@ export interface Attempt {
 }
 
 
-export type { SheetJoin } from "../account/store.ts";
+export type { SheetJoin } from "../../../../../packages/account/store.ts";
 /**
  * An address of the control page the hosted app had before 0.5.10 (`#overview`, `#pcs`, `#devices`, `#relay`,
  * `#settings`, with a query, or an older `#relay-dash-*` anchor; `#my-machines` of 0.5.6 to 0.5.9): the page is gone, and such a link or bookmark lands

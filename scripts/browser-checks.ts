@@ -123,7 +123,7 @@ export const BROWSER_SURFACES: readonly BrowserSurface[] = [
   {
     id: "account",
     summary: "Account sign-in, signed PC/device list, join approvals and device security",
-    sources: /^(?:apps\/web\/src\/components\/(?:Account|AccessGate|Device)|apps\/web\/src\/lib\/(?:account|i18n\/devices)|server\/(?:account\/|(?:(?:platform|herdr-host|terminal|agents|panes|services|routes)\/(?:[\w-]+\/)*)?(?:auth|devices|access)\.ts)|packages\/(?:protocol|mux|crypto)\/account)/,
+    sources: /^(?:apps\/web\/src\/components\/(?:Account|AccessGate|Device)|apps\/web\/src\/lib\/(?:account|i18n\/devices)|server\/(?:account\/|(?:(?:platform|herdr-host|terminal|agents|panes|services|routes)\/(?:[\w-]+\/)*)?(?:auth|devices|access)\.ts)|packages\/(?:protocol|mux|crypto)\/account|packages\/account\/)/,
     scripts: /^scripts\/(?:account-|relay-account-|my-pcs-|device-security-|security-summary-|lan-exposure-notice-|ui-access-)/,
   },
   {
@@ -294,7 +294,7 @@ function buildIndex(root: string): RepoIndex {
     return list;
   };
 
-  const sources = ["apps/web/src", ...HOST_ROOTS, "packages/protocol", "packages/crypto", "packages/mux", "packages/ghostty-wasm", "apps/web/site/demo"]
+  const sources = ["apps/web/src", ...HOST_ROOTS, "packages/protocol", "packages/crypto", "packages/mux", "packages/ghostty-wasm", "packages/account", "apps/web/site/demo"]
     .flatMap((dir) => walkFiles(root, dir))
     .filter((file) => INDEXED_SOURCE.test(file) && !TEST_SOURCE.test(file));
 

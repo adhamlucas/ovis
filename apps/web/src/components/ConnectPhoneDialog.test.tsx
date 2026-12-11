@@ -8,7 +8,7 @@ import type { PairedDevice, PortalStatus, RelayStatus, RemoteAccess, TailscaleAc
 import { openPage, type Page } from "../lib/page.fixture.ts";
 import type { PhonePlan } from "../lib/phone.ts";
 import { SettingsProvider } from "../lib/settings.ts";
-import { indexedAccountStore } from "../lib/account/store.ts";
+import { indexedAccountStore } from "../../../../packages/account/store.ts";
 import { pcAccountStatus, type PcAccountStatus } from "../lib/account/join.ts";
 import { fakeIndexedDB } from "../lib/indexedDB.fake.ts";
 import type { RelayState } from "../lib/useRelay.ts";

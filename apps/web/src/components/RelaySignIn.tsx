@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef } from "react";
 
 import { useLocale, useT } from "../lib/i18n.ts";
-import { SignInError } from "../lib/account/signin.ts";
-import type { AccountSession } from "../lib/account/store.ts";
+import { SignInError } from "../../../../packages/account/signin.ts";
+import type { AccountSession } from "../../../../packages/account/store.ts";
 import { useLinkPageSignIn } from "../lib/account/useLinkPageSignIn.ts";
 import { ExternalLink } from "../lib/externalLink.ts";
 import { AccountSignIn, PROVIDER_NAMES, providerChoice } from "./AccountPcs.tsx";

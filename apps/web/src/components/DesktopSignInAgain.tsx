@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 
-import type { AccountSession, LinkSignIn } from "../lib/account/store.ts";
+import type { AccountSession, LinkSignIn } from "../../../../packages/account/store.ts";
 import { useT } from "../lib/i18n.ts";
 import { useSignInAgainHere } from "./useSignInAgainHere.ts";
 import { pcRemovalReason } from "./relayPcState.tsx";

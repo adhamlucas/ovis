@@ -10,10 +10,10 @@ import { accountDeviceId, newRecordId, signAccountRecord } from "../../../../../
 import type { AddRecord } from "../../../../../packages/crypto/account-records.ts";
 import type { RelayOffer } from "../../../../../packages/mux/relay-offer.ts";
 import { planEnroll, rememberDevice } from "../account/join.ts";
-import { memoryAccountStore, memoryLock, newKey } from "../account/store.ts";
+import { memoryAccountStore, memoryLock, newKey } from "../../../../../packages/account/store.ts";
 import { refusalOf } from "./firstLink.ts";
-import { AccountService } from "../account/service.ts";
-import { AccountServiceUnreachableError } from "../account/service-wire.ts";
+import { AccountService } from "../../../../../packages/account/service.ts";
+import { AccountServiceUnreachableError } from "../../../../../packages/account/service-wire.ts";
 import { SettingsProvider } from "../settings.ts";
 import { setCurrentLanguage, translate } from "../i18n.ts";
 import { ConsentChangedError, createAccountController } from "./accountController.ts";

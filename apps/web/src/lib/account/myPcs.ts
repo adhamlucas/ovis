@@ -10,7 +10,7 @@ import { exportPublicKey } from "../../../../../packages/mux/relay-e2ee.ts";
 import { keyIdOf } from "../relay/shellState.ts";
 import { pcName } from "../pcNames.ts";
 import { pcRowRank } from "../relay/pcRow.ts";
-import type { DirectoryPc } from "./service-wire.ts";
+import { type DirectoryPc, NEW_PC_MS } from "../../../../../packages/account/service-wire.ts";
 
 function joinRoute(pc: DirectoryPc): MyPc["join"] {
   if (pc.public_key === null || pc.relay === null) return undefined;
@@ -35,7 +35,6 @@ export function matchesDirectoryTarget(pc: DirectoryPc, target: Pick<ProbeTarget
   return route !== undefined && route.server_public_key === target.server_public_key && route.relay === target.relay;
 }
 
-export const NEW_PC_MS = 10 * 60_000;
 export const ACCOUNT_PCS_CHANGED_EVENT = "ovis:account-pcs-changed";
 
 export function invitationEndsAt(pc: Pick<MyPc, "invited_at" | "added_at">): number | null {

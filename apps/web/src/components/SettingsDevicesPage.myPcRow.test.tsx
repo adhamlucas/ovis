@@ -10,7 +10,7 @@ import * as Api from "../lib/api.ts";
 import { SettingsProvider } from "../lib/settings.ts";
 import { DEVICES_CHANGED_EVENT } from "../lib/useRelay.ts";
 import { DevicesPanel } from "./DevicesPanel.tsx";
-import { memoryAccountStore } from "../lib/account/store.ts";
+import { memoryAccountStore } from "../../../../packages/account/store.ts";
 import { PagePcs } from "./PagePcs.tsx";
 import { MyPcRow, MyPcRows } from "./SettingsDevicesPage.tsx";
 

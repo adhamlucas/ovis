@@ -1,4 +1,4 @@
-import type { AccountProvider } from "../lib/account/store.ts";
+import type { AccountProvider } from "../../../../packages/account/store.ts";
 import { useT } from "../lib/i18n.ts";
 import { PROVIDER_NAMES } from "./AccountPcs.tsx";
 

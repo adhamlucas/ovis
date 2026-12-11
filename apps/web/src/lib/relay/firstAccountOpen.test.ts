@@ -14,8 +14,8 @@ import { FakeAccountService, WEB_REDIRECT } from "../../../../../packages/mux/ac
 import { decodeFrame, FrameType } from "../../../../../packages/mux/relay-mux.ts";
 import type { TelemetryOpenWay } from "../../../../../packages/protocol/telemetry.ts";
 import { RelayShell, type RelayShellProps } from "../../components/RelayShell.tsx";
-import { beginSignIn } from "../account/signin.ts";
-import { memoryAccountStore } from "../account/store.ts";
+import { beginSignIn } from "../../../../../packages/account/signin.ts";
+import { memoryAccountStore } from "../../../../../packages/account/store.ts";
 import { openPage } from "../page.fixture.ts";
 import { nativeTransport, setTransport } from "../transport.ts";
 import { mountRelayShell, type RelayShellMount } from "./shell.tsx";

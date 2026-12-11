@@ -6,7 +6,7 @@ import { deriveServerId } from "../../../../../packages/crypto/relay-server-proo
 import { newRecordId, signAccountRecord } from "../../../../../packages/crypto/account-records.ts";
 import type { RelayOffer } from "../../../../../packages/mux/relay-offer.ts";
 import { AccountPcError, planEnroll, rememberDevice } from "../account/join.ts";
-import { memoryAccountStore, newKey, type AccountKey, type AccountSession, type AccountStore } from "../account/store.ts";
+import { memoryAccountStore, newKey, type AccountKey, type AccountSession, type AccountStore } from "../../../../../packages/account/store.ts";
 import { DEVICES_CHANGED_EVENT } from "../useRelay.ts";
 import { createAccountController, type EnrollOptions } from "./accountController.ts";
 import { AdmissionRefusedError } from "./firstLink.ts";

@@ -7,7 +7,7 @@ import { deriveServerId } from "../../../../../packages/crypto/relay-server-proo
 import { pairChallenge, pairFingerprint, verifyPairProof } from "../../../../../packages/protocol/pair-fingerprint.ts";
 import { encodeFrame, FrameType, KEY_PROOF_FEATURE } from "../../../../../packages/mux/relay-mux.ts";
 import { RelayShell, type RelayShellProps } from "../../components/RelayShell.tsx";
-import { memoryAccountStore } from "../account/store.ts";
+import { memoryAccountStore } from "../../../../../packages/account/store.ts";
 import { SettingsProvider } from "../settings.ts";
 import { nativeTransport, setTransport } from "../transport.ts";
 import type { ShellDeviceStore } from "./device.ts";

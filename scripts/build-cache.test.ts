@@ -125,6 +125,13 @@ describe("cacheKey", () => {
     expect(cacheKey(root, {}, [])).toEqual({ bypass: "a tracked link where the build reads" });
   });
 
+  it("reads the account client's package as a build input", () => {
+    const root = checkout();
+    mkdirSync(join(root, "packages", "account"), { recursive: true });
+    writeFileSync(join(root, "packages", "account", "extra.log"), "ignored, beside the package's sources");
+    expect(cacheKey(root, {}, [])).toEqual({ bypass: "ignored files where the build reads" });
+  });
+
   it("does not use the cache outside a git checkout", () => {
     expect(cacheKey(temp("ovis-build-cache-nogit-"), {}, [])).toEqual({ bypass: "no git commit" });
   });

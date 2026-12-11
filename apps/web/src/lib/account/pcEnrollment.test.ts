@@ -15,9 +15,9 @@ import { newRecordId, signAccountRecord } from "../../../../../packages/crypto/a
 import { enrollOnPc, enrollPc, keepRemovals, linkThisDevice, rememberDevice, needsLink, pcAccountStatus, planEnroll } from "./join.ts";
 import { leaveAccount, removeFromAccount } from "./leave.ts";
 import { myPcs } from "./myPcs.ts";
-import { AccountService } from "./service.ts";
-import { memoryAccountStore } from "./store.ts";
-import type { AccountKey } from "./store.ts";
+import { AccountService } from "../../../../../packages/account/service.ts";
+import { memoryAccountStore } from "../../../../../packages/account/store.ts";
+import type { AccountKey } from "../../../../../packages/account/store.ts";
 
 const ACCOUNT = "acct_1";
 const SERVICE = "https://account.test";

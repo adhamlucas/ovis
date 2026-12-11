@@ -5,7 +5,7 @@ import { ChevronRight, type LucideIcon } from "lucide-react";
 
 import { useT, type Translate } from "../lib/i18n.ts";
 import { callNative, hasNativeMethod, hasNativePlugin } from "../lib/nativeApp.ts";
-import { ACCOUNT_PROVIDERS } from "../lib/account/store.ts";
+import { ACCOUNT_PROVIDERS } from "../../../../packages/account/store.ts";
 import { isLoopbackHost, tailnetHost } from "../lib/phone.ts";
 import { serverIdOfPath, serverScopePath } from "../lib/shellMode.ts";
 import { confirmOffline, navigatorOffline } from "../lib/useOffline.ts";
@@ -132,7 +132,7 @@ function pcPage(url: URL): string | null {
   return url.origin + serverScopePath(serverId) + url.hash;
 }
 
-/** the user code of an account service's link page, as a PC's sign-in checks it (lib/account/deviceSignIn.ts) */
+/** the user code of an account service's link page, as a PC's sign-in checks it (packages/account/deviceSignIn.ts) */
 const USER_CODE = /^[A-Z0-9-]{4,16}$/;
 
 /**

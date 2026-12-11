@@ -1,4 +1,4 @@
-import type { AccountStore } from "../account/store.ts";
+import type { AccountStore } from "../../../../../packages/account/store.ts";
 import { serverIdOfPath } from "../shellMode.ts";
 
 export const PC_LIST_URL = "/#my-pcs";

@@ -8,8 +8,8 @@ import { pcLinksDeviceKey, type PcLinks } from "../../../../packages/protocol/pc
 import { getTransport, setTransport } from "../lib/transport.ts";
 import type { DesktopKeyPcs } from "../lib/account/desktopPcs.ts";
 import * as api from "../lib/api.ts";
-import { memoryAccountStore } from "../lib/account/store.ts";
-import { AccountService } from "../lib/account/service.ts";
+import { memoryAccountStore } from "../../../../packages/account/store.ts";
+import { AccountService } from "../../../../packages/account/service.ts";
 import { signedInAccount } from "../lib/account/useAccountPcs.ts";
 import { ACCOUNT_PCS_CHANGED_EVENT } from "../lib/account/myPcs.ts";
 import { indexedDeviceStore } from "../lib/relay/device.ts";

@@ -13,12 +13,11 @@ import { tailedName } from "../pcNames.ts";
 import { deviceOs, isLoopbackHost } from "../phone.ts";
 import { serverIdOfPath } from "../shellMode.ts";
 import { pcAccountStatus, within } from "./join.ts";
-import { NEW_PC_MS } from "./myPcs.ts";
 import { noteAct } from "./seenPcs.ts";
-import { ownPcProof } from "./pcProof.ts";
-import type { AccountService } from "./service.ts";
-import { AccountServiceError, sameSignIn, SIGN_IN_AGAIN_CODES } from "./service-wire.ts";
-import type { AccountSession } from "./store.ts";
+import { ownPcProof } from "../../../../../packages/account/pcProof.ts";
+import type { AccountService } from "../../../../../packages/account/service.ts";
+import { AccountServiceError, sameSignIn, SIGN_IN_AGAIN_CODES, NEW_PC_MS } from "../../../../../packages/account/service-wire.ts";
+import type { AccountSession } from "../../../../../packages/account/store.ts";
 
 /**
  * Whether this window is this PC's own window, as the server's ownWindow judges it (server/dispatch.ts): its owner

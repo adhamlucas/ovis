@@ -1,5 +1,5 @@
 import { orbitCounts, orbitInventory, type OrbitCounts } from "../lib/orbitInventory.ts";
-import type { RegisteredDevice } from "../lib/account/registeredDevices.ts";
+import type { RegisteredDevice } from "../../../../packages/account/registeredDevices.ts";
 import { Suspense, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { Maximize2 } from "lucide-react";

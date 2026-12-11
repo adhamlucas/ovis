@@ -5,7 +5,7 @@ import { PagePcs, usePagePcs, type PageAccountRoster } from "../../components/Pa
 import type { Machine } from "../../../../../packages/protocol/machines.ts";
 import * as Api from "../api.ts";
 import { openPage, type Page } from "../page.fixture.ts";
-import { memoryAccountStore } from "./store.ts";
+import { memoryAccountStore } from "../../../../../packages/account/store.ts";
 import { SettingsProvider } from "../settings.ts";
 import type { AccountPcs, AccountPcsSource } from "./useAccountPcs.ts";
 

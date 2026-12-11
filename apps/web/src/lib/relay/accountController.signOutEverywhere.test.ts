@@ -4,7 +4,7 @@ import type { ReactElement } from "react";
 
 import { FakeAccountService } from "../../../../../packages/mux/account-service-fake.ts";
 import { RelayShell, type RelayShellProps } from "../../components/RelayShell.tsx";
-import { memoryAccountStore } from "../account/store.ts";
+import { memoryAccountStore } from "../../../../../packages/account/store.ts";
 import type { ShellDeviceStore } from "./device.ts";
 import { mountRelayShell, type RelayShellMount } from "./shell.tsx";
 import { shellAccountActions } from "../account/hostedSignIn.ts";

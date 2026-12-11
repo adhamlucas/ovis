@@ -3,7 +3,7 @@
  * with no screen"). Both ways are the ones its own Settings page offers, through the same routes:
  *
  * - `link` (also `add` and `login`, apps/cli/plugin-runtime.ts COMMAND_ALIASES): sign in to the account with a device code (as a PC's own page does,
- *   apps/web/src/lib/account/deviceSignIn.ts): the Ovis link page's where the service has it, else, or with
+ *   packages/account/deviceSignIn.ts): the Ovis link page's where the service has it, else, or with
  *   `--github` / `--google`, the provider's own device flow. Then list this PC in the account (apps/web/src/lib/account/addThisPc.ts),
  *   once the person here confirmed the account that signed in (typed yes at its name, or named it with `--account`, the
  *   only way without a terminal: whoever signs in with the code picks the account), and wait until a device signed in to
@@ -37,12 +37,12 @@ import { accountOsOfPlatform, type AccountOs } from "../../packages/protocol/acc
 import { decodeOffer } from "../../packages/mux/relay-offer.ts";
 import { DEFAULT_ACCOUNT_SERVICE } from "../../packages/protocol/web-policy.ts";
 import { importPublicKey } from "../../packages/mux/relay-e2ee.ts";
-import { startDeviceSignIn, startLinkPageSignIn } from "../web/src/lib/account/deviceSignIn.ts";
-import { NEW_PC_MS } from "../web/src/lib/account/myPcs.ts";
-import { ownPcProof } from "../web/src/lib/account/pcProof.ts";
-import { AccountService, AccountServiceError, DEVICE_PROVIDERS, offeredProviders, type DeviceProvider, type DirectoryPc } from "../web/src/lib/account/service.ts";
-import { memoryAccountStore, memoryLock, type AccountProvider } from "../web/src/lib/account/store.ts";
+import { startDeviceSignIn, startLinkPageSignIn } from "../../packages/account/deviceSignIn.ts";
+import { ownPcProof } from "../../packages/account/pcProof.ts";
+import { AccountService, AccountServiceError, DEVICE_PROVIDERS, offeredProviders, type DeviceProvider, type DirectoryPc } from "../../packages/account/service.ts";
+import { memoryAccountStore, memoryLock, type AccountProvider } from "../../packages/account/store.ts";
 import { shortAccount } from "./plugin-cli.ts";
+import { NEW_PC_MS } from "../../packages/account/service-wire.ts";
 
 type Fetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
 

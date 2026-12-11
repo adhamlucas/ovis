@@ -1,7 +1,7 @@
 import { FakeAccountService, WEB_REDIRECT } from "../../../../../packages/mux/account-service-fake.ts";
-import { AccountService } from "../account/service.ts";
-import { beginSignIn, finishOwnSignIn } from "../account/signin.ts";
-import { memoryAccountStore, type AccountProvider } from "../account/store.ts";
+import { AccountService } from "../../../../../packages/account/service.ts";
+import { beginSignIn, finishOwnSignIn } from "../../../../../packages/account/signin.ts";
+import { memoryAccountStore, type AccountProvider } from "../../../../../packages/account/store.ts";
 import { createAccountController } from "./accountController.ts";
 import type { ShellDeviceStore } from "./device.ts";
 

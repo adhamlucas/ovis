@@ -2,12 +2,12 @@ import { afterEach, describe, expect, it, spyOn } from "bun:test";
 import { FakeAccountService, METHOD_SETTLE_MS, WEB_REDIRECT } from "../../../../../packages/mux/account-service-fake.ts";
 import { setup } from "../relay/accountController.methods.test-helpers.ts";
 import { openPage } from "../page.fixture.ts";
-import { startDeviceSignIn } from "./deviceSignIn.ts";
+import { startDeviceSignIn } from "../../../../../packages/account/deviceSignIn.ts";
 import { nativeSignIn } from "./native.ts";
-import { AccountService } from "./service.ts";
-import { offeredProviders } from "./service-wire.ts";
-import { beginSignIn, finishSignIn, signInReturn } from "./signin.ts";
-import { memoryAccountStore, memoryLock, type AccountProvider, type AccountStore } from "./store.ts";
+import { AccountService } from "../../../../../packages/account/service.ts";
+import { offeredProviders } from "../../../../../packages/account/service-wire.ts";
+import { beginSignIn, finishSignIn, signInReturn } from "../../../../../packages/account/signin.ts";
+import { memoryAccountStore, memoryLock, type AccountProvider, type AccountStore } from "../../../../../packages/account/store.ts";
 
 const SERVICE = "https://account.example";
 

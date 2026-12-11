@@ -12,6 +12,12 @@ it("selects live account browser checks for a moved host route, and recognizes p
   expect(findBrowserChecks(["packages/hc/snapshot.ts"]).surfaces).toContain("machines");
 });
 
+it("selects the account browser checks for a change in the account client's package", () => {
+  const account = findBrowserChecks(["packages/account/store.ts"], { limit: 0 });
+  expect(account.surfaces).toContain("account");
+  expect(account.matches.some((match) => match.reasons.some((reason) => reason.startsWith("surface account")))).toBe(true);
+});
+
 it("indexes source tokens under the host, compatibility and hc roots", async () => {
   await withTempDir("browser-host-index-", async (root) => {
     mkdirSync(join(root, "scripts"));

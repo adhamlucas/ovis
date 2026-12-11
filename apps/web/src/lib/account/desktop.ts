@@ -3,10 +3,10 @@
  * service and carries the provider's return from the system browser over its loopback server; the
  * page finishes the sign-in itself with the PKCE verifier it kept, as a browser tab does.
  */
-import { AccountService } from "./service.ts";
-import { beginSignIn, finishOwnSignIn, takePendingSignIn, type SignInPurpose } from "./signin.ts";
-import { ACCOUNT_PROVIDERS } from "./store.ts";
-import type { AccountProvider, AccountSession, AccountStore } from "./store.ts";
+import { AccountService } from "../../../../../packages/account/service.ts";
+import { beginSignIn, finishOwnSignIn, takePendingSignIn, type SignInPurpose } from "../../../../../packages/account/signin.ts";
+import { ACCOUNT_PROVIDERS } from "../../../../../packages/account/store.ts";
+import type { AccountProvider, AccountSession, AccountStore } from "../../../../../packages/account/store.ts";
 
 export interface DesktopAccountBridge {
   readonly service: string;

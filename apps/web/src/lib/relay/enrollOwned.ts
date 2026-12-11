@@ -1,9 +1,9 @@
 import { ACCOUNT_FEATURE } from "../../../../../packages/mux/relay-mux.ts";
 import { importPublicKey } from "../../../../../packages/mux/relay-e2ee.ts";
 import { newRecordId } from "../../../../../packages/crypto/account-records.ts";
-import type { AccountService } from "../account/service.ts";
-import { AccountServiceError, AccountServiceUnreachableError, sameSignIn, SignedOutError } from "../account/service-wire.ts";
-import type { AccountStore } from "../account/store.ts";
+import type { AccountService } from "../../../../../packages/account/service.ts";
+import { AccountServiceError, AccountServiceUnreachableError, sameSignIn, SignedOutError } from "../../../../../packages/account/service-wire.ts";
+import type { AccountStore } from "../../../../../packages/account/store.ts";
 import { AccountPcError, enrollOnPc, keepRemovals, PEER_STATUS_MS, linkThisDevice, needsLink, pcAccountStatus, planEnroll } from "../account/join.ts";
 import { deviceOs } from "../phone.ts";
 import { DEVICES_CHANGED_EVENT } from "../useRelay.ts";

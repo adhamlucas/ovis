@@ -1,10 +1,10 @@
 /** The account QR code a signed-in phone scans to add this PC: shown, renewed, and ended when the phone has it. */
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type Dispatch, type MutableRefObject, type ReactNode, type SetStateAction } from "react";
-import { indexedAccountStore, type AccountProvider } from "../lib/account/store.ts";
+import { indexedAccountStore, type AccountProvider } from "../../../../packages/account/store.ts";
 import { pcAccountStatus, type PcAccountStatus } from "../lib/account/join.ts";
 import { listOfferedPc } from "../lib/account/addThisPc.ts";
 import { decodeOffer } from "../../../../packages/mux/relay-offer.ts";
-import { AccountService } from "../lib/account/service.ts";
+import { AccountService } from "../../../../packages/account/service.ts";
 import { ACCOUNT_QR_ALONE_MS, ACCOUNT_QR_POLL_MS, ACCOUNT_QR_WATCH_EVENT, accountQrFindings, accountQrPending, addedBy, holdAccountQrNotice, resetAccountQrWatch, stopAccountQrWatch, takeAccountQrNotice, watchEndedAccountQr, type AccountQrBaseline, type AccountQrStray } from "../lib/accountQrWatch.ts";
 import { ApiError, endPairing, fetchDevices, revokeAllDevices, revokeDevice, type RelayOffer } from "../lib/api.ts";
 import { apiFetch } from "../lib/api-request-id.ts";

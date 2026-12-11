@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, mock, spyOn } from "bun:test";
 import { act } from "react";
 
 import type { SessionSnapshot } from "../../../packages/protocol/protocol.ts";
-import { indexedAccountStore } from "./lib/account/store.ts";
+import { indexedAccountStore } from "../../../packages/account/store.ts";
 import { DeviceNoticeWire, NOTICE_SNAPSHOT } from "./lib/deviceNoticeWire.fixture.ts";
 import { GhosttyTerminal } from "./lib/ghostty/terminal.ts";
 import * as targets from "./lib/notificationTarget.ts";

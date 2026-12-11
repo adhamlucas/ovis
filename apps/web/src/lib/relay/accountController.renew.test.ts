@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { ACCOUNT_FEATURE, RELAY_PROTOCOL } from "../../../../../packages/mux/relay-mux.ts";
 import { exportPublicKey, generateKeyPair } from "../../../../../packages/mux/relay-e2ee.ts";
 import { deriveServerId } from "../../../../../packages/crypto/relay-server-proof.ts";
-import { memoryAccountStore } from "../account/store.ts";
+import { memoryAccountStore } from "../../../../../packages/account/store.ts";
 import { createAccountController } from "./accountController.ts";
 import type { ShellDeviceStore, SavedDevice } from "./device.ts";
 import { createShellTestPage } from "./shell.test.tsx";

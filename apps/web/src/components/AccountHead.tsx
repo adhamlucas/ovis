@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { EllipsisVertical, LogOut, Trash2, UserRound, X } from "lucide-react";
 
 import { useHostedSignIn, type HostedSignIn, type Shown } from "../lib/account/hostedSignIn.ts";
-import type { AccountProvider } from "../lib/account/store.ts";
+import type { AccountProvider } from "../../../../packages/account/store.ts";
 import { useT, type Translate } from "../lib/i18n.ts";
 import { usePhoneSheetBack } from "../lib/sheetHistory.ts";
 import { useSheetSwipe } from "../lib/sheets.ts";

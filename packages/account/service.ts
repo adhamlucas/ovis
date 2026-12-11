@@ -3,11 +3,11 @@
  * directory of the account's PCs, and the tokens a sign-in gives. Answers are parsed here, at the
  * edge; a token is never logged or put in an error's text.
  */
-import { accountLabel, accountOsOf, deviceOs, type AccountOs } from "../../../../../packages/protocol/account-asker.ts";
-import { signAllow } from "../../../../../packages/protocol/account-allow.ts";
-import type { AccountLimits } from "../../../../../packages/protocol/protocol.ts";
-import { isAccountKeyEncoding, isIsoTime, pcAddSigningBytes, registerSigningBytes, type AccountRecord, type BlockRecord, type RemoveRecord, type PcAddPurpose } from "../../../../../packages/crypto/account-records.ts";
-import { toBase64Url } from "../../../../../packages/crypto/relay-pair-sas.ts";
+import { accountLabel, accountOsOf, deviceOs, type AccountOs } from "../protocol/account-asker.ts";
+import { signAllow } from "../protocol/account-allow.ts";
+import type { AccountLimits } from "../protocol/protocol.ts";
+import { isAccountKeyEncoding, isIsoTime, pcAddSigningBytes, registerSigningBytes, type AccountRecord, type BlockRecord, type RemoveRecord, type PcAddPurpose } from "../crypto/account-records.ts";
+import { toBase64Url } from "../crypto/relay-pair-sas.ts";
 import { identityAnswer, type AccountIdentityList } from "./identityAnswers.ts";
 import { registeredDevices } from "./registeredDevices.ts";
 import type { PcProofFields } from "./pcProof.ts";

@@ -1,8 +1,8 @@
 import { dropKnownPcs, keepKnownPcs, knownPcs } from "../account/knownPcs.ts";
 import { myPcs } from "../account/myPcs.ts";
-import { accountNow } from "../account/service.ts";
-import { sameSignIn, SignedOutError, type DirectoryPc } from "../account/service-wire.ts";
-import type { AccountKey, AccountSession, SignInKey } from "../account/store.ts";
+import { accountNow } from "../../../../../packages/account/service.ts";
+import { sameSignIn, SignedOutError, type DirectoryPc } from "../../../../../packages/account/service-wire.ts";
+import type { AccountKey, AccountSession, SignInKey } from "../../../../../packages/account/store.ts";
 import { t } from "../i18n.ts";
 import type { RelayDeviceStore } from "./device.ts";
 import type { AccountView } from "./shellState.ts";

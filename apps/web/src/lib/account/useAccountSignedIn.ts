@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { indexedAccountStore } from "./store.ts";
+import { indexedAccountStore } from "../../../../../packages/account/store.ts";
 
 /** The account this browser is signed in to, or null: the account's actions show only for its own rows. */
 export function useAccountSignedIn(): string | null {

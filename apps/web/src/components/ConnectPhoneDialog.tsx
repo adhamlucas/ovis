@@ -7,7 +7,7 @@ import "./ConnectPhoneDialog.css";
 import "./DevicesPanel.css";
 import { ADDRESS_PC_FAILURES, type AddressPcFailure, type Machine } from "../../../../packages/protocol/machines.ts";
 import type { AddPcPreset } from "../lib/actions.ts";
-import { type AccountProvider, type AccountSession } from "../lib/account/store.ts";
+import { type AccountProvider, type AccountSession } from "../../../../packages/account/store.ts";
 import { pcAccountStatus, type PcAccountStatus } from "../lib/account/join.ts";
 import { cancelPcMove, MOVE_STATUS_MS, moveFromGoneAccount, moveThisPc, pcMoveStatus } from "../lib/account/movePc.ts";
 import type { AddConnectionTab } from "../lib/addConnectionRequest.ts";

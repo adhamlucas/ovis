@@ -5,7 +5,7 @@ import type { SessionSnapshot } from "../../../packages/protocol/protocol.ts";
 import { App } from "./App.tsx";
 import * as desktopPcs from "./lib/account/desktopPcs.ts";
 import { desktopSignedIn } from "./lib/account/desktopSignedIn.test-helpers.ts";
-import { indexedAccountStore, type AccountStore } from "./lib/account/store.ts";
+import { indexedAccountStore, type AccountStore } from "../../../packages/account/store.ts";
 import { DeviceNoticeWire, NOTICE_SNAPSHOT } from "./lib/deviceNoticeWire.fixture.ts";
 import { TERMINAL_FAILED_EVENT, type TerminalFailure } from "./lib/ghostty/terminal.ts";
 import { GhosttyVt } from "./lib/ghostty/vt.ts";

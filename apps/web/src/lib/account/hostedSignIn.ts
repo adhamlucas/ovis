@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 
 import { noteAccountRow } from "./accountRowHint.ts";
-import { ACCOUNT_SIGN_OUT_EVENT } from "./service.ts";
-import type { AccountIdentityList } from "./identityAnswers.ts";
-import type { SignInPurpose } from "./signin.ts";
-import { ACCOUNT_SESSION_EVENT, indexedAccountStore, type AccountProvider, type AccountSession } from "./store.ts";
+import { ACCOUNT_SIGN_OUT_EVENT } from "../../../../../packages/account/service.ts";
+import type { AccountIdentityList } from "../../../../../packages/account/identityAnswers.ts";
+import type { SignInPurpose } from "../../../../../packages/account/signin.ts";
+import { ACCOUNT_SESSION_EVENT, indexedAccountStore, type AccountProvider, type AccountSession } from "../../../../../packages/account/store.ts";
 
 /**
  * The account a question was drawn for: where the sign-in stored by the time it is acted on is another account's

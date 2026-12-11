@@ -11,7 +11,7 @@ import { visitPcList } from "./relay-qa-list.ts";
  * frame to the same relay.
  *
  * The sign-in screen and the signed-in Add a PC need the account service, which the shell offers on app.ovis.sh alone
- * (lib/account/service.ts shellAccountServiceOf): that part routes https://app.ovis.sh to the same built shell and
+ * (packages/account/service.ts shellAccountServiceOf): that part routes https://app.ovis.sh to the same built shell and
  * https://account.ovis.sh to the in-memory account service (packages/mux/account-service-fake.ts), which its PCs use too.
  *
  * Headless Chrome has no push service: each PC's server pushes to a fake one (apps/host/services/notify/push.fake.ts,

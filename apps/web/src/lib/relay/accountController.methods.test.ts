@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, setSystemTime } from "bun:test";
 import { LINK_TOKEN_TTL_S, WEB_REDIRECT } from "../../../../../packages/mux/account-service-fake.ts";
 import { keepShellAccount, shellAccountActions } from "../account/hostedSignIn.ts";
-import { AccountService } from "../account/service.ts";
-import { beginSignIn, signInReturn } from "../account/signin.ts";
+import { AccountService } from "../../../../../packages/account/service.ts";
+import { beginSignIn, signInReturn } from "../../../../../packages/account/signin.ts";
 import { noDevices, SERVICE, setup as signInSetup } from "./accountController.methods.test-helpers.ts";
 import { createShellTestPage } from "./shell.test.tsx";
 import { mountRelayShell } from "./shell.tsx";

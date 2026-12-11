@@ -1,7 +1,7 @@
 /**
  * The desktop app signs in through the system browser (lib/account/desktop.ts), and the PC's own window in a
  * browser on the PC through the loopback redirect (lib/account/ownWindow.ts); any other browser on the PC's
- * address, which no sign-in can be sent back to, signs in with a code (lib/account/deviceSignIn.ts): one button
+ * address, which no sign-in can be sent back to, signs in with a code (packages/account/deviceSignIn.ts): one button
  * and the Ovis link page where the service has it, else the provider's device flow.
  */
 import { useCallback, useContext, useEffect, useEffectEvent, useRef, useState } from "react";
@@ -11,17 +11,17 @@ import { deleteAccount, holdingSessionStore, installSignInAgain } from "../lib/a
 import { availableFrom, settlingUntil, useSettlingDeadline } from "../lib/account/methodSettling.ts";
 import { desktopAccount, desktopProviders, desktopSignIn } from "../lib/account/desktop.ts";
 import { fetchBridgeHealth, fetchRelay } from "../lib/api.ts";
-import { startDeviceSignIn, startLinkPageSignIn, type DeviceSignInProvider } from "../lib/account/deviceSignIn.ts";
+import { startDeviceSignIn, startLinkPageSignIn, type DeviceSignInProvider } from "../../../../packages/account/deviceSignIn.ts";
 import { within } from "../lib/account/join.ts";
 import { myPcs, type MyPc } from "../lib/account/myPcs.ts";
 import { noteAccountRow } from "../lib/account/accountRowHint.ts";
 import { addOwnSignInMethod, ownWindowSignIn, pcServiceHere, useOwnWindowRedirect } from "../lib/account/ownWindow.ts";
-import { accountNow, AccountService, indexedAccountService } from "../lib/account/service.ts";
-import { AccountServiceError, DEVICE_PROVIDERS, offeredProviders, sameSignIn, SignedOutError, type DeviceProvider, type OfferedProviders } from "../lib/account/service-wire.ts";
-import type { AccountIdentityList } from "../lib/account/identityAnswers.ts";
-import { SignInError } from "../lib/account/signin.ts";
+import { accountNow, AccountService, indexedAccountService } from "../../../../packages/account/service.ts";
+import { AccountServiceError, DEVICE_PROVIDERS, offeredProviders, sameSignIn, SignedOutError, type DeviceProvider, type OfferedProviders } from "../../../../packages/account/service-wire.ts";
+import type { AccountIdentityList } from "../../../../packages/account/identityAnswers.ts";
+import { SignInError } from "../../../../packages/account/signin.ts";
 import { trySignInKey } from "../lib/account/signInKey.ts";
-import { indexedAccountStore, type AccountProvider, type AccountSession, type AccountStore } from "../lib/account/store.ts";
+import { indexedAccountStore, type AccountProvider, type AccountSession, type AccountStore } from "../../../../packages/account/store.ts";
 import { currentLocale, useT, type Translate } from "../lib/i18n.ts";
 import { deviceOs, thisDeviceLabel } from "../lib/phone.ts";
 import { ExternalLink } from "../lib/externalLink.ts";

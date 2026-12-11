@@ -15,11 +15,11 @@ import { reserveTab } from "../externalLink.ts";
 import { deviceOs, thisDeviceLabel } from "../phone.ts";
 import { holdingSessionStore } from "./deleteAccount.ts";
 import { desktopAccount } from "./desktop.ts";
-import { startDeviceSignIn, startLinkPageSignIn, type DeviceSignIn } from "./deviceSignIn.ts";
+import { startDeviceSignIn, startLinkPageSignIn, type DeviceSignIn } from "../../../../../packages/account/deviceSignIn.ts";
 import { ownSignIn as startOwnSignIn, useOwnWindowRedirect } from "./ownWindow.ts";
-import { AccountService } from "./service.ts";
-import { offeredProviders, SignedOutError, type OfferedProviders } from "./service-wire.ts";
-import { indexedAccountStore, type AccountProvider, type AccountSession } from "./store.ts";
+import { AccountService } from "../../../../../packages/account/service.ts";
+import { offeredProviders, SignedOutError, type OfferedProviders } from "../../../../../packages/account/service-wire.ts";
+import { indexedAccountStore, type AccountProvider, type AccountSession } from "../../../../../packages/account/store.ts";
 
 export type LinkPageSignInState =
   | { kind: "idle" }
