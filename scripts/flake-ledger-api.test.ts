@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { BOT, CUT_MARK, LEDGER_LABEL, OWNER_LABEL, commentBody, issueBody, record, runSightings, sightingsIn, sightingsOf, type Api, type LedgerIssue, type Sighting } from "./flake-ledger.ts";
+import { BOT, CUT_MARK, LEDGER_LABEL, OWNER_LABEL, commentBody, dailyLedger, issueBody, record, runSightings, sightingsIn, sightingsOf, type Api, type LedgerIssue, type Sighting } from "./flake-ledger.ts";
 import { flakeRecord, recordLines } from "./queue-flakes.ts";
 
 const REPO = "o/r";
@@ -19,6 +19,7 @@ class FakeGitHub {
   jobs = new Map<string, unknown[]>();
   annotations = new Map<number, unknown[] | Error>();
   logs = new Map<number, string>();
+  timelines = new Map<number, unknown[] | Error>();
   next = 100;
 
   api: Api = async (args, options = {}) => {
@@ -46,6 +47,11 @@ class FakeGitHub {
       if (this.unreadable.has(number)) throw new Error("HTTP 502");
       return slurp(this.comments.get(number) ?? []);
     }
+    if ((match = new RegExp(`^repos/${REPO}/issues/(\\d+)/timeline$`).exec(route))) {
+      const found = this.timelines.get(Number(match[1])) ?? [];
+      if (found instanceof Error) throw found;
+      return slurp(found);
+    }
     if (route === `repos/${REPO}/labels`) {
       if (method === "POST") { this.labels.add(String(input!["name"])); return ""; }
       return slurp([...this.labels].map((name) => ({ name })));
@@ -72,11 +78,11 @@ const owned = (gh: FakeGitHub, number: number, test: string, by = BOT): LedgerIs
 };
 
 describe("recording sightings", () => {
-  it("opens one issue with both labels for a new test, puts its first sighting on it, and writes nothing more when recorded again", async () => {
+  it("opens one issue with both labels for a new test and closes it at once, puts its first sighting on it, and writes nothing more when recorded again", async () => {
     const gh = new FakeGitHub();
     const one = sighting("scripts/a.test.ts");
     expect(await record(REPO, [one], { dryRun: false, cap: 20 }, quiet, gh.api)).toBe(0);
-    expect(gh.issues.map(({ number, labels }) => [number, labels.map(({ name }) => name)])).toEqual([[100, [LEDGER_LABEL, OWNER_LABEL]]]);
+    expect(gh.issues.map(({ number, labels, state }) => [number, labels.map(({ name }) => name), state])).toEqual([[100, [LEDGER_LABEL, OWNER_LABEL], "closed"]]);
     expect(sightingsIn(gh.comments.get(100)!, "scripts/a.test.ts")).toEqual([one]);
     const writes = gh.writes.length;
     expect(await record(REPO, [one], { dryRun: false, cap: 20 }, quiet, gh.api)).toBe(0);
@@ -90,13 +96,14 @@ describe("recording sightings", () => {
     expect(gh.comments.get(100)?.length).toBe(1);
   });
 
-  it("keeps the oldest of twin issues, closes a newer open one an earlier run left, and comments on the oldest", async () => {
+  it("keeps the oldest of twin issues, closes a newer one an earlier run left, and comments on the oldest", async () => {
     const gh = new FakeGitHub();
     owned(gh, 41, "scripts/a.test.ts");
     owned(gh, 45, "scripts/a.test.ts");
     expect(await record(REPO, [sighting("scripts/a.test.ts")], { dryRun: false, cap: 20 }, quiet, gh.api)).toBe(0);
     expect(gh.issues.find(({ number }) => number === 45)?.state).toBe("closed");
-    expect(gh.issues.find(({ number }) => number === 41)?.state).toBe("open");
+    // open, but no lane's: closed as storage
+    expect(gh.issues.find(({ number }) => number === 41)?.state).toBe("closed");
     expect(gh.comments.get(41)?.length).toBe(1);
     expect(gh.comments.has(45)).toBe(false);
   });
@@ -151,21 +158,71 @@ describe("recording sightings", () => {
     expect(gh.comments.get(100)!.length).toBe(2);
   });
 
-  it("writes no sighting on an issue it could not reopen, so that a replay reopens it and writes it then", async () => {
+  it("writes a sighting on a closed issue and leaves it closed; one a lane took (open) stays open", async () => {
     const gh = new FakeGitHub();
     Object.assign(owned(gh, 41, "scripts/a.test.ts"), { state: "closed" });
-    const api: Api = async (args, options) => { if (args.includes("PATCH")) throw new Error("HTTP 502"); return gh.api(args, options); };
-    expect(await record(REPO, [sighting("scripts/a.test.ts")], { dryRun: false, cap: 20 }, quiet, api)).toBe(1);
-    expect(gh.comments.has(41)).toBe(false);
-    await record(REPO, [sighting("scripts/a.test.ts")], { dryRun: false, cap: 20 }, quiet, gh.api);
-    expect([gh.issues[0]!.state, gh.comments.get(41)?.length]).toEqual(["open", 1]);
+    owned(gh, 42, "scripts/b.test.ts");
+    gh.timelines.set(42, [{ event: "reopened", created_at: AT, actor: { login: "a-lane" } }]);
+    expect(await record(REPO, [sighting("scripts/a.test.ts"), sighting("scripts/b.test.ts")], { dryRun: false, cap: 20 }, quiet, gh.api)).toBe(0);
+    expect(gh.issues.map(({ number, state }) => [number, state])).toEqual([[41, "closed"], [42, "open"]]);
+    expect([gh.comments.get(41)?.length, gh.comments.get(42)?.length]).toEqual([1, 1]);
+    expect(gh.writes.some((args) => args.includes("PATCH"))).toBe(false);
   });
 
-  it("reopens a closed issue seen again", async () => {
+  it("closes an issue it left open when its close after opening failed, or that it reopened itself, at the test's next sighting", async () => {
+    const gh = new FakeGitHub();
+    // the close right after opening fails once
+    let failed = false;
+    const flaky: Api = async (args, options) => { if (!failed && args.includes("PATCH")) { failed = true; throw new Error("HTTP 502"); } return gh.api(args, options); };
+    expect(await record(REPO, [sighting("scripts/a.test.ts")], { dryRun: false, cap: 20 }, quiet, flaky)).toBe(1);
+    expect(gh.issues[0]!.state).toBe("open");
+    // as the ledger used to: reopened by the workflow, not taken by a lane
+    owned(gh, 42, "scripts/b.test.ts");
+    gh.timelines.set(42, [{ event: "reopened", created_at: AT, actor: { login: BOT } }]);
+    expect(await record(REPO, [sighting("scripts/a.test.ts", 10), sighting("scripts/b.test.ts")], { dryRun: false, cap: 20 }, quiet, gh.api)).toBe(0);
+    expect(gh.issues.map(({ number, state }) => [number, state])).toEqual([[100, "closed"], [42, "closed"]]);
+  });
+
+  it("takes a twin's footer only as the workflow writes it: a test named like it is no twin", async () => {
+    const gh = new FakeGitHub();
+    const name = "scripts/a.test.ts > Opened at the same time as #41";
+    Object.assign(owned(gh, 41, name), { state: "closed" });
+    Object.assign(owned(gh, 45, name), { state: "closed" });
+    await record(REPO, [sighting(name)], { dryRun: false, cap: 20 }, quiet, gh.api);
+    expect(gh.issues.find(({ number }) => number === 45)?.body).toMatch(/\n\nOpened at the same time as #41, which tracks this test\.$/);
+  });
+
+  it("closes a newer twin already closed only once: a twin marked as such is none again", async () => {
     const gh = new FakeGitHub();
     Object.assign(owned(gh, 41, "scripts/a.test.ts"), { state: "closed" });
+    Object.assign(owned(gh, 45, "scripts/a.test.ts"), { state: "closed" });
     await record(REPO, [sighting("scripts/a.test.ts")], { dryRun: false, cap: 20 }, quiet, gh.api);
-    expect(gh.issues[0]!.state).toBe("open");
+    expect(gh.issues.find(({ number }) => number === 45)?.body).toContain("Opened at the same time as #41");
+    const writes = gh.writes.length;
+    await record(REPO, [sighting("scripts/a.test.ts")], { dryRun: false, cap: 20 }, quiet, gh.api);
+    expect(gh.writes.length).toBe(writes);
+  });
+});
+
+describe("the daily report's ledger", () => {
+  it("is still read when one issue's timeline cannot be: that issue is no one's claim and named unread, the others' fixes are read", async () => {
+    const gh = new FakeGitHub();
+    // 41: open, its timeline fails; 42: closed, fixed by a merged pull request after its sightings
+    owned(gh, 41, "scripts/a.test.ts");
+    Object.assign(owned(gh, 42, "scripts/b.test.ts"), { state: "closed" });
+    for (const [number, test] of [[41, "scripts/a.test.ts"], [42, "scripts/b.test.ts"]] as const) {
+      gh.comments.set(number, [9, 10].map((run) => ({ body: commentBody(sighting(test, run), REPO), user: { login: BOT }, author_association: "NONE" })));
+    }
+    gh.timelines.set(41, new Error("HTTP 502"));
+    const merged = new Date(Date.parse(AT) + 60_000).toISOString();
+    gh.timelines.set(42, [{ event: "cross-referenced", created_at: merged, source: { issue: { state: "closed", repository_url: `https://api.github.com/repos/${REPO}`, pull_request: { merged_at: merged } } } }]);
+    const warned: string[] = [];
+    const { stale, fix, unread, unreadClaims } = await dailyLedger(REPO, Date.parse(AT) + 3_600_000, gh.api, (line) => warned.push(line));
+    expect(unread).toEqual([41]);
+    expect(unreadClaims).toEqual([41]);
+    expect(stale).toEqual([]);
+    expect(fix.map(({ issue, taken, fixedAt }) => [issue, taken, fixedAt])).toEqual([[41, false, null], [42, false, merged]]);
+    expect(warned.join("\n")).toContain("the timeline of #41 could not be read");
   });
 });
 
