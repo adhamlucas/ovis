@@ -289,7 +289,7 @@ FirstListed ==
 
 ----------------------------------------------------------------------------
 (* Frames that take a lease when they arrive and then wait for the lane: *)
-(* pending.ts pendingFrames.submit (queue, hold) and pending-action (steer) *)
+(* pending-frames.ts pendingFrames.submit (queue, hold) and pending-action (steer) *)
 
 TakeRequest(kind, m, c) ==
   /\ req = NoReq /\ CanLease(c)

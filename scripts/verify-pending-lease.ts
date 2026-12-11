@@ -1,9 +1,9 @@
 /**
  * Targeted AST pin for `.claude/skills/verify-pending-lease`: hashes only the covered lease,
- * attachment, connection, transport-guard and first-message declarations/call sites across the 15
+ * attachment, connection, transport-guard and first-message declarations/call sites across the 16
  * covered files (`computePendingLeasePins`), with comments stripped and control-flow guards recorded. Unrelated edits in shared
  * files (`server-core.ts`, `workspace-routes.ts`, `herdr/client.ts`, `composer.ts`, `socket.ts`,
- * `pending.ts`, `pending-dispatch.ts`) leave the pin unchanged, while an unverified pending-lease change fails
+ * `pending.ts`, `pending-dispatch.ts`, `pending-frames.ts`) leave the pin unchanged, while an unverified pending-lease change fails
  * `scripts/verify-pending-lease.test.ts` in `check fast`.
  */
 import { readFileSync, writeFileSync } from "node:fs";
@@ -47,10 +47,11 @@ export const HERDR_WRITE_DECLS: Readonly<Record<string, ReadonlySet<string>>> = 
 const CODEX_WRITE_METHODS = new Set(["steer", "startTurn"]);
 
 /**
- * What pending.ts pins of its lease calls, and pending-dispatch.ts the same: dispatchPendingText, which types a pending
- * message, was split out of createPendingDelivery into it, and its guards are held by the same names in either file.
- * The call that hands it the delivery's functions (createPendingTextDispatch) is pinned whole: a function swapped there
- * would leave both files' calls as they were.
+ * What pending.ts pins of its lease calls, and pending-dispatch.ts and pending-frames.ts the same: dispatchPendingText,
+ * which types a pending message, and pendingFrames, which takes a page's frames about them, were split out of
+ * createPendingDelivery into them, and their guards are held by the same names in each file. The calls that hand them
+ * the delivery's functions (createPendingTextDispatch, createPendingFrames) are pinned whole: a function swapped there
+ * would leave every file's calls as they were.
  */
 const PENDING_DELIVERY_CALLS: { pattern: RegExp; wholeDecls: ReadonlySet<string> } = {
   wholeDecls: new Set([
@@ -61,12 +62,13 @@ const PENDING_DELIVERY_CALLS: { pattern: RegExp; wholeDecls: ReadonlySet<string>
     // the queue going behind a turn Codex's own server tells the end of (SentAsTurn, DataBusy, TurnOver)
     "behindCodexTurn",
   ]),
-  pattern: /\b(?:pendingAuthorities|pendingLease|authorizePending|authorizeSocket|holdPending|holdPendingPane|holdRequested|closeConnection|askFirstMessage|queueFirstMessage|typists|paneSendText|paneSendKeys|typeWithSkills|freeClaudeBox|refusedFirstWrite|behindCodexTurn|createPendingTextDispatch|target\.send|pending\.(?:enqueue|next|claim|settle|discard|hold|holdItem|rehold|holdPane|move|close|awaitTurn|turnOver|waiting)|item\.lease|way\.(?:at|left)|arrived)\b/,
+  pattern: /\b(?:pendingAuthorities|pendingLease|authorizePending|authorizeSocket|holdPending|holdPendingPane|holdRequested|closeConnection|askFirstMessage|queueFirstMessage|typists|paneSendText|paneSendKeys|typeWithSkills|freeClaudeBox|refusedFirstWrite|behindCodexTurn|createPendingTextDispatch|createPendingFrames|target\.send|pending\.(?:enqueue|next|claim|settle|discard|hold|holdItem|rehold|holdPane|move|close|awaitTurn|turnOver|waiting)|item\.lease|way\.(?:at|left)|arrived)\b/,
 };
 
 export const CALLER_PATTERNS: ReadonlyArray<{ file: string; pattern: RegExp; wholeDecls?: ReadonlySet<string> }> = [
   { file: "apps/host/core/pending.ts", ...PENDING_DELIVERY_CALLS },
   { file: "apps/host/core/pending-dispatch.ts", ...PENDING_DELIVERY_CALLS },
+  { file: "apps/host/core/pending-frames.ts", ...PENDING_DELIVERY_CALLS },
   {
     file: "apps/host/core/terminals.ts",
     pattern: /\b(?:sightingFacts|holdPending|holdPendingPane|closeAttachment|closeAttachments|detachClaimed|dropClaims|drainingAttachments|attachment\.clients\.(?:add|delete)|client\.data\.attached\.(?:set|delete|has|get))\b/,
@@ -138,8 +140,8 @@ function isLogicalOperator(kind: ts.SyntaxKind): boolean {
 }
 
 /** The factories that hand a split-out part of createPendingDelivery its functions: what each returns is pinned whole,
- * so a wrapper returned in place of the part, passing other arguments, trips the pin. */
-const PIN_FACTORY_RETURNS: ReadonlySet<string> = new Set(["createPendingTextDispatch"]);
+ * so a wrapper returned in place of the part, passing other arguments, trips the pin, as does a write to it before. */
+const PIN_FACTORY_RETURNS: ReadonlySet<string> = new Set(["createPendingTextDispatch", "createPendingFrames"]);
 
 /** What `node` returns, when it is a return statement of one of those factories' own bodies (not of a function inside). */
 function factoryReturn(node: ts.Node): ts.Expression | undefined {
@@ -147,6 +149,24 @@ function factoryReturn(node: ts.Node): ts.Expression | undefined {
   let up: ts.Node | undefined = node.parent;
   while (up && !ts.isFunctionLike(up)) up = up.parent;
   return up && ts.isFunctionDeclaration(up) && up.name && PIN_FACTORY_RETURNS.has(up.name.text) ? node.expression : undefined;
+}
+
+/** Whether `node` writes to what one of those factories returns by name (`pendingFrames.submit = …`, `delete
+ * pendingFrames.submit`, `Object.assign(pendingFrames, …)`), anywhere inside the factory: the return alone would not
+ * show a handler replaced before it. */
+function factoryWrite(node: ts.Node): boolean {
+  let factory: ts.Node | undefined = node.parent;
+  while (factory && !(ts.isFunctionDeclaration(factory) && factory.name && PIN_FACTORY_RETURNS.has(factory.name.text))) factory = factory.parent;
+  const returned = factory && ts.isFunctionDeclaration(factory) ? factory.body?.statements.find(ts.isReturnStatement)?.expression : undefined;
+  if (!returned || !ts.isIdentifier(returned)) return false;
+  const rootIs = (expression: ts.Expression): boolean => {
+    while (ts.isPropertyAccessExpression(expression) || ts.isElementAccessExpression(expression) || ts.isParenthesizedExpression(expression)) expression = expression.expression;
+    return ts.isIdentifier(expression) && expression.text === returned.text;
+  };
+  if (ts.isBinaryExpression(node) && isAssignmentOperator(node.operatorToken.kind)) return !ts.isIdentifier(node.left) && rootIs(node.left);
+  if (ts.isDeleteExpression(node)) return rootIs(node.expression);
+  return ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && ts.isIdentifier(node.expression.expression)
+    && node.expression.expression.text === "Object" && node.arguments[0] !== undefined && rootIs(node.arguments[0]);
 }
 
 function controlContextPath(node: ts.Node, sf: ts.SourceFile): string {
@@ -281,6 +301,7 @@ export function extractLeaseCallerSlice(
         return;
       }
     }
+    if (factoryWrite(node)) hits.push(`${controlContextPath(node, sf)} => write:${printer.printNode(ts.EmitHint.Unspecified, node, sf)}`);
     const returned = factoryReturn(node);
     if (returned) hits.push(`${controlContextPath(node, sf)} => return:${printer.printNode(ts.EmitHint.Unspecified, returned, sf)}`);
     if (ts.isCallExpression(node)) {

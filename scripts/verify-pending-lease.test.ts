@@ -104,13 +104,19 @@ describe("verify-pending-lease enforcement", () => {
 
     const pendingCaller = CALLER_PATTERNS.find((entry) => entry.file === "apps/host/core/pending.ts")!;
     const pendingCode = read("apps/host/core/pending.ts");
-    // Unrelated statement inside pendingFrames.submit must NOT trip the lease pin.
-    expect(extractLeaseCallerSlice(
-      "apps/host/core/pending.ts",
-      pendingCode.replace("confirmations.set(message.pane_id, refusal);", "confirmations.set(message.pane_id, { ...refusal });"),
-      pendingCaller.pattern,
-      pendingCaller.wholeDecls,
-    )).toBe(extractLeaseCallerSlice("apps/host/core/pending.ts", pendingCode, pendingCaller.pattern, pendingCaller.wholeDecls));
+    // the queue typing a first message through a page that no longer has the pane attached MUST trip the lease pin
+    const anyTypist = pendingCode.replace("typists(paneId).includes(requester)", "true");
+    expect(anyTypist).not.toBe(pendingCode);
+    expect(extractLeaseCallerSlice("apps/host/core/pending.ts", anyTypist, pendingCaller.pattern, pendingCaller.wholeDecls))
+      .not.toBe(extractLeaseCallerSlice("apps/host/core/pending.ts", pendingCode, pendingCaller.pattern, pendingCaller.wholeDecls));
+    // Unrelated statement inside pendingFrames.submit (pending-frames.ts) must NOT trip the lease pin.
+    const FRAMES = "apps/host/core/pending-frames.ts";
+    const framesCaller = CALLER_PATTERNS.find((entry) => entry.file === FRAMES)!;
+    const framesCode = read(FRAMES);
+    const unrelated = framesCode.replace("confirmations.set(message.pane_id, refusal);", "confirmations.set(message.pane_id, { ...refusal });");
+    expect(unrelated).not.toBe(framesCode);
+    expect(extractLeaseCallerSlice(FRAMES, unrelated, framesCaller.pattern, framesCaller.wholeDecls))
+      .toBe(extractLeaseCallerSlice(FRAMES, framesCode, framesCaller.pattern, framesCaller.wholeDecls));
     // dispatchPendingText, which types a pending message, lives in pending-dispatch.ts: its guards are pinned there
     const DISPATCH = "apps/host/core/pending-dispatch.ts";
     const dispatchCaller = CALLER_PATTERNS.find((entry) => entry.file === DISPATCH)!;
@@ -154,6 +160,21 @@ describe("verify-pending-lease enforcement", () => {
     const swapped = pendingCode.replace(/(createPendingTextDispatch\(\{[^}]*?)\bbehindCodexTurn, /, "$1behindCodexTurn: () => {}, ");
     expect(swapped).not.toBe(pendingCode);
     expect(extractLeaseCallerSlice("apps/host/core/pending.ts", swapped, pendingCaller.pattern, pendingCaller.wholeDecls))
+      .not.toBe(extractLeaseCallerSlice("apps/host/core/pending.ts", pendingCode, pendingCaller.pattern, pendingCaller.wholeDecls));
+    // the factory returning frames whose submit does nothing, in place of pendingFrames
+    // a handler of the returned frames replaced before the return: the return itself stays as it is
+    const framesRewritten = framesCode.replace("  return pendingFrames;\n}", "  pendingFrames.submit = async () => {};\n  return pendingFrames;\n}");
+    expect(framesRewritten).not.toBe(framesCode);
+    expect(extractLeaseCallerSlice(FRAMES, framesRewritten, framesCaller.pattern, framesCaller.wholeDecls))
+      .not.toBe(extractLeaseCallerSlice(FRAMES, framesCode, framesCaller.pattern, framesCaller.wholeDecls));
+    const framesReturned = framesCode.replace("  return pendingFrames;\n}", "  return { ...pendingFrames, submit: async () => {} };\n}");
+    expect(framesReturned).not.toBe(framesCode);
+    expect(extractLeaseCallerSlice(FRAMES, framesReturned, framesCaller.pattern, framesCaller.wholeDecls))
+      .not.toBe(extractLeaseCallerSlice(FRAMES, framesCode, framesCaller.pattern, framesCaller.wholeDecls));
+    // the same for pendingFrames: the delivery handing it another drainPending
+    const framesSwapped = pendingCode.replace(/(createPendingFrames\(\{[^}]*?)\bdrainPending, /, "$1drainPending: () => {}, ");
+    expect(framesSwapped).not.toBe(pendingCode);
+    expect(extractLeaseCallerSlice("apps/host/core/pending.ts", framesSwapped, pendingCaller.pattern, pendingCaller.wholeDecls))
       .not.toBe(extractLeaseCallerSlice("apps/host/core/pending.ts", pendingCode, pendingCaller.pattern, pendingCaller.wholeDecls));
     // The Codex steer's authorizePending moved from its writing callback to the end of its checkPane callback, an await
     // (thread/loaded/list) before the write: the calls keep their order, only the callback that owns the check changes.
