@@ -85,7 +85,7 @@ export function signInReturn(params: string): SignInReturn | null {
  */
 export interface FinishOptions {
   readonly store: AccountStore;
-  readonly fetch?: Fetch;
+  readonly fetch?: Fetch | undefined;
   readonly now?: () => number;
   /**
    * the signed-in session's access token: a linking sign-in is redeemed by the sign-in that asked for

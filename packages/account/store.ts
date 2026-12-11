@@ -184,7 +184,7 @@ export interface QueuedAdd {
   readonly to: readonly string[];
 }
 type Name = keyof Records;
-type Many<N extends Exclude<Name, "key">> = { [K in N]?: Records[K] };
+type Many<N extends Exclude<Name, "key">> = { [K in N]?: Records[K] | undefined };
 
 /** Each read and write is one transaction; `key` is made at most once, between tabs too. */
 export interface AccountStore {
