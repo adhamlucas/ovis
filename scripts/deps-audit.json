@@ -12,10 +12,6 @@
     "GHSA-c859-jr93-m5j4": {
       "package": "minimatch",
       "reason": "the same two minimatch copies under electron-builder; Ovis calls no minimatch.escape"
-    },
-    "GHSA-w5hq-g745-h8pq": {
-      "package": "uuid",
-      "reason": "only uuid@7.0.3 under @capacitor/cli > xcode (build tooling) is in the vulnerable range; mermaid's uuid 14 is not"
     }
   }
 }

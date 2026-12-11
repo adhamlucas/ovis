@@ -31,7 +31,7 @@ describe("licences", () => {
       installed: [
         { name: "react", version: "19.3.0", license: "MIT" },
         { name: "khroma", version: "2.1.0", license: null },
-        { name: "elkjs", version: "0.9.3", license: "EPL-2.0" },
+        { name: "elkjs", version: "0.12.2", license: "EPL-2.0 OR GPL-3.0-or-later" },
         { name: "web-push", version: "3.6.7", license: "MPL-2.0" },
         { name: "lightningcss", version: "1.33.0", license: "MPL-2.0" },
         { name: "lightningcss-darwin-arm64", version: "1.33.0", license: "MPL-2.0" },
@@ -64,11 +64,11 @@ describe("licences", () => {
 
     it("refuses a patch of an exception, in a manifest and as a patch file", () => {
       const tree = clean();
-      tree.manifests[0]!.patchedDependencies = { "elkjs@0.9.3": "patches/elkjs@0.9.3.patch" };
-      tree.tracked.push("patches/elkjs@0.9.3.patch");
+      tree.manifests[0]!.patchedDependencies = { "elkjs@0.12.2": "patches/elkjs@0.12.2.patch" };
+      tree.tracked.push("patches/elkjs@0.12.2.patch");
       expect(licenceProblems(tree, policy)).toEqual([
-        "package.json patches elkjs@0.9.3, an exception under EPL-2.0 that Ovis may only ship unmodified: drop the patch, or get the lead to review publishing the changed files.",
-        "patches/elkjs@0.9.3.patch is a patch of elkjs, an exception under EPL-2.0 that Ovis may only ship unmodified: delete it.",
+        "package.json patches elkjs@0.12.2, an exception under EPL-2.0 OR GPL-3.0-or-later that Ovis may only ship unmodified: drop the patch, or get the lead to review publishing the changed files.",
+        "patches/elkjs@0.12.2.patch is a patch of elkjs, an exception under EPL-2.0 OR GPL-3.0-or-later that Ovis may only ship unmodified: delete it.",
       ]);
     });
 

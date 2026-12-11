@@ -11,10 +11,10 @@
   "exceptions": [
     {
       "name": "elkjs",
-      "version": "0.9.3",
-      "license": "EPL-2.0",
+      "version": "0.12.2",
+      "license": "EPL-2.0 OR GPL-3.0-or-later",
       "upstream": "https://github.com/kieler/elkjs",
-      "reason": "Mermaid's layout engine, shipped unmodified in dist/; EPL-2.0 is file-level weak copyleft and its source is public on npm",
+      "reason": "Mermaid's layout engine, shipped unmodified in dist/; offered as EPL-2.0 OR GPL-3.0-or-later; Ovis elects EPL-2.0 (lead decision 2026-12-11) and ships it unmodified (the LICENSE.md it ships is EPL-2.0); EPL-2.0 is file-level weak copyleft and its source is public on npm",
       "recheck": "the new version's licence, that Ovis still ships it unmodified, and whether Mermaid's elk layout is used at all (W2: drop elkjs if not)"
     },
     {

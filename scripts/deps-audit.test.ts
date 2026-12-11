@@ -1,13 +1,15 @@
 import { describe, expect, it } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { RECORD, advisories, readRecord, verdict, type AuditRecord } from "./deps-audit.ts";
 
 const repo = join(import.meta.dir, "..");
 const record = readRecord(readFileSync(join(repo, RECORD), "utf8"));
 type Git = (...args: string[]) => { status: number | null; stdout: string; stderr: string };
-const realGit: Git = (...args) => spawnSync("git", args, { cwd: repo, encoding: "utf8" });
+const gitAt = (cwd: string): Git => (...args) => spawnSync("git", args, { cwd, encoding: "utf8" });
+const realGit = gitAt(repo);
 
 // The advisories reviewed when the list was introduced; a base commit without the list holds it to these.
 const INTRODUCED = ["GHSA-c6wh-w8c3-cv3g", "GHSA-g3hv-75wg-m249", "GHSA-c859-jr93-m5j4", "GHSA-w5hq-g745-h8pq"];
@@ -91,9 +93,31 @@ describe(RECORD, () => {
     expect(added, `${RECORD} accepts advisories the base did not: fix them instead (bun update, or an override in package.json)`).toEqual([]);
   });
 
+  it("holds a real base commit without the list to the four it was introduced with, and reads one with it", () => {
+    // built in a repository of its own: CI's checkout is one commit deep, so no commit of this one is sure to predate the list
+    const root = mkdtempSync(join(tmpdir(), "ovis-deps-audit-base-"));
+    try {
+      const git = gitAt(root);
+      const commit = (files: Record<string, string>): string => {
+        for (const [file, text] of Object.entries(files)) {
+          mkdirSync(dirname(join(root, file)), { recursive: true });
+          writeFileSync(join(root, file), text);
+        }
+        git("add", "-A");
+        git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "c");
+        return git("rev-parse", "HEAD").stdout.trim();
+      };
+      git("init", "-q");
+      const before = commit({ "package.json": "{}\n" });
+      const after = commit({ [RECORD]: JSON.stringify({ about: "", accepted: { "GHSA-aaaa-bbbb-cccc": { package: "p", reason: "r" } } }) });
+      expect(baseAccepted({ RATCHET_BASE: before }, git)).toEqual(new Set(INTRODUCED));
+      expect(baseAccepted({ RATCHET_BASE: after }, git)).toEqual(new Set(["GHSA-aaaa-bbbb-cccc"]));
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("holds a base without the list to the four it was introduced with, and fails a base it cannot read", () => {
-    const root = realGit("rev-list", "--max-parents=0", "HEAD").stdout.trim().split("\n")[0]!;
-    expect(baseAccepted({ RATCHET_BASE: root })).toEqual(new Set(INTRODUCED));
     const answer = (over: Record<string, { status: number; stdout?: string }>): Git => (...args) => ({ stdout: "", stderr: "failed", ...over[args[0]!] ?? { status: 0 } });
     const base = { RATCHET_BASE: "abc" };
     expect(baseAccepted(base, answer({ "ls-tree": { status: 0, stdout: "" } }))).toEqual(new Set(INTRODUCED));
