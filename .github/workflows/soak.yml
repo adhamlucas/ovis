@@ -1,7 +1,8 @@
 name: Soak
 # A strict run of main's full suites on CI-only VM runners that sit idle, to find flaky tests before they take a pull
 # request out of the merge queue. A timer on the maintainer's PC starts it (scripts/soak-dispatch.ts dispatch) when at
-# least 4 CI-only runners are free and no merge queue run is waiting; its first job, on a Linux pool runner, asks again
+# least 4 CI-only runners are free (8 while a merge queue run is active) and no queue job waits for one, and cancels it
+# once a queue job has waited a minute; its first job, on a Linux pool runner, asks again
 # (scripts/soak-dispatch.ts admit) and gives the soak half of the free ones (`slots`, the most of its jobs at once), or
 # none, and then the soak's jobs are skipped (a run whose soak jobs never started counts as no run). Every test that fails is recorded (OVIS_SOAK=1, scripts/queue-flakes.ts) and nothing is excused, and
 # .github/workflows/queue-flakes.yml writes each into the flake ledger with its runner and the runner's throttling. It

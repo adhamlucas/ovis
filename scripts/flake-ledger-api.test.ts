@@ -199,6 +199,18 @@ describe("reading a run", () => {
     expect(sightings.map(({ test, source }) => [test, source])).toEqual([["scripts/composer-draft-demo-regression.ts", "soak"]]);
   });
 
+  it("reads no log of a soak part cancelled before it started, and keeps the records of one cancelled while it ran", async () => {
+    const gh = new FakeGitHub();
+    gh.runs.set("7", run({ name: "Soak", event: "workflow_dispatch", head_branch: "main" }));
+    gh.jobs.set("7/1", [{ ...job(30, "Soak (browser 1)", "cancelled"), started_at: null }, { ...job(31, "Soak (tui seeds)", "cancelled"), started_at: AT }]);
+    gh.logs.set(31, `2026-12-10T00:00:00Z ${recordLines(flakeRecord("unit", "apps/tui/model/keymap.property.test.ts", ["keymap > holds"], {}, null, "failed"))[0]}`);
+    // GitHub has no log of a job that never started
+    const api: Api = async (args, options) => { if (args[1] === `repos/${REPO}/actions/jobs/30/logs`) throw new Error("HTTP 404"); return gh.api(args, options); };
+    const { sightings, partial } = await runSightings(REPO, "7", 1, quiet, api);
+    expect(partial).toBe(0);
+    expect(sightings.map(({ test }) => test)).toEqual(["apps/tui/model/keymap.property.test.ts > keymap > holds"]);
+  });
+
   it("reads nothing of a fork's run, nor of a soak run that is not main's", async () => {
     const gh = new FakeGitHub();
     gh.runs.set("7", run({ head_repository: { full_name: "someone/r" } }));

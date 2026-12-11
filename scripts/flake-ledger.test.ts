@@ -180,6 +180,33 @@ describe("the soak's runs", () => {
       [2, [at("Soak (unit)", "failure", 1), at("Soak (unit)", "success", 2)]]]);
     expect(ranTests([{ id: 1, created_at: "2026-12-10T01:00:00Z" }, { id: 2, created_at: "2026-12-10T02:00:00Z" }], jobs).map(({ conclusion }) => conclusion)).toEqual(["failure", "success"]);
   });
+
+  it("call a run cancelled for the merge queue cancelled, not failed, unless a part of it failed; one that never started is no run", () => {
+    const job = (name: string, conclusion: string, started = true) => ({ name, conclusion, started_at: started ? "2026-12-10T01:01:00Z" : null });
+    const jobs = new Map([
+      [1, [job("Soak (unit)", "success"), job("Soak (integration 1)", "cancelled")]],
+      [2, [job("Soak (unit)", "failure"), job("Soak (integration 1)", "cancelled")]],
+      // one part done, the rest cancelled before they started: not a finished run
+      [3, [job("Soak (unit)", "success"), job("Soak (browser 1)", "cancelled", false), job("Soak (browser 2)", "cancelled", false)]],
+      [4, [job("Admit the soak", "success"), job("Soak (unit)", "cancelled", false)]],
+    ]);
+    const runs = [1, 2, 3, 4].map((id) => ({ id, created_at: `2026-12-10T0${id}:00:00Z` }));
+    expect(ranTests(runs, jobs).map(({ conclusion }) => conclusion)).toEqual(["cancelled", "failure", "cancelled"]);
+  });
+
+  it("take a cancelled attempt's own word when the parts it never started are not listed, but not a later attempt's for an earlier one", () => {
+    const at = (conclusion: string, attempt: number, started = true) => ({ name: "Soak (unit)", conclusion, started_at: started ? "2026-12-10T01:01:00Z" : null, run_attempt: attempt });
+    // the same listed parts: attempt 1 ran one part; attempt 2 was refused (its parts skipped), the run's conclusion is its own
+    const listed = [at("success", 1), at("skipped", 2, false)];
+    const jobs = new Map([[1, [at("success", 1)]], [2, listed], [3, listed]]);
+    expect(ranTests([
+      { id: 1, created_at: "2026-12-10T01:00:00Z", run_attempt: 1, conclusion: "cancelled" },
+      // attempt 1 finished, then was run again and refused: still a finished run
+      { id: 2, created_at: "2026-12-10T02:00:00Z", run_attempt: 2, conclusion: "cancelled", attempts: new Map([[1, "success"]]) },
+      // attempt 1 was cancelled, then run again and refused: still cancelled
+      { id: 3, created_at: "2026-12-10T03:00:00Z", run_attempt: 2, conclusion: "cancelled", attempts: new Map([[1, "cancelled"]]) },
+    ], jobs).map(({ conclusion }) => conclusion)).toEqual(["cancelled", "success", "cancelled"]);
+  });
 });
 
 describe("the soak's numbers", () => {
@@ -188,14 +215,17 @@ describe("the soak's numbers", () => {
     const runs = [
       { created_at: "2026-12-10T01:00:00Z", conclusion: "success" }, { created_at: "2026-12-10T05:00:00Z", conclusion: "failure" },
       { created_at: "2026-12-11T01:00:00Z", conclusion: "success" }, { created_at: "2026-12-11T11:00:00Z", conclusion: null },
+      { created_at: "2026-12-11T06:00:00Z", conclusion: "cancelled" },
     ];
     const soak = (test: string, at: string): Sighting => ({ ...sighting(test, 1, at), source: "soak" });
     const list = [soak("scripts/new.test.ts", "2026-12-10T05:10:00Z"), soak("scripts/new.test.ts", "2026-12-11T01:10:00Z"), sighting("scripts/old.test.ts", 1, "2026-12-10T00:00:00Z"), soak("scripts/old.test.ts", "2026-12-11T01:20:00Z")];
     expect(soakDays(runs, list, 2, now)).toEqual([
-      { day: "2026-12-10", runs: 2, failedRuns: 1, newFlakes: 1 },
-      { day: "2026-12-11", runs: 1, failedRuns: 0, newFlakes: 0 },
+      { day: "2026-12-10", runs: 2, failedRuns: 1, cancelledRuns: 0, newFlakes: 1 },
+      { day: "2026-12-11", runs: 1, failedRuns: 0, cancelledRuns: 1, newFlakes: 0 },
     ]);
-    expect(reportBody([], weekGroups([], AT), "o/r", 7, AT, soakDays(runs, list, 2, now))).toContain("| 2026-12-10 | 2 | 1 | 1 |");
+    const body = reportBody([], weekGroups([], AT), "o/r", 7, AT, soakDays(runs, list, 2, now));
+    expect(body).toContain("| 2026-12-10 | 2 | 1 | 0 | 1 |");
+    expect(body).toContain("| 2026-12-11 | 1 | 0 | 1 | 0 |");
   });
 });
 
