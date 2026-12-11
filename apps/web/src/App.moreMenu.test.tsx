@@ -9,7 +9,7 @@ import { indexedAccountStore, type AccountStore } from "./lib/account/store.ts";
 import { DeviceNoticeWire, NOTICE_SNAPSHOT } from "./lib/deviceNoticeWire.fixture.ts";
 import { TERMINAL_FAILED_EVENT, type TerminalFailure } from "./lib/ghostty/terminal.ts";
 import { GhosttyVt } from "./lib/ghostty/vt.ts";
-import { openPage, type Page } from "./lib/page.fixture.ts";
+import { holdIntervals, openPage, type Page } from "./lib/page.fixture.ts";
 import { CRAMPED_QUERY } from "./lib/paneCanvas.ts";
 import { NO_ROSTER_MS } from "./lib/relay/pcHub.ts";
 import { SettingsProvider } from "./lib/settings.ts";
@@ -24,7 +24,10 @@ const snapshot: SessionSnapshot = {
 };
 
 let page: Page;
-beforeEach(() => { page = openPage("http://localhost:4880/"); });
+beforeEach(() => {
+  page = openPage("http://localhost:4880/");
+  holdIntervals(page.window);
+});
 afterEach(async () => { await page.close(); });
 
 async function withNarrowHeader(check: (page: Page, dismissKeyboard: () => Promise<void>) => Promise<void>, { accountStore, session = snapshot }: { accountStore?: AccountStore; session?: SessionSnapshot } = {}): Promise<void> {

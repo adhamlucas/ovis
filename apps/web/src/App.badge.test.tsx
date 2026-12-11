@@ -7,7 +7,7 @@ import { App } from "./App.tsx";
 import { indexedAccountStore } from "./lib/account/store.ts";
 import { DeviceNoticeWire, NOTICE_SNAPSHOT } from "./lib/deviceNoticeWire.fixture.ts";
 import { GhosttyTerminal } from "./lib/ghostty/terminal.ts";
-import { openPage, type Page } from "./lib/page.fixture.ts";
+import { holdIntervals, openPage, type Page } from "./lib/page.fixture.ts";
 import { SettingsProvider } from "./lib/settings.ts";
 import { storeSelection } from "./lib/useSplitView.ts";
 
@@ -19,7 +19,10 @@ const snapshotWithStatus = (agent_status: "blocked" | "idle"): SessionSnapshot =
 });
 
 let page: Page;
-beforeEach(() => { page = openPage("http://localhost:4880/"); });
+beforeEach(() => {
+  page = openPage("http://localhost:4880/");
+  holdIntervals(page.window);
+});
 afterEach(async () => { await page.close(); });
 
 async function withBadgeApp(

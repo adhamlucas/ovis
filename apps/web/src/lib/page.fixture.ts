@@ -48,6 +48,28 @@ export interface Page {
 }
 
 /**
+ * Holds the page window's repeating timers: `window.setInterval` registers a timer that never fires, and clearing it
+ * forgets it. A test of the whole App outlives a one-second poll (the pane terminal's, a sidebar clock) on a slow
+ * machine, and that tick's update renders outside act, where React's Scheduler can run it after the page closed and its
+ * window went (CI run 48609309042). Held, a slow run sees what a fast one does: no tick within the test.
+ */
+export function holdIntervals(window: Window): void {
+  const held = new Set<number>();
+  const clearInterval = window.clearInterval.bind(window);
+  let next = 0;
+  Object.defineProperty(window, "setInterval", { configurable: true, writable: true, value: (): number => { held.add(--next); return next; } });
+  Object.defineProperty(window, "clearInterval", {
+    configurable: true,
+    writable: true,
+    value: (id?: Parameters<typeof clearInterval>[0] | number): void => {
+      if (typeof id === "number" && held.delete(id)) return;
+      // a handle this hold did not issue is the real timers' to clear, a numeric one included
+      clearInterval(id as Parameters<typeof clearInterval>[0]);
+    },
+  });
+}
+
+/**
  * The props React last rendered on `element`. Only for a guard inside a handler that no event can reach:
  * React drops a click on a disabled button before its handler runs, so a test of the handler's own check
  * (a watch-only device may not answer) calls the handler from here, as a stale or scripted call would.

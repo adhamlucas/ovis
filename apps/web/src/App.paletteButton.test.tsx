@@ -7,7 +7,7 @@ import type { SessionSnapshot } from "../../../packages/protocol/protocol.ts";
 import { indexedAccountStore } from "./lib/account/store.ts";
 import { DeviceNoticeWire, NOTICE_SNAPSHOT } from "./lib/deviceNoticeWire.fixture.ts";
 import { GhosttyTerminal } from "./lib/ghostty/terminal.ts";
-import { openPage, type Page } from "./lib/page.fixture.ts";
+import { holdIntervals, openPage, type Page } from "./lib/page.fixture.ts";
 import { SettingsProvider } from "./lib/settings.ts";
 import { storeSelection } from "./lib/useSplitView.ts";
 import { App } from "./App.tsx";
@@ -30,6 +30,7 @@ describe("header palette button visibility (#3447 item 5a)", () => {
 
   beforeEach(() => {
     page = openPage("http://localhost:4881/");
+    holdIntervals(page.window);
   });
 
   afterEach(async () => {

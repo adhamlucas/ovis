@@ -6,7 +6,7 @@ import { App } from "./App.tsx";
 import { DEVICE_NOTICE_FEATURE, DeviceNoticeWire, NOTICE_SNAPSHOT } from "./lib/deviceNoticeWire.fixture.ts";
 import { GhosttyTerminal } from "./lib/ghostty/terminal.ts";
 import { MachineSessionRegistry } from "./lib/machineSession.ts";
-import { openPage, type Page } from "./lib/page.fixture.ts";
+import { holdIntervals, openPage, type Page } from "./lib/page.fixture.ts";
 import { SettingsProvider } from "./lib/settings.ts";
 import { storeSelection } from "./lib/useSplitView.ts";
 import { backoffDelay } from "./lib/ws.ts";
@@ -29,6 +29,7 @@ async function withPendingDevices(
   };
   const location = new URL("http://localhost:4880/");
   const page = openPage(location.href);
+  holdIntervals(page.window);
   const matchMedia = () => Object.assign(new EventTarget(), { matches: false });
   const localWires: DeviceNoticeWire[] = [];
   class Wire extends DeviceNoticeWire {
@@ -303,6 +304,17 @@ it("T71, T72: a delayed decline reply cannot restore a key removed by a newer PC
     await act(async () => { reply.resolve(Response.json({ pending: [second] })); });
     expect(declines()).toHaveLength(0);
   });
+});
+
+it("lets no once-a-second poll render outside act when a test outlives it (CI 48609309042)", async () => {
+  jest.useFakeTimers();
+  const errors = spyOn(console, "error");
+  try {
+    await withPendingDevices({}, () => { jest.advanceTimersByTime(1000); });
+    expect(errors.mock.calls.filter(([message]) => String(message).includes("not wrapped in act"))).toEqual([]);
+  } finally {
+    errors.mockRestore();
+  }
 });
 
 it("T71, T72: losing drive clears the waiting keys without needing another PC event", async () => {
