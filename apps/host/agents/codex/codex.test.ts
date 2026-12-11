@@ -4,12 +4,13 @@ import { appendFileSync, chmodSync, readFileSync, mkdirSync, mkdtempSync, readdi
 import { tmpdir } from "node:os";
 import { join, posix, win32 } from "node:path";
 import { Database } from "bun:sqlite";
-import { codexLastTurnEnd, codexTurnEnd, codexHistoryTail, CodexStoreChanged, openCodexStore, codexHomeInPsLine, codexRolloutPath, interactiveCodexRollout, processCodexHome, forgetHistoryChains, matchCodexFirstExchange, matchCodexTranscript, matchShortCodexAnswers, codexPeersIn, resumedThread, rolloutInsideStore, storedCwdCondition, unansweredCodexQuestions, footedShortTranscript, footedTailTranscript } from "./codex.ts";
+import { codexHistoryTail, CodexStoreChanged, openCodexStore, codexHomeInPsLine, codexRolloutPath, interactiveCodexRollout, processCodexHome, forgetHistoryChains, matchCodexFirstExchange, matchCodexTranscript, matchShortCodexAnswers, codexPeersIn, resumedThread, rolloutInsideStore, storedCwdCondition, unansweredCodexQuestions, footedShortTranscript, footedTailTranscript } from "./codex.ts";
 import { sameDirectory, storedCwds, withoutVerbatimPrefix } from "../../platform/directory-key.ts";
 import type { HerdrPane } from "../../../../packages/protocol/protocol.ts";
 import { splitTurn } from "../../../web/src/lib/workBlocks.ts";
 import rolloutHeaders from "../../fixtures/codex-rollout-headers.json";
 import { codexCallFailed, parseCodexTranscript } from "./codex-transcript-parser.ts";
+import { codexLastTurnEnd, codexTurnEnd } from "./codex-turn-end.ts";
 
 const ts = "2026-09-22T01:00:00.000Z";
 const item = (payload: unknown, timestamp = ts) => ({ type: "response_item", timestamp, payload });
@@ -782,6 +783,8 @@ describe("Codex rollout resolution", () => {
     const shownDocument = done(`${recordedAnswer} Read the notes.`, footer, `────────────\n${idle.replace("\n\n", "\n────────────\n")}`);
     const linked = said("linked", ...turn("doc1", asked, document("</project/field notes.md>")));
     expect(matchCodexTranscript(shownDocument, [linked])).toBe("linked");
+    // a conversation with no prompt read may be the one that asked what this screen shows
+    expect(matchCodexTranscript(shownDocument, [linked, said("still-answering", event({ type: "agent_message", message: "Short." }))])).toBeNull();
     expect(matchCodexTranscript(shownDocument, [linked, said("other-file", ...turn("doc2", asked, document("/other/notes.md")))])).toBeNull();
     expect(matchCodexTranscript(shownDocument, [linked, said("plain", ...turn("plain", asked, `${recordedAnswer} Read the notes.`))])).toBeNull();
     expect(matchCodexTranscript(shownDocument, [said("web", ...turn("web", asked, document("https://example.org/notes.md")))])).toBeNull();
@@ -1643,6 +1646,47 @@ describe("a Codex pane whose last answer the screen never shows whole (#3262 cas
     expect(matchCodexTranscript(screen, [{ path, text: finishedOn(said) }])).toBeNull();
     expect(footedTailTranscript(screen, [{ path, text: shortTurn("t1", asked, said) }], owners)).toBeNull();
     expect(footedTailTranscript(screen.replace("• Ran the full", "• We ran the full"), [{ path, text: shortTurn("t1", asked, `We r${said.slice(1)}`) }], owners)).toBe(path);
+  });
+
+  describe("another candidate that said the answer shown", () => {
+    const said = "We ran the full test suite and verified that all checks pass successfully across the migrated legacy records and reports.";
+    const elsewhereAsked = (answer: string) => shortTurn("t2", "Something else entirely?", answer);
+    const bound = (shown: string, otherText: string) => footedTailTranscript(codexTurnScreen(asked, [`• ${shown}`]),
+      [{ path, text: shortTurn("t1", asked, shown) }, { path: other, text: otherText }], both);
+
+    it("counts it in a log line once the line's escapes are read", () => {
+      expect(bound(said, elsewhereAsked("Unrelated answer."))).toBe(path);
+      const escaped = said.replaceAll(" ", "\\n").replaceAll("a", "\\u0061");
+      expect(bound(said, `${elsewhereAsked("Unrelated answer.")}\nlog ${escaped}`)).toBeNull();
+    });
+
+    it("counts it when it said only a stretch from the middle of the answer", () => {
+      const letters = [...said.matchAll(/[\p{L}\p{N}]/gu)].map((found) => found.index);
+      expect(bound(said, elsewhereAsked(said.slice(letters[10], letters[70])))).toBeNull();
+    });
+
+    it("counts it when it differs from the answer shown only in its figures", () => {
+      const words = ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel", "juliet"];
+      const figured = (from: number) => `${words.map((word, at) => `${word} ${from + at}`).join(" ")}.`;
+      expect(bound(figured(11), elsewhereAsked("Unrelated answer."))).toBe(path);
+      expect(bound(figured(11), elsewhereAsked(figured(31)))).toBeNull();
+    });
+  });
+
+  it("binds an answer older than the last eight only through its footed turn, which a candidate with no prompt still answering holds back", () => {
+    const said = "We ran the full test suite and verified that all checks pass successfully across the migrated legacy records and reports.";
+    const screen = codexTurnScreen(asked, [`\u2022 ${said}`]);
+    // the turn the screen shows, then nine short answers and no later completion: the shown one is not among the last eight
+    const own = { path, text: jsonl(
+      event({ type: "item_completed", turn_id: "t1", item: { type: "UserMessage", content: [{ type: "text", text: asked }] } }),
+      message("assistant", said, "final_answer"),
+      event({ type: "task_complete", turn_id: "t1", last_agent_message: said }),
+      ...Array.from({ length: 9 }, (_, at) => event({ type: "agent_message", message: `Note ${at + 1}.` })),
+    ) };
+    const short = event({ type: "agent_message", message: "Short." });
+    // a completion without a turn's id ends that answer, though it finishes no turn the footer could be
+    expect(matchCodexTranscript(screen, [own, { path: other, text: jsonl(short, event({ type: "task_complete" })) }])).toBe(path);
+    expect(matchCodexTranscript(screen, [own, { path: other, text: jsonl(short) }])).toBeNull();
   });
 
   it("leaves the terminal standing when the screen shows another answer", () => {

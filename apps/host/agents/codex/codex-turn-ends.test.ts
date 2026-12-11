@@ -3,7 +3,7 @@ import { appendFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { HerdrPane, SessionSnapshot } from "../../../../packages/protocol/protocol.ts";
 import { withTempDir } from "../../../../packages/protocol/fs-test-helpers.ts";
-import type { CodexTurnEnd } from "./codex.ts";
+import type { CodexTurnEnd } from "./codex-turn-end.ts";
 import { CodexTurnEnds, type CodexTurnEndsDeps } from "./codex-turn-ends.ts";
 
 const pane = (id: string, session?: string): HerdrPane => ({

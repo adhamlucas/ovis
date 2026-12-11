@@ -1,12 +1,12 @@
 import { describe, expect, it, setSystemTime, spyOn } from "bun:test";
 import { appendFileSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import * as codex from "../agents/codex/codex.ts";
 import * as served from "../approvals/codex.ts";
 import * as conversation from "../panes/conversation.ts";
 import * as herdr from "../herdr/client.ts";
 import { useStatusFixtures, handlers } from "./status.fake.ts";
 import { HERDR_CORE, serveRuntime } from "../runtime/capabilities.ts";
+import * as turnEnd from "../agents/codex/codex-turn-end.ts";
 
 const { hub, root } = useStatusFixtures();
 
@@ -19,7 +19,7 @@ const answered = `${JSON.stringify({ type: "event_msg", timestamp: "2026-11-12T0
 const pane = (status: string) => ({ pane_id: "w1:p1", workspace_id: "w1", tab_id: "w1:t1", agent: "codex", agent_status: status, cwd: root });
 
 // the reader itself, taken before any test puts a spy in its place
-const readTurnEnd = codex.codexLastTurnEnd;
+const readTurnEnd = turnEnd.codexLastTurnEnd;
 
 let rollouts = 0;
 function codexHub(text: string) {
@@ -27,9 +27,9 @@ function codexHub(text: string) {
   writeFileSync(path, text);
   const h = hub();
   const lookups = spyOn(conversation, "paneTranscript").mockResolvedValue({ source: "codex-transcript", path } as never);
-  const original = codex.codexLastTurnEnd;
+  const original = turnEnd.codexLastTurnEnd;
   let reads = Promise.withResolvers<void>();
-  const read = spyOn(codex, "codexLastTurnEnd").mockImplementation(async (file, tail) => {
+  const read = spyOn(turnEnd, "codexLastTurnEnd").mockImplementation(async (file, tail) => {
     try { return await original(file, tail); } finally { reads.resolve(); }
   });
   const failures: string[] = [];

@@ -1,6 +1,6 @@
 import { stat } from "node:fs/promises";
 import type { HerdrPane, SessionSnapshot } from "../../../../packages/protocol/protocol.ts";
-import type { CodexTurnEnd } from "./codex.ts";
+import type { CodexTurnEnd } from "./codex-turn-end.ts";
 
 /** how long a first look that found no rollout waits before the one more it is given */
 const RETRY_MS = 2000;
