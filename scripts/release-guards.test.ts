@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { BUNDLE_PLATFORMS, BUNDLE_WORKFLOW, bundleInput, bunPins, bundleProblems, check, DEPLOYED_FILE, type Get, manifestUrl, publishedProblems, releaseCheck, WORKER_SOURCES, workerFingerprint, workerProblems } from "./release-guards.ts";
+import { BUNDLE_PLATFORMS, BUNDLE_WORKFLOW, bundleInput, bunPins, bundleProblems, check, DEPLOYED_FILE, gateProblems, GATES_FILE, type Get, manifestUrl, publishedProblems, readGates, releaseCheck, WORKER_SOURCES, workerFingerprint, workerProblems } from "./release-guards.ts";
 import { bundleManifestSource } from "../apps/host/services/machines/remote-bundle.ts";
 import { REMOTE_BUNDLE_VERSION } from "../packages/protocol/machines.ts";
 
@@ -136,6 +136,42 @@ describe("workerProblems", () => {
   });
 });
 
+describe("release gates", () => {
+  const gate = { id: "G-1", what: "The host half ships with the web half.", when: { path: "host.ts", contains: "SENDS_X" }, requires: [{ path: "web.ts", contains: "handlesX" }, { path: "notice.tsx", contains: "X notice" }] };
+  const tree = (files: Record<string, string>) => (path: string) => files[path] ?? null;
+
+  it("fails a tree with the host half and not the web half, naming what is missing", () => {
+    const problems = gateProblems(tree({ "host.ts": "export const SENDS_X = 1;", "web.ts": "function handlesX() {}" }), [gate]);
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain("Release gate G-1");
+    expect(problems[0]).toContain('notice.tsx lacks "X notice"');
+    expect(problems[0]).not.toContain("web.ts lacks");
+  });
+
+  it("passes both halves, and a tree without the host half", () => {
+    expect(gateProblems(tree({ "host.ts": "SENDS_X", "web.ts": "handlesX", "notice.tsx": "X notice" }), [gate])).toEqual([]);
+    expect(gateProblems(tree({ "web.ts": "nothing" }), [gate])).toEqual([]);
+  });
+
+  it("holds on this tree, and refuses a gate file without its halves", () => {
+    const root = join(import.meta.dir, "..");
+    const gates = readGates(readFileSync(join(root, GATES_FILE), "utf8"));
+    expect(gates.map((entry) => entry.id)).toContain("E-08");
+    const read = (path: string) => { try { return readFileSync(join(root, path), "utf8"); } catch { return null; } };
+    expect(gateProblems(read, gates)).toEqual([]);
+    for (const entry of gates) {
+      expect(read(entry.when.path)?.includes(entry.when.contains)).toBe(true);
+      // each required half on its own: the gate fails when that one marker is gone
+      for (const half of entry.requires) {
+        const without = (path: string) => (path === half.path ? (read(path) ?? "").replaceAll(half.contains, "") : read(path));
+        expect(gateProblems(without, [entry]).join("\n")).toContain(`${half.path} lacks`);
+      }
+    }
+    expect(() => readGates(JSON.stringify({ gates: [{ ...gate, requires: [] }] }))).toThrow("at least one requires half");
+    expect(() => readGates(JSON.stringify({ gates: [{ ...gate, when: { path: "host.ts", contains: "" } }] }))).toThrow();
+  });
+});
+
 describe("check", () => {
   function released(edit: Record<string, string>): string {
     const dir = mkdtempSync(join(tmpdir(), "hwc-release-"));
@@ -152,7 +188,8 @@ describe("check", () => {
     });
     const worker = { "apps/telemetry/worker.ts": "worker", "packages/protocol/telemetry.ts": "schema" };
     write({ ...metadata("1.0.0"), ...worker, "packages/protocol/machines.ts": 'export const REMOTE_BUNDLE_VERSION = "1";\n', "apps/host/index.ts": "a", "apps/web/src/App.tsx": "a",
-      [DEPLOYED_FILE]: JSON.stringify({ sha256: workerFingerprint(WORKER_SOURCES.map((path) => worker[path as keyof typeof worker])) }) });
+      [DEPLOYED_FILE]: JSON.stringify({ sha256: workerFingerprint(WORKER_SOURCES.map((path) => worker[path as keyof typeof worker])) }),
+      [GATES_FILE]: JSON.stringify({ gates: [] }) });
     git("init", "-q");
     git("add", "-A");
     git("commit", "-qm", "1.0.0");
@@ -174,6 +211,27 @@ describe("check", () => {
 
   it("leaves any tree whose version is already released alone, whatever it changed", () => {
     expect(check(released({ "apps/host/index.ts": "b", "apps/telemetry/worker.ts": "new" }), false)).toEqual({ version: null, problems: [] });
+  });
+
+  it("fails a release whose tree holds a gate's first half without the rest", () => {
+    const dir = released({
+      [GATES_FILE]: JSON.stringify({ gates: [{ id: "G-1", what: "Host with web.", when: { path: "apps/host/index.ts", contains: "SENDS" }, requires: [{ path: "apps/web/src/App.tsx", contains: "handles" }] }] }),
+      "apps/host/index.ts": "SENDS",
+    });
+    releasePr(dir);
+    expect(check(dir, false).problems.join("\n")).toContain("Release gate G-1");
+  });
+
+  it("fails a release candidate without the gate file, and checks a release's gates", async () => {
+    const dir = released({ "apps/web/src/App.tsx": "b" });
+    releasePr(dir);
+    rmSync(join(dir, GATES_FILE));
+    expect(() => check(dir, true)).toThrow(`${GATES_FILE} is missing`);
+    expect(check(dir, false).problems.join("\n")).not.toContain("Release gate");
+    writeFileSync(join(dir, GATES_FILE), JSON.stringify({ gates: [{ id: "G-2", what: "Host with web.", when: { path: "apps/web/src/App.tsx", contains: "b" }, requires: [{ path: "apps/host/index.ts", contains: "handles" }] }] }));
+    run(dir, "add", "-A");
+    run(dir, "commit", "-qm", "gates");
+    expect(check(dir, true).problems.join("\n")).toContain("Release gate G-2");
   });
 
   it("passes a release PR that changed only the client", () => {

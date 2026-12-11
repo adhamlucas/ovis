@@ -1,0 +1,27 @@
+{
+  "about": "Release gates that span pull requests: when a release holds the `when` half, it must hold every `requires` half too. scripts/release-guards.ts checks them for every release.",
+  "gates": [
+    {
+      "id": "E-08",
+      "what": "The host-side close 4012 for a changed security offer ships only with the web half: the direct-once retry in use, the blocked screen drawn, and the downgrade notice mounted.",
+      "when": {
+        "path": "packages/mux/relay-channel.ts",
+        "contains": "OFFER_CHANGED_CLOSE"
+      },
+      "requires": [
+        {
+          "path": "apps/web/src/lib/relay/transport.ts",
+          "contains": "else directOnce(error);"
+        },
+        {
+          "path": "apps/web/src/components/RelayShellScreens.tsx",
+          "contains": "state.kind === \"offer-changed\""
+        },
+        {
+          "path": "apps/web/src/App.tsx",
+          "contains": "<SecurityNotice "
+        }
+      ]
+    }
+  ]
+}

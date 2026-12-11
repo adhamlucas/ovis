@@ -7,7 +7,7 @@
  * Reads tags, so a shallow checkout fetches them first (ci.yml does).
  */
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import ts from "typescript-api";
 import { releaseNotes } from "./release-notes.ts";
@@ -172,8 +172,35 @@ export interface Verdict {
   problems: string[];
 }
 
+export const GATES_FILE = "scripts/release-gates.json";
+type Half = { path: string; contains: string };
+export type Gate = { id: string; what: string; when: Half; requires: Half[] };
+
+/** Each gate whose `when` half the tree holds and whose `requires` halves it does not all hold, as one problem. */
+export function gateProblems(read: (path: string) => string | null, gates: readonly Gate[]): string[] {
+  const holds = (half: Half) => read(half.path)?.includes(half.contains) ?? false;
+  return gates.flatMap((gate) => {
+    if (!holds(gate.when)) return [];
+    const missing = gate.requires.filter((half) => !holds(half));
+    return missing.length ? [`Release gate ${gate.id}: ${gate.what} ${gate.when.path} holds "${gate.when.contains}", but ${missing.map((half) => `${half.path} lacks "${half.contains}"`).join(" and ")}. Land the missing half first (${GATES_FILE}).`] : [];
+  });
+}
+
+// a release candidate must carry its gates: a lost file would turn every gate off without a word
+const missingGates = (): never => { throw new Error(`${GATES_FILE} is missing: a release reads its cross-PR gates from it. Restore it (an empty list is {"gates": []}).`); };
+
+export function readGates(text: string): Gate[] {
+  const gates = (JSON.parse(text) as { gates?: unknown }).gates;
+  const half = (value: unknown): value is Half => !!value && typeof (value as Half).path === "string" && typeof (value as Half).contains === "string" && (value as Half).contains !== "";
+  if (!Array.isArray(gates) || !gates.every((gate) => gate && typeof gate.id === "string" && typeof gate.what === "string" && half(gate.when) && Array.isArray(gate.requires) && gate.requires.length > 0 && gate.requires.every(half))) {
+    throw new Error(`${GATES_FILE}: every gate needs an id, what, a when half and at least one requires half, each a path and a non-empty "contains"`);
+  }
+  return gates as Gate[];
+}
+
 export function check(cwd: string, publishing: boolean, base?: string): Verdict {
   const read = (path: string) => readFileSync(join(cwd, path), "utf8");
+  const readOrNull = (path: string) => (existsSync(join(cwd, path)) ? read(path) : null);
   const version = (JSON.parse(read("package.json")) as { version: string }).version;
   const tags = git(cwd, "tag", "--list").out.split("\n").filter(Boolean);
   if (!tags.some((tag) => /^v\d/.test(tag))) throw new Error("No v* tags: fetch them first (git fetch --tags), or a release cannot be told apart from any other tree.");
@@ -205,6 +232,7 @@ export function check(cwd: string, publishing: boolean, base?: string): Verdict 
       ...metadataProblems(read, version),
       ...bundleProblems({ version: bundle, published, changed, publishing }),
       ...workerProblems(workerFingerprint(WORKER_SOURCES.map(read)), deployed),
+      ...gateProblems(readOrNull, existsSync(join(cwd, GATES_FILE)) ? readGates(read(GATES_FILE)) : publishing ? missingGates() : []),
     ],
   };
 }
@@ -234,6 +262,6 @@ if (import.meta.main) {
     if (verdict.version === null) console.log("Not a release (package.json's version is tagged, or the base already has it): nothing to check.");
     for (const problem of verdict.problems) console.error(`::error::${problem}`);
     if (verdict.problems.length > 0) process.exit(1);
-    if (verdict.version !== null) console.log(`Release ${verdict.version}: remote bundle, telemetry Worker and release metadata are in order.`);
+    if (verdict.version !== null) console.log(`Release ${verdict.version}: remote bundle, telemetry Worker, release gates and release metadata are in order.`);
   }
 }
