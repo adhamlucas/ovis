@@ -144,8 +144,17 @@ export async function switchRuntime(runtime: RuntimeName): Promise<void> {
   if (!response.ok) throw await errorFrom(url, response);
 }
 
-export function fetchMovePlan(): Promise<MovePlanResponse> {
-  return getJson<MovePlanResponse>("/api/runtime/move", { cache: "no-store" });
+// the move's answer, body included, within this or not at all: Settings > Runtime holds the herdr-core row's step on it
+const MOVE_PLAN_DEADLINE_MS = 15_000;
+
+export async function fetchMovePlan(signal?: AbortSignal): Promise<MovePlanResponse> {
+  try {
+    return await withChatReadDeadline((bounded) => getJson<MovePlanResponse>("/api/runtime/move", { cache: "no-store", signal: bounded }), MOVE_PLAN_DEADLINE_MS, signal);
+  } catch (error) {
+    // the move dialog shows this error as it is: the deadline's words are the move's, not chat's
+    if (error instanceof DOMException && error.name === "TimeoutError") throw new DOMException(t("The move's details did not come in time. Try again."), "TimeoutError");
+    throw error;
+  }
 }
 
 export async function startMove(revision: string): Promise<void> {

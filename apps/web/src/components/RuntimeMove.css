@@ -211,12 +211,24 @@
   font-variant-numeric: var(--font-numeric);
 }
 
+.runtime-move .modal-footer {
+  flex-wrap: wrap;
+}
+
+.runtime-move-switch-only {
+  margin-inline-end: auto;
+}
+
 @media (max-width: 480px) {
   .runtime-move-pane {
     flex-wrap: wrap;
   }
 
   .runtime-move-pane-text {
+    flex-basis: 100%;
+  }
+
+  .runtime-move-switch-only {
     flex-basis: 100%;
   }
 }

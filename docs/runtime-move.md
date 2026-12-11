@@ -1,12 +1,16 @@
 # Moving herdr's session to herdr-core
 
-Settings > About offers "Move everything to herdr-core" on a PC whose Ovis serves herdr's TUI, has
-herdr-core, can switch its runtime (Linux and macOS, started by Ovis's launcher) and has no Herdr app
-installed (the app arranges a core in a document Ovis never writes). It moves all of herdr's session
-or nothing.
+In Settings > Runtime, the herdr-core row's button reads "Move…" on a PC whose Ovis serves herdr's
+TUI, has herdr-core, can switch its runtime (Linux and macOS, started by Ovis's launcher) and has no
+Herdr app installed (the app arranges a core in a document Ovis never writes). It opens "Move
+everything to herdr-core", which moves all of herdr's session or nothing. The plan there also offers
+"Switch the view only, without moving": the plain runtime switch, which leaves the work in herdr.
+Where no move is offered but the runtime can still switch, the row offers that plain switch as "Use this".
+The row has no button when the runtime cannot switch (`OVIS_RUNTIME` in the server's environment, the
+desktop app, a server not started by the launcher) or when herdr-core is already in use.
 
-On such a PC without herdr-core (Linux and macOS, x64 and arm64), the row reads "Install herdr-core
-and move everything" instead. Its button installs the herdr-core pinned in
+On such a PC without herdr-core (Linux and macOS, x64 and arm64), the herdr-core row's button reads
+"Install and move…" instead. It installs the herdr-core pinned in
 `apps/host/herdr-core/install.ts` into `~/.local/bin/herdr-core` (with `hc` linked beside it when no
 `hc` exists), without sudo, and checks the download against its pinned SHA-256 first. A `herdr-core`
 already in `~/.local/bin` is never replaced, and a failed install leaves the folder as it was.

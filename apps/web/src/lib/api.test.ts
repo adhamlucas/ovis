@@ -1,10 +1,10 @@
 import { afterEach, expect, it, jest } from "bun:test";
 import { MAX_ATTACHMENT_BYTES } from "../../../../packages/protocol/attachments.ts";
 import { NOTICE_VERSION } from "../../../../packages/protocol/telemetry-notice.ts";
-import { AttachmentTooLargeError, ApiError, cancelUsageLogin, changeTelemetry, errorFrom, fetchAgentCatalog, fetchAgentKinds, fetchPanePromptState, fetchTelemetry, movePaneBeside, addAddressPc, openAccountPc, requestRelay, securityNoticeSeen, swapPaneWith, uploadPaneImage, verifySourceBoot } from "./api.ts";
+import { AttachmentTooLargeError, ApiError, cancelUsageLogin, changeTelemetry, errorFrom, fetchAgentCatalog, fetchAgentKinds, fetchMovePlan, fetchPanePromptState, fetchTelemetry, movePaneBeside, addAddressPc, openAccountPc, requestRelay, securityNoticeSeen, swapPaneWith, uploadPaneImage, verifySourceBoot } from "./api.ts";
 import { chatReadDeadlineMs } from "./chatReadDeadline.ts";
 import { movingHerdrFocusOn } from "./followFocus.ts";
-import { setCurrentLanguage } from "./i18n.ts";
+import { setCurrentLanguage, t } from "./i18n.ts";
 import { telemetrySettingsSnapshot } from "./settings.ts";
 import { DEFAULT_SETTINGS } from "./settings-model.ts";
 import { MACHINE_ACTIONS, MACHINE_ACTIONS_QUERY } from "../../../../packages/protocol/machines.ts";
@@ -295,6 +295,22 @@ it("gives up a stalled prompt read so chat can poll again", async () => {
     request.answer(Response.json({ prompt: null }));
     await read;
   }
+});
+
+it("gives up a move answer whose body stalls after its headers at 15 s, in the move's words rather than chat's", async () => {
+  jest.useFakeTimers();
+  const requests = heldFetch();
+  const read = fetchMovePlan().catch((error: unknown) => error);
+  const request = requests[0];
+  if (request === undefined) throw new Error("Expected a move request");
+  request.answer(new Response(new ReadableStream({ start() {} }), { headers: { "content-type": "application/json" } }));
+  jest.advanceTimersByTime(14_999);
+  expect(request.signal.aborted).toBe(false);
+  jest.advanceTimersByTime(1);
+  expect(request.signal.aborted).toBe(true);
+  const failure = await read;
+  expect(failure).toMatchObject({ name: "TimeoutError" });
+  expect((failure as DOMException).message).not.toBe(t("Chat read timed out."));
 });
 
 /**

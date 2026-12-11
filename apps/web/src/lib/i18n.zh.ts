@@ -386,6 +386,7 @@ const BASE: Record<string, string> = {
   "This browser is not signed in to this PC any more. Pair it again in Settings → PCs & devices.": "此浏览器已不再登录此电脑。请在设置 → 电脑和设备中重新配对。",
   "That item no longer exists on the PC. Refresh and try again.": "该项目在电脑上已不存在。请刷新后重试。",
   "It changed on the PC while you were acting. Check it and try again.": "你操作期间电脑上的内容已更改。请检查后重试。",
+  "The move's details did not come in time. Try again.": "迁移信息未能及时送达。请重试。",
   "The PC took too long to answer. Try again.": "电脑响应时间过长。请重试。",
   "OpenCode did not confirm the answer. Check the question before sending again.": "未收到 OpenCode 的回答接收确认。请先检查问题，再决定是否重新发送。",
   "The PC could not do that. Try again; if it keeps failing, restart Ovis on the PC.": "电脑无法完成该操作。请重试；如果一直失败，请在电脑上重启 Ovis。",
