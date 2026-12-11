@@ -1,6 +1,7 @@
 import type { HerdrPane, PaneBackgroundAgentDetail } from "../../../packages/protocol/protocol.ts";
 import { backgroundAgentDetail, backgroundCommand, validDetailId, within, type ClaudeSubagentStatus } from "../agents/claude/claude-subagents.ts";
-import { badRequest, conflictResponse, errorResponse, jsonResponse, setRequestRoute } from "../platform/http.ts";
+import { badRequest, conflictResponse, jsonResponse, setRequestRoute } from "../platform/http.ts";
+import { errorResponse } from "../herdr/worded-errors.ts";
 import { opencodeAgentDetail, type OpencodeSubagentStatus } from "../agents/opencode/opencode-subagents.ts";
 
 export const BACKGROUND_AGENT_PATH = "/api/pane/background-agent";

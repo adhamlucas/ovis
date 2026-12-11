@@ -10,7 +10,7 @@
  */
 import { promisify } from "node:util";
 import { gzip as gzipCallback } from "node:zlib";
-import { errorResponse } from "../platform/http.ts";
+import { errorResponse } from "../herdr/worded-errors.ts";
 
 const gzipAsync = promisify(gzipCallback);
 

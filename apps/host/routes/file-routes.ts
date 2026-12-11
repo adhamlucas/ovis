@@ -13,7 +13,8 @@ import { MAX_TEXT_SAVE_BODY_BYTES, readCappedText, saveEditableText, TextEditRef
 import { fileTask } from "../platform/file-pool.ts";
 import { fileResponse, findFile, crossSiteFileRead, pageMediaResponse, pageMediaSource, PAGE_MEDIA_PATH, watchPageMedia } from "../services/files/file-view.ts";
 import { paneGet } from "../herdr/client.ts";
-import { badRequest, errorResponse, isJsonObject, jsonResponse, setRequestRoute } from "../platform/http.ts";
+import { badRequest, isJsonObject, jsonResponse, setRequestRoute } from "../platform/http.ts";
+import { errorResponse } from "../herdr/worded-errors.ts";
 import { paneContext, resolveAgent } from "../agents/common/pane-context.ts";
 import { findProjectFavicon } from "../services/files/project-favicon.ts";
 

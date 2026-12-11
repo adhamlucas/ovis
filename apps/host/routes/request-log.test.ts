@@ -4,7 +4,8 @@ import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFile
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { clientRequestId, RequestLog, requestMethod } from "./request-log.ts";
-import { errorResponse, setRequestRoute } from "../platform/http.ts";
+import { setRequestRoute } from "../platform/http.ts";
+import { errorResponse } from "../herdr/worded-errors.ts";
 
 const roots: string[] = [];
 const writers: RequestLog[] = [];

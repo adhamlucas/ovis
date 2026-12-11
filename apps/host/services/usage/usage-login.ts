@@ -9,7 +9,8 @@ import { paneClose, paneProcessInfo, paneSendKeys, paneSendText, sessionSnapshot
 import { loginPrompt, screenText, type PromptProvider } from "./usage-login-prompt.ts";
 import { homeBefore, loginAccount, type LoginAccount, type LoginTarget } from "./usage-login-account.ts";
 import { isSecureRequest, parseCookies } from "../access/auth.ts";
-import { badRequest, conflictResponse, errorResponse, isJsonObject, jsonResponse } from "../../platform/http.ts";
+import { badRequest, conflictResponse, isJsonObject, jsonResponse } from "../../platform/http.ts";
+import { errorResponse } from "../../herdr/worded-errors.ts";
 import { psQuote } from "../../platform/powershell.ts";
 import { withOwnerGuard } from "../../platform/owner-guard.ts";
 import { writePrivateState } from "../../platform/private-state.ts";

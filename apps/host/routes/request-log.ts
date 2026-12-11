@@ -1,6 +1,7 @@
 import { closeSync, constants, fchmodSync, fstatSync, mkdirSync, openSync, renameSync, writeSync } from "node:fs";
 import { join } from "node:path";
-import { errorResponse, requestIdContext } from "../platform/http.ts";
+import { requestIdContext } from "../platform/http.ts";
+import { errorResponse } from "../herdr/worded-errors.ts";
 
 const FILE_BYTES = 1024 * 1024;
 const CLIENT_ID = /^[A-Za-z0-9._-]{1,64}(?![\s\S])/;

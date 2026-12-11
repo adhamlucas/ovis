@@ -23,7 +23,8 @@ import { ompCallPrompt, ompFormPrompt, ompMarkdownPrompt, ompOpenCall, ompStepPr
 import { ompFormOnScreen, ompFormTextareaFocus } from "../dialogs/omp-form.ts";
 import { gjcCallStillOpen, gjcCallStillOpenInFile, withGjcFallback } from "./gjc-ask.ts";
 import { answerPiAskUser, bindPiAsk, piAskActivity, piAskUserPrompt } from "../agents/pi/pi-ask-bridge.ts";
-import { badRequest, errorResponse, jsonResponse, setRequestRoute } from "../platform/http.ts";
+import { badRequest, jsonResponse, setRequestRoute } from "../platform/http.ts";
+import { errorResponse } from "../herdr/worded-errors.ts";
 import { claudePlanFile } from "../agents/claude/claude-plan.ts";
 import { heldQuestionAnswer, showsHeldQuestion } from "../agents/claude/claude-question.ts";
 import { heldBody, type ApprovalDialog, type ApprovalHub, type CommandEvent } from "../approvals/hub.ts";

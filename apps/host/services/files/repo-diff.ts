@@ -26,7 +26,8 @@ import { join } from "node:path";
 
 import type { RepoBranchComparison, RepoDiffFile, RepoDiffFileList, RepoDiffFilePatch, RepoDiffRefs, RepoDiffRepository, RepoDiffScope, RepoDiffStatus } from "../../../../packages/protocol/protocol.ts";
 import { gitEnvironment as buildGitEnvironment } from "../../../../packages/hc/worktrees.ts";
-import { errorResponse, jsonResponse } from "../../platform/http.ts";
+import { jsonResponse } from "../../platform/http.ts";
+import { errorResponse } from "../../herdr/worded-errors.ts";
 
 export const REPO_DIFF_MAX_FILES = 2_000;
 export const REPO_DIFF_MAX_LIST_BYTES = 2 * 1024 * 1024;

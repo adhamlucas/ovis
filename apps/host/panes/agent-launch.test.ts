@@ -13,7 +13,8 @@ import { ApprovalHub, type ApprovalAdapter } from "../approvals/hub.ts";
 import { cmdApprovals } from "../approvals/cmd.ts";
 import type { CodexServers } from "../approvals/codex.ts";
 import { launchedAgents } from "./launched-agents.ts";
-import { requestIdContext, wordHerdrFailures } from "../platform/http.ts";
+import { requestIdContext } from "../platform/http.ts";
+import { wordHerdrFailures } from "../herdr/worded-errors.ts";
 
 const ULTRACODE = JSON.stringify({ ultracode: true });
 const PANE = "agent-launch-test-pane";

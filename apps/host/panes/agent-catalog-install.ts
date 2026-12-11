@@ -11,7 +11,8 @@ import { AGENT_CATALOG, catalogPlatform, commandProblems, type AgentCatalogEntry
 import type { AgentDetector } from "./agent-catalog-detect.ts";
 import { hcMachine } from "../herdr-core/runtime.ts";
 import { paneProcessInfo, paneSendKeys, paneSendText, sessionSnapshot, tabClose, tabCreate, workspaceCreate } from "../herdr/client.ts";
-import { badRequest, conflictResponse, errorResponse, jsonResponse, readJsonObject, setRequestRoute } from "../platform/http.ts";
+import { badRequest, conflictResponse, jsonResponse, readJsonObject, setRequestRoute } from "../platform/http.ts";
+import { errorResponse } from "../herdr/worded-errors.ts";
 import { paneShell } from "../agents/common/shell-agent.ts";
 import { shellCommandLine, type PaneShell } from "../platform/shell-quote.ts";
 import { descendantProcesses, windowsProcessTable, type ProcessRow } from "../platform/windows-processes.ts";

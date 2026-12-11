@@ -6,7 +6,8 @@
 import { changeApplied, type PaneModelChange } from "../../../packages/protocol/pane-model.ts";
 import { ModelChangeFailed, type ModelControl } from "../pane-models/model-control.ts";
 import { terminalModelControl } from "../pane-models/terminal-model.ts";
-import { badRequest, conflictResponse, errorResponse, jsonResponse, readJsonObject, setRequestRoute } from "../platform/http.ts";
+import { badRequest, conflictResponse, jsonResponse, readJsonObject, setRequestRoute } from "../platform/http.ts";
+import { errorResponse } from "../herdr/worded-errors.ts";
 
 // the controls a source hands this route, and the failure that becomes its 409
 export { ModelChangeFailed, type ModelControl };

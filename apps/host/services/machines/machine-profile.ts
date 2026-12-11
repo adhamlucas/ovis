@@ -11,7 +11,8 @@ import type { SessionSnapshot } from "../../../../packages/protocol/protocol.ts"
 import { trustRefusal } from "../../herdr-core/discovery.ts";
 import { discoverPinnableHerdrSessions, heldHerdrSocketStatus, type HerdrSocketPlace, pinnedHerdrSocketStatus, profileGroups, validHerdrSocket } from "../../herdr-host/herdr-discovery.ts";
 import { checkHerdrSockets, HerdrError, herdrSocketPath, ping } from "../../herdr/client.ts";
-import { errorResponse, isJsonObject, jsonResponse, setRequestRoute } from "../../platform/http.ts";
+import { isJsonObject, jsonResponse, setRequestRoute } from "../../platform/http.ts";
+import { errorResponse } from "../../herdr/worded-errors.ts";
 import { acquireOwnerDirectory, holdForLife, liveOwner, OwnerGuardBusy } from "../../platform/owner-guard.ts";
 import { writePrivateState } from "../../platform/private-state.ts";
 import { MARKER, markedByProfile } from "../../platform/profile-marker.ts";

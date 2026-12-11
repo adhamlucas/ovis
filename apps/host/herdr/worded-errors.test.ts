@@ -1,7 +1,8 @@
 import { describe, expect, it, spyOn } from "bun:test";
-import { FileBusyError } from "./file-pool.ts";
-import { HerdrError } from "../herdr/client.ts";
-import { errorResponse, requestIdContext, wordHerdrFailures } from "./http.ts";
+import { FileBusyError } from "../platform/file-pool.ts";
+import { HerdrError } from "./channel.ts";
+import { requestIdContext } from "../platform/http.ts";
+import { errorResponse, wordHerdrFailures } from "./worded-errors.ts";
 
 describe("errorResponse", () => {
   it.each([

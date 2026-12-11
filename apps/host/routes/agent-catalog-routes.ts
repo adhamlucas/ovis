@@ -7,7 +7,8 @@ import { AGENT_CATALOG, catalogPlatform, catalogRow, type AgentCatalogResponse, 
 import { knownUsageProviders } from "../../../packages/protocol/usage.ts";
 import type { AgentDetector } from "../panes/agent-catalog-detect.ts";
 import { hcMachine } from "../herdr-core/runtime.ts";
-import { badRequest, errorResponse, jsonResponse, setRequestRoute } from "../platform/http.ts";
+import { badRequest, jsonResponse, setRequestRoute } from "../platform/http.ts";
+import { errorResponse } from "../herdr/worded-errors.ts";
 
 const UNKNOWN = { installed: null, binary: null, on_path: null, version: null, version_error: null, meets_min_version: null } as const;
 const OTHER_MACHINE = "Ovis cannot tell what this machine has installed: install agents from a terminal on it.";

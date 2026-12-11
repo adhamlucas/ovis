@@ -1,4 +1,5 @@
-import { errorResponse, jsonResponse, setRequestRoute } from "../platform/http.ts";
+import { jsonResponse, setRequestRoute } from "../platform/http.ts";
+import { errorResponse } from "../herdr/worded-errors.ts";
 import type { HealthAuth, SecuritySummary } from "../../../packages/protocol/protocol.ts";
 import { bearerMatches } from "../services/access/auth.ts";
 import { bindScope, lanExposed } from "../services/access/access.ts";

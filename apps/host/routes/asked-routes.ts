@@ -19,7 +19,8 @@ import { ConversationNotStarted, ConversationUnavailable } from "../agents/commo
 import { catalogLocate, handleSideQuestionRequest } from "../panes/side-question.ts";
 import { paneContext } from "../agents/common/pane-context.ts";
 import { handleSessionHistoryRequest, handleSessionResumeRequest, SESSION_HISTORY_PATH, SESSION_RESUME_PATH } from "./session-history-routes.ts";
-import { errorResponse, setRequestRoute } from "../platform/http.ts";
+import { setRequestRoute } from "../platform/http.ts";
+import { errorResponse } from "../herdr/worded-errors.ts";
 import { confirmClaudeModelSwitch, handlePromptRequest, type PromptRequestOptions } from "../panes/prompt.ts";
 import { handlePaneModelRequest, paneModelControl } from "../panes/pane-model.ts";
 import { terminalModelReason } from "../pane-models/terminal-model.ts";

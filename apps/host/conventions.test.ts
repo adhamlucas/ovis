@@ -147,7 +147,7 @@ describe("error bodies", () => {
 
   it(`builds JSON answers only through ${host}/platform/http.ts`, () => {
     fail(rawJson(serverCode(), read),
-      `Answer JSON with jsonResponse, errorResponse, badRequest or conflictResponse from ${host}/platform/http.ts, not Response.json or new Response(JSON.stringify(…)).`);
+      `Answer JSON with jsonResponse, badRequest or conflictResponse from ${host}/platform/http.ts, or errorResponse from ${host}/herdr/worded-errors.ts, not Response.json or new Response(JSON.stringify(…)).`);
   });
 
   it("refuses a JSON answer built without the http helpers, outside platform/http.ts", () => {
@@ -182,7 +182,7 @@ describe("error bodies", () => {
     const bodies = matches(serverCode(), ANSWER).filter((match) => errorValue(braces(stripComments(match.code.slice(match.index), { strings: true }), match.code.indexOf("{", match.index) - match.index)) !== null);
     expect(bodies.length).toBeGreaterThan(30);
     fail(bodies.filter((match) => malformed(match.code, match.index)).map((match) => match.at),
-      `An error body is { error: { code, message } } with a snake_case code: use badRequest(code, message) or conflictResponse(code, message) from ${host}/platform/http.ts, errorResponse(error) for a thrown error, or jsonResponse({ error: { code, message } }, status) for another status.`);
+      `An error body is { error: { code, message } } with a snake_case code: use badRequest(code, message) or conflictResponse(code, message) from ${host}/platform/http.ts, errorResponse(error) (${host}/herdr/worded-errors.ts) for a thrown error, or jsonResponse({ error: { code, message } }, status) for another status.`);
   });
 
   it("reads an error body's shape", () => {

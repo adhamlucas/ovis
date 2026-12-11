@@ -1,6 +1,7 @@
 import { DeviceGoneError, DeviceReadOnlyError, PairingFinishingError, PairingGoneError, PcInAccountError } from "../services/access/devices.ts";
 import { MachineCodeForAccountError } from "../services/machines/machine-profile.ts";
-import { errorResponse, jsonResponse, readJsonObject, setRequestRoute } from "../platform/http.ts";
+import { jsonResponse, readJsonObject, setRequestRoute } from "../platform/http.ts";
+import { errorResponse } from "../herdr/worded-errors.ts";
 import type { ServerContext } from "../routes/dispatch.ts";
 import { RELAY_CONTROLS } from "../routes/dispatch-routes.ts";
 import { accountLabel } from "../../../packages/protocol/account-asker.ts";

@@ -5,7 +5,7 @@ import { launchedAgents } from "./launched-agents.ts";
 import { isShellAgentKind, shellAgentExecutable, startShellAgent, type ShellAgentLocator } from "../agents/shell-agents.ts";
 import { cmdLauncher } from "../approvals/cmd.ts";
 import { agentStart, HerdrError, paneGet, sessionSnapshot } from "../herdr/client.ts";
-import { requestFault } from "../platform/http.ts";
+import { requestFault } from "../herdr/worded-errors.ts";
 import { agentStartArgs } from "../agents/claude/claude-settings-file.ts";
 import type { ApprovalHub } from "../approvals/hub.ts";
 import type { CodexServers } from "../approvals/codex.ts";

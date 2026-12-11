@@ -7,7 +7,8 @@ import type { AgentKind } from "../../../packages/protocol/agents.ts";
 import { agentManifests } from "../herdr/client.ts";
 import { hcMachine } from "../herdr-core/runtime.ts";
 import { capabilities } from "../runtime/capabilities.ts";
-import { badRequest, errorResponse, jsonResponse, setRequestRoute } from "../platform/http.ts";
+import { badRequest, jsonResponse, setRequestRoute } from "../platform/http.ts";
+import { errorResponse } from "../herdr/worded-errors.ts";
 import { SHELL_AGENTS, type ShellAgentLocator } from "../agents/shell-agents.ts";
 import { AGENT_LABELS } from "../../../packages/hc/agent-identity.ts";
 

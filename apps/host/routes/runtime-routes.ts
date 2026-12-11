@@ -1,5 +1,6 @@
 import { ownerAccess } from "../services/access/access.ts";
-import { badRequest, errorResponse, jsonResponse, setRequestRoute } from "../platform/http.ts";
+import { badRequest, jsonResponse, setRequestRoute } from "../platform/http.ts";
+import { errorResponse } from "../herdr/worded-errors.ts";
 import { DEFAULT_PORT } from "../../../packages/protocol/protocol.ts";
 import { remoteAccess } from "../services/access/tailscale.ts";
 import { handleUpdateRequest, updateRequestAllowed } from "../services/updates/update-api.ts";

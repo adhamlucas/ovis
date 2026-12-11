@@ -43,7 +43,8 @@ import { parseAgyTranscript } from "../agents/agy/agy.ts";
 import { captureAgentCommand, type AgentDetector, type VersionRun } from "./agent-catalog-detect.ts";
 import type { AgyStore } from "../agents/agy/agy-store.ts";
 import type { NativeTranscript } from "./conversation.ts";
-import { badRequest, errorResponse, jsonResponse, readJsonObject, setRequestRoute } from "../platform/http.ts";
+import { badRequest, jsonResponse, readJsonObject, setRequestRoute } from "../platform/http.ts";
+import { errorResponse } from "../herdr/worded-errors.ts";
 
 export const SIDE_QUESTION_PATH = "/api/pane/side-question";
 export const SIDE_QUESTION_CLOSE_PATH = "/api/pane/side-question/close";

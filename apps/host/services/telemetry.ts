@@ -19,7 +19,8 @@ import { accessSync, closeSync, constants, lstatSync, mkdirSync, openSync, readF
 import { dirname, join } from "node:path";
 import { ACTIVE_LATE_DAYS, countBucket, COUNTS_LATE_DAYS, emptyUsage, harnessOf, sameUsage, TELEMETRY_ANSWER_WAYS, telemetryAgentVersion, TELEMETRY_VERSIONS_MAX, type TelemetryAgentDay, type TelemetryAnswerWay, TELEMETRY_COUNT_MAX, TELEMETRY_COUNTERS, TELEMETRY_SHOWN, telemetryCountsChange, telemetryHarnesses, telemetrySettings, telemetrySurface, telemetryUsage, type InstallMethod, type TelemetryActive, type TelemetryBucket, type TelemetryChange, type TelemetryCounter, type TelemetryCounts, type TelemetryCountsChange, type TelemetryEvent, type TelemetryHarness, type TelemetryIngress, type TelemetryRuntime, type TelemetrySettings, type TelemetryShown, type TelemetryStatus, type TelemetrySurface, type TelemetryUsage, type TelemetryUsageCount, type TelemetryWidthCounts } from "../../../packages/protocol/telemetry.ts";
 import { COUNTS_ON, NOTICE_VERSION } from "../../../packages/protocol/telemetry-notice.ts";
-import { badRequest, errorResponse, isJsonObject, jsonResponse } from "../platform/http.ts";
+import { badRequest, isJsonObject, jsonResponse } from "../platform/http.ts";
+import { errorResponse } from "../herdr/worded-errors.ts";
 import { FileBusyError } from "../platform/file-pool.ts";
 import { updateRequestAllowed } from "./updates/update-api.ts";
 

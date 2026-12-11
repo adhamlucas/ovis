@@ -10,7 +10,8 @@ import { lstat, open, readdir } from "node:fs/promises";
 import { extname, join } from "node:path";
 
 import { USER_FONTS_PATH, type UserFont, type UserFontList } from "../../../packages/protocol/user-fonts.ts";
-import { errorResponse, jsonResponse, setRequestRoute } from "../platform/http.ts";
+import { jsonResponse, setRequestRoute } from "../platform/http.ts";
+import { errorResponse } from "../herdr/worded-errors.ts";
 
 /** A CJK font as woff2 is a few MB, as ttf about 20: past this a phone would wait on every font change. */
 export const USER_FONT_MAX_BYTES = 32 * 1024 * 1024;

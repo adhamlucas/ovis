@@ -1,4 +1,5 @@
-import { badRequest, errorResponse, jsonResponse, setRequestRoute, wordedHeaders } from "../platform/http.ts";
+import { badRequest, jsonResponse, setRequestRoute } from "../platform/http.ts";
+import { errorResponse, wordedHeaders } from "../herdr/worded-errors.ts";
 import { readHerdrUi } from "../herdr-host/herdr-ui.ts";
 import { TAILSCALE_CONTROLS } from "./dispatch-routes.ts";
 import { openTailscaleApp, remoteAccess, serveTailscale } from "../services/access/tailscale.ts";
