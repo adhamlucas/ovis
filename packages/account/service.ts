@@ -119,7 +119,7 @@ export class AccountService {
    * doorbell for the sign-in (account/doorbell.ts), which goes first: the account service keeps a subscription after its
    * sign-in ends, and would ring the phone for an account it left. Its removal failing does not keep the sign-in.
    */
-  static async revokeSession(session: AccountSession, options: { readonly fetch?: Fetch; readonly now?: () => number; readonly doorbell?: boolean } = {}): Promise<void> {
+  static async revokeSession(session: AccountSession, options: { readonly fetch?: Fetch | undefined; readonly now?: () => number; readonly doorbell?: boolean } = {}): Promise<void> {
     const send = options.fetch ?? fetch;
     const signOut = async (live: AccountSession) => {
       if (options.doorbell === true) await deleteDoorbell(live, send);

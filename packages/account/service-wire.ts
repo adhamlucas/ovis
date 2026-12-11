@@ -341,7 +341,7 @@ export async function deleteDoorbell(session: AccountSession, send: Fetch): Prom
 }
 
 /** `POST /v1/token`: a code, a refresh token or a native Apple token for a session; `bearer` redeems a linking sign-in. */
-export async function requestToken(service: string, grant: Record<string, string>, options: { fetch?: Fetch; now?: () => number; bearer?: string } = {}): Promise<AccountSession> {
+export async function requestToken(service: string, grant: Record<string, string>, options: { fetch?: Fetch | undefined; now?: () => number; bearer?: string } = {}): Promise<AccountSession> {
   const now = options.now ?? Date.now;
   const response = await (options.fetch ?? fetch)(new URL("/v1/token", service), {
     // a redirect target's answer is never this grant's (see AccountService's fetch)
@@ -354,7 +354,7 @@ export async function requestToken(service: string, grant: Record<string, string
 
 export interface AccountServiceOptions {
   readonly store: AccountStore;
-  readonly fetch?: Fetch;
+  readonly fetch?: Fetch | undefined;
   readonly now?: () => number;
   readonly lock?: AccountLock;
   readonly signIn?: AccountSession;

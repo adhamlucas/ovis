@@ -27,7 +27,7 @@ export interface AccountSession {
   /** when the access token runs out, in ms since the epoch */
   readonly expires_at: number;
   /** which sign-in this is, kept by every refresh: random for one made by this build (sessionOf), a digest of the saved refresh token for one saved before sign-ins had an id (service.ts, session) */
-  readonly sign_in_id?: string;
+  readonly sign_in_id?: string | undefined;
   /** The local sign-out generation a newly issued session may be installed under. */
   readonly sign_in_generation?: string;
   /** when this sign-in was made, in ms by this device's clock (sessionOf), kept by every refresh; absent from one saved before it was kept */

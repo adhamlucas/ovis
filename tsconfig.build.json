@@ -23,7 +23,7 @@
       "path": "./packages/mux/tsconfig.bun.json"
     },
     {
-      "path": "./packages/tsconfig.web.json"
+      "path": "./packages/account/tsconfig.web.json"
     },
     {
       "path": "./packages/hc/tsconfig.bun.json"

@@ -15,10 +15,10 @@ const run = async (args: string[]): Promise<void> => {
 // ES2024.Promise is Promise.withResolvers, which apps/web/src/lib/builtins.ts fills in where Safari lacks it. The
 // server (tsconfig.server.json) and the terminal screen (apps/tui/tsconfig.json) have no DOM library: what runs on Bun
 // must not use document or window. A package file is checked once per environment that imports it: each package has a
-// project per environment it runs in, <package>/tsconfig.web.json and tsconfig.bun.json (packages/hc runs on Bun alone),
-// and an app reaches a package only through its environment's project. A file that cannot run in the browser stays out
-// of its package's web project (protocol's four Node-only files), so a browser import of it is refused (TS6307). The
-// browser's packages/tsconfig.web.json still holds packages/account, and references the package projects it imports.
+// project per environment it runs in, <package>/tsconfig.web.json and tsconfig.bun.json (packages/hc runs on Bun alone,
+// packages/account in the browser alone), and an app reaches a package only through its environment's project. A file
+// that cannot run in the browser stays out of its package's web project (protocol's four Node-only files), so a browser
+// import of it is refused (TS6307).
 // The build starts with the vendor boundary, so importing it does not recheck upstream sources with the application's
 // noUncheckedIndexedAccess policy. Declarations only: the vendor's own config emits JavaScript, and the build cache
 // (scripts/build-cache.ts) accepts nothing but declarations in its dist/.
