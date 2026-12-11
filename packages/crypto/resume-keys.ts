@@ -413,7 +413,7 @@ export class ResumeTrafficKeys {
     let channel: SecureChannel;
     try {
       // A record the transport hands over while it binds, after a retirement, is dropped undecrypted.
-      channel = openKeyedSecureChannel(transport, { role, binaryCiphertext, events, sendKey, receiveKey,
+      channel = openKeyedSecureChannel(transport, { role, binaryCiphertext, ...(events === undefined ? {} : { events }), sendKey, receiveKey,
         cancelled: () => this.#retiredWhileOpening });
     } finally {
       this.#opening = false;
