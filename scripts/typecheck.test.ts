@@ -1,24 +1,24 @@
 import { describe, expect, it } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { appendFileSync, copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { appendFileSync, copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { repo } from "./source-scan.ts";
 
 /**
  * What `bun run typecheck` promises each environment, shown on a copy of the checkout: each planted use of what an
- * environment lacks fails the project of that environment, and the project of the other environment still builds.
+ * environment lacks fails the project of that environment, and every other project still builds.
  */
 /** What the typecheck reads: every source and JSON file of the checkout, wherever it sits (the tests reach across every root). */
 const COPIED = /\.(?:[cm]?[jt]sx?|json)$/;
 
-type Plant = { what: string; file: string; code: string; fails: string; builds?: string; error: string };
+type Plant = { what: string; file: string; code: string; fails: string; error: string };
 
 const PLANTS: Plant[] = [
   { what: "a package file the server imports uses the DOM", file: "packages/mux/relay-mux.ts", code: "export const planted = () => document.title;",
-    fails: "packages/tsconfig.bun.json", builds: "packages/tsconfig.web.json", error: "TS2584" },
+    fails: "packages/tsconfig.bun.json", error: "TS2584" },
   { what: "a package file the browser imports calls Bun", file: "packages/protocol/pane-tokens.ts", code: "export const planted = () => Bun.version;",
-    fails: "packages/tsconfig.web.json", builds: "packages/tsconfig.bun.json", error: "TS2868" },
+    fails: "packages/tsconfig.web.json", error: "TS2868" },
   { what: "server code uses the DOM", file: "apps/host/index.ts", code: "export const planted = () => document.title;",
     fails: "tsconfig.server.json", error: "TS2584" },
   { what: "browser code calls Bun", file: "apps/web/src/main.tsx", code: "export const planted = () => Bun.version;",
@@ -26,61 +26,103 @@ const PLANTS: Plant[] = [
   { what: "browser code imports a package file that needs Node", file: "apps/web/src/main.tsx", code: 'import "../../../packages/protocol/user-home.ts";',
     fails: "apps/web/tsconfig.web.json", error: "TS6307" },
   { what: "a browser file the terminal screen imports uses the DOM", file: "apps/web/src/lib/status.ts", code: "export const planted = () => document.title;",
-    fails: "apps/tui/tsconfig.json", builds: "apps/web/tsconfig.web.json", error: "TS2584" },
+    fails: "apps/tui/tsconfig.json", error: "TS2584" },
 ];
+
+const LIMIT = 180_000;
 
 // a bare typecheck: the PC row rule is left to `bun run check` (scripts/typecheck.ts), whatever the caller's environment
 const { OVIS_PC_ROW_RULE: _rule, ...inherited } = process.env;
 const env = { ...inherited, GOGC: "off", GOMEMLIMIT: "4GiB", GOMAXPROCS: "4" };
 const run = (cwd: string, args: string[]) => {
-  const result = spawnSync(process.execPath, args, { cwd, env, encoding: "utf8" });
-  return { status: result.status, output: `${result.stdout}${result.stderr}` };
+  const result = spawnSync(process.execPath, args, { cwd, env, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  // how the process ended: a process that could not start, or that a signal ended, did not answer, whatever it printed first
+  const exit = { error: result.error?.message, signal: result.signal ?? null, status: result.status };
+  return { status: result.status, exit, output: `${result.stdout}${result.stderr}` };
 };
-// --force: each build checks every file again, so no state an earlier build left (file times included) can call a planted project up to date
-const build = (cwd: string, project: string) => run(cwd, ["--bun", "tsc", "-b", project, "--force", "--emitDeclarationOnly", "--pretty", "false"]);
+
 /**
- * `tsc -b` hashes a known file only when its time is newer than the project's .tsbuildinfo, so a content change whose
- * time is not newer (two writes inside one coarse clock tick, or a tool that keeps or sets back file times) leaves the
- * project up to date with the change unchecked. Plant and take out each violation that way, keeping the file's time.
+ * Runs a test on a copy of the checkout of its own, so no test sees another's plant or build state. The copy holds
+ * sources only: no .tsbuild/ or vendor dist/ comes along, so its first build starts from scratch.
  */
-const keepTime = (path: string, write: () => void): void => {
-  const { atime, mtime } = statSync(path);
-  write();
-  utimesSync(path, atime, mtime);
+const onCopy = (check: (root: string) => void) => () => {
+  const root = mkdtempSync(join(tmpdir(), "ovis-typecheck-plants-"));
+  try {
+    const tracked = spawnSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], { cwd: repo, encoding: "utf8" }).stdout.split("\0").filter((file) => COPIED.test(file));
+    expect(tracked.length).toBeGreaterThan(1000);
+    for (const file of tracked) {
+      mkdirSync(join(root, dirname(file)), { recursive: true });
+      copyFileSync(join(repo, file), join(root, file));
+    }
+    symlinkSync(join(repo, "node_modules"), join(root, "node_modules"), "dir");
+    check(root);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+};
+
+/** The projects tsconfig.build.json lists, as `tsc -b --verbose` names them: a reference to a directory is its tsconfig.json. */
+const buildTargets = (root: string): string[] =>
+  (JSON.parse(readFileSync(join(root, "tsconfig.build.json"), "utf8")) as { references: { path: string }[] }).references
+    .map(({ path }) => path.replace(/^\.\//, "")).map((path) => path.endsWith(".json") ? path : `${path}/tsconfig.json`).sort();
+
+/**
+ * Builds every environment's project (tsconfig.build.json) and says how each fared. `tsc -b` goes on past a project
+ * with errors; --verbose opens each project's part of the output with its "Building project" line (a project it skips
+ * gets none), and --listEmittedFiles closes it with the project's .tsbuildinfo, written once the project is done. An
+ * error with a position belongs to the project whose part it is in; one without, or before any project, belongs to
+ * none and is reported as such. --force checks every file again (#5950): `tsc -b` hashes a known file only when its
+ * time is newer than the project's .tsbuildinfo, so no build state, file times included, can call a planted project
+ * up to date.
+ */
+const buildAll = (root: string) => {
+  const { exit, output } = run(root, ["--bun", "tsc", "-b", "tsconfig.build.json", "--force", "--verbose", "--listEmittedFiles", "--emitDeclarationOnly", "--pretty", "false"]);
+  const projects = new Map<string, { finished: boolean; errors: string[] }>();
+  const unattributed: string[] = [];
+  let current: { finished: boolean; errors: string[] } | undefined;
+  for (const line of output.split("\n")) {
+    const building = /Building project '(.+)'\.\.\.$/.exec(line);
+    if (building) projects.set(building[1]!, current = { finished: false, errors: [] });
+    else if (current !== undefined && /^TSFILE: .*\.tsbuildinfo$/.test(line)) current.finished = true;
+    else if (current !== undefined && /^\S.*\(\d+,\d+\): error TS\d+:/.test(line)) current.errors.push(line);
+    else if (/\berror TS\d+:/.test(line)) unattributed.push(line);
+  }
+  const started = [...projects.keys()].sort();
+  const outcome = {
+    exit,
+    started,
+    finished: started.filter((name) => projects.get(name)!.finished),
+    failing: started.filter((name) => projects.get(name)!.errors.length > 0),
+    unattributed,
+  };
+  return { outcome, output, errors: (project: string) => projects.get(project)?.errors ?? [] };
 };
 
 describe("bun run typecheck's environments", () => {
-  it("fail the project of the environment each planted violation breaks, and only that one", () => {
-    const root = mkdtempSync(join(tmpdir(), "ovis-typecheck-plants-"));
-    try {
-      const tracked = spawnSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], { cwd: repo, encoding: "utf8" }).stdout.split("\0").filter((file) => COPIED.test(file));
-      expect(tracked.length).toBeGreaterThan(1000);
-      for (const file of tracked) {
-        mkdirSync(join(root, dirname(file)), { recursive: true });
-        copyFileSync(join(repo, file), join(root, file));
-      }
-      symlinkSync(join(repo, "node_modules"), join(root, "node_modules"), "dir");
-      const clean = run(root, [join(root, "scripts", "typecheck.ts")]);
-      // a bare typecheck leaves the PC row rule to `bun run check` and says so in one line (scripts/typecheck.ts)
-      expect([clean.status, clean.output], "bun run typecheck passes on the copy before anything is planted").toEqual([0, "PC-row rule: run by bun run check\n"]);
-      const vendorOut = join(root, "packages", "crypto", "vendor", "paseo-e2ee", "dist");
-      expect(readdirSync(vendorOut, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile() && !/\.d\.ts(?:\.map)?$|\.tsbuildinfo$/.test(entry.name)).map((entry) => entry.name),
-        "the vendor's dist/ holds declarations only: the build cache (scripts/build-cache.ts) is bypassed for anything else").toEqual([]);
+  it("pass bun run typecheck on a copy with nothing planted, keeping the vendor's dist/ to declarations", onCopy((root) => {
+    const clean = run(root, [join(root, "scripts", "typecheck.ts")]);
+    // a bare typecheck leaves the PC row rule to `bun run check` and says so in one line (scripts/typecheck.ts)
+    expect([clean.status, clean.output], "bun run typecheck passes on the copy before anything is planted").toEqual([0, "PC-row rule: run by bun run check\n"]);
+    const vendorOut = join(root, "packages", "crypto", "vendor", "paseo-e2ee", "dist");
+    expect(readdirSync(vendorOut, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile() && !/\.d\.ts(?:\.map)?$|\.tsbuildinfo$/.test(entry.name)).map((entry) => entry.name),
+      "the vendor's dist/ holds declarations only: the build cache (scripts/build-cache.ts) is bypassed for anything else").toEqual([]);
+  }), LIMIT);
 
-      for (const plant of PLANTS) {
-        const path = join(root, plant.file);
-        const before = readFileSync(path, "utf8");
-        keepTime(path, () => appendFileSync(path, `\n${plant.code}\n`));
-        const failed = build(root, plant.fails);
-        const built = plant.builds === undefined ? undefined : build(root, plant.builds);
-        keepTime(path, () => writeFileSync(path, before));
-        expect([plant.what, failed.status === 0, failed.output.includes(`error ${plant.error}`)], failed.output).toEqual([plant.what, false, true]);
-        if (built !== undefined) expect([plant.what, plant.builds, built.status], built.output).toEqual([plant.what, plant.builds, 0]);
-      }
+  // what fails in a plant's test is its plant: the same build, with nothing planted, fails no project
+  it("build every project from scratch on a copy with nothing planted", onCopy((root) => {
+    const clean = buildAll(root);
+    const targets = buildTargets(root);
+    expect(clean.outcome, clean.output).toEqual({ exit: { error: undefined, signal: null, status: 0 }, started: targets, finished: targets, failing: [], unattributed: [] });
+  }), LIMIT);
 
-      expect(build(root, "tsconfig.build.json").status, "the copy builds again once every plant is taken out").toBe(0);
-    } finally {
-      rmSync(root, { recursive: true, force: true });
-    }
-  }, 180_000);
+  for (const plant of PLANTS) {
+    it(`fail only ${plant.fails} when ${plant.what}`, onCopy((root) => {
+      appendFileSync(join(root, plant.file), `\n${plant.code}\n`);
+      const planted = buildAll(root);
+      const targets = buildTargets(root);
+      // tsc's exit for errors whose output was not skipped (each project's end is the .tsbuildinfo check); every other project still ran to its end without one
+      expect(planted.outcome, planted.output).toEqual({ exit: { error: undefined, signal: null, status: 2 }, started: targets, finished: targets, failing: [plant.fails], unattributed: [] });
+      expect(planted.errors(plant.fails).some((line) => line.includes(`error ${plant.error}:`)), planted.output).toBe(true);
+    }), LIMIT);
+  }
 });
