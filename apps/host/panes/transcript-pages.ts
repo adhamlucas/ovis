@@ -9,6 +9,7 @@ import { parseAgyTranscript, withAgyHistory, type AgyProjection } from "../agent
 import { FileBusyError } from "../platform/file-pool.ts";
 import { museSession, MuseUnavailable, parseMuseTranscript } from "../agents/muse/muse.ts";
 import { LettaUnavailable, parseLettaTranscript } from "../agents/letta/letta.ts";
+import { parseGeminiTranscript } from "../agents/gemini/index.ts";
 import { parseKimiTranscript } from "../agents/kimi/kimi.ts";
 import { withinRetentionBudget } from "../platform/retention-budget.ts";
 import { piAbandonedTurns } from "../agents/pi/pi-tree.ts";
@@ -118,6 +119,7 @@ function rememberPage<T extends { source: RecognizedConversation["source"] }>(ma
 }
 
 function newestPage(path: string, stream: TranscriptStream, source: StreamSource, prompts: number): { start: number; starts: number[] } | null {
+  if (source === "gemini-transcript") return null;
   const from = Math.max(stream.floor, stream.length - TRANSCRIPT_WINDOW_BYTES);
   if (stream.promptStarts) {
     const starts = stream.promptStarts.filter((at) => at >= from);
@@ -222,6 +224,7 @@ function parseTurns(source: RecognizedConversation["source"], path: string, text
     }
   }
   if (source === "agy-transcript") return parseAgyTranscript(text, path);
+  if (source === "gemini-transcript") return parseGeminiTranscript(text, path);
   if (source === "kimi-transcript") return parseKimiTranscript(text);
   if (source === "muse-transcript") {
     try { return parseMuseTranscript(text, museSession(path)); } catch (error) {
@@ -540,6 +543,9 @@ function transcriptPageRead(source: StreamSource, path: string, page: Conversati
           const turn = copilotNewestTurn(path, stream, pagePrompts(page));
           start = held !== null && held >= turn.start ? held : turn.start;
           text = turn.lines.filter(({ at }) => at >= start).map(({ line }) => `${line}\n`).join("") + turn.partial;
+        } else if (source === "gemini-transcript") {
+          start = stream.floor;
+          text = readStream(stream, stream.floor, stream.length).toString("utf8");
         } else {
           const whole = pageBefore(stream, source, stream.length, { widen: false, prompts: pagePrompts(page) });
           start = held !== null && held >= whole.start ? held : whole.start;
@@ -548,7 +554,7 @@ function transcriptPageRead(source: StreamSource, path: string, page: Conversati
       }
     }
     if (live === null && page.before === undefined && start > stream.floor) head = metadataHead(path, stream, source, start);
-    cursor = formatCursor(stream, start);
+    cursor = source === "gemini-transcript" ? null : formatCursor(stream, start);
   } catch (error) {
     if (error instanceof HistoryChanged || error instanceof ConversationUnavailable || error instanceof ConversationReadPending) throw error;
     throw new ConversationUnavailable("transcript_missing");

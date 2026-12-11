@@ -22,7 +22,8 @@ export const SKILL_SYNTAX: Readonly<Record<string, SkillSyntax>> = {
   cmd: { skillTriggers: ["/"], inline: [], namespaced: true, chipForms: [] },
   hermes: { skillTriggers: ["/"], inline: [], namespaced: true, chipForms: [] },
   opencode: { skillTriggers: ["/"], inline: [], namespaced: false, chipForms: [] },
-  grok: { skillTriggers: ["/"], inline: [], namespaced: false, chipForms: [] },
+  gemini: { skillTriggers: ["/"], inline: [], namespaced: true, chipForms: [] },
+  grok: { skillTriggers: ["/"], inline: ["/"], namespaced: false, chipForms: [] },
   agy: { skillTriggers: ["/"], inline: [], namespaced: false, chipForms: [] },
   // its menu opens only on a leading `/`, and lists skills as bare `/<skill-id>` rows
   // (letta-code 0.34.23, apps/web/src/cli/components/SlashCommandAutocomplete.tsx)
