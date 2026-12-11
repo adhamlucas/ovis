@@ -23,7 +23,7 @@ import { type AgentInstaller, INSTALL_PATH, SIGN_IN_PATH } from "../panes/agent-
 import { textEditAllowed } from "../services/files/file-edit.ts";
 import { RUNTIME_MOVE_ROUTE } from "../services/machines/runtime-move.ts";
 import type { MoveService } from "../services/machines/runtime-move-service.ts";
-import type { OpenCodePromptState } from "../panes/prompt.ts";
+import type { OpenCodePromptState } from "../agents/opencode/opencode-prompt.ts";
 import type { ApprovalHub } from "../approvals/hub.ts";
 import type { LocalConfirms } from "../account/local-confirm.ts";
 import type { PendingRedemption, PendingRedemptions } from "../account/pending.ts";

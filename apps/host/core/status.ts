@@ -49,7 +49,9 @@ import { ownStatuses } from "../panes/own-status.ts";
 import type { OrderSequence } from "../platform/order-sequence.ts";
 import type { PendingInputs } from "../panes/pending-input.ts";
 import type { PreferenceStore } from "../services/preferences.ts";
-import { currentPrompt, forgetPromptAsking, type OmpLookups, onChatSubmitted, onPromptAnswering, promptWaitEnded, waitingCard } from "../panes/prompt.ts";
+import { onChatSubmitted } from "../panes/command-sends.ts";
+import { forgetPromptAsking, type OmpLookups, promptWaitEnded } from "../panes/prompt-askings.ts";
+import { currentPrompt, onPromptAnswering, waitingCard } from "../panes/prompt-read.ts";
 import { OpenCodePromptState } from "../agents/opencode/opencode-prompt.ts";
 import { createPushService, defaultStateDir } from "../services/notify/push.ts";
 import type { AlertTiming } from "../services/notify/push-payload.ts";
@@ -918,7 +920,7 @@ export function createStatusHub<Owner, Lease>({ options, devices, preferences, c
     return run;
   }
   // an answer from a card carries both the wait the pane was in as the answer began and the per-asking identity that it
-  // matched (`apps/host/panes/prompt.ts`). Once delivered to a card the agent waits on on herdr-core:
+  // matched (`apps/host/panes/prompt-askings.ts`). Once delivered to a card the agent waits on on herdr-core:
   // - if that wait (or a wait begun in flight for the same asking) is active, mark it answered and trigger a read right
   //   away (or queue a follow-up behind an in-flight tick) so the first post-delivery read without a card ends it;
   // - if no wait exists yet, record the answered asking for this pane lifetime so a subsequent periodic `cardTick`

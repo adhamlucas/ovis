@@ -11,7 +11,7 @@
  * Windows has no socket: the terminal there too.
  *
  * pi-ask takes every answer at once, so the card asks one question per step and keeps the earlier
- * steps' answers here until the last one is given, as OpenCode's form does (prompt.ts).
+ * steps' answers here until the last one is given, as OpenCode's form does (prompt-answer.ts).
  */
 import { existsSync, lstatSync, realpathSync } from "node:fs";
 import { join } from "node:path";

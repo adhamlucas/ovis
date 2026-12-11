@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { fc } from "../../../packages/protocol/property.test-helpers.ts";
-import { parseFallbackPrompt } from "./prompt.ts";
+import { parseFallbackPrompt } from "../dialogs/fallback.ts";
 
 const tick = fc.integer({ min: 1, max: 58 });
 const menu = (question: string) => [question, "", "❯ 1. Yes", "  2. No", "", "Enter to select · ↑/↓ to navigate · Esc to cancel"];

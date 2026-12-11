@@ -5,7 +5,8 @@ import { randomUUID } from "node:crypto";
 import fixtures from "../fixtures/pi-ask-2.13.9.json";
 import * as herdr from "../herdr/client.ts";
 import * as piAsk from "../agents/pi/pi-ask-bridge.ts";
-import { handlePromptRequest, promptWaitEnded } from "../panes/prompt.ts";
+import { promptWaitEnded } from "../panes/prompt-askings.ts";
+import { handlePromptRequest } from "../panes/prompt.ts";
 
 async function withPi(run: (pane: {
   id: string;

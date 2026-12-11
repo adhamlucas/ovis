@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { fc } from "../../../packages/protocol/property.test-helpers.ts";
-import { parseInteractivePrompt } from "./prompt.ts";
+import { parseInteractivePrompt } from "./prompt-read.ts";
 
 const choice = fc.integer({ min: 1, max: 99 });
 const rule = "─".repeat(60);

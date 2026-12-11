@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { OmoAskReader, ompAsksAfter, type OmoAsks } from "../common/omo-ask.ts";
 import { cardDrawn, ompMarkdownPrompt } from "./omp-ask.ts";
-import { answerKeys, parseInteractivePrompt } from "../../panes/prompt.ts";
+import { answerKeys } from "../../panes/prompt-answer-keys.ts";
+import { parseInteractivePrompt } from "../../panes/prompt-read.ts";
 
 // Real omp screens and session files (#1644): an ask call of three Markdown questions from a fake
 // model provider, recorded in the isolated herdr test session with a disposable omp home, at 120

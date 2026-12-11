@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { answerKeys, parseInteractivePrompt } from "../../panes/prompt.ts";
+import { answerKeys } from "../../panes/prompt-answer-keys.ts";
+import { parseInteractivePrompt } from "../../panes/prompt-read.ts";
 
 // screens as Hermes 0.x's Ink TUI draws its clarify question, read off a live herdr pane
 const STATUS = " ─ (⌐■_■) deliberating…  · 10s │ opus 5.5 │ 39.9k/500k │ [█░░░░░░░░░] 8%";

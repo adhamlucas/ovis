@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
-import { answerKeys, parseInteractivePrompt } from "../panes/prompt.ts";
+import { answerKeys } from "../panes/prompt-answer-keys.ts";
+import { parseInteractivePrompt } from "../panes/prompt-read.ts";
 import { promptTailIsActive } from "./live.ts";
 import { registry } from "./registry.ts";
 import { KEY, parsedByPublicPrompt } from "./shared.ts";

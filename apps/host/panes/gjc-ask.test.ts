@@ -9,7 +9,8 @@ import { gjcCustomEditorMatches, parseFallbackPrompt } from "../dialogs/fallback
 import { parsedByPublicPrompt } from "../dialogs/shared.ts";
 import * as herdr from "../herdr/client.ts";
 import { OmoAskReader, ompAsksAfter, type OmoAsks } from "../agents/common/omo-ask.ts";
-import { answerKeys, handlePromptRequest } from "./prompt.ts";
+import { answerKeys } from "./prompt-answer-keys.ts";
+import { handlePromptRequest } from "./prompt.ts";
 
 /**
  * gjc 0.22.0 in Ovis (200 columns): the screen recorded while its ask selector was open, and the session's call for

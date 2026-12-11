@@ -6,7 +6,7 @@ import { join } from "node:path";
 import type { PaneContext } from "../../../packages/protocol/protocol.ts";
 import type { ConversationDeltaEvent } from "../agents/common/conversation-delta.ts";
 import { parsedByPublicPrompt } from "../dialogs/shared.ts";
-import { parseInteractivePrompt } from "../panes/prompt.ts";
+import { parseInteractivePrompt } from "../panes/prompt-read.ts";
 import { ApprovalHub } from "./hub.ts";
 import { ompApprovals } from "./omp.ts";
 

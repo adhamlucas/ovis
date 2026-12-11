@@ -23,7 +23,7 @@ import { capabilities } from "../runtime/capabilities.ts";
 import { ompScreenContext } from "../agents/omp/omp-status.ts";
 import { PasteImageError, readImageBody, savePaneImage } from "../services/files/paste.ts";
 import { CLAUDE_REWIND_OPEN_MESSAGE } from "../dialogs/claude.ts";
-import { claudeRewindOpen } from "../panes/prompt.ts";
+import { claudeRewindOpen } from "../agents/claude/claude-input.ts";
 import { expandedDirectory } from "../services/files/directories.ts";
 import { ConversationDiagnostics } from "../panes/conversation-diagnostics.ts";
 import type { ApprovalHub } from "../approvals/hub.ts";

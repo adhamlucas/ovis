@@ -5,7 +5,8 @@ import { CardWaits, type CardRead, type Roster } from "./card-waits.ts";
 import { codexQueuedPrompt } from "../agents/codex/codex-queue.ts";
 import { finishPrompt, publicPrompt } from "../dialogs/shared.ts";
 import * as service from "../agents/opencode/opencode-service.ts";
-import { OpenCodePromptState, parseInteractivePrompt, waitingCard, waitingKindOf } from "./prompt.ts";
+import { OpenCodePromptState } from "../agents/opencode/opencode-prompt.ts";
+import { parseInteractivePrompt, waitingCard, waitingKindOf } from "./prompt-read.ts";
 import type { HerdrPane, SessionSnapshot } from "../../../packages/protocol/protocol.ts";
 
 // screens drawn by the real programs on a herdr-core test core (todo 67): Claude Code 2.1.321, Codex 0.167.0

@@ -1,7 +1,8 @@
 import { afterEach, expect, it, mock, spyOn } from "bun:test";
 import * as client from "../herdr/client.ts";
 import * as conversation from "./conversation.ts";
-import { handlePromptRequest, noteSubmitted } from "./prompt.ts";
+import { noteSubmitted } from "./command-sends.ts";
+import { handlePromptRequest } from "./prompt.ts";
 import type { PanePromptResponse, SlashCommand } from "../../../packages/protocol/protocol.ts";
 import { commandInvocations, commandTranscriptRecords, CommandReservations, type CommandSend } from "./outcome.ts";
 

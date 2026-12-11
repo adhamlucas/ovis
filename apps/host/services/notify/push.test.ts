@@ -16,7 +16,7 @@ import { parseSubscription, RELAY_MAX_BODY_BYTES, type PushService } from "./pus
 import { handlePushRequest } from "./push-requests.ts";
 import { startFakePushService, type FakePushService } from "./push.fake.ts";
 import { privateStateFs } from "../../platform/private-state.ts";
-import { parseInteractivePrompt } from "../../panes/prompt.ts";
+import { parseInteractivePrompt } from "../../panes/prompt-read.ts";
 
 /**
  * The server half of web push, end to end against a fake push service that decrypts

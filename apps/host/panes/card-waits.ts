@@ -1,7 +1,7 @@
 /**
  * On herdr-core an agent's status is what it reports (OSC 7501), and some ask without saying so: Codex keeps
  * `working` while its question waits, Claude Code reports nothing at its folder-trust prompt. While the server
- * reads such an asking on a terminal's screen (prompt.ts `waitingCard`), the terminal waits for its user: blocked,
+ * reads such an asking on a terminal's screen (prompt-read.ts `waitingCard`), the terminal waits for its user: blocked,
  * with the card's kind where the agent's own report gives none. Read, never guessed: only a card a reader returns
  * for that terminal counts, and a terminal no agent runs in is never read. The agent's own `blocked` stands over
  * it, kind and words included. The wait is only what is shown and alerted: what the agent reported stays what the
@@ -23,7 +23,7 @@
  * session it is told (`Roster.lifetime`): a read begun under an earlier count is dropped, and a wait ends.
  *
  * An answer is one asking's: it carries the wait it began under (`generation`, if one existed) and the server's
- * per-asking identity (`asking`, from `apps/host/panes/prompt.ts`), bound to the pane's `lifetime`. An answer delivered while a
+ * per-asking identity (`asking`, from `apps/host/panes/prompt-askings.ts`), bound to the pane's `lifetime`. An answer delivered while a
  * wait is active ends that wait at its next post-delivery read without a card; an answer delivered before any periodic
  * read sighted the card is remembered for that exact asking and lifetime so a subsequent read catching it still tearing
  * down starts no spurious wait or alert. A form answered field by field is one wait throughout, whatever its last

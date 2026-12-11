@@ -4,7 +4,11 @@ import { createServer, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { InteractivePrompt, PromptAnswer } from "../../../packages/protocol/protocol.ts";
-import { handlePromptRequest, KeyRefused, type OmpLookups, OpenCodePromptState, parseInteractivePrompt, type PromptRequestOptions, shownPromptText } from "./prompt.ts";
+import { OpenCodePromptState } from "../agents/opencode/opencode-prompt.ts";
+import type { OmpLookups } from "./prompt-askings.ts";
+import { KeyRefused } from "./prompt-answer-keys.ts";
+import { parseInteractivePrompt, type PromptRequestOptions, shownPromptText } from "./prompt-read.ts";
+import { handlePromptRequest } from "./prompt.ts";
 import { sessionSnapshot } from "../herdr/client.ts";
 import { TestClock } from "../relay/test-helpers.ts";
 

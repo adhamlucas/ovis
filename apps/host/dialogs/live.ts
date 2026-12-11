@@ -236,7 +236,7 @@ const PI_FOLDER_LINE_RE = /^(?:~(?:[\\/]|\s|$)|\/|[A-Za-z]:[\\/])/u;
  * single line there is taken for that status, but only under pi's whole footer (its folder line, then
  * its stats line). A prompt there, or more output than that one line, still buries the hint. A screen
  * pi left behind when it ended looks the same with one line of the shell's under it, so a card answers
- * only while pi still holds the pane's input (piOwnsInput in prompt.ts).
+ * only while pi still holds the pane's input (piOwnsInput in prompt-answer-keys.ts).
  */
 function piFooterLines(shown: string[]): number {
   // Windows names no foreground process to tell a live pi from the shell under its last screen: no status line there

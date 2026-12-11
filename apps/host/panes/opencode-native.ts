@@ -15,7 +15,7 @@ import { opencodeSessionId } from "../agents/opencode/opencode.ts";
 import { listOpenCodeCatalog, openCodeHasSession, openCodeService, subscribeOpenCodeEvents, type OpenCodeEvent, type OpenCodeService } from "../agents/opencode/opencode-service.ts";
 import { skillTokens, type PromptPiece } from "../agents/opencode/opencode-skill-attach.ts";
 import { AGENT_SOURCES } from "../skills/index.ts";
-import { commandSendFrom, noteCommandEvidence } from "./prompt.ts";
+import { commandSendFrom, noteCommandEvidence } from "./command-sends.ts";
 import type { CommandSend } from "./outcome.ts";
 import { publishConversationDelta, type ConversationDeltaEvent } from "../agents/common/conversation-delta.ts";
 

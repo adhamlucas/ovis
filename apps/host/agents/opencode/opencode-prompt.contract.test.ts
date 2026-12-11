@@ -7,7 +7,7 @@ import { createServer } from "../../index.ts";
 import { herdrRpc, sessionSnapshot, subscribeEvents, workspaceClose, workspaceCreate } from "../../herdr/client.ts";
 import { opencodeAuthHeader, type OpenCodeFormInfo } from "./opencode-service.ts";
 import type { InteractivePrompt, ServerMessage } from "../../../../packages/protocol/protocol.ts";
-import { OpenCodePromptState } from "../../panes/prompt.ts";
+import { OpenCodePromptState } from "./opencode-prompt.ts";
 
 const root = mkdtempSync(join(tmpdir(), "ovis-opencode-prompt-contract-"));
 const fakeOpencode = join(root, "bin", "opencode");

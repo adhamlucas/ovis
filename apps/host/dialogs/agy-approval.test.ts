@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { answerKeys, parseInteractivePrompt, waitingKindOf } from "../panes/prompt.ts";
+import { answerKeys } from "../panes/prompt-answer-keys.ts";
+import { parseInteractivePrompt, waitingKindOf } from "../panes/prompt-read.ts";
 import { agyApprovalLeftToTerminal, agyApprovalWaits } from "./agy.ts";
 import { agyRecord, type AgyPendingStep } from "./agy-record.ts";
 import { promptTailIsActive } from "./live.ts";

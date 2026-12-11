@@ -9,7 +9,7 @@ import { ApprovalHub, heldBody, relayCommand, showable, type ApprovalDialog } fr
 import { preloaded } from "./relay.ts";
 import { parsedByPublicPrompt } from "../dialogs/shared.ts";
 import { ROOT } from "../platform/entries.ts";
-import { parseInteractivePrompt } from "../panes/prompt.ts";
+import { parseInteractivePrompt } from "../panes/prompt-read.ts";
 import { readStatusline, readStatuslineContext } from "../agents/claude/statusline.ts";
 import { installStatusline, removeStatusline } from "../agents/claude/statusline-install.ts";
 

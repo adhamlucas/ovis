@@ -7,7 +7,8 @@ import type { HerdrPane, PanePromptResponse, SlashCommand } from "../../../packa
 import { commandInvocations, commandOutcome, CommandReservations, ownsCommandDialog, WINDOW_MS, type CommandSend } from "./outcome.ts";
 import { parsePrompt } from "../dialogs/live.ts";
 import { finishPrompt, type DialogReader } from "../dialogs/shared.ts";
-import { bindCommandProcess, commandSendFrom, handlePromptRequest, noteCommandEvidence, noteHookCommand, noteSubmitted } from "./prompt.ts";
+import { bindCommandProcess, commandSendFrom, noteCommandEvidence, noteHookCommand, noteSubmitted } from "./command-sends.ts";
+import { handlePromptRequest } from "./prompt.ts";
 import { socketAddress } from "../herdr/legacy/socket.ts";
 import { readCommandTranscript } from "./conversation.ts";
 import * as processStart from "../platform/process-start.ts";

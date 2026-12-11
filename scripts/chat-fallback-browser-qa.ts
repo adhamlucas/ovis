@@ -9,7 +9,7 @@ import { chromePath } from "./chrome-path.ts";
 import { parseClaudeTranscript } from "../apps/host/panes/conversation.ts";
 import type { ConversationTurn, InteractivePrompt } from "../packages/protocol/protocol.ts";
 import type {} from "./chat-fallback-fixture.tsx";
-import { parseInteractivePrompt } from "../apps/host/panes/prompt.ts";
+import { parseInteractivePrompt } from "../apps/host/panes/prompt-read.ts";
 import { parseOmpTranscript } from "../apps/host/agents/common/transcript-records.ts";
 import piNavigation from "../apps/host/fixtures/pi-ask-navigation.json";
 /** `until`, or a failure naming `what` after 10 s: a callback the chat never makes fails the script, not the runner's timeout */

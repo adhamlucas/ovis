@@ -8,7 +8,8 @@ import { type Client, type SocketLike, connectionOf, send } from "./connections.
 import { ATTACH_HELD_MESSAGE } from "./terminal-process.ts";
 import type { HerdrPane, PendingMessage, PendingRemoval } from "../../../packages/protocol/protocol.ts";
 import { HerdrError, type ProcessInfo } from "../herdr/client.ts";
-import { noteSubmitted, piRunsCommand, piListsTemplate, prepareCommandSend, shownInputBox } from "../panes/prompt.ts";
+import { noteSubmitted, piRunsCommand, piListsTemplate, prepareCommandSend } from "../panes/command-sends.ts";
+import { shownInputBox } from "../agents/claude/claude-input.ts";
 import { capabilities } from "../runtime/capabilities.ts";
 import type { PendingInputs, FirstMessageAsk, PendingIdentity } from "../panes/pending-input.ts";
 import { submitNotTyped } from "../../../packages/protocol/submit-outcome.ts";
@@ -194,7 +195,7 @@ export function createPendingFrames({ options, clients, attachments, serialize, 
             const mark = pending.mark(message.pane_id);
             const acceptWaitingCard = capabilities().agents === "reported" || message.delivery === "hold" || cardWaiting(message.pane_id);
             const context = await pendingContext(client, message.pane_id, lease!, undefined, false, false, acceptWaitingCard);
-            // an older app's bare /resume (prompt.ts olderAppResume): answered as pane-only, never queued or typed
+            // an older app's bare /resume (command-sends.ts olderAppResume): answered as pane-only, never queued or typed
             const withheld = prepareCommandSend(context.pane, text, context.screen);
             if (withheld?.withheld) { noteSubmitted(message.pane_id, text, withheld); return { ok: true }; }
             const noPiSession = await pinPiSession(message.pane_id, context.identity);

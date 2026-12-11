@@ -20,7 +20,7 @@ import * as grokStore from "../agents/grok/grok-store.ts";
 import * as processStart from "../platform/process-start.ts";
 import { closeOpenCodeNative, openCodeNativeState, openCodePaneService, PANE_VERIFIED_MS, trackVerifiedOpenCodePanes } from "../panes/opencode-native.ts";
 import type { StatusCollectorDeps } from "../herdr-host/collector.ts";
-import { noteSubmitted } from "../panes/prompt.ts";
+import { noteSubmitted } from "../panes/command-sends.ts";
 import { connectionData, type Client } from "./connections.ts";
 import { createPendingDelivery } from "./pending.ts";
 import { useStatusFixtures, claude, collectorSnapshot, handlers, line, opencode, originalCollector } from "./status.fake.ts";

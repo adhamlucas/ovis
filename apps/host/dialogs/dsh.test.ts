@@ -2,7 +2,8 @@ import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { answerKeys, parseInteractivePrompt } from "../panes/prompt.ts";
+import { answerKeys } from "../panes/prompt-answer-keys.ts";
+import { parseInteractivePrompt } from "../panes/prompt-read.ts";
 import { parsedByPublicPrompt } from "./shared.ts";
 import { registry } from "./registry.ts";
 import { dshFreeTextRow } from "./dsh.ts";

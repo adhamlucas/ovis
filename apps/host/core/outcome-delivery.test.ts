@@ -6,10 +6,11 @@ import * as client from "../herdr/client.ts";
 import * as conversation from "../panes/conversation.ts";
 import * as omo from "../agents/omo/omo.ts";
 import * as commands from "../panes/commands.ts";
-import * as prompt from "../panes/prompt.ts";
+import * as prompt from "../panes/command-sends.ts";
 import * as processStart from "../platform/process-start.ts";
 import { createSubmitText } from "./composer.ts";
-import { handlePromptRequest, prepareCommandSend } from "../panes/prompt.ts";
+import { prepareCommandSend } from "../panes/command-sends.ts";
+import { handlePromptRequest } from "../panes/prompt.ts";
 import { commandOutcome } from "../panes/outcome.ts";
 import type { ClientMessage, HerdrPane, PanePromptResponse } from "../../../packages/protocol/protocol.ts";
 

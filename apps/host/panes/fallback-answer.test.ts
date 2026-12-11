@@ -4,8 +4,8 @@ import { createServer, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { InteractivePrompt } from "../../../packages/protocol/protocol.ts";
-import { agentPickerOwnsScreen } from "../dialogs/fallback.ts";
-import { handlePromptRequest, parseFallbackPrompt } from "./prompt.ts";
+import { agentPickerOwnsScreen, parseFallbackPrompt } from "../dialogs/fallback.ts";
+import { handlePromptRequest } from "./prompt.ts";
 import * as recordCards from "./record-cards.ts";
 
 // `front`: the pane's foreground process when it is the terminal's first program (pid 4100, its own group's leader)

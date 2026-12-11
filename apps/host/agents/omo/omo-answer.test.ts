@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { parsedByPublicPrompt, type ParsedPrompt } from "../../dialogs/shared.ts";
 import { answerOmoPending, omoAnswerOf } from "./omo-answer.ts";
 import { openOmoAsks } from "./omo-questions.ts";
-import { parseInteractivePrompt } from "../../panes/prompt.ts";
+import { parseInteractivePrompt } from "../../panes/prompt-read.ts";
 
 const fixture = (name: string) => readFileSync(new URL(`../../fixtures/omo-pending-5.1.30-${name}`, import.meta.url), "utf8");
 

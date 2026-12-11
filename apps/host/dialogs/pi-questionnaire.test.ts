@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import fixture from "../fixtures/pi-questionnaire.json";
-import { answerKeys, parseInteractivePrompt } from "../panes/prompt.ts";
+import { answerKeys } from "../panes/prompt-answer-keys.ts";
+import { parseInteractivePrompt } from "../panes/prompt-read.ts";
 import { isPiQuestionnaireScreen, MAX_QUESTIONNAIRE_SCREEN_CHARS, parsePiQuestionnaire, piQuestionnaireInputMatches, piQuestionnaireOf } from "./pi-questionnaire.ts";
 import { ANSI_RE, publicPrompt } from "./shared.ts";
 

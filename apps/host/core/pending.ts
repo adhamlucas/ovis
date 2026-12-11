@@ -25,7 +25,9 @@ import type { AgentStatus, ClientMessage, HerdrPane, PendingMessage, PendingRemo
 import { typingGuards } from "../terminal/input-guard.ts";
 import { claudeForegroundSession, isClaudeProcess } from "../agents/claude/claude-sessions.ts";
 import { HerdrError, type HerdrFailureView, paneGet, paneProcessInfo, paneRead, type ProcessInfo } from "../herdr/client.ts";
-import { claudeHeldIsGrey, codexQuestionsCollapsed, isClaudeHeld, heldCandidate, parseInteractivePrompt, waitingKindOf } from "../panes/prompt.ts";
+import { claudeHeldIsGrey, isClaudeHeld } from "../agents/claude/claude-input.ts";
+import { codexQuestionsCollapsed, parseInteractivePrompt, waitingKindOf } from "../panes/prompt-read.ts";
+import { heldCandidate } from "../panes/command-sends.ts";
 import { agentPickerWaits, registry } from "../dialogs/registry.ts";
 import { codexOwnScreenOpen } from "../dialogs/codex.ts";
 import { secretPrompt } from "../../../packages/protocol/secret-prompt.ts";

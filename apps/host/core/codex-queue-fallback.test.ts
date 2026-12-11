@@ -1,7 +1,7 @@
 import { afterEach, expect, it, mock, spyOn } from "bun:test";
 import * as herdr from "../herdr/client.ts";
 import * as conversation from "../panes/conversation.ts";
-import * as prompt from "../panes/prompt.ts";
+import * as prompt from "../panes/command-sends.ts";
 import * as native from "../panes/opencode-native.ts";
 import { createSubmitText } from "./composer.ts";
 import type { HerdrPane } from "../../../packages/protocol/protocol.ts";

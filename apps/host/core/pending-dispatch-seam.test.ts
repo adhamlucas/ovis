@@ -3,7 +3,7 @@ import * as claudeStore from "../agents/claude/claude-store.ts";
 import * as claudeSessions from "../agents/claude/claude-sessions.ts";
 import * as codexAgent from "../agents/codex/codex.ts";
 import * as herdr from "../herdr/client.ts";
-import * as prompt from "../panes/prompt.ts";
+import * as prompt from "../panes/command-sends.ts";
 import * as processStart from "../platform/process-start.ts";
 import { connectionData } from "./connections.ts";
 import { createPendingDelivery } from "./pending.ts";

@@ -12,7 +12,7 @@ export function ompOpenCall(open: OmoAsks, session: string): string | null {
 /**
  * An omp card read under the pane's one open ask call names that call (`ompCall`): omp asking again with the same
  * questions draws them alike, and a card read under the first call must not answer the next one, so another call
- * starts another asking (prompt.ts asked). The id stays the screen's, so a read that proves no call (it was answered,
+ * starts another asking (prompt-askings.ts asked). The id stays the screen's, so a read that proves no call (it was answered,
  * a lookup failed) and the same call read again keep the card's id. With no call proved, nothing tells such cards
  * apart but the screen.
  *

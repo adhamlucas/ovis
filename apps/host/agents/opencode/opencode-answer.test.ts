@@ -5,7 +5,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import type { HerdrPane, InteractivePrompt, PromptAnswer } from "../../../../packages/protocol/protocol.ts";
-import { handlePromptRequest, OpenCodePromptState, promptWaitEnded, shownPromptText } from "../../panes/prompt.ts";
+import { OpenCodePromptState } from "./opencode-prompt.ts";
+import { promptWaitEnded } from "../../panes/prompt-askings.ts";
+import { shownPromptText } from "../../panes/prompt-read.ts";
+import { handlePromptRequest } from "../../panes/prompt.ts";
 import * as service from "./opencode-service.ts";
 import type { OpenCodeFormInfo } from "./opencode-service.ts";
 

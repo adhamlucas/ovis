@@ -72,7 +72,7 @@ seconds, which marks it `terminal-required`.
 Some listed commands only work with an argument: their row has forms, none of them `bare`
 (Claude's `/fast`, Codex's `/review`, Hermes' `/new`, cmd's `/model`). Sent without one, the agent
 opens its own picker in the pane, so the send is marked `terminal-required` from the start
-([`commandSendFrom`](../apps/host/panes/prompt.ts)). It still goes to the agent.
+([`commandSendFrom`](../apps/host/panes/command-sends.ts)). It still goes to the agent.
 
 Chat opens **Earlier sessions** for a bare `/resume` and never sends it. An app of 0.5.16 or older
 (the Android 1.0.13 shell bundles one) still sends it as plain text, because it only caught
@@ -112,7 +112,7 @@ the send's window. It is never merged into history, never starts another action,
 from observe-role connections.
 
 A row belongs to the agent session it was sent in (`commandOutcomes` in
-[`apps/host/panes/prompt.ts`](../apps/host/panes/prompt.ts)); once herdr reports another session, terminal or agent
+[`apps/host/panes/command-sends.ts`](../apps/host/panes/command-sends.ts)); once herdr reports another session, terminal or agent
 process in the pane, the row is hidden. Where the session cannot be told apart for sure, the row is
 hidden rather than shown with a wrong result.
 

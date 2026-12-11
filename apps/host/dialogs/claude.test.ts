@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import type { InteractivePrompt } from "../../../packages/protocol/protocol.ts";
-import { answerKeys, claudeRewindOpen, parseInteractivePrompt } from "../panes/prompt.ts";
+import { claudeRewindOpen } from "../agents/claude/claude-input.ts";
+import { answerKeys } from "../panes/prompt-answer-keys.ts";
+import { parseInteractivePrompt } from "../panes/prompt-read.ts";
 import { withoutClaudeSidePanel } from "./claude.ts";
 import { executeInteractionPlan } from "./interaction-plan.ts";
 import { registry } from "./registry.ts";

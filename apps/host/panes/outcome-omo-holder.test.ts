@@ -9,7 +9,8 @@ import * as conversation from "./conversation.ts";
 import * as omo from "../agents/omo/omo.ts";
 import * as processEnv from "../platform/process-env.ts";
 import * as processStart from "../platform/process-start.ts";
-import { bindCommandProcess, commandSendFrom, handlePromptRequest, noteSubmitted } from "./prompt.ts";
+import { bindCommandProcess, commandSendFrom, noteSubmitted } from "./command-sends.ts";
+import { handlePromptRequest } from "./prompt.ts";
 
 const roots: string[] = [];
 afterEach(() => { mock.restore(); for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });

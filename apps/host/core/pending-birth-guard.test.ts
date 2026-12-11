@@ -7,7 +7,7 @@ import * as claude from "../agents/claude/claude-sessions.ts";
 import * as client from "../herdr/client.ts";
 import * as opencode from "../panes/opencode-native.ts";
 import * as pi from "../agents/pi/pi.ts";
-import * as prompt from "../panes/prompt.ts";
+import * as prompt from "../panes/command-sends.ts";
 import * as processStart from "../platform/process-start.ts";
 import * as composer from "./composer.ts";
 import { connectionData, type Client } from "./connections.ts";

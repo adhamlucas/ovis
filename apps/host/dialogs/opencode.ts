@@ -4,7 +4,7 @@ import { dialogReader, plainLines, type AnswerStep, CARD_BODY_MAX, type CardWord
 
 /**
  * OpenCode v2's questions are forms its service holds (GET /api/session/{id}/form), read for the
- * exact session herdr reports for the pane and answered through POST .../reply (prompt.ts), never
+ * exact session herdr reports for the pane and answered through POST .../reply (prompt-answer.ts), never
  * from the screen.
  */
 export const nativeQuestionReader: DialogReader = {
@@ -19,7 +19,7 @@ export const nativeQuestionReader: DialogReader = {
 
 /**
  * OpenCode 2's permission requests are held by its service (GET /api/session/{id}/permission) for the session herdr
- * reports for the pane, answered through POST .../reply (prompt.ts), never from the screen. Its TUI shows the same
+ * reports for the pane, answered through POST .../reply (prompt-answer.ts), never from the screen. Its TUI shows the same
  * request and may answer it first: the request then leaves the list, and the card with it.
  */
 export const nativePermissionReader: DialogReader = {

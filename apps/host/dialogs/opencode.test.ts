@@ -6,7 +6,8 @@ import { commandOutcome, type CommandSend } from "../panes/outcome.ts";
 import { openCodePromptTexts, skillsNotAttached } from "../panes/opencode-native.ts";
 import type { OpenCodePermissionRequest } from "../agents/opencode/opencode-service.ts";
 import { nativePermissionReader, nativeQuestionReader, openCodePermissionPrompt, v1QuestionReader } from "./opencode.ts";
-import { answerKeys, parseInteractivePrompt } from "../panes/prompt.ts";
+import { answerKeys } from "../panes/prompt-answer-keys.ts";
+import { parseInteractivePrompt } from "../panes/prompt-read.ts";
 import { registry } from "./registry.ts";
 
 const send = (over: Partial<CommandSend> = {}): CommandSend => ({
