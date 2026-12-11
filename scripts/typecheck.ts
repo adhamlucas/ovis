@@ -1,4 +1,4 @@
-import { DECLARATION_BUILD, TSC, tscEnv } from "./declarations.ts";
+import { DECLARATION_BUILD, TSC, TYPECHECK_PROJECTS, tscEnv } from "./declarations.ts";
 import { pcRowOffenders } from "./pc-row-convention.ts";
 
 export {};
@@ -32,8 +32,8 @@ await run(DECLARATION_BUILD);
 // apps/cli/main.ts, whose plugin and TUI entries reach browser code. tsconfig.tools.json checks the scripts. Each keeps
 // what it learned in .tsbuild/, so a run after a small change rechecks only what the change can reach. One at a time:
 // in a check run typecheck shares the machine with the build and the unit tests.
-for (const [project, name] of [["tsconfig.json", "base"], ["tsconfig.tools.json", "tools"]]) {
-  await run(["-p", project!, "--noEmit", "--incremental", "--tsBuildInfoFile", `.tsbuild/${name}.tsbuildinfo`]);
+for (const [project, name] of TYPECHECK_PROJECTS) {
+  await run(["-p", project, "--noEmit", "--incremental", "--tsBuildInfoFile", `.tsbuild/${name}.tsbuildinfo`]);
 }
 
 // The PC row rule asks the type checker about every PC surface (scripts/pc-row-convention.ts): it runs here, once the

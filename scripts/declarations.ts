@@ -18,3 +18,6 @@ export const TSC = [process.execPath, "--bun", "tsc"];
 
 /** Each environment's composite project, built with `tsc -b` into .tsbuild/: declarations only. */
 export const DECLARATION_BUILD = ["-b", "tsconfig.build.json", "--emitDeclarationOnly"];
+
+/** The projects typecheck.ts checks with `tsc -p` after the declaration build, each with its .tsbuild/ info name. */
+export const TYPECHECK_PROJECTS = [["tsconfig.json", "base"], ["tsconfig.tools.json", "tools"]] as const;
