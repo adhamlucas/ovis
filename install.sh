@@ -531,7 +531,7 @@ find_add_name() {
 # typed during the minutes of its sign-in would approve the first device that asks: nothing this
 # installer discards before the add starts covers those. The reader that takes a line only when it
 # was typed under the request shown, and approves only with that request's own digits, is `answerOf`
-# (apps/cli/plugin-link.ts), a name only releases with that reader have.
+# (apps/cli/plugin-link-answers.ts), a name only releases with that reader have.
 add_reads_answers() {
   [ "${binary:-0}" != 1 ] || return 0
   grep -qs 'export function answerOf' "${code:-$root}/scripts/plugin-link.ts"
@@ -636,7 +636,7 @@ add_pc() {
   (exec 3<>/dev/tty) 2>/dev/null || return 0
   in_foreground || return 0
   trap ':' INT
-  # what is typed from here on is the add step's own to tell from an answer (apps/cli/plugin-link.ts)
+  # what is typed from here on is the add step's own to tell from an answer (apps/cli/plugin-link-answers.ts)
   if ! discard_typed; then
     trap - INT
     return 0

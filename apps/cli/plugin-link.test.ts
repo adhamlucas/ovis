@@ -11,7 +11,9 @@ import { encodeOffer } from "../../packages/mux/relay-offer.ts";
 import { DEFAULT_ACCOUNT_SERVICE } from "../../packages/protocol/web-policy.ts";
 import { loadRelayIdentity } from "../host/relay/identity.ts";
 import { updateStateDir } from "../host/platform/update-state.ts";
-import { approveJoins, approveWaiting, link, linkSettings, type JoinOutcome, type OwnJoin, type WaitingDevice } from "./plugin-link.ts";
+import { link } from "./plugin-link.ts";
+import { approveJoins, approveWaiting, type JoinOutcome, type OwnJoin, type WaitingDevice } from "./plugin-link-answers.ts";
+import { linkSettings } from "./plugin-link-local.ts";
 import { COMMAND_ALIASES } from "./plugin-runtime.ts";
 
 const ORIGIN = "http://127.0.0.1:7317";
@@ -693,6 +695,16 @@ describe("ovis link, on the PC itself", () => {
     expect(await link([], { ...base, accountService: null })).toBe(1);
     expect(out.join("")).toContain("--code");
     expect(local.calls.map((call) => call.path)).toEqual(["/api/account/status", "/api/account/status"]);
+  });
+
+  it("does not wait for the account's other devices when this PC says they are in (enrolling: false)", async () => {
+    const local = localPc((_request, path) => path === "/api/account/status" ? Response.json({ account: "acct_1", enrolling: false, unlinked: [], removals: [], adds: [], blocked: [] }) : undefined);
+    const out: string[] = [];
+    const time = clock();
+    const code = await link([], { origin: ORIGIN, headers: {}, fetch: local.fetch, now: time.now, wait: time.wait, out: (text: string) => out.push(text), signal: new AbortController().signal, lines: answers(), accountService: SERVICE });
+    expect(code).toBe(0);
+    expect(out.join("")).toBe("This PC is already in an Ovis account (acct_1).\n");
+    expect(time.waits).toEqual([]);
   });
 
   it("shows a pairing's label without the terminal controls it carries, so it cannot hide the digits", async () => {
@@ -1833,6 +1845,19 @@ describe("ovis link, on the PC itself", () => {
     expect(seen).toEqual([accountOsOfPlatform(process.platform)]);
   });
 
+  it("names six of the account's PCs in its question, and how many more it lists", async () => {
+    const run = await pressing({ confirm: "", prepare: async (service) => {
+      for (let index = 1; index <= 7; index++) {
+        const other = generateKeyPair().publicKey;
+        const put = await service.fetch(new Request(`${SERVICE}/v1/pcs/${deriveServerId(other)}`, { method: "PUT", headers: { authorization: `Bearer ${service.issueToken("acct_1")}`, "content-type": "application/json" },
+          body: JSON.stringify({ label: `Desk ${index}`, public_key: Buffer.from(other).toString("hex"), relay: RELAY }) }));
+        expect(put.ok).toBe(true);
+      }
+    } });
+    expect(run.text.match(/ {7}- Desk \d/g)).toHaveLength(6);
+    expect(run.text).toContain("       and 1 more\n");
+  });
+
   it("lists nothing, and asks this PC nothing, unless yes is typed at the account it names", async () => {
     for (const answer of ["y", "", "no", "yes please"]) {
       const run = await pressing({ confirm: answer });
@@ -2173,6 +2198,18 @@ describe("ovis link, on the PC itself", () => {
       expect(stopped.typed).toEqual([]);
       expect(stopped.text.endsWith(`${asks("Pixel")}\nStopped. ${FIRST_JOIN_HINT}${CLOSING}`)).toBe(true);
       expect(stopped.signedOut).toBe(true);
+    });
+
+    it("watches for ten minutes from Added, not longer", async () => {
+      let time: ReturnType<typeof clock> | undefined;
+      let addedAt = 0;
+      let stoppedAt = 0;
+      await pressing({ pressAfter: 1, prepare: (_service, _pc, clockOf) => { time = clockOf; }, watch: (said) => {
+        if (said.startsWith("Added")) addedAt = time!.now();
+        if (said.startsWith("\nStopped watching after") || said.startsWith("Stopped watching after")) stoppedAt = time!.now();
+      } });
+      expect(stoppedAt - addedAt).toBeGreaterThanOrEqual(10 * 60_000);
+      expect(stoppedAt - addedAt).toBeLessThan(10 * 60_000 + 10_000);
     });
 
     it("ends as before, with the way to let a device in later, at an Ovis that lists no joins to its terminal", async () => {
@@ -2529,6 +2566,24 @@ describe("ovis link, on the PC itself", () => {
     expect(out.slice(-3)).toEqual([OFF, "The code and the QR code no longer work.\n", "Stopped after 30 minutes. Run ovis add again.\n"]);
     expect(cancels).toEqual([{ code: "100003" }]);
     expect(time.waits.filter((ms) => ms === 2_000).length).toBe(900);
+  });
+
+  it("says a new code comes on the screen of each code but the third, the last it shows", async () => {
+    const { out } = await scanning();
+    // each code's card ends with how to stop; the renewal is promised on the first two and not on the third
+    const cards = out.filter((line) => line.includes("Press Ctrl+C to stop."));
+    expect(cards.map((card) => card.includes("A new one comes when this one runs out. "))).toEqual([true, true, false]);
+  });
+
+  it("takes the code back by the relay's own route at an Ovis that has no pairing to cancel by (404)", async () => {
+    const { paths, out } = await scanning({
+      cancel: () => Response.json({ error: { code: "not_found", message: "Not found" } }, { status: 404 }),
+      refuse: (path) => path === "/api/relay/code/cancel" ? Response.json({ ok: true }) : undefined,
+    });
+    const pairing = paths.lastIndexOf("POST /api/devices/pair/cancel");
+    expect(pairing).toBeGreaterThan(-1);
+    expect(paths.indexOf("POST /api/relay/code/cancel", pairing)).toBeGreaterThan(pairing);
+    expect(out.join("")).toContain("The code no longer works. The QR code works until it runs out, as this Ovis cannot take it back.\n");
   });
 
   it("Ctrl+C takes the QR code off the screen and back, and removes a device that got in just before", async () => {
@@ -4083,6 +4138,14 @@ describe("ovis approve, a members join typed with all six of its digits (#28)", 
       expect(asked).toEqual(["j1"]);
       expect(sent).toHaveLength(1);
       expect(text).toContain(refusal === "locked" ? "locked" : "safety log");
+    }
+  });
+
+  it("says at a locked or strict PC the refusal apps/cli/plugin.ts loads from ./plugin-link.ts by name", async () => {
+    const { lockRefusal } = await import("./plugin-link.ts");
+    for (const refusal of ["locked", "strict"] as const) {
+      const { text } = await joining({ joins: [joinOf("j1")], said: (said, answer) => { if (prompt(said, "j1")) answer("123456"); }, approve: () => refusal });
+      expect(text).toContain(lockRefusal(refusal));
     }
   });
 

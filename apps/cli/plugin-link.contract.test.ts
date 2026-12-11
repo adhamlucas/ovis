@@ -18,7 +18,8 @@ import { fromBase64Url, pairCommitment, pairDigits, randomPairNonce, toBase64Url
 import { PAIRING_LINK_MS } from "../host/services/access/devices.ts";
 import { ask, ended, linkRecord, pairingPc, phone, sendLink, signedInWith, vouchFor, type Pc, type Phone } from "../host/account/pairing.test-helpers.ts";
 import { bounded, deferred, relayConnection, TestClock } from "../host/relay/test-helpers.ts";
-import { approveJoins, link, type OwnJoin } from "./plugin-link.ts";
+import { link } from "./plugin-link.ts";
+import { approveJoins, type OwnJoin } from "./plugin-link-answers.ts";
 
 const pcs: Pc[] = [];
 afterEach(async () => {

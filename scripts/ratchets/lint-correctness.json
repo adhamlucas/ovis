@@ -1,8 +1,8 @@
 {
   "apps/cli/plugin-cli.ts": 1,
   "apps/cli/plugin-launch.test.ts": 2,
+  "apps/cli/plugin-link-local.ts": 1,
   "apps/cli/plugin-link.test.ts": 1,
-  "apps/cli/plugin-link.ts": 1,
   "apps/cli/plugin-logout.ts": 1,
   "apps/cli/plugin-tui-waiter.ts": 1,
   "apps/cli/plugin-tui.test.ts": 5,
