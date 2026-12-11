@@ -552,6 +552,8 @@ export function createStatusHub<Owner, Lease>({ options, devices, preferences, c
     const rest = (pane: { pane_id: string; agent?: string | null; agent_status: AgentStatus }) => failed(pane) && (pane.agent_status === "done" || pane.agent_status === "unknown");
     return { ...snapshot, panes: snapshot.panes.map((pane) => rest(pane) ? { ...pane, agent_status: "idle" } : pane), agents: snapshot.agents.map((agent) => rest(agent) ? { ...agent, agent_status: "idle" } : agent) };
   };
+  /** the hub stopped: no snapshot refresh or timer starts after stop(), and a read under way drops its follow-up RPCs */
+  let stopped = false;
   const snapshotHub: RawSnapshotHub = {
     options, lifetime, remoteHc, completions, lastPanes, agentRead, paneClosed, agentExited, agentChangedAt, agentLifetime, agentSession, agentNow, lettaTitled, lettaRests, eventAgent, heard, restedOnTranscript, stoppedOnHook, hookPrompts, copilotPrompted, droppedPrompts, lateClaudeFailure, toldClaudePrompts, toldFailures, codexAlertTurn, atRest, codexTurnOver, claudeLate, failedRests, handsChanged, sameLettaApproval, gjcChanged, hearClaude, restingClaude,
     knowRoster: () => { rosterKnown = true; },
@@ -865,8 +867,6 @@ export function createStatusHub<Owner, Lease>({ options, devices, preferences, c
   }
   /** never two reads at once: a slow read skips a tick rather than pile up */
   let cardReading: Promise<void> | null = null;
-  /** the hub stopped: no snapshot refresh or timer starts after stop(), and a read under way drops its follow-up RPCs */
-  let stopped = false;
   const codexLookTimers = lifetime.set<ReturnType<typeof setTimeout>>(clearTimeout);
   /** panes whose answer arrived while a card read was already in flight, to be read immediately after it finishes */
   lifetime.onReplace(() => { cardReading = null; });

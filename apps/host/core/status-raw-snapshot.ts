@@ -14,7 +14,7 @@ import type { HerdrLifetime } from "../herdr-host/herdr-lifetime.ts";
 import type { OpencodeSubagentStatus } from "../agents/opencode/opencode-subagents.ts";
 import { readOmoSnapshot } from "../agents/gjc/gjc-status.ts";
 import { lettaTitleStatus } from "../agents/letta/letta-status.ts";
-import { sessionSnapshot } from "../herdr/client.ts";
+import { HerdrError, sessionSnapshot } from "../herdr/client.ts";
 import { launchedAgents } from "../panes/launched-agents.ts";
 import type { OmoRest, OmoStatus } from "../agents/omo/omo-status.ts";
 import type { ownStatuses } from "../panes/own-status.ts";
@@ -23,6 +23,9 @@ import { notePaneFolders } from "../platform/windows-share.ts";
 import type { createStatusHub } from "./status.ts";
 
 export async function readRawSnapshot(hub: RawSnapshotHub, current = hub.lifetime.capture()): Promise<SessionSnapshot> {
+  // a stopped hub reads nothing: a read under way that retries after the stop would ask whatever herdr is configured
+  // by then, not the one this hub served
+  if (hub.stopped) throw new HerdrError("connect_failed", "The status hub stopped");
   const { options, remoteHc, completions, lastPanes, agentRead, paneClosed, agentExited, agentChangedAt, agentLifetime, agentSession, agentNow, lettaTitled, lettaRests, eventAgent, heard, restedOnTranscript, stoppedOnHook, hookPrompts, copilotPrompted, droppedPrompts, lateClaudeFailure, toldClaudePrompts, toldFailures, codexAlertTurn, atRest, codexTurnOver, claudeLate, failedRests, handsChanged, sameLettaApproval, gjcChanged, hearClaude, restingClaude } = hub;
   const titleRead = hub.nextTitleRead();
   const codexRead = hub.codex.beginRead();
