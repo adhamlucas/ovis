@@ -120,6 +120,10 @@ export function fail(offenders: string[], instruction: string): void {
   if (offenders.length) throw new Error(`${instruction}\n  ${offenders.join("\n  ")}`);
 }
 
+/** The keys of an allowance table whose entry no longer holds in the code: each is to be taken out of the table. */
+export const staleEntries = <T>(table: Readonly<Record<string, T>>, holds: (key: string, entry: T) => boolean): string[] =>
+  Object.entries(table).filter(([key, entry]) => !holds(key, entry)).map(([key]) => key);
+
 /** The last token before `out`'s end allows a regular expression literal there, not division: an operator or keyword. */
 const regexMayStart = (out: string): boolean => {
   let end = out.length;

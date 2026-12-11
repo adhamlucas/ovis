@@ -12,16 +12,31 @@ const { tui, shared, hc, host, web, scripts } = HOME;
 /** The screen's shipped code: not tests, and not the test tooling under tui/testing/. */
 const productCode = (): string[] => under([tui], "**/*.{ts,tsx,mjs,js}").filter((file) => !file.startsWith(`${tui}/testing/`) && !/\.test\.tsx?$/.test(file));
 
-/** Every match of `pattern` in each file's code (comments removed), as `file:line: text`. */
-function matches(fileList: string[], pattern: RegExp): string[] {
-  return fileList.flatMap((file) => {
-    const code = stripComments(read(file));
-    return [...code.matchAll(new RegExp(pattern.source, pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`))].map((match) => {
-      const line = lineOf(code, match.index);
-      return `${file}:${line}: ${code.split("\n")[line - 1]!.trim().slice(0, 160)}`;
-    });
+/** Every match of `pattern` in `text` with its comments removed, as `file:line: text`. */
+function codeMatches(file: string, text: string, pattern: RegExp): string[] {
+  const code = stripComments(text);
+  return [...code.matchAll(new RegExp(pattern.source, pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`))].map((match) => {
+    const line = lineOf(code, match.index);
+    return `${file}:${line}: ${code.split("\n")[line - 1]!.trim().slice(0, 160)}`;
   });
 }
+
+// The patterns of the rules below, each run on the screen's code and on the files their plants make up.
+const STARTS_PROCESS = /\bBun\s*\.\s*(?:spawnSync|spawn|\$)|["'](?:node:)?child_process["']/;
+const PROCESS_IO = /\bprocess\s*\.\s*(?:stdin|stdout|env|argv)\b/;
+const CLOCK = /\b(?:setTimeout|setInterval|setImmediate|queueMicrotask)\b|\bDate\s*\.\s*now\b|\bnew\s+Date\b|\bperformance\s*\.\s*now\b|\bBun\s*\.\s*(?:sleep|sleepSync|nanoseconds)\b/;
+const SERVER_CALL = /\bfetch\s*\(|\/api\//;
+// spelled in pieces so that this file does not hold the old name the repo-wide scan looks for
+const SETTINGS = new RegExp(`\\b(?:${["OVIS_TOKEN", "OVIS_URL", ["HERDR", "WEB", "TOKEN"].join("_")].join("|")})\\b`);
+/** Each import of the test tooling under tui/testing/ in `code`, as `file:line: specifier`. */
+const testingImports = (file: string, code: string): string[] => relativeImports(file, code)
+  .filter(({ target }) => target.startsWith(`${tui}/testing/`)).map(({ line, specifier }) => `${file}:${line}: ${specifier}`);
+/** The one route the screen may call on the Ovis server, as ovis-server.ts writes it. */
+const WORKTREE_ROUTE = "/api/worktree/${route}-checked";
+const strayRoutes = (door: string, code: string): string[] =>
+  [...code.matchAll(/\/api\/[^`"'\s)]*/g)].map((match) => match[0]).filter((route) => route !== WORKTREE_ROUTE).map((route) => `${door}: ${route}`);
+/** The DOM libraries a tsconfig's "lib" names. */
+const domLibs = (lib: readonly string[]): string[] => lib.filter((entry) => entry.toLowerCase().startsWith("dom"));
 
 describe(`import closure of ${tui}/main.ts`, () => {
   // The screen starts small and holds none of the server's module state: what it runs is tui/,
@@ -75,43 +90,75 @@ describe(`import closure of ${tui}/main.ts`, () => {
 });
 
 describe("the screen's product code", () => {
+  type Source = (file: string) => string;
+  const door = `${tui}/core/ovis-server.ts`;
+  // Each rule's whole decision over the files it is given: the real check passes the screen's code, a plant made-up files.
+  const startsOrTests = (files: readonly string[], source: Source): string[] =>
+    files.flatMap((file) => [...codeMatches(file, source(file), STARTS_PROCESS), ...testingImports(file, source(file))]);
+  const processIoOutside = (files: readonly string[], source: Source): string[] =>
+    files.filter((file) => file !== `${tui}/main.ts` && !file.startsWith(`${tui}/host/`)).flatMap((file) => codeMatches(file, source(file), PROCESS_IO));
+  // their waits are deadlines on the caller's clock, named in tui/model/deadlines.ts; the loop owns the one timer
+  const clockInPure = (files: readonly string[], source: Source): string[] =>
+    files.filter((file) => file.startsWith(`${tui}/input/`) || file.startsWith(`${tui}/model/`)).flatMap((file) => codeMatches(file, source(file), CLOCK));
+  const serverCallsOutside = (files: readonly string[], source: Source): string[] =>
+    files.flatMap((file) => file === door ? strayRoutes(door, source(door)) : codeMatches(file, source(file), SERVER_CALL));
+  const namesSettings = (files: readonly string[], source: Source): string[] => files.flatMap((file) => codeMatches(file, source(file), SETTINGS));
+
   it(`starts no process and never imports ${tui}/testing/`, () => {
-    const testing = productCode().flatMap((file) => relativeImports(file, read(file))
-      .filter(({ target }) => target.startsWith(`${tui}/testing/`)).map(({ line, specifier }) => `${file}:${line}: ${specifier}`));
-    fail([...matches(productCode(), /\bBun\s*\.\s*(?:spawnSync|spawn|\$)|["'](?:node:)?child_process["']/), ...testing],
+    fail(startsOrTests(productCode(), read),
       `The screen starts no process (no Bun.spawn, Bun.spawnSync, Bun.$ or node:child_process) and never imports ${tui}/testing/: the launcher starts the core, and only test files and the tooling under ${tui}/testing/ start processes.`);
   });
 
   it(`touches the terminal, environment and arguments only in ${tui}/main.ts and ${tui}/host/`, () => {
-    const outside = productCode().filter((file) => file !== `${tui}/main.ts` && !file.startsWith(`${tui}/host/`));
-    fail(matches(outside, /\bprocess\s*\.\s*(?:stdin|stdout|env|argv)\b/),
+    fail(processIoOutside(productCode(), read),
       `Only ${tui}/main.ts and ${tui}/host/ read process.stdin, process.stdout, process.env or process.argv: pass what this code needs in as a value or through the host's interface.`);
   });
 
   it(`reads no clock and arms no timer in ${tui}/input/ and ${tui}/model/`, () => {
-    // their waits are deadlines on the caller's clock, named in tui/model/deadlines.ts; the loop owns the one timer
-    const pure = productCode().filter((file) => file.startsWith(`${tui}/input/`) || file.startsWith(`${tui}/model/`));
-    fail(matches(pure, /\b(?:setTimeout|setInterval|setImmediate|queueMicrotask)\b|\bDate\s*\.\s*now\b|\bnew\s+Date\b|\bperformance\s*\.\s*now\b|\bBun\s*\.\s*(?:sleep|sleepSync|nanoseconds)\b/),
+    fail(clockInPure(productCode(), read),
       `${tui}/input/ and ${tui}/model/ read no clock and arm no timer: take the time as an argument from the caller, and name every wait or limit in ${tui}/model/deadlines.ts.`);
   });
 
   it(`reaches the Ovis server only through ${tui}/core/ovis-server.ts, and only its worktree routes`, () => {
     // herdr's New worktree and Delete worktree checkout... run git, which only the Ovis server does: that one
     // file may call it, on the two checked worktree routes and nothing else
-    const door = `${tui}/core/ovis-server.ts`;
-    const routes = [...read(door).matchAll(/\/api\/[^`"'\s)]*/g)].map((match) => match[0]);
-    fail([
-      ...matches(productCode().filter((file) => file !== door), /\bfetch\s*\(|\/api\//),
-      ...routes.filter((route) => route !== "/api/worktree/${route}-checked").map((route) => `${door}: ${route}`),
-    ], `The screen talks to herdr-core, and to the Ovis server only in ${tui}/core/ovis-server.ts for the checked worktree calls.`);
-    expect(routes).toEqual(["/api/worktree/${route}-checked"]);
+    const doorCode = read(door);
+    fail(serverCallsOutside(productCode(), (file) => file === door ? doorCode : read(file)),
+      `The screen talks to herdr-core, and to the Ovis server only in ${tui}/core/ovis-server.ts for the checked worktree calls.`);
+    expect([...doorCode.matchAll(/\/api\/[^`"'\s)]*/g)].map((match) => match[0])).toEqual([WORKTREE_ROUTE]);
   });
 
   it("never names the Ovis server's settings", () => {
-    // spelled in pieces so that this file does not hold the old name the repo-wide scan looks for
-    const settings = ["OVIS_TOKEN", "OVIS_URL", ["HERDR", "WEB", "TOKEN"].join("_")];
-    fail(matches(productCode(), new RegExp(`\\b(?:${settings.join("|")})\\b`)),
+    fail(namesSettings(productCode(), read),
       `The screen holds no Ovis server token or address: remove these settings from ${tui}/. It reaches herdr-core through its own socket and needs neither.`);
+  });
+
+  describe("on files planted here", () => {
+    const [model, host, main] = [`${tui}/model/planted.ts`, `${tui}/host/planted.ts`, `${tui}/main.ts`];
+    const filesOf = (offenders: readonly string[]): string[] => [...new Set(offenders.map((offender) => offender.slice(0, offender.indexOf(":"))))];
+
+    it("refuse a process start and an import of the test tooling", () => {
+      const sources: Record<string, string> = { [model]: "const child = Bun.spawn([\"hc\"]);\nimport { exec } from \"node:child_process\";", [host]: "import { fakeCore } from \"../testing/core.ts\";" };
+      expect(startsOrTests(Object.keys(sources), (file) => sources[file]!)).toEqual([`${model}:1: const child = Bun.spawn(["hc"]);`, `${model}:2: import { exec } from "node:child_process";`, `${host}:1: ../testing/core.ts`]);
+    });
+
+    it("refuse a read of the terminal, the environment or the arguments outside main.ts and host/", () => {
+      expect(filesOf(processIoOutside([main, host, model], () => "const columns = process.stdout.columns;\nconst home = process.env.HOME;"))).toEqual([model]);
+    });
+
+    it("refuse a timer and a clock read in model/ and input/ only", () => {
+      expect(clockInPure([model, host], () => "setTimeout(tick, 10);\nconst at = Date.now();")).toHaveLength(2);
+      expect(filesOf(clockInPure([model, host], () => "setTimeout(tick, 10);"))).toEqual([model]);
+    });
+
+    it("refuse a call of the Ovis server outside its door, and a route the door may not call", () => {
+      const sources: Record<string, string> = { [model]: "await fetch(base + \"/api/panes\");", [door]: `const url = "${WORKTREE_ROUTE}";\nconst other = "/api/panes";` };
+      expect(serverCallsOutside(Object.keys(sources), (file) => sources[file]!)).toEqual([`${model}:1: await fetch(base + "/api/panes");`, `${model}:1: await fetch(base + "/api/panes");`, `${door}: /api/panes`]);
+    });
+
+    it("refuse a setting of the Ovis server", () => {
+      expect(filesOf(namesSettings([model, host], (file) => file === model ? "const token = env.OVIS_TOKEN;" : "const token = env.HERDR_CORE;"))).toEqual([model]);
+    });
   });
 });
 
@@ -126,7 +173,13 @@ describe(`the ${tui}/ type-check project`, () => {
       lib = config(path).compilerOptions?.lib;
     }
     expect(lib).toBeDefined();
-    fail((lib ?? []).filter((entry) => entry.toLowerCase().startsWith("dom")).map((entry) => `${path}: lib ${entry}`),
+    fail(domLibs(lib ?? []).map((entry) => `${path}: lib ${entry}`),
       `${tui}/tsconfig.json sets its own "lib" without DOM: the screen runs in a terminal, so a DOM type in its closure is a mistake to fix in that code, not a library to add.`);
+  });
+});
+
+describe("the type-check project's rule, on a lib planted here", () => {
+  it("refuses a DOM library", () => {
+    expect(domLibs(["ES2022", "DOM.Iterable"])).toEqual(["DOM.Iterable"]);
   });
 });
