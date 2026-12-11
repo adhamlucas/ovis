@@ -78,6 +78,11 @@ describe("KeyModeTracker", () => {
     expect(after("\x1b[>4;2m\x1b[>1;2m")?.modifyOtherKeys).toBe(2);
   });
 
+  it("puts the cursor mode back on DECSTR (CSI ! p) alone, not on a CSI ! with parameters", () => {
+    expect(after("\x1b[?1h\x1b[!p")?.applicationCursor).toBe(false);
+    expect(after("\x1b[?1h\x1b[!1p")?.applicationCursor).toBe(true);
+  });
+
   it("puts every mode back on RIS, and only the cursor mode on DECSTR", () => {
     expect(after("\x1b[?1h\x1b[>4;2m\x1b[>1u\x1b[?1049h\x1b[>3u\x1bc")).toEqual({ applicationCursor: false, kittyFlags: 0, modifyOtherKeys: 0 });
     expect(after("\x1b[?1049h\x1b[>3u\x1bc\x1b[?1049h")).toEqual({ applicationCursor: false, kittyFlags: 0, modifyOtherKeys: 0 });

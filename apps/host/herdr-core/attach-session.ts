@@ -189,7 +189,7 @@ export class CoreAttachSession {
    * later: a key typed in between was encoded in the old modes.
    */
   private readonly keyModes = new KeyModeTracker();
-  /** the stream was paused: what hc sent meanwhile may not all have come, and the keyboard modes may be stale (modeCurrent) */
+  /** the stream was paused: what hc sent meanwhile may not all have come, and the keyboard modes may be stale (keyboardModesCurrent) */
   private pausedOnce = false;
   /** where hc's stream stands, so a display query never lands inside a sequence a frame boundary cut */
   private sequence: SequenceState = "ground";
@@ -290,11 +290,11 @@ export class CoreAttachSession {
   /**
    * What a person's named keys (`esc`, `ctrl+c`, `up`) type now, in the keyboard modes hc's stream last set, for
    * typeKeys(): typed as the person's own keystrokes they go at once, where hc's `terminal.keys` holds a key until
-   * nobody has typed for ~3 s (#6311). null while those modes may be stale (modeCurrent) or are not known
+   * nobody has typed for ~3 s (#6311). null while those modes may be stale (keyboardModesCurrent) or are not known
    * (KeyModeTracker.keyboard), or for a key or mode encodeKey leaves to hc.
    */
   encodeKeys(keys: readonly string[]): string | null {
-    if (!this.modeCurrent) return null;
+    if (!this.keyboardModesCurrent) return null;
     const modes = this.keyModes.keyboard;
     if (modes === null) return null;
     let bytes = "";
@@ -341,14 +341,31 @@ export class CoreAttachSession {
   winch(): void {}
 
   /**
-   * Whether the keyboard modes this attach parsed are hc's latest: once hc's first paint has set them, and never again
-   * after the stream was paused (a viewer behind on output holds hc's credit back). Output hc sent or held meanwhile
-   * may have changed them, and nothing proves it has all come: this attach counts the bytes it received, not the ones
-   * hc sent, and the stream carries no mark that says it caught up. So from the first pause until the attach ends (a
-   * new attach starts from hc's first paint again), named keys go through hc's `terminal.keys`, which reads hc's own
-   * screen.
+   * Whether a lone cursor key can go in the cursor mode (DECCKM) this attach tracks, as write() sends it: once hc's
+   * first paint has ended (before it, the paint's mode bytes may not have come), and not while the stream is paused
+   * (a viewer behind on output holds hc's credit back), as hc may hold output that changed the mode and only hc's
+   * `terminal.keys` reads it. Otherwise the key goes through `terminal.keys`, which holds it until nobody has typed
+   * for ~3 s (#6311).
+   *
+   * This is a trade-off, not proof the mode is fresh. resume() gives hc credit back; it does not show that what hc
+   * held has come. A DECCKM change (or a reset that clears it) still on its way when the person presses an arrow right
+   * after a resume sends the arrow, and every repeat until that output lands, in the old cursor form. That window is
+   * the one every lone cursor key had before #6315; a named key, where a stale kitty or modifyOtherKeys mode would type
+   * a different key, never takes it (keyboardModesCurrent).
    */
-  get modeCurrent(): boolean {
+  get cursorModeCurrent(): boolean {
+    return this.keyModes.painted && !this.paused;
+  }
+
+  /**
+   * Whether the keyboard modes this attach parsed are hc's latest, for a person's named keys (encodeKeys): once hc's
+   * first paint has set them, and never again after the stream was paused. Output hc sent or held meanwhile may have
+   * changed them (a kitty push, where a wrong guess types the wrong key, not just the other cursor form), and nothing
+   * proves it has all come: this attach counts the bytes it received, not the ones hc sent, and the stream carries no
+   * mark that says it caught up. So from the first pause until the attach ends (a new attach starts from hc's first
+   * paint again), named keys go through hc's `terminal.keys`, which reads hc's own screen.
+   */
+  private get keyboardModesCurrent(): boolean {
     return this.keyModes.painted && !this.pausedOnce;
   }
 

@@ -405,6 +405,22 @@ describe("CoreAttachSession, a person's named keys", () => {
   });
 });
 
+describe("CoreAttachSession, a person's lone cursor key", () => {
+  it("trusts the cursor mode it tracks once hc's first paint has ended, and again once a pause ends, while named keys stay with hc", async () => {
+    const { session, program } = await attachedProgram();
+    // the paint's mode bytes may not have come yet
+    expect(session.cursorModeCurrent).toBe(false);
+    await program("\x1b[=0;1u\x1b[0m\x1b[?9001l");
+    expect(session.cursorModeCurrent).toBe(true);
+    session.pause();
+    expect(session.cursorModeCurrent).toBe(false);
+    session.resume();
+    expect(session.cursorModeCurrent).toBe(true);
+    expect(session.encodeKeys(["left"])).toBeNull();
+    session.kill();
+  });
+});
+
 describe("HcConnection streams", () => {
   it("tells hc to end a stream whose attach call already gave up waiting", async () => {
     const core = new FakeCore({ holdReply: true });

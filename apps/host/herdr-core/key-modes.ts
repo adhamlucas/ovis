@@ -111,8 +111,9 @@ export class KeyModeTracker {
         }
         break;
       case "!p":
-        // DECSTR puts the cursor mode back; kitty's flags and modifyOtherKeys stay, as xterm and ghostty keep them
-        this.cursorKeys = false;
+        // DECSTR (`CSI ! p`, no parameters) puts the cursor mode back; kitty's flags and modifyOtherKeys stay, as xterm
+        // and ghostty keep them. `CSI ! 1 p` is no DECSTR
+        if (this.params === "") this.cursorKeys = false;
         break;
       case ">u": {
         const { entries } = this.stack();

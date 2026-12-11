@@ -11,12 +11,12 @@ afterEach(() => mock.restore());
 
 /**
  * A herdr-core attach whose keys Ovis leaves to hc (a mode it does not encode), so a key takes herdr's turn as elsewhere,
- * whose cursor mode is hc's latest (`modeCurrent`) or may be stale (a paused stream), and which writes what is typed
+ * whose cursor mode is hc's latest (`cursorModeCurrent`) or may be stale (a paused stream), and which writes what is typed
  * into it literally to `typed` as the lane's pty writes go there.
  */
-const heldKeysAttach = (modeCurrent = true, typed: string[] = []): CoreAttachSession => Object.create(CoreAttachSession.prototype, {
+const heldKeysAttach = (cursorModeCurrent = true, typed: string[] = []): CoreAttachSession => Object.create(CoreAttachSession.prototype, {
   encodeKeys: { value: () => null },
-  modeCurrent: { value: modeCurrent },
+  cursorModeCurrent: { value: cursorModeCurrent },
   typeLiterally: { value: (bytes: string) => { typed.push(`pty ${bytes}`); return true; } },
 }) as CoreAttachSession;
 

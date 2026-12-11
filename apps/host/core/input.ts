@@ -135,7 +135,7 @@ export function createInputLane({ TYPED_SETTLE_MS, KEY_SETTLE_MS, clients, sight
       const cursorKey = coreAttach !== null ? CURSOR_KEY.exec(message.text) : null;
       // the attach's cursor mode may be older than the program's while hc's stream is paused: the key goes as hc's named
       // key then, which hc encodes from its own screen, in its turn behind what was typed before it
-      const namedKey = () => (cursorKey !== null && !coreAttach!.modeCurrent ? CURSOR_KEY_NAMES[cursorKey[1]!]! : null);
+      const namedKey = () => (cursorKey !== null && !coreAttach!.cursorModeCurrent ? CURSOR_KEY_NAMES[cursorKey[1]!]! : null);
       const windowsControl = sighting.pty instanceof WindowsControl;
       const shapePaste = windowsControl && message.automatic !== true && needsMirrorPaste(message.text);
       if ((paneQueues.has(message.pane_id) && !reply) || stop || namedKey() !== null || shapePaste) {
