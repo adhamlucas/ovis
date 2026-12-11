@@ -245,6 +245,41 @@ class Violation extends Error { constructor(readonly rule: Rule, readonly why: s
 
 export interface Result { config: Config; states: number; ms: number; /** breaks whose path lacked the `via` steps */ passed: number; broken: null | { rule: Rule; why: string; steps: { label: string; after: string }[] } }
 
+/**
+ * The 64-bit hashes of the states seen, in typed arrays (two 32-bit halves a slot, linear probing): about 12 bytes a
+ * hash, where a Set of bigints holds an object and an entry for each. The same hashes as before, so the same states.
+ */
+class HashSet {
+  private hi = new Uint32Array(1 << 20);
+  private lo = new Uint32Array(1 << 20);
+  private used = new Uint8Array(1 << 20);
+  private count = 0;
+
+  /** adds `hash`, an unsigned 64-bit Bun.hash value; false when it was already there. Its key is the value mod 2^64, so `7` and
+   * `7n` are one key here: fine for Bun.hash, which returns one form for one value, not for a caller that mixes them */
+  add(hash: number | bigint): boolean {
+    const value = BigInt.asUintN(64, BigInt(hash));
+    const hi = Number(value >> 32n), lo = Number(value & 0xffff_ffffn);
+    if (!this.put(hi, lo)) return false;
+    if (++this.count * 4 > this.used.length * 3) this.grow();
+    return true;
+  }
+
+  private put(hi: number, lo: number): boolean {
+    const mask = this.used.length - 1;
+    for (let slot = (lo ^ Math.imul(hi, 0x9e37_79b1)) & mask; ; slot = (slot + 1) & mask) {
+      if (this.used[slot] === 0) { this.used[slot] = 1; this.hi[slot] = hi; this.lo[slot] = lo; return true; }
+      if (this.hi[slot] === hi && this.lo[slot] === lo) return false;
+    }
+  }
+
+  private grow(): void {
+    const { hi, lo, used } = this;
+    this.hi = new Uint32Array(used.length * 2); this.lo = new Uint32Array(used.length * 2); this.used = new Uint8Array(used.length * 2);
+    for (let slot = 0; slot < used.length; slot++) if (used[slot] === 1) this.put(hi[slot]!, lo[slot]!);
+  }
+}
+
 export async function explore(config: Config, limit = 60_000_000): Promise<Result> {
   const started = performance.now();
   const Class = await loadClass(config.variant);
@@ -891,12 +926,28 @@ export async function explore(config: Config, limit = 60_000_000): Promise<Resul
   let passed = 0;
   const stepsOf = (from: string): Step[] => { const w = JSON.parse(from) as World; return steps(w, restore(w.c)); };
   // a state is known by a 64-bit hash of its text; the queue keeps the text until the state has been expanded
-  const seen = new Set<number | bigint>();
-  const parent: number[] = [];
-  const via: string[] = [];
-  const queue: string[] = [];
+  const seen = new HashSet();
+  // for each state, the state it was reached from and the step that reached it, as its place in `stepNames`, in typed
+  // columns: read only to rebuild the path to a break
+  let parent = new Int32Array(1 << 20), via = new Int32Array(1 << 20), states = 0;
+  const reached = (from: number, step: number): void => {
+    if (states === parent.length) {
+      const grownParent = new Int32Array(states * 2), grownVia = new Int32Array(states * 2);
+      grownParent.set(parent); grownVia.set(via); parent = grownParent; via = grownVia;
+    }
+    parent[states] = from; via[states] = step; states++;
+  };
+  const stepNames: string[] = [""];
+  const stepIndex = new Map<string, number>([["", 0]]);
+  const stepNumber = (label: string): number => {
+    let index = stepIndex.get(label);
+    if (index === undefined) { index = stepNames.push(label) - 1; stepIndex.set(label, index); }
+    return index;
+  };
+  // the texts of the states not yet expanded: state `first` and every later one
+  let queue: string[] = [], first = 0;
   const start = JSON.stringify(init);
-  seen.add(Bun.hash(start)); parent.push(-1); via.push(""); queue.push(start);
+  seen.add(Bun.hash(start)); reached(-1, 0); queue.push(start);
   let broken: Result["broken"] = null;
   // VTG_STEPS=1 lists how often each kind of step was taken: a kind that never is has become unreachable
   const kinds = process.env["VTG_STEPS"] ? new Map<string, number>() : null;
@@ -912,9 +963,11 @@ export async function explore(config: Config, limit = 60_000_000): Promise<Resul
       ...(w.told ? [`the queue waits for a turn's end Codex's server tells${w.told.over ? ", which the agent has ended" : ""}`] : []),
     ].join("; ");
   };
-  for (let at = 0; at < queue.length && broken === null; at++) {
-    const from = queue[at]!;
-    queue[at] = "";
+  for (let at = 0; at < states && broken === null; at++) {
+    const from = queue[at - first]!;
+    queue[at - first] = "";
+    // drop the slots of the states already expanded
+    if (at - first >= 1 << 20) { queue = queue.slice(at - first + 1); first = at + 1; }
     for (const step of stepsOf(from)) {
       let next: World;
       try { next = await take(from, step); }
@@ -922,7 +975,7 @@ export async function explore(config: Config, limit = 60_000_000): Promise<Resul
         if (!(error instanceof Violation)) throw error;
         if (taken((JSON.parse(from) as World).via, step[0]) < needles.length) { passed++; continue; }
         const labels: string[] = [step[0]];
-        for (let up = at; parent[up]! >= 0; up = parent[up]!) labels.unshift(via[up]!);
+        for (let up = at; parent[up]! >= 0; up = parent[up]!) labels.unshift(stepNames[via[up]!]!);
         const path: { label: string; after: string }[] = [];
         let state = start;
         for (const label of labels.slice(0, -1)) {
@@ -937,12 +990,12 @@ export async function explore(config: Config, limit = 60_000_000): Promise<Resul
       if (kinds) { const kind = step[0].replace(/\b[XYZW]\b/g, "M").replace(/\b[ab]\b/g, "page"); kinds.set(kind, (kinds.get(kind) ?? 0) + 1); }
       const text = JSON.stringify(next);
       const hash = Bun.hash(text);
-      if (seen.has(hash)) continue;
-      seen.add(hash); parent.push(at); via.push(step[0]); queue.push(text);
-      if (process.env["VTG_PROGRESS"] && parent.length % 100_000 === 0) console.error(`${config.name}: ${parent.length} states, ${queue.length - at} to go, ${Math.round((performance.now() - started) / 1000)} s`);
-      if (parent.length > limit) throw new Error(`${config.name}: more than ${limit} states; the bounds grew`);
+      if (!seen.add(hash)) continue;
+      reached(at, stepNumber(step[0])); queue.push(text);
+      if (process.env["VTG_PROGRESS"] && states % 100_000 === 0) console.error(`${config.name}: ${states} states, ${states - at} to go, ${Math.round((performance.now() - started) / 1000)} s`);
+      if (states > limit) throw new Error(`${config.name}: more than ${limit} states; the bounds grew`);
     }
   }
   if (kinds) for (const [kind, count] of [...kinds].sort(([a], [b]) => a.localeCompare(b))) console.error(`${String(count).padStart(9)}  ${kind}`);
-  return { config, states: parent.length, ms: Math.round(performance.now() - started), passed, broken };
+  return { config, states, ms: Math.round(performance.now() - started), passed, broken };
 }
