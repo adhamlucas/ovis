@@ -7,7 +7,7 @@
 
 import type { BunFile } from "bun";
 import { existsSync } from "node:fs";
-import { join, normalize } from "node:path";
+import { join, normalize, resolve, sep } from "node:path";
 import { accountServiceOrigin, CSP_DIRECTIVES, DEFAULT_ACCOUNT_SERVICE, IMMUTABLE_CACHE, pagePolicy, parseFrameAncestors, REVALIDATE, shellContentSecurityPolicy } from "../../../packages/protocol/web-policy.ts";
 import { RENDER_HOST_HTML, RENDER_HOST_PATH } from "../../../packages/protocol/render-host.ts";
 import { ASSETS } from "../platform/entries.ts";
@@ -194,54 +194,61 @@ async function isRegularFile(file: BunFile): Promise<boolean> {
   }
 }
 
-export async function serveStatic(pathname: string, acceptEncoding?: string | null, origin?: string): Promise<Response> {
-  // the desktop app's window draws an agent's page from another PC of the account in this render host, under the page's
-  // own sandboxed policy (always enforced: it is what keeps the page's scripts away from the app), as app.ovis.sh does
-  if (RENDER_HOST_PATH.test(pathname)) {
-    return new Response(RENDER_HOST_HTML, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": REVALIDATE, "content-security-policy": pagePolicy(null) } });
-  }
-  const indexPath = join(DIST_DIR, "index.html");
-  if (!existsSync(indexPath)) {
-    return new Response(
-      "Ovis server is running, but the browser client has not been built yet.\nRun: bun run build\n",
-      { status: 200, headers: { "content-type": "text/plain; charset=utf-8" } },
-    );
-  }
-  const relative = normalize(pathname).replace(/^(\.\.[/\\])+/, "");
-  const candidate = join(DIST_DIR, relative);
-  if (candidate.startsWith(DIST_DIR) && relative !== "/") {
-    const file = Bun.file(candidate);
-    const isImmutableAsset = pathname.startsWith("/assets/") && /\.(?:js|css|wasm)$/.test(pathname);
-    if (isImmutableAsset) {
-      const brCandidate = Bun.file(`${candidate}.br`);
-      const gzCandidate = Bun.file(`${candidate}.gz`);
-      const [hasIdentity, hasBr, hasGz] = await Promise.all([isRegularFile(file), isRegularFile(brCandidate), isRegularFile(gzCandidate)]);
-      if (hasIdentity) {
-        // Only immutable JS/CSS/WebAssembly get build-time sidecars (scripts/compressed-assets.ts).
-        // Never compress user/API data, the service worker, or the shell on a request's hot path.
-        const contentType = contentTypeFor(candidate);
-        for (const encoding of encodings(acceptEncoding)) {
-          const bodyFile = encoding === "identity" ? file : encoding === "br" ? (hasBr ? brCandidate : null) : (hasGz ? gzCandidate : null);
-          if (bodyFile === null) continue;
-          return new Response(bodyFile, { headers: { "content-type": contentType, "cache-control": IMMUTABLE_CACHE,
-            vary: "Accept-Encoding", ...cspHeader(), ...(encoding === "identity" ? {} : { "content-encoding": encoding }) } });
-        }
-        return new Response(null, { status: 406, headers: { vary: "Accept-Encoding", ...cspHeader() } });
-      }
-    } else if (await isRegularFile(file)) {
-      const kind = pathname === "/manifest.webmanifest" ? "manifest" : candidate === indexPath ? "shell" : null;
-      return new Response(await body(file, kind, origin), {
-        headers: { "content-type": contentTypeFor(candidate), "cache-control": cacheControlFor(pathname), ...cspHeader(origin) },
-      });
+/** The web client built into `dist`: this checkout's dist/ unless a server names another (ServerOptions.distDir). */
+export function staticSite(named = DIST_DIR): (pathname: string, acceptEncoding?: string | null, origin?: string) => Promise<Response> {
+  // absolute once, from where the server started: join() drops a leading "./", and a sibling such as dist-old is not inside
+  const dist = resolve(named);
+  return async (pathname, acceptEncoding, origin) => {
+    // the desktop app's window draws an agent's page from another PC of the account in this render host, under the page's
+    // own sandboxed policy (always enforced: it is what keeps the page's scripts away from the app), as app.ovis.sh does
+    if (RENDER_HOST_PATH.test(pathname)) {
+      return new Response(RENDER_HOST_HTML, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": REVALIDATE, "content-security-policy": pagePolicy(null) } });
     }
-  }
-  // a missing file is not a page: the shell under a bundle's URL fails as a script anyway, and a
-  // service worker would keep it there. An old tab asks for its own build's chunks after an update.
-  if (pathname.startsWith("/assets/") || pathname.startsWith("/icons/")) {
-    return new Response(null, { status: 404, headers: { "cache-control": REVALIDATE, ...cspHeader() } });
-  }
-  return new Response(await body(Bun.file(indexPath), "shell"), {
-    // a sign-in's return carries its code in the address (apps/web/src/lib/account/ownWindow.ts): no cache keeps that page, and nothing may frame it
-    headers: { "content-type": "text/html; charset=utf-8", "cache-control": pathname === "/callback" ? "no-store" : REVALIDATE, ...cspHeader(origin, { allowFrameAncestors: pathname !== "/callback" }) },
-  });
+    const indexPath = join(dist, "index.html");
+    if (!existsSync(indexPath)) {
+      return new Response(
+        "Ovis server is running, but the browser client has not been built yet.\nRun: bun run build\n",
+        { status: 200, headers: { "content-type": "text/plain; charset=utf-8" } },
+      );
+    }
+    const relative = normalize(pathname).replace(/^(\.\.[/\\])+/, "");
+    const candidate = join(dist, relative);
+    if (candidate.startsWith(dist + sep) && relative !== "/") {
+      const file = Bun.file(candidate);
+      const isImmutableAsset = pathname.startsWith("/assets/") && /\.(?:js|css|wasm)$/.test(pathname);
+      if (isImmutableAsset) {
+        const brCandidate = Bun.file(`${candidate}.br`);
+        const gzCandidate = Bun.file(`${candidate}.gz`);
+        const [hasIdentity, hasBr, hasGz] = await Promise.all([isRegularFile(file), isRegularFile(brCandidate), isRegularFile(gzCandidate)]);
+        if (hasIdentity) {
+          // Only immutable JS/CSS/WebAssembly get build-time sidecars (scripts/compressed-assets.ts).
+          // Never compress user/API data, the service worker, or the shell on a request's hot path.
+          const contentType = contentTypeFor(candidate);
+          for (const encoding of encodings(acceptEncoding)) {
+            const bodyFile = encoding === "identity" ? file : encoding === "br" ? (hasBr ? brCandidate : null) : (hasGz ? gzCandidate : null);
+            if (bodyFile === null) continue;
+            return new Response(bodyFile, { headers: { "content-type": contentType, "cache-control": IMMUTABLE_CACHE,
+              vary: "Accept-Encoding", ...cspHeader(), ...(encoding === "identity" ? {} : { "content-encoding": encoding }) } });
+          }
+          return new Response(null, { status: 406, headers: { vary: "Accept-Encoding", ...cspHeader() } });
+        }
+      } else if (await isRegularFile(file)) {
+        const kind = pathname === "/manifest.webmanifest" ? "manifest" : candidate === indexPath ? "shell" : null;
+        return new Response(await body(file, kind, origin), {
+          headers: { "content-type": contentTypeFor(candidate), "cache-control": cacheControlFor(pathname), ...cspHeader(origin) },
+        });
+      }
+    }
+    // a missing file is not a page: the shell under a bundle's URL fails as a script anyway, and a
+    // service worker would keep it there. An old tab asks for its own build's chunks after an update.
+    if (pathname.startsWith("/assets/") || pathname.startsWith("/icons/")) {
+      return new Response(null, { status: 404, headers: { "cache-control": REVALIDATE, ...cspHeader() } });
+    }
+    return new Response(await body(Bun.file(indexPath), "shell"), {
+      // a sign-in's return carries its code in the address (apps/web/src/lib/account/ownWindow.ts): no cache keeps that page, and nothing may frame it
+      headers: { "content-type": "text/html; charset=utf-8", "cache-control": pathname === "/callback" ? "no-store" : REVALIDATE, ...cspHeader(origin, { allowFrameAncestors: pathname !== "/callback" }) },
+    });
+  };
 }
+
+export const serveStatic = staticSite();

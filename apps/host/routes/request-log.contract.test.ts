@@ -8,7 +8,7 @@ import { DeviceStore } from "../services/access/devices.ts";
 import { MachineManager } from "../services/machines/machines.ts";
 import { PortalService } from "../services/access/portal.ts";
 import { fileInfo, fileResponse } from "../services/files/file-view.ts";
-import { serveStatic } from "./static.ts";
+import { staticSite } from "./static.ts";
 import { compressResponse } from "./compress.ts";
 import * as conversation from "../panes/conversation.ts";
 
@@ -115,6 +115,12 @@ it("records exactly one completion for HTTP responses, early refusals, streams a
   const watch = store.pair(store.startPairing().code, "fictional-watch-label", "watch");
   if (watch === null) throw new Error("Watch fixture did not pair");
   store.match(watch.token);
+  // a build of its own: the shell's headers are what this test compares, never the "not built yet" text of a checkout without one
+  const dist = join(root, "fixture-dist");
+  mkdirSync(dist);
+  writeFileSync(join(dist, "index.html"), "<!doctype html><html><head><title>fixture shell</title></head><body></body></html>");
+  writeFileSync(join(dist, "sw.js"), "// fixture service worker\n");
+  writeFileSync(join(dist, "manifest.webmanifest"), JSON.stringify({ name: "Fixture", description: "fixture manifest" }));
   const upstream = Bun.serve({
     port: 0, hostname: "127.0.0.1",
     fetch(request, server) {
@@ -126,7 +132,7 @@ it("records exactly one completion for HTTP responses, early refusals, streams a
   });
   const endpoint = spyOn(MachineManager.prototype, "endpoint").mockImplementation((id) =>
     id === "fictional-remote" ? { url: `http://127.0.0.1:${upstream.port}`, token: "fictional-remote" } : undefined);
-  const app = createServer({ port: 0, hostname: "127.0.0.1", stateDir: root, token: "fictional-owner", tailscaleOwner: null, sidecar: false });
+  const app = createServer({ port: 0, hostname: "127.0.0.1", stateDir: root, distDir: dist, token: "fictional-owner", tailscaleOwner: null, sidecar: false });
   const base = `http://127.0.0.1:${app.port}`;
   const auth = { authorization: "Bearer fictional-owner" };
   const upstreamPort = upstream.port;
@@ -154,7 +160,9 @@ it("records exactly one completion for HTTP responses, early refusals, streams a
     check(await fetch(`${base}/api/fictional-secret?token=fictional-secret`, { headers: auth }), 404);
     const shell = await fetch(`${base}/`, { headers: { ...auth, "accept-encoding": "identity" } });
     check(shell, 200);
-    const routeShell = await compressResponse(new Request(base, { headers: { "accept-encoding": "identity" } }), await serveStatic("/", "identity", base));
+    expect(await shell.text()).toContain("<title>fixture shell</title>");
+    const routeShell = await compressResponse(new Request(base, { headers: { "accept-encoding": "identity" } }), await staticSite(dist)("/", "identity", base));
+    for (const name of ["cache-control", "content-security-policy", "content-type"]) expect(routeShell?.headers.get(name)).toBeString();
     for (const name of ["cache-control", "content-security-policy", "content-type", "x-frame-options", "content-encoding", "vary"]) {
       expect(shell.headers.get(name)).toBe(routeShell?.headers.get(name) ?? null);
     }
@@ -162,6 +170,7 @@ it("records exactly one completion for HTTP responses, early refusals, streams a
     for (const path of ["/sw.js", "/manifest.webmanifest"]) {
       const response = await fetch(`${base}${path}`, { headers: { "accept-encoding": "identity" } });
       check(response, 200);
+      expect(await response.text()).toContain("fixture");
       expect(response.headers.get("cache-control")).toBe("no-cache");
     }
     const media = join(root, "fictional-report.html");

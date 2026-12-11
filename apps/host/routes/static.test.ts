@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it, spyOn } from "bun:test";
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { accountServiceUrl } from "../account/mailbox.ts";
 import { pagePolicy } from "../../../packages/protocol/web-policy.ts";
-import { accountServiceOrigin, accountShell, appName, CONTENT_SECURITY_POLICY, contentSecurityPolicy, manifestBody, parseFrameAncestors, renameManifest, renameShell, requestOrigin, serveStatic, shellContentSecurityPolicy } from "./static.ts";
+import { accountServiceOrigin, accountShell, appName, CONTENT_SECURITY_POLICY, contentSecurityPolicy, manifestBody, parseFrameAncestors, renameManifest, renameShell, requestOrigin, serveStatic, shellContentSecurityPolicy, staticSite } from "./static.ts";
 
 // The sources Vite builds from: apps/web/public/ is copied into dist/ as it is, and the meta survives the build.
 const root = join(import.meta.dir, "../../..");
@@ -234,4 +235,18 @@ describe("OVIS_FRAME_ANCESTORS", () => {
     expect(render.headers.get("content-security-policy")).toBe(pagePolicy(null));
     expect(frameAncestors(undefined, { allowFrameAncestors: false })).toBe("frame-ancestors 'none'");
   });
+});
+
+it("serves a build named by a relative path from where the server started", async () => {
+  const parent = mkdtempSync(join(tmpdir(), "ovis-static-site-"));
+  mkdirSync(join(parent, "fixture-dist"));
+  writeFileSync(join(parent, "fixture-dist", "index.html"), "<html>fixture shell</html>");
+  writeFileSync(join(parent, "fixture-dist", "sw.js"), "// fixture worker\n");
+  const started = process.cwd();
+  process.chdir(parent);
+  let site: ReturnType<typeof staticSite>;
+  try { site = staticSite("./fixture-dist"); } finally { process.chdir(started); }
+  try {
+    expect(await (await site("/sw.js")).text()).toBe("// fixture worker\n");
+  } finally { rmSync(parent, { recursive: true, force: true }); }
 });

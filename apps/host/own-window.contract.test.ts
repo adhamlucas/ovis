@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "./index.ts";
@@ -9,7 +9,11 @@ afterEach(async () => { for (const close of cleanup.splice(0).reverse()) await c
 
 function server() {
   const stateDir = mkdtempSync(join(tmpdir(), "ovis-own-window-"));
-  const app = createServer({ port: 0, hostname: "127.0.0.1", stateDir, token: "", tailscaleOwner: null, machines: false, sidecar: false });
+  // a build of its own: the page is the app's shell, never the "not built yet" text of a checkout without one
+  const distDir = join(stateDir, "fixture-dist");
+  mkdirSync(distDir);
+  writeFileSync(join(distDir, "index.html"), "<!doctype html><html><head><title>fixture shell</title></head><body></body></html>");
+  const app = createServer({ port: 0, hostname: "127.0.0.1", stateDir, distDir, token: "", tailscaleOwner: null, machines: false, sidecar: false });
   cleanup.push(async () => { await app.stop(); rmSync(stateDir, { recursive: true, force: true }); });
   return { app, stateDir, base: `http://127.0.0.1:${app.port}` };
 }
@@ -27,7 +31,7 @@ it("serves the sign-in return as the app's page and never logs or keeps its code
   const answer = await fetch(`${base}/callback?code=secret-code-123&state=secret-state-456`);
   expect(answer.status).toBe(200);
   expect(answer.headers.get("cache-control")).toBe("no-store");
-  await answer.arrayBuffer();
+  expect(await answer.text()).toContain("<title>fixture shell</title>");
   const log = readFileSync(join(stateDir, "http-requests.jsonl"), "utf8");
   expect(log).toContain('"route":"static"');
   expect(log).not.toContain("secret-code-123");

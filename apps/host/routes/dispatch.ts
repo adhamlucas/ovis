@@ -14,7 +14,7 @@ import { tailnetNodeGate, type TailnetNodes } from "../services/access/tailnet-n
 import { TAILSCALE_CONTROLS } from "./dispatch-routes.ts";
 import { badRequest, jsonResponse, setRequestRoute } from "../platform/http.ts";
 import { errorResponse, wordHerdrFailures } from "../herdr/worded-errors.ts";
-import { requestOrigin, serveStatic } from "./static.ts";
+import { requestOrigin, serveStatic, staticSite } from "./static.ts";
 import { compressResponse } from "./compress.ts";
 import { AGENT_MODELS_PATH } from "../../../packages/protocol/agent-models.ts";
 import type { ShellAgentLocator } from "../agents/shell-agents.ts";
@@ -543,7 +543,7 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
 
   // static client - public even when the API is gated, so the login UI can load
   setRequestRoute("static");
-  return serveStatic(route.pathname, request.headers.get("accept-encoding"), requestOrigin(request));
+  return (options.distDir === undefined ? serveStatic : staticSite(options.distDir))(route.pathname, request.headers.get("accept-encoding"), requestOrigin(request));
   })());
   });
 }

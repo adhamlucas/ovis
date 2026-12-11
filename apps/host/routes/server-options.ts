@@ -36,6 +36,8 @@ export type ServerOptions = {
   /** where VAPID keys and push subscriptions persist; tests pass a temp dir */
   stateDir?: string;
   siblingStateDir?: string | null;
+  /** the built web client this server serves; unset, dist/ under OVIS_ASSETS or the checkout (static.ts). Tests pass a synthetic build. */
+  distDir?: string;
   /** the PC's own Tailscale login, for the identity check; tests set it, otherwise `tailscale status` says */
   tailscaleOwner?: string | null;
   /** the operator declares `tailscale serve` as this install's only ingress; OVIS_TAILSCALE_SERVE_ONLY=1 says the same */
