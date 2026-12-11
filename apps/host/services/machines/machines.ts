@@ -12,7 +12,7 @@ import type { BridgeDescriptor } from "./bridge.ts";
 import { HerdrError, sessionSnapshot } from "../../herdr/client.ts";
 import { ConnectionDiagnostics, transportFailureCode } from "../../platform/connection-diagnostics.ts";
 import { FinishEpochLedger } from "../../panes/finish-epoch-ledger.ts";
-import { labelOmoPanes } from "../../panes/conversation.ts";
+import { labelOmoPanes } from "../../panes/transcript-paths.ts";
 import type { CompletionTracker } from "../../panes/completion.ts";
 import { HerdrProfileState, herdrMachineId } from "./herdr-profile-state.ts";
 import { type HerdrMachineProfile, sameSshSession } from "./herdr-profiles.ts";

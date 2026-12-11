@@ -1,5 +1,5 @@
 import type { InteractivePrompt, PromptAnswer } from "../../../packages/protocol/protocol.ts";
-import { agentProcesses, ompTranscriptPath } from "./conversation.ts";
+import { agentProcesses, ompTranscriptPath } from "./transcript-paths.ts";
 import { paneGet, paneProcessInfo } from "../herdr/client.ts";
 import { isKiroChatProcess } from "../agents/kiro/kiro.ts";
 import { plainPosixShell } from "../platform/shell-quote.ts";

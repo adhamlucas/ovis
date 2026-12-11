@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { PanePromptResponse } from "../../../packages/protocol/protocol.ts";
 import * as client from "../herdr/client.ts";
-import * as conversation from "../panes/conversation.ts";
+import * as transcriptPaths from "../panes/transcript-paths.ts";
 import { createSubmitText } from "./composer.ts";
 import { handlePromptRequest } from "../panes/prompt.ts";
 import { commandInvocations, commandOutcome, CommandReservations, type CommandSend } from "../panes/outcome.ts";
@@ -53,9 +53,9 @@ function hermesPane(paneId: string, first: Read = recorded.sends[0]!.sent) {
     ...pane(), text: format === "ansi" ? shown.colors ?? shown.screen : shown.screen, source, format, truncated: false,
   }));
   const delivered = spyOn(client, "agentPrompt").mockResolvedValue();
-  spyOn(conversation, "paneProcessRoots").mockResolvedValue({ omo: null, environ: null, pid: null, cwd: null });
-  spyOn(conversation, "paneTranscript").mockRejectedValue(new Error("fixture: no native binding"));
-  spyOn(conversation, "readCommandTranscript").mockResolvedValue(null);
+  spyOn(transcriptPaths, "paneProcessRoots").mockResolvedValue({ omo: null, environ: null, pid: null, cwd: null });
+  spyOn(transcriptPaths, "paneTranscript").mockRejectedValue(new Error("fixture: no native binding"));
+  spyOn(transcriptPaths, "readCommandTranscript").mockResolvedValue(null);
   const submit = createSubmitText({
     options: { submitDelayMs: 0 }, lastTyped: new Map(), attachments: new Map(), terminalAttach: async () => true,
     SUBMIT_DEADLINE_MS: 5000, TYPED_SETTLE_MS: 0, DRAFT_CLEAR_WAIT_MS: 0, DRAFT_CLEAR_POLL_MS: 0, SUBMIT_DELAY_MS: 0,

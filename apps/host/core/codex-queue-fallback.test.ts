@@ -1,6 +1,6 @@
 import { afterEach, expect, it, mock, spyOn } from "bun:test";
 import * as herdr from "../herdr/client.ts";
-import * as conversation from "../panes/conversation.ts";
+import * as transcriptPaths from "../panes/transcript-paths.ts";
 import * as prompt from "../panes/command-sends.ts";
 import * as native from "../panes/opencode-native.ts";
 import { createSubmitText } from "./composer.ts";
@@ -15,7 +15,7 @@ function codexQueue(exitsOnRead: boolean) {
   const writes: string[] = [];
   const pane = { pane_id: "p", terminal_id: "t", agent: "codex", agent_status: "blocked" } as HerdrPane;
   spyOn(herdr, "paneGet").mockImplementation(async () => ({ ...pane, agent: alive ? "codex" : null }));
-  spyOn(conversation, "paneProcessRoots").mockImplementation(async () => ({ omo: null, processes: undefined }) as Awaited<ReturnType<typeof conversation.paneProcessRoots>>);
+  spyOn(transcriptPaths, "paneProcessRoots").mockImplementation(async () => ({ omo: null, processes: undefined }) as Awaited<ReturnType<typeof transcriptPaths.paneProcessRoots>>);
   spyOn(prompt, "prepareCommandSend").mockReturnValue(undefined);
   spyOn(prompt, "bindCommandProcess").mockImplementation(() => {});
   spyOn(prompt, "noteSubmitted").mockImplementation(() => {});

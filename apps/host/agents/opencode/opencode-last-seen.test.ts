@@ -6,7 +6,7 @@ import { join } from "node:path";
 import type { HerdrPane, SessionSnapshot } from "../../../../packages/protocol/protocol.ts";
 import { OPENCODE_LAST_SEEN_SOURCE } from "../../../../packages/protocol/opencode-session.ts";
 import { sendCommandAsData } from "../../panes/command-data-send.ts";
-import { paneTranscript } from "../../panes/conversation.ts";
+import { paneTranscript } from "../../panes/transcript-paths.ts";
 import * as herdr from "../../herdr/client.ts";
 import { closeOpenCodeNative } from "../../panes/opencode-native.ts";
 import { forgetOpenCodeService, openCodeServiceOptions } from "./opencode-service.ts";

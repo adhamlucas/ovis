@@ -4,7 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ConversationPart, ConversationTurn } from "../../../../packages/protocol/protocol.ts";
-import { forgetTranscriptState, parseClaudeTranscript, transcriptPage } from "../../panes/conversation.ts";
+import { parseClaudeTranscript } from "../../panes/conversation.ts";
+import { forgetTranscriptState } from "../../panes/transcript-state.ts";
+import { transcriptPage } from "../../panes/transcript-pages.ts";
 import { turnStarts } from "../../panes/transcript-turns.ts";
 
 // Recorded from OmO (senpi, anthropic-subscription) driving Claude Code 2.1.292 through its SDK; only the home

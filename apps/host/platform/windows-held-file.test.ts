@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync, utimesSync, w
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as herdr from "../herdr/client.ts";
-import { ompTranscriptPath } from "../panes/conversation.ts";
+import { ompTranscriptPath } from "../panes/transcript-paths.ts";
 import { ompHeldOpen, ompPaneRoute, ompRouteTranscript, windowsOmpHeld, type OmpRoute } from "../agents/omp/omp.ts";
 import { forgetWindowsHeldFile } from "./windows-held-file.ts";
 import type { ProcessRow } from "./windows-processes.ts";

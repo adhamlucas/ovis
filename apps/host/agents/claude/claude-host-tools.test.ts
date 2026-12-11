@@ -4,7 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ConversationPart } from "../../../../packages/protocol/protocol.ts";
-import { createClaudeTranscriptParser, forgetTranscriptState, parseClaudeTranscript, transcriptPage, transcriptToolOutput } from "../../panes/conversation.ts";
+import { createClaudeTranscriptParser, parseClaudeTranscript, transcriptToolOutput } from "../../panes/conversation.ts";
+import { forgetTranscriptState } from "../../panes/transcript-state.ts";
+import { transcriptPage } from "../../panes/transcript-pages.ts";
 
 // Recorded from OmO (senpi 2026.10, anthropic-subscription) driving Claude Code 2.1.295 through its SDK; only the
 // home directory and two settings' pre-Ovis names are renamed. senpi runs each tool on its host: Claude Code records the call with senpi's

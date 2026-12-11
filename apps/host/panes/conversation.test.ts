@@ -34,7 +34,12 @@ import * as served from "../runtime/capabilities.ts";
 import { HERDR_CORE } from "../runtime/capabilities.ts";
 import { claudeProjectDir } from "../agents/claude/claude-store.ts";
 import { launchedAgents } from "./launched-agents.ts";
-import { agyTranscriptPage, claudePanePid, claudePaneSession, ConversationReadPending, ConversationUnavailable, devinSessionForPane, forgetPaneTranscriptState, forgetTranscriptState, HistoryChanged, isDevinProcess, isOmoProcess, ompSessionStore, paneConversation, paneProcessRoots, paneRunsOmo, paneTranscript, parseClaudeTranscript, stoppedAgentJob, unwrapPastes, toolOutput, transcriptImageAsync, transcriptPage, transcriptToolOutput, TRANSCRIPT_WINDOW_BYTES } from "./conversation.ts";
+import { ConversationReadPending, ConversationUnavailable, devinSessionForPane, HistoryChanged, isDevinProcess, isOmoProcess, paneConversation, parseClaudeTranscript, unwrapPastes, toolOutput, transcriptToolOutput, TRANSCRIPT_WINDOW_BYTES } from "./conversation.ts";
+import { forgetPaneTranscriptState, forgetTranscriptState } from "./transcript-state.ts";
+import { claudePanePid, claudePaneSession } from "./transcript-claude.ts";
+import { ompSessionStore, paneProcessRoots, paneRunsOmo, paneTranscript, stoppedAgentJob } from "./transcript-paths.ts";
+import { transcriptImageAsync } from "./transcript-images.ts";
+import { agyTranscriptPage, transcriptPage } from "./transcript-pages.ts";
 
 it("sees an OmO below its own Windows pane shell, not below another pane's, with or without a supplied list", async () => {
   const platform = Object.getOwnPropertyDescriptor(process, "platform")!;

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { HerdrPane, InteractivePrompt, SessionSnapshot } from "../../../packages/protocol/protocol.ts";
 import { labelledAgent } from "../../../packages/protocol/supported-agents.ts";
-import { ompTranscriptPath, paneRunsOmo } from "./conversation.ts";
+import { ompTranscriptPath, paneRunsOmo } from "./transcript-paths.ts";
 import { ConversationNotStarted } from "../agents/common/conversation-shared.ts";
 import { codexTranscriptPath, paneCodexHomePlaced, unansweredCodexQuestions } from "../agents/codex/codex.ts";
 import { HerdrError, paneRead, paneScrollInfo, paneSendKeys } from "../herdr/client.ts";

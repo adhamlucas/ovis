@@ -5,7 +5,9 @@ import { join } from "node:path";
 
 import * as cmd from "./cmd.ts";
 import * as herdr from "../../herdr/client.ts";
-import { forgetTranscriptState, paneConversation, transcriptPage } from "../../panes/conversation.ts";
+import { paneConversation } from "../../panes/conversation.ts";
+import { forgetTranscriptState } from "../../panes/transcript-state.ts";
+import { transcriptPage } from "../../panes/transcript-pages.ts";
 
 const root = mkdtempSync(join(tmpdir(), "cmd-conversation-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));

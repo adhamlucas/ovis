@@ -23,7 +23,7 @@ function lapsing(): { options: PromptRequestOptions; lapse: () => void; clock: T
 }
 import { omoAskOf } from "../agents/omo/omo-questions.ts";
 import { ANSI_RE, type OmoAsk, parsedByPublicPrompt } from "../dialogs/shared.ts";
-import * as conversation from "./conversation.ts";
+import * as transcriptPaths from "./transcript-paths.ts";
 import { ConversationNotStarted, ConversationUnavailable } from "../agents/common/conversation-shared.ts";
 
 // The card moves between a form's questions without answering, as the agent's own keys do: OmO's
@@ -238,7 +238,7 @@ async function withPane(agent: string, screen: string, run: (pane: Pane) => Prom
     pane.ompCall("initial");
   }
   // Session authorization is not under test; the real reader still consumes each call record.
-  const resolveTranscript = agent === "omp" ? spyOn(conversation, "ompTranscriptPath").mockResolvedValue({ path: transcript, blobs: null }) : null;
+  const resolveTranscript = agent === "omp" ? spyOn(transcriptPaths, "ompTranscriptPath").mockResolvedValue({ path: transcript, blobs: null }) : null;
   const sockets = new Set<Socket>();
   const server = createServer((socket) => {
     sockets.add(socket);
@@ -548,7 +548,7 @@ describe("the answer route moves between questions, one key at a time, each seen
   test.each([["busy herdr", () => new Error("busy")], ["unreadable /proc", () => new ConversationUnavailable("no_session_path")]] as const)("omp: a session lookup that fails for a moment (%s) keeps the card's id, and its tap", async (_, failure) => {
     await withPane("omp", omp(0), async pane => {
       const bound = await card();
-      const lookup = conversation.ompTranscriptPath as unknown as { mockRejectedValueOnce: (error: Error) => void };
+      const lookup = transcriptPaths.ompTranscriptPath as unknown as { mockRejectedValueOnce: (error: Error) => void };
       lookup.mockRejectedValueOnce(failure());
       expect((await card()).id).toBe(bound.id);
       // the read whose lookup failed authorizes no key
@@ -564,14 +564,14 @@ describe("the answer route moves between questions, one key at a time, each seen
   test("omp: a prompt watch's failing session lookups use up none of the card's, so an answer while the lookups fail still sends no key", async () => {
     await withPane("omp", omp(0), async pane => {
       const bound = await card();
-      const lookup = conversation.ompTranscriptPath as unknown as { mockRejectedValueOnce: (error: Error) => void };
+      const lookup = transcriptPaths.ompTranscriptPath as unknown as { mockRejectedValueOnce: (error: Error) => void };
       const watch = watchReader();
       for (let read = 0; read < 3; read++) {
         lookup.mockRejectedValueOnce(new Error("busy"));
         await watch();
       }
       // the lookups still fail when the card is answered: the tap reads the call it was bound to as unproved
-      (conversation.ompTranscriptPath as unknown as { mockRejectedValue: (error: Error) => void }).mockRejectedValue(new Error("busy"));
+      (transcriptPaths.ompTranscriptPath as unknown as { mockRejectedValue: (error: Error) => void }).mockRejectedValue(new Error("busy"));
       expect(await move(bound.id, { option_index: 0 })).toEqual({ status: 409, code: "prompt_changed" });
       expect(pane.sent).toEqual([]);
     });
@@ -591,7 +591,7 @@ describe("the answer route moves between questions, one key at a time, each seen
         const root = mkdtempSync(join(tmpdir(), "question-steps-form-"));
         const path = join(root, "session.jsonl");
         writeFileSync(path, JSON.stringify({ type: "message", message: { role: "assistant", content: [{ type: "toolCall", id: "form-call", name: "ask", arguments: args ?? { html } }] } }) + "\n");
-        const lookup = conversation.ompTranscriptPath as unknown as LookupSpy;
+        const lookup = transcriptPaths.ompTranscriptPath as unknown as LookupSpy;
         lookup.mockResolvedValue({ path, blobs: null });
         try { await run(pane, lookup, path); } finally { rmSync(root, { recursive: true, force: true }); }
       });

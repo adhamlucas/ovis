@@ -2,7 +2,8 @@ import { expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fc } from "../../../packages/protocol/property.test-helpers.ts";
-import { forgetTranscriptState, transcriptPage } from "./conversation.ts";
+import { forgetTranscriptState } from "./transcript-state.ts";
+import { transcriptPage } from "./transcript-pages.ts";
 
 test("the visible transcript after context reset depends only on records after the last reset (commit 41417d7b57)", () => {
   const root = process.env["TMPDIR"];

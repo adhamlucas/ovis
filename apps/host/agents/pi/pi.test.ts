@@ -6,7 +6,8 @@ import { pathToFileURL } from "node:url";
 
 import { defaultPiSessionDir, piExtensionCommands, piForegroundBridge, piPaneAgentDirs, piTranscriptInStore, piTranscriptPath, piUnwrittenHeaderId, unwrittenSession } from "./pi.ts";
 import { piAgentDir } from "./pi-models.ts";
-import { transcriptPage, piTranscriptImage } from "../../panes/conversation.ts";
+import { piTranscriptImage } from "../../panes/transcript-images.ts";
+import { transcriptPage } from "../../panes/transcript-pages.ts";
 import { turnStarts } from "../../panes/transcript-turns.ts";
 import type { ConversationTurn } from "../../../../packages/protocol/protocol.ts";
 

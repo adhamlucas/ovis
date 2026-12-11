@@ -3,7 +3,8 @@ import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFile
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fc } from "../../../../packages/protocol/property.test-helpers.ts";
-import { forgetTranscriptState, transcriptPage } from "../../panes/conversation.ts";
+import { forgetTranscriptState } from "../../panes/transcript-state.ts";
+import { transcriptPage } from "../../panes/transcript-pages.ts";
 
 test("Muse invalidates history when log growth eliminates overlap with the checked window (#2027)", () => {
   const root = mkdtempSync(join(tmpdir(), "ovis-muse-window-property-"));

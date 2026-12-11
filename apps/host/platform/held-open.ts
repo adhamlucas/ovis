@@ -2,7 +2,7 @@
  * A directory opened without following a link and held, and the entries inside it opened through the
  * very directory held, never by walking a path again: what the held object is (its identity) and where
  * it is now (its path) are asked of the open object itself. omp's blob reads stand on it (codex-images.ts
- * openBlob, conversation.ts ompBlobIdentity), so nothing swapped in a directory's place, or above it,
+ * openBlob, transcript-paths.ts ompBlobIdentity), so nothing swapped in a directory's place, or above it,
  * a link or another directory, can stand in for the one held.
  *
  * Linux reaches an entry through the held descriptor's /proc/self/fd link and names the descriptor by

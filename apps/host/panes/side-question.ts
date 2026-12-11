@@ -42,7 +42,7 @@ import type { ConversationTurn, HerdrPane, SideQuestionAnswer } from "../../../p
 import { parseAgyTranscript } from "../agents/agy/agy.ts";
 import { captureAgentCommand, type AgentDetector, type VersionRun } from "./agent-catalog-detect.ts";
 import type { AgyStore } from "../agents/agy/agy-store.ts";
-import type { NativeTranscript } from "./conversation.ts";
+import type { NativeTranscript } from "./transcript-paths.ts";
 import { badRequest, jsonResponse, readJsonObject, setRequestRoute } from "../platform/http.ts";
 import { errorResponse } from "../herdr/worded-errors.ts";
 

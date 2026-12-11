@@ -5,7 +5,9 @@ import { join } from "node:path";
 import type { ConversationSearchResponse } from "../../../packages/protocol/conversation-search.ts";
 import { conversationTurnAnchor, searchPattern } from "../../../packages/protocol/conversation-search.ts";
 import * as conversation from "./conversation.ts";
-import { forgetTranscriptState, HistoryChanged, MAX_PAGE_PROMPTS, transcriptPage, type ConversationPage, type RecognizedConversation } from "./conversation.ts";
+import { HistoryChanged, type ConversationPage, type RecognizedConversation } from "./conversation.ts";
+import { forgetTranscriptState } from "./transcript-state.ts";
+import { MAX_PAGE_PROMPTS, transcriptPage } from "./transcript-pages.ts";
 import { SEARCH_MATCHES, SEARCH_PAGES, searchConversationPages } from "./conversation-search.ts";
 import { handlePaneRequest } from "../routes/pane-routes.ts";
 

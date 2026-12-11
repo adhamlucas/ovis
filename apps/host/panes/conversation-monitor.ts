@@ -1,7 +1,8 @@
 import { createHash, randomUUID } from "node:crypto";
 import { statSync } from "node:fs";
 import type { SessionSnapshot } from "../../../packages/protocol/protocol.ts";
-import { ConversationNotStarted, ConversationUnavailable, paneTranscript, type NativeTranscript } from "./conversation.ts";
+import { ConversationNotStarted, ConversationUnavailable } from "./conversation.ts";
+import { paneTranscript, type NativeTranscript } from "./transcript-paths.ts";
 import { agyDatabasePath } from "../agents/agy/agy.ts";
 import { servedStatus } from "../approvals/codex.ts";
 import { rolloutThread } from "../agents/codex/codex.ts";

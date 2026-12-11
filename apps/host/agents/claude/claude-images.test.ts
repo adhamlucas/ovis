@@ -3,7 +3,9 @@ import { appendFileSync, copyFileSync, mkdirSync, mkdtempSync, renameSync, rmSyn
 import * as fs from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
-import { forgetTranscriptState, pictureIndexForTests, transcriptImageAsync, transcriptPage } from "../../panes/conversation.ts";
+import { forgetTranscriptState } from "../../panes/transcript-state.ts";
+import { pictureIndexForTests, transcriptImageAsync } from "../../panes/transcript-images.ts";
+import { transcriptPage } from "../../panes/transcript-pages.ts";
 import { TranscriptReader, transcriptReader } from "../../platform/transcript-reader.ts";
 
 let leases: { mockRestore(): void } | undefined;

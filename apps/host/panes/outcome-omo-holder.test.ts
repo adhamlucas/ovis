@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 import type { HerdrPane, PanePromptResponse, SlashCommand } from "../../../packages/protocol/protocol.ts";
 import * as client from "../herdr/client.ts";
-import * as conversation from "./conversation.ts";
+import * as transcriptPaths from "./transcript-paths.ts";
 import * as omo from "../agents/omo/omo.ts";
 import * as processEnv from "../platform/process-env.ts";
 import * as processStart from "../platform/process-start.ts";
@@ -54,7 +54,7 @@ function omoPane(holderPids: number[]) {
     if (method === "pane.process_info") return { process_info: info() };
     throw new Error(`fixture: unexpected ${method}`);
   }) as typeof client.herdrRpc);
-  spyOn(conversation, "readCommandTranscript").mockResolvedValue(null);
+  spyOn(transcriptPaths, "readCommandTranscript").mockResolvedValue(null);
   const served = async (): Promise<string[] | undefined> => {
     const url = new URL(`http://localhost/api/pane/prompt?pane_id=${pane.pane_id}`);
     return (await (await handlePromptRequest(new Request(url), url))?.json() as PanePromptResponse).outcomes?.map(({ id }) => id);

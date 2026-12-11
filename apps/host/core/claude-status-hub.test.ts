@@ -1,7 +1,7 @@
 import { describe, expect, it, jest, type Mock, setSystemTime, spyOn } from "bun:test";
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import * as conversation from "../panes/conversation.ts";
+import * as transcriptClaude from "../panes/transcript-claude.ts";
 import { claudeApprovals } from "../approvals/claude.ts";
 import * as served from "../approvals/codex.ts";
 import { useStatusFixtures, claude, handlers, line } from "./status.fake.ts";
@@ -13,7 +13,7 @@ const failed = readFileSync(join(import.meta.dir, "..", "fixtures", "claude-api-
 const failedEntry = `${failed.trim().split("\n").at(-1)!}\n`;
 const prompt = (text: string) => line({ type: "user", origin: { kind: "human" }, timestamp: new Date().toISOString(), message: { role: "user", content: text } });
 const answer = (text: string) => line({ type: "assistant", timestamp: new Date().toISOString(), message: { role: "assistant", stop_reason: "end_turn", content: [{ type: "text", text }] } });
-const lookup = () => conversation.claudePaneSession as Mock<typeof conversation.claudePaneSession>;
+const lookup = () => transcriptClaude.claudePaneSession as Mock<typeof transcriptClaude.claudePaneSession>;
 
 let sessions = 0;
 async function claudeHub(text: string | null, found = false) {

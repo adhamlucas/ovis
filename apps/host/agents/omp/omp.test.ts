@@ -5,7 +5,8 @@ import { tmpdir, userInfo } from "node:os";
 import { join } from "node:path";
 import type { HerdrPane, SessionSnapshot } from "../../../../packages/protocol/protocol.ts";
 
-import { forgetTranscriptState, paneConversation } from "../../panes/conversation.ts";
+import { paneConversation } from "../../panes/conversation.ts";
+import { forgetTranscriptState } from "../../panes/transcript-state.ts";
 import * as herdr from "../../herdr/client.ts";
 import { darwinProcess } from "../../platform/darwin-process.ts";
 import * as darwinKernel from "../../platform/darwin-process.ts";

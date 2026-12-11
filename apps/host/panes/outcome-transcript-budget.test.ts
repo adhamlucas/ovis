@@ -3,6 +3,8 @@ import * as fs from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import * as conversation from "./conversation.ts";
+import * as transcriptState from "./transcript-state.ts";
+import * as transcriptPaths from "./transcript-paths.ts";
 import * as client from "../herdr/client.ts";
 import { commandInvocations } from "./outcome.ts";
 import { noteSubmitted } from "./command-sends.ts";
@@ -32,7 +34,7 @@ it.each([20, 128])("resolves a Chat model send from a %i MiB pi session within t
   const pane = { pane_id: root, terminal_id: "term", workspace_id: "w", tab_id: "t", focused: false, revision: 0,
     agent: "pi", agent_status: "idle", cwd: root };
   const clock = spyOn(Date, "now").mockReturnValue(at + 30);
-  const binding = spyOn(conversation, "paneTranscript").mockResolvedValue({ source: "pi-transcript", path });
+  const binding = spyOn(transcriptPaths, "paneTranscript").mockResolvedValue({ source: "pi-transcript", path });
   const snapshot = spyOn(client, "sessionSnapshot").mockResolvedValue({
     panes: [pane], layouts: [], agents: [], workspaces: [], tabs: [], protocol: 22, version: "fixture",
   });
@@ -55,7 +57,7 @@ it.each([20, 128])("resolves a Chat model send from a %i MiB pi session within t
     snapshot.mockRestore();
     binding.mockRestore();
     clock.mockRestore();
-    conversation.forgetTranscriptState();
+    transcriptState.forgetTranscriptState();
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
@@ -71,7 +73,7 @@ it("keeps resolving a pi send while appends slide the window of a session over 1
   const pane = { pane_id: root, terminal_id: "term", workspace_id: "w", tab_id: "t", focused: false, revision: 0,
     agent: "pi", agent_status: "working", cwd: root };
   const clock = spyOn(Date, "now").mockReturnValue(at + 30);
-  const binding = spyOn(conversation, "paneTranscript").mockResolvedValue({ source: "pi-transcript", path });
+  const binding = spyOn(transcriptPaths, "paneTranscript").mockResolvedValue({ source: "pi-transcript", path });
   const snapshot = spyOn(client, "sessionSnapshot").mockResolvedValue({
     panes: [pane], layouts: [], agents: [], workspaces: [], tabs: [], protocol: 22, version: "fixture",
   });
@@ -94,7 +96,7 @@ it("keeps resolving a pi send while appends slide the window of a session over 1
     snapshot.mockRestore();
     binding.mockRestore();
     clock.mockRestore();
-    conversation.forgetTranscriptState();
+    transcriptState.forgetTranscriptState();
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
@@ -110,7 +112,7 @@ it("does not complete a pi send from another branch whose first entry heads the 
   const pane = { pane_id: root, terminal_id: "term", workspace_id: "w", tab_id: "t", focused: false, revision: 0,
     agent: "pi", agent_status: "working", cwd: root };
   const clock = spyOn(Date, "now").mockReturnValue(at + 30);
-  const binding = spyOn(conversation, "paneTranscript").mockResolvedValue({ source: "pi-transcript", path });
+  const binding = spyOn(transcriptPaths, "paneTranscript").mockResolvedValue({ source: "pi-transcript", path });
   const snapshot = spyOn(client, "sessionSnapshot").mockResolvedValue({
     panes: [pane], layouts: [], agents: [], workspaces: [], tabs: [], protocol: 22, version: "fixture",
   });
@@ -132,7 +134,7 @@ it("does not complete a pi send from another branch whose first entry heads the 
     snapshot.mockRestore();
     binding.mockRestore();
     clock.mockRestore();
-    conversation.forgetTranscriptState();
+    transcriptState.forgetTranscriptState();
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
@@ -144,19 +146,19 @@ it("keeps a pi branch's identity while its fork slides to the head of the window
     message: { role: "assistant", content: "x".repeat(mebibytes * 1024 * 1024) } }) + "\n";
   fs.writeFileSync(path, [entry("e0", null), entry("e1", "e0"), entry("e2", "e1"), entry("e3", "e2"),
     entry("fork", "e1"), ...Array.from({ length: 13 }, (_, index) => entry(`f${index}`, index ? `f${index - 1}` : "fork"))].join(""));
-  const binding = spyOn(conversation, "paneTranscript").mockResolvedValue({ source: "pi-transcript", path });
+  const binding = spyOn(transcriptPaths, "paneTranscript").mockResolvedValue({ source: "pi-transcript", path });
   try {
-    const first = await conversation.readCommandTranscript("fork-slide");
+    const first = await transcriptPaths.readCommandTranscript("fork-slide");
     expect(first).not.toBeNull();
     let parent = "f12";
     for (let step = 0; step < 12; step++) {
       fs.appendFileSync(path, entry(`g${step}`, parent));
       parent = `g${step}`;
-      expect((await conversation.readCommandTranscript("fork-slide"))?.identity).toBe(first?.identity);
+      expect((await transcriptPaths.readCommandTranscript("fork-slide"))?.identity).toBe(first?.identity);
     }
   } finally {
     binding.mockRestore();
-    conversation.forgetTranscriptState();
+    transcriptState.forgetTranscriptState();
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
@@ -166,17 +168,17 @@ it("names a fork made after the pi branch's last entry afresh, though that entry
   const path = join(root, "session.jsonl");
   const line = (entry: object) => JSON.stringify(entry) + "\n";
   fs.writeFileSync(path, line({ type: "message", id: "root", parentId: null }) + line({ type: "message", id: "a0", parentId: "root" }));
-  const binding = spyOn(conversation, "paneTranscript").mockResolvedValue({ source: "pi-transcript", path });
+  const binding = spyOn(transcriptPaths, "paneTranscript").mockResolvedValue({ source: "pi-transcript", path });
   try {
-    const before = await conversation.readCommandTranscript("later-fork");
+    const before = await transcriptPaths.readCommandTranscript("later-fork");
     fs.appendFileSync(path, line({ type: "message", id: "a1", parentId: "a0" }) + line({ type: "message", id: "b0", parentId: "a0" })
       + line({ type: "model_change", id: "chosen", parentId: "b0", modelId: "chosen-model" }));
-    const after = await conversation.readCommandTranscript("later-fork");
+    const after = await transcriptPaths.readCommandTranscript("later-fork");
     expect(after?.records.map(({ entry }) => entry.id)).toEqual(["root", "a0", "b0", "chosen"]);
     expect(after?.identity).not.toBe(before?.identity);
   } finally {
     binding.mockRestore();
-    conversation.forgetTranscriptState();
+    transcriptState.forgetTranscriptState();
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
@@ -191,7 +193,7 @@ it("completes a pi send bound to a branch after the session leaves it and /tree 
   const pane = { pane_id: root, terminal_id: "term", workspace_id: "w", tab_id: "t", focused: false, revision: 0,
     agent: "pi", agent_status: "working", cwd: root };
   const clock = spyOn(Date, "now").mockReturnValue(at + 30);
-  const binding = spyOn(conversation, "paneTranscript").mockResolvedValue({ source: "pi-transcript", path });
+  const binding = spyOn(transcriptPaths, "paneTranscript").mockResolvedValue({ source: "pi-transcript", path });
   const snapshot = spyOn(client, "sessionSnapshot").mockResolvedValue({
     panes: [pane], layouts: [], agents: [], workspaces: [], tabs: [], protocol: 22, version: "fixture",
   });
@@ -214,7 +216,7 @@ it("completes a pi send bound to a branch after the session leaves it and /tree 
     snapshot.mockRestore();
     binding.mockRestore();
     clock.mockRestore();
-    conversation.forgetTranscriptState();
+    transcriptState.forgetTranscriptState();
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
@@ -229,7 +231,7 @@ it("does not credit a pi send with a later identical send's result when its own 
   const pane = { pane_id: root, terminal_id: "term", workspace_id: "w", tab_id: "t", focused: false, revision: 0,
     agent: "pi", agent_status: "working", cwd: root };
   const clock = spyOn(Date, "now").mockReturnValue(at + 30);
-  const binding = spyOn(conversation, "paneTranscript").mockResolvedValue({ source: "pi-transcript", path });
+  const binding = spyOn(transcriptPaths, "paneTranscript").mockResolvedValue({ source: "pi-transcript", path });
   const snapshot = spyOn(client, "sessionSnapshot").mockResolvedValue({
     panes: [pane], layouts: [], agents: [], workspaces: [], tabs: [], protocol: 22, version: "fixture",
   });
@@ -262,7 +264,7 @@ it("does not credit a pi send with a later identical send's result when its own 
     snapshot.mockRestore();
     binding.mockRestore();
     clock.mockRestore();
-    conversation.forgetTranscriptState();
+    transcriptState.forgetTranscriptState();
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
@@ -272,16 +274,16 @@ it("keeps a pi branch when the session goes to another branch and back to its la
   const path = join(root, "session.jsonl");
   const line = (entry: object) => JSON.stringify(entry) + "\n";
   fs.writeFileSync(path, line({ type: "message", id: "root", parentId: null }) + line({ type: "message", id: "a0", parentId: "root" }));
-  const binding = spyOn(conversation, "paneTranscript").mockResolvedValue({ source: "pi-transcript", path });
+  const binding = spyOn(transcriptPaths, "paneTranscript").mockResolvedValue({ source: "pi-transcript", path });
   try {
-    const before = await conversation.readCommandTranscript("branch-back");
+    const before = await transcriptPaths.readCommandTranscript("branch-back");
     fs.appendFileSync(path, line({ type: "message", id: "b0", parentId: "root" }) + line({ type: "message", id: "a1", parentId: "a0" }));
-    const after = await conversation.readCommandTranscript("branch-back");
+    const after = await transcriptPaths.readCommandTranscript("branch-back");
     expect(after?.records.map(({ entry }) => entry.id)).toEqual(["root", "a0", "a1"]);
     expect(after?.identity).toBe(before?.identity);
   } finally {
     binding.mockRestore();
-    conversation.forgetTranscriptState();
+    transcriptState.forgetTranscriptState();
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
@@ -291,18 +293,18 @@ it("names a pi branch afresh on coming back to its last entry when something els
   const path = join(root, "session.jsonl");
   const line = (entry: object) => JSON.stringify(entry) + "\n";
   fs.writeFileSync(path, line({ type: "message", id: "root", parentId: null }) + line({ type: "message", id: "a0", parentId: "root" }));
-  const binding = spyOn(conversation, "paneTranscript").mockResolvedValue({ source: "pi-transcript", path });
+  const binding = spyOn(transcriptPaths, "paneTranscript").mockResolvedValue({ source: "pi-transcript", path });
   try {
-    const before = await conversation.readCommandTranscript("branch-back-hidden");
+    const before = await transcriptPaths.readCommandTranscript("branch-back-hidden");
     fs.appendFileSync(path, line({ type: "message", id: "b0", parentId: "root" }));
-    expect((await conversation.readCommandTranscript("branch-back-hidden"))?.identity).not.toBe(before?.identity);
+    expect((await transcriptPaths.readCommandTranscript("branch-back-hidden"))?.identity).not.toBe(before?.identity);
     fs.appendFileSync(path, line({ type: "message", id: "a1", parentId: "a0" }) + line({ type: "model_change", id: "chosen", parentId: "a0", modelId: "chosen-model" }));
-    const after = await conversation.readCommandTranscript("branch-back-hidden");
+    const after = await transcriptPaths.readCommandTranscript("branch-back-hidden");
     expect(after?.records.map(({ entry }) => entry.id)).toEqual(["root", "a0", "chosen"]);
     expect(after?.identity).not.toBe(before?.identity);
   } finally {
     binding.mockRestore();
-    conversation.forgetTranscriptState();
+    transcriptState.forgetTranscriptState();
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
@@ -315,20 +317,20 @@ it("does not take a later entry that reuses a remembered pi branch's last id for
     message: { role: "assistant", content: "x".repeat(mebibytes * 1024 * 1024) } });
   fs.writeFileSync(path, line({ type: "message", id: "root", parentId: null }) + line({ type: "message", id: "a0", parentId: "root" })
     + line({ type: "message", id: "a1", parentId: "a0" }));
-  const binding = spyOn(conversation, "paneTranscript").mockResolvedValue({ source: "pi-transcript", path });
+  const binding = spyOn(transcriptPaths, "paneTranscript").mockResolvedValue({ source: "pi-transcript", path });
   try {
-    const before = await conversation.readCommandTranscript("reused-id");
+    const before = await transcriptPaths.readCommandTranscript("reused-id");
     fs.appendFileSync(path, big("b0", "root", 15));
-    await conversation.readCommandTranscript("reused-id");
+    await transcriptPaths.readCommandTranscript("reused-id");
     fs.appendFileSync(path, line({ type: "message", id: "a1", parentId: "b0" }));
-    expect(await conversation.readCommandTranscript("reused-id")).toBeNull();
+    expect(await transcriptPaths.readCommandTranscript("reused-id")).toBeNull();
     fs.appendFileSync(path, big("b1", "a1", 2));
-    const after = await conversation.readCommandTranscript("reused-id");
+    const after = await transcriptPaths.readCommandTranscript("reused-id");
     expect(after?.records.map(({ entry }) => entry.id)).toEqual(["a1", "b1"]);
     expect(after?.identity).not.toBe(before?.identity);
   } finally {
     binding.mockRestore();
-    conversation.forgetTranscriptState();
+    transcriptState.forgetTranscriptState();
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
@@ -340,18 +342,18 @@ it("names a pi branch afresh when an append cuts its last entry away and forks a
     message: { role: "assistant", content: "x".repeat(1024 * 1024) } }) + "\n";
   fs.writeFileSync(path, JSON.stringify({ type: "session", id: "session", version: 3 }) + "\n");
   for (let index = 0; index < 20; index++) fs.appendFileSync(path, entry(`a${index}`, index ? `a${index - 1}` : null));
-  const binding = spyOn(conversation, "paneTranscript").mockResolvedValue({ source: "pi-transcript", path });
+  const binding = spyOn(transcriptPaths, "paneTranscript").mockResolvedValue({ source: "pi-transcript", path });
   try {
-    const before = await conversation.readCommandTranscript("leaf-cut-fork");
+    const before = await transcriptPaths.readCommandTranscript("leaf-cut-fork");
     expect(before?.records.at(-1)?.entry.id).toBe("a19");
     for (let index = 0; index < 14; index++) fs.appendFileSync(path, entry(`h${index}`, index ? `h${index - 1}` : "a19"));
     fs.appendFileSync(path, entry("k", "h0") + JSON.stringify({ type: "model_change", id: "chosen", parentId: "k", modelId: "chosen-model" }) + "\n");
-    const after = await conversation.readCommandTranscript("leaf-cut-fork");
+    const after = await transcriptPaths.readCommandTranscript("leaf-cut-fork");
     expect(after?.records.map(({ entry }) => entry.id)).toEqual(["h0", "k", "chosen"]);
     expect(after?.identity).not.toBe(before?.identity);
   } finally {
     binding.mockRestore();
-    conversation.forgetTranscriptState();
+    transcriptState.forgetTranscriptState();
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
@@ -363,17 +365,17 @@ it("keeps a pi branch when an append cuts its last entry out of the window", asy
     message: { role: "assistant", content: "x".repeat(1024 * 1024) } }) + "\n";
   fs.writeFileSync(path, JSON.stringify({ type: "session", id: "session", version: 3 }) + "\n");
   for (let index = 0; index < 20; index++) fs.appendFileSync(path, entry(index));
-  const binding = spyOn(conversation, "paneTranscript").mockResolvedValue({ source: "pi-transcript", path });
+  const binding = spyOn(transcriptPaths, "paneTranscript").mockResolvedValue({ source: "pi-transcript", path });
   try {
-    const before = await conversation.readCommandTranscript("leaf-cut");
+    const before = await transcriptPaths.readCommandTranscript("leaf-cut");
     expect(before?.records.at(-1)?.entry.id).toBe("a19");
     for (let index = 20; index < 35; index++) fs.appendFileSync(path, entry(index));
-    const after = await conversation.readCommandTranscript("leaf-cut");
+    const after = await transcriptPaths.readCommandTranscript("leaf-cut");
     expect(after?.records[0]?.entry.id).toBe("a20");
     expect(after?.identity).toBe(before?.identity);
   } finally {
     binding.mockRestore();
-    conversation.forgetTranscriptState();
+    transcriptState.forgetTranscriptState();
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
@@ -382,13 +384,13 @@ it("withholds pi evidence when a missing parent is not explained by a window cut
   const root = fs.mkdtempSync(join(tmpdir(), "outcome-pi-missing-parent-"));
   const path = join(root, "session.jsonl");
   fs.writeFileSync(path, JSON.stringify({ type: "model_change", id: "leaf", parentId: "missing", modelId: "chosen-model" }) + "\n");
-  const binding = spyOn(conversation, "paneTranscript").mockResolvedValue({ source: "pi-transcript", path });
+  const binding = spyOn(transcriptPaths, "paneTranscript").mockResolvedValue({ source: "pi-transcript", path });
   try {
     expect(fs.statSync(path).size).toBeLessThan(conversation.TRANSCRIPT_WINDOW_BYTES);
-    expect(await conversation.readCommandTranscript("missing-parent")).toBeNull();
+    expect(await transcriptPaths.readCommandTranscript("missing-parent")).toBeNull();
   } finally {
     binding.mockRestore();
-    conversation.forgetTranscriptState();
+    transcriptState.forgetTranscriptState();
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
@@ -398,15 +400,15 @@ it("parses only appended records after validating the entire retained tail", asy
   const path = join(root, "session.jsonl");
   const record = (modelId: string) => JSON.stringify({ type: "model_change", modelId }) + "\n";
   fs.writeFileSync(path, record("old").repeat(1000));
-  const binding = spyOn(conversation, "paneTranscript").mockImplementation(claudeAt(path));
+  const binding = spyOn(transcriptPaths, "paneTranscript").mockImplementation(claudeAt(path));
   const reads = spyOn(fs, "readSync");
   const parses = spyOn(JSON, "parse");
   try {
-    await conversation.readCommandTranscript("append-budget");
+    await transcriptPaths.readCommandTranscript("append-budget");
     reads.mockClear();
     parses.mockClear();
     fs.appendFileSync(path, record("new"));
-    const result = await conversation.readCommandTranscript("append-budget");
+    const result = await transcriptPaths.readCommandTranscript("append-budget");
     expect(result?.records).toHaveLength(1001);
     expect(parses.mock.calls.length).toBeLessThanOrEqual(5);
     expect(bytesRead(reads)).toBeLessThanOrEqual(conversation.TRANSCRIPT_WINDOW_BYTES);
@@ -414,7 +416,7 @@ it("parses only appended records after validating the entire retained tail", asy
     parses.mockRestore();
     reads.mockRestore();
     binding.mockRestore();
-    conversation.forgetTranscriptState();
+    transcriptState.forgetTranscriptState();
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
@@ -428,20 +430,20 @@ it("resolves pi evidence only on the fully contained active branch", async () =>
     { id: "leaf", parentId: "abandoned", type: "message", message: { role: "assistant", content: [] } },
   ];
   fs.writeFileSync(path, entries.map(entry => JSON.stringify(entry)).join("\n") + "\n");
-  const binding = spyOn(conversation, "paneTranscript").mockResolvedValue({ source: "pi-transcript", path });
+  const binding = spyOn(transcriptPaths, "paneTranscript").mockResolvedValue({ source: "pi-transcript", path });
   try {
-    const first = await conversation.readCommandTranscript("pi-branch");
+    const first = await transcriptPaths.readCommandTranscript("pi-branch");
     expect(first?.records.some(({ entry }) => entry.modelId === "old-model")).toBe(true);
     fs.appendFileSync(path, JSON.stringify({ id: "new", parentId: "root", type: "model_change", modelId: "new-model" }) + "\n");
-    const switched = await conversation.readCommandTranscript("pi-branch");
+    const switched = await transcriptPaths.readCommandTranscript("pi-branch");
     expect(switched?.identity).not.toBe(first?.identity);
     expect(switched?.records.some(({ entry }) => entry.modelId === "old-model")).toBe(false);
     expect(switched?.records.some(({ entry }) => entry.modelId === "new-model")).toBe(true);
     fs.appendFileSync(path, JSON.stringify({ id: "more", parentId: "new", type: "message", message: { role: "assistant", content: [] } }) + "\n");
-    expect((await conversation.readCommandTranscript("pi-branch"))?.identity).toBe(switched?.identity);
+    expect((await transcriptPaths.readCommandTranscript("pi-branch"))?.identity).toBe(switched?.identity);
   } finally {
     binding.mockRestore();
-    conversation.forgetTranscriptState();
+    transcriptState.forgetTranscriptState();
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
@@ -451,16 +453,16 @@ it("validates the full overlapping tail within budget when the window slides", a
   const path = join(root, "session.jsonl");
   const record = (modelId: string) => JSON.stringify({ type: "model_change", modelId, padding: "x".repeat(64 * 1024) }) + "\n";
   fs.writeFileSync(path, record("old").repeat(260));
-  const binding = spyOn(conversation, "paneTranscript").mockImplementation(claudeAt(path));
+  const binding = spyOn(transcriptPaths, "paneTranscript").mockImplementation(claudeAt(path));
   const reads = spyOn(fs, "readSync");
   const parses = spyOn(JSON, "parse");
   try {
-    const first = await conversation.readCommandTranscript("sliding");
+    const first = await transcriptPaths.readCommandTranscript("sliding");
     const changedOffset = first!.records[1]!.offset;
     reads.mockClear();
     parses.mockClear();
     fs.appendFileSync(path, '{"type":"model_change","modelId":"new"}\n');
-    const appended = await conversation.readCommandTranscript("sliding");
+    const appended = await transcriptPaths.readCommandTranscript("sliding");
     expect(appended?.records.at(-1)?.entry.modelId).toBe("new");
     expect(parses.mock.calls.length).toBeLessThanOrEqual(5);
     expect(bytesRead(reads)).toBeLessThanOrEqual(conversation.TRANSCRIPT_WINDOW_BYTES);
@@ -470,7 +472,7 @@ it("validates the full overlapping tail within budget when the window slides", a
     fs.appendFileSync(path, '{"type":"model_change","modelId":"end"}\n');
     reads.mockClear();
     parses.mockClear();
-    const rewritten = await conversation.readCommandTranscript("sliding");
+    const rewritten = await transcriptPaths.readCommandTranscript("sliding");
     expect(rewritten?.records.find(row => row.offset === changedOffset)?.entry.modelId).toBe("bad");
     expect(rewritten?.identity).not.toBe(appended?.identity);
     expect(parses.mock.calls.length).toBeGreaterThan(5);
@@ -479,7 +481,7 @@ it("validates the full overlapping tail within budget when the window slides", a
     parses.mockRestore();
     reads.mockRestore();
     binding.mockRestore();
-    conversation.forgetTranscriptState();
+    transcriptState.forgetTranscriptState();
     fs.rmSync(root, { recursive: true, force: true });
   }
 });

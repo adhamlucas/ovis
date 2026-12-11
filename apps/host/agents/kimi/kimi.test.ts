@@ -4,7 +4,9 @@ import { appendFileSync, chmodSync, mkdirSync, mkdtempSync, openSync, closeSync,
 import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
-import { forgetPaneTranscriptState, forgetTranscriptState, MAX_PAGE_PROMPTS, TRANSCRIPT_WINDOW_BYTES, transcriptPage, transcriptToolOutput } from "../../panes/conversation.ts";
+import { TRANSCRIPT_WINDOW_BYTES, transcriptToolOutput } from "../../panes/conversation.ts";
+import { forgetPaneTranscriptState, forgetTranscriptState } from "../../panes/transcript-state.ts";
+import { MAX_PAGE_PROMPTS, transcriptPage } from "../../panes/transcript-pages.ts";
 import { recentProcessTable } from "../common/agent-processes.ts";
 import * as herdr from "../../herdr/client.ts";
 import { kimiTranscriptForPane, kimiWireForPane, kimiWireForWindowsProcesses, parseKimiTranscript } from "./kimi.ts";

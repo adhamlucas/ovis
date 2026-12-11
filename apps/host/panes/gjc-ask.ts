@@ -1,6 +1,6 @@
 import { askedQuestions } from "../../../packages/protocol/askQuestions.ts";
 import type { InteractivePrompt } from "../../../packages/protocol/protocol.ts";
-import { paneTranscript } from "./conversation.ts";
+import { paneTranscript } from "./transcript-paths.ts";
 import { ConversationUnavailable } from "../agents/common/conversation-shared.ts";
 import { gjcMenuShown } from "../dialogs/fallback.ts";
 import { gjcRecord } from "../dialogs/gjc-record.ts";

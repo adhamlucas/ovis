@@ -7,7 +7,8 @@ import { agentPrompt, HerdrError, paneGet, paneProcessInfo, paneRead, paneScroll
 import { mirrorInput } from "../terminal/mirror-input.ts";
 import { resolveAgent, typingRoots } from "../agents/common/pane-context.ts";
 import { paneAgentOf } from "../panes/pane-agent.ts";
-import { claudeProcesses, paneProcessRoots } from "../panes/conversation.ts";
+import { claudeProcesses } from "../panes/transcript-claude.ts";
+import { paneProcessRoots } from "../panes/transcript-paths.ts";
 import { claudeRestoredPaste } from "../agents/claude/claude-store.ts";
 import type { CommandSend } from "../panes/outcome.ts";
 import { commandDataRoute, sendCodexTextAsData, sendCommandAsData } from "../panes/command-data-send.ts";

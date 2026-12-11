@@ -1,4 +1,4 @@
-import { agentProcesses } from "./conversation.ts";
+import { agentProcesses } from "./transcript-paths.ts";
 import type { ProcessInfo } from "../herdr/client.ts";
 
 type ForegroundProcess = NonNullable<ProcessInfo["foreground_processes"]>[number];

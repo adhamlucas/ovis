@@ -1,6 +1,7 @@
 import type { ConversationSearchResponse } from "../../../packages/protocol/conversation-search.ts";
 import { searchTurns } from "../../../packages/protocol/conversation-search.ts";
-import { ConversationUnavailable, HistoryChanged, MAX_PAGE_PROMPTS, type ConversationPage, type RecognizedConversation } from "./conversation.ts";
+import { ConversationUnavailable, HistoryChanged, type ConversationPage, type RecognizedConversation } from "./conversation.ts";
+import { MAX_PAGE_PROMPTS } from "./transcript-pages.ts";
 
 /**
  * What one search answer may read before it says where to go on: a 1000-prompt Claude session of

@@ -1,6 +1,6 @@
 import type { HerdrPane } from "../../../packages/protocol/protocol.ts";
 import { paneProcessInfo } from "../herdr/client.ts";
-import { stoppedAgentJob } from "../panes/conversation.ts";
+import { stoppedAgentJob } from "../panes/transcript-paths.ts";
 import { openCodeNativeState, openCodePanePid, releaseOpenCodePane } from "../panes/opencode-native.ts";
 
 /** Evidence belongs to the snapshot of one herdr, not the pane ID alone. */

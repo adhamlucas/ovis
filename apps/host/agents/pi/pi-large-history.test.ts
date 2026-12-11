@@ -3,7 +3,10 @@ import { appendFileSync, mkdtempSync, rmSync, statSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { forgetAllPiIndexes, piBranchSegments, piEntryIndex, piIndexCacheUsage, PI_INDEX_CACHE_BYTES, MAX_PI_ENTRY_BYTES, MAX_PI_INDEX_ENTRIES } from "./pi-tree.ts";
-import { transcriptPage, transcriptToolOutput, piTranscriptImage, piPageCacheUsage, forgetTranscriptState } from "../../panes/conversation.ts";
+import { transcriptToolOutput } from "../../panes/conversation.ts";
+import { forgetTranscriptState } from "../../panes/transcript-state.ts";
+import { piTranscriptImage } from "../../panes/transcript-images.ts";
+import { transcriptPage, piPageCacheUsage } from "../../panes/transcript-pages.ts";
 import { withinRetentionBudget } from "../../platform/retention-budget.ts";
 const dir = mkdtempSync(join(tmpdir(), "pi-bounded-history-"));
 afterAll(() => { forgetTranscriptState(); forgetAllPiIndexes(); rmSync(dir, { recursive: true, force: true }); });

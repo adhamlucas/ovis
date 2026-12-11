@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as client from "../herdr/client.ts";
-import * as conversation from "../panes/conversation.ts";
+import * as transcriptPaths from "../panes/transcript-paths.ts";
 import * as omo from "../agents/omo/omo.ts";
 import * as commands from "../panes/commands.ts";
 import * as prompt from "../panes/command-sends.ts";
@@ -45,7 +45,7 @@ for (const scenario of ["unpolled replacement", "wrapper restart", "first turn",
     }));
     spyOn(processStart, "processStartedAt").mockImplementation((candidate) => candidate === pid ? birth : 500);
     const delivered = spyOn(client, "agentPrompt").mockResolvedValue();
-    spyOn(conversation, "readCommandTranscript").mockResolvedValue(null);
+    spyOn(transcriptPaths, "readCommandTranscript").mockResolvedValue(null);
     spyOn(client, "sessionSnapshot").mockResolvedValue({
       panes: [target], layouts: [], agents: [], workspaces: [], tabs: [], protocol: 22, version: "fixture",
     });
@@ -88,9 +88,9 @@ it("does not preview an unchanged pi screen after immediate delivery without a s
   spyOn(Date, "now").mockImplementation(() => now);
   spyOn(client, "paneGet").mockResolvedValue(target);
   const delivered = spyOn(client, "agentPrompt").mockResolvedValue();
-  spyOn(conversation, "paneProcessRoots").mockResolvedValue(roots);
-  spyOn(conversation, "paneTranscript").mockRejectedValue(new Error("fixture: no native binding"));
-  spyOn(conversation, "readCommandTranscript").mockResolvedValue(null);
+  spyOn(transcriptPaths, "paneProcessRoots").mockResolvedValue(roots);
+  spyOn(transcriptPaths, "paneTranscript").mockRejectedValue(new Error("fixture: no native binding"));
+  spyOn(transcriptPaths, "readCommandTranscript").mockResolvedValue(null);
   spyOn(client, "sessionSnapshot").mockResolvedValue({
     panes: [target], layouts: [], agents: [], workspaces: [], tabs: [], protocol: 22, version: "fixture",
   });
@@ -157,9 +157,9 @@ for (const dependency of ["process-info", "transcript", "catalog", "snapshot"] a
       spyOn(Date, "now").mockImplementation(() => now);
       spyOn(client, "paneGet").mockResolvedValue(pane);
       const delivered = spyOn(client, "agentPrompt").mockResolvedValue();
-      const processInfo = spyOn(conversation, "paneProcessRoots").mockResolvedValue(roots);
-      spyOn(conversation, "paneTranscript").mockRejectedValue(new Error("fixture: no native binding"));
-      const transcript = spyOn(conversation, "readCommandTranscript").mockResolvedValue(null);
+      const processInfo = spyOn(transcriptPaths, "paneProcessRoots").mockResolvedValue(roots);
+      spyOn(transcriptPaths, "paneTranscript").mockRejectedValue(new Error("fixture: no native binding"));
+      const transcript = spyOn(transcriptPaths, "readCommandTranscript").mockResolvedValue(null);
       const catalog = spyOn(commands, "paneCommands").mockReturnValue([]);
       const screen = { ...pane, text: "", source: "detection" as const, format: "text" as const, truncated: false };
       const snapshot = spyOn(client, "paneRead").mockResolvedValue(screen);
@@ -194,9 +194,9 @@ for (const dependency of ["send-time process", "scroll"] as const) {
           scroll: { max_offset_from_bottom: 7, offset_from_bottom: 0, viewport_rows: 40 } }
         : { ...pane, pane_id: `delivery-send-process-${failure}`, agent_session: null };
       spyOn(client, "paneGet").mockResolvedValue(target);
-      spyOn(conversation, "paneProcessRoots").mockResolvedValue(roots);
-      spyOn(conversation, "paneTranscript").mockRejectedValue(new Error("fixture: no native binding"));
-      spyOn(conversation, "readCommandTranscript").mockResolvedValue(null);
+      spyOn(transcriptPaths, "paneProcessRoots").mockResolvedValue(roots);
+      spyOn(transcriptPaths, "paneTranscript").mockRejectedValue(new Error("fixture: no native binding"));
+      spyOn(transcriptPaths, "readCommandTranscript").mockResolvedValue(null);
       spyOn(client, "sessionSnapshot").mockResolvedValue({
         panes: [target], layouts: [], agents: [], workspaces: [], tabs: [], protocol: 22, version: "fixture",
       });
@@ -239,9 +239,9 @@ it("records a send's history row as the live screen's while another device has t
     agent_session: { agent: "claude", kind: "id", source: "herdr:claude", value: "known" },
     scroll: { max_offset_from_bottom: 7, offset_from_bottom: 3, viewport_rows: 40 } };
   spyOn(client, "paneGet").mockResolvedValue(target);
-  spyOn(conversation, "paneProcessRoots").mockResolvedValue(roots);
-  spyOn(conversation, "paneTranscript").mockRejectedValue(new Error("fixture: no native binding"));
-  spyOn(conversation, "readCommandTranscript").mockResolvedValue(null);
+  spyOn(transcriptPaths, "paneProcessRoots").mockResolvedValue(roots);
+  spyOn(transcriptPaths, "paneTranscript").mockRejectedValue(new Error("fixture: no native binding"));
+  spyOn(transcriptPaths, "readCommandTranscript").mockResolvedValue(null);
   spyOn(client, "sessionSnapshot").mockResolvedValue({
     panes: [target], layouts: [], agents: [], workspaces: [], tabs: [], protocol: 22, version: "fixture",
   });
@@ -269,7 +269,7 @@ it("answers an older app's bare /resume as terminal-required without typing it",
   const target: HerdrPane = { ...pane, pane_id: "older-app-resume", agent: "codex",
     agent_session: { agent: "codex", kind: "id", source: "herdr:codex", value: "known" } };
   spyOn(client, "paneGet").mockResolvedValue(target);
-  spyOn(conversation, "readCommandTranscript").mockResolvedValue(null);
+  spyOn(transcriptPaths, "readCommandTranscript").mockResolvedValue(null);
   spyOn(client, "sessionSnapshot").mockResolvedValue({
     panes: [target], layouts: [], agents: [], workspaces: [], tabs: [], protocol: 22, version: "fixture",
   });

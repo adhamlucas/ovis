@@ -4,7 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ConversationTurn } from "../../../../packages/protocol/protocol.ts";
 import type { SubagentDetail } from "../common/subagent-detail.ts";
-import { createClaudeTranscriptParser, forgetTranscriptState, parseClaudeTranscript, transcriptPage } from "../../panes/conversation.ts";
+import { createClaudeTranscriptParser, parseClaudeTranscript } from "../../panes/conversation.ts";
+import { forgetTranscriptState } from "../../panes/transcript-state.ts";
+import { transcriptPage } from "../../panes/transcript-pages.ts";
 
 const jsonl = (...records: unknown[]) => records.map((record) => JSON.stringify(record)).join("\n");
 const stamp = (ms: number) => new Date(Date.UTC(2026, 9, 1) + ms).toISOString();

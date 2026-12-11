@@ -8,7 +8,7 @@
  */
 import type { HerdrPane, SlashCommand } from "../../../packages/protocol/protocol.ts";
 import { resolveAgent, typingRoots } from "../agents/common/pane-context.ts";
-import { paneProcessRoots } from "./conversation.ts";
+import { paneProcessRoots } from "./transcript-paths.ts";
 import { CATALOG_SOURCE_BUDGET_MS, registerCatalogSource } from "../agents/common/catalog-sources.ts";
 import { builtinCommands, cachedPaneCommands } from "./commands.ts";
 import { opencodeSessionId } from "../agents/opencode/opencode.ts";

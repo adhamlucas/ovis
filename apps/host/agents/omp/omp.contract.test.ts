@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import { createServer } from "../../index.ts";
 import { type EventFrame, herdrRpc, type HerdrSubscription, paneProcessInfo, sessionSnapshot, subscribeEvents, workspaceClose, workspaceCreate } from "../../herdr/client.ts";
-import { agentProcesses } from "../../panes/conversation.ts";
+import { agentProcesses } from "../../panes/transcript-paths.ts";
 import type { ConversationResponse, InteractivePrompt } from "../../../../packages/protocol/protocol.ts";
 
 // omp names its session file when it starts and writes it with the first message (seen on a

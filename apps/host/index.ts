@@ -60,7 +60,8 @@ import { mergeTailnetNodes, TailnetNodes } from "./services/access/tailnet-nodes
 import { sweepSshDirs } from "./services/machines/ssh.ts";
 import { OpenCodePromptState } from "./agents/opencode/opencode-prompt.ts";
 import { noteHookCommand, readHeldApprovals } from "./panes/command-sends.ts";
-import { readToldModes, readToldSessions } from "./panes/conversation.ts";
+import { readToldModes } from "./panes/conversation.ts";
+import { readToldSessions } from "./panes/transcript-paths.ts";
 import { publishConversationDelta } from "./agents/common/conversation-delta.ts";
 import { connectUpdater } from "./services/updates/update-api.ts";
 import { HerdrUpdater } from "./services/updates/herdr-update.ts";

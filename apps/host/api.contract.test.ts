@@ -34,7 +34,7 @@ import { ownProcesses } from "../../scripts/own-processes.ts";
 import { handleMachineRequest } from "./routes/machine-api.ts";
 import type { MachineManager } from "./services/machines/machines.ts";
 import { TailnetIdentitySource } from "./services/access/tailscale.ts";
-import { forgetTranscriptState } from "./panes/conversation.ts";
+import { forgetTranscriptState } from "./panes/transcript-state.ts";
 import type { RepoDiffFileList, RepoDiffFilePatch, RepoDiffRefs, SessionHistoryResponse, SessionResumeResponse } from "../../packages/protocol/protocol.ts";
 import { claudeProjectDir } from "./agents/claude/claude-store.ts";
 import { testShellEnv } from "../../scripts/test-shell.ts";

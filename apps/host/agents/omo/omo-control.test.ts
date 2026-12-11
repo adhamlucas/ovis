@@ -1,5 +1,5 @@
 import { afterEach, expect, it, mock, spyOn } from "bun:test";
-import * as conversation from "../../panes/conversation.ts";
+import * as transcriptPaths from "../../panes/transcript-paths.ts";
 import * as herdr from "../../herdr/client.ts";
 import * as control from "./omo-control.ts";
 import { sendCommandAsData } from "../../panes/command-data-send.ts";
@@ -96,7 +96,7 @@ it("calls a request nothing reached unsent, and one the socket dropped unknown",
 
 it("sets an offered level for this session only, and types one OmO does not offer", async () => {
   const requests: Record<string, unknown>[] = [];
-  spyOn(conversation, "paneProcessRoots").mockImplementation(async () => ({ omo: { agentDir: "/a", pluginDir: null, held: false }, environ: null, pid: 42, cwd: null }));
+  spyOn(transcriptPaths, "paneProcessRoots").mockImplementation(async () => ({ omo: { agentDir: "/a", pluginDir: null, held: false }, environ: null, pid: 42, cwd: null }));
   spyOn(control, "omoControlSocket").mockReturnValue("/a/rpc/tui/t.sock");
   spyOn(control, "omoControlCall").mockImplementation(async (_socket, request) => {
     requests.push(request);
@@ -117,7 +117,7 @@ it("types /efforts for a model with one level besides off, and never types one O
   spyOn(herdr, "paneGet").mockImplementation(async () => pane);
   let answer: Record<string, unknown> = { type: "response", success: true };
   let levels = ["off", "medium"];
-  spyOn(conversation, "paneProcessRoots").mockImplementation(async () => ({ omo: { agentDir: "/a", pluginDir: null, held: false }, environ: null, pid: 42, cwd: null }));
+  spyOn(transcriptPaths, "paneProcessRoots").mockImplementation(async () => ({ omo: { agentDir: "/a", pluginDir: null, held: false }, environ: null, pid: 42, cwd: null }));
   spyOn(control, "omoControlSocket").mockReturnValue("/a/rpc/tui/t.sock");
   spyOn(control, "omoControlCall").mockImplementation(async (_socket, request) =>
     request["type"] === "get_available_thinking_levels" ? { type: "response", success: true, data: { levels } } : answer);
@@ -134,7 +134,7 @@ it("sends no effort once herdr reports another session in the pane", async () =>
   const requests: Record<string, unknown>[] = [];
   const pane = { pane_id: "p", terminal_id: "t", agent_session: { agent: "pi", source: "herdr:pi", kind: "id", value: "a" } } as HerdrPane;
   spyOn(herdr, "paneGet").mockImplementation(async () => ({ ...pane, agent_session: { ...pane.agent_session!, value: "b" } }));
-  spyOn(conversation, "paneProcessRoots").mockImplementation(async () => ({ omo: { agentDir: "/a", pluginDir: null, held: false }, environ: null, pid: 42, cwd: null }));
+  spyOn(transcriptPaths, "paneProcessRoots").mockImplementation(async () => ({ omo: { agentDir: "/a", pluginDir: null, held: false }, environ: null, pid: 42, cwd: null }));
   spyOn(control, "omoControlSocket").mockReturnValue("/a/rpc/tui/t.sock");
   spyOn(control, "omoControlCall").mockImplementation(async (_socket, request) => {
     requests.push(request);

@@ -6,7 +6,7 @@ import { join } from "node:path";
 import type { AgentInfo } from "../../../../packages/protocol/runtime-api.ts";
 import { isCmdProcess } from "../../../../packages/hc/agent-identity.ts";
 import { cmdContextWindow, cmdSlug, cmdTranscriptInStore, unwrittenSession } from "./cmd.ts";
-import { transcriptPage } from "../../panes/conversation.ts";
+import { transcriptPage } from "../../panes/transcript-pages.ts";
 import { OpenCodePromptState } from "../opencode/opencode-prompt.ts";
 import { parseFallbackPrompt } from "../../dialogs/fallback.ts";
 import { readHeldApprovals } from "../../panes/command-sends.ts";

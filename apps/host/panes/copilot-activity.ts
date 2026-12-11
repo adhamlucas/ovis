@@ -1,6 +1,6 @@
 import type { SessionSnapshot } from "../../../packages/protocol/protocol.ts";
 import type { Roster } from "./card-waits.ts";
-import { agentProcesses } from "./conversation.ts";
+import { agentProcesses } from "./transcript-paths.ts";
 import { collapseCopilotLauncher, readCopilotForeground } from "../agents/copilot/copilot-foreground.ts";
 import { paneProcessInfo } from "../herdr/client.ts";
 

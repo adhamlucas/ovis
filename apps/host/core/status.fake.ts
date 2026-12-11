@@ -6,7 +6,8 @@ import { join } from "node:path";
 
 import type { AgentStatus, HerdrPane, TabInfo } from "../../../packages/protocol/protocol.ts";
 import * as collector from "../herdr-host/collector.ts";
-import * as conversation from "../panes/conversation.ts";
+import * as transcriptClaude from "../panes/transcript-claude.ts";
+import * as transcriptPaths from "../panes/transcript-paths.ts";
 import * as herdr from "../herdr/client.ts";
 import * as service from "../agents/opencode/opencode-service.ts";
 import { PendingInputs } from "../panes/pending-input.ts";
@@ -81,9 +82,9 @@ export function useStatusFixtures() {
       // process stubs then took that read's lookups
       spyOn(herdr, "agentGet").mockRejectedValue(new herdr.HerdrError("agent_not_found", "no agent in this pane")),
       spyOn(service, "readOpenCodeService").mockReturnValue(null),
-      spyOn(conversation, "claudePaneSession").mockResolvedValue({ path, startedAt: null, pid: null } as never),
-      spyOn(conversation, "claudePanePid").mockResolvedValue(null as never),
-      spyOn(conversation, "stoppedAgentJob").mockResolvedValue(false),
+      spyOn(transcriptClaude, "claudePaneSession").mockResolvedValue({ path, startedAt: null, pid: null } as never),
+      spyOn(transcriptClaude, "claudePanePid").mockResolvedValue(null as never),
+      spyOn(transcriptPaths, "stoppedAgentJob").mockResolvedValue(false),
     );
     const frames: { type: string; agent_status?: string; background_tasks?: number; background_wait?: boolean; turn_failed?: boolean }[] = [];
     const client: Client = { data: connectionData({ deviceId: undefined, readOnly: false }), readyState: WebSocket.OPEN, getBufferedAmount: () => 0, send: (encoded: string) => { frames.push(JSON.parse(encoded)); return 1; }, close: () => {} };

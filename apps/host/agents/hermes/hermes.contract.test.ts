@@ -8,7 +8,7 @@ import { createServer } from "../../index.ts";
 import { ConversationMonitor } from "../../panes/conversation-monitor.ts";
 import { herdrRpc, sessionSnapshot, workspaceClose, workspaceCreate } from "../../herdr/client.ts";
 import type { ConversationPart, ConversationResponse } from "../../../../packages/protocol/protocol.ts";
-import { forgetTranscriptState } from "../../panes/conversation.ts";
+import { forgetTranscriptState } from "../../panes/transcript-state.ts";
 import { hermesTerminalId, isHermesProcess, processHermesHome } from "./hermes.ts";
 import { SLEEP } from "../../../../scripts/fixtures/sleep.ts";
 

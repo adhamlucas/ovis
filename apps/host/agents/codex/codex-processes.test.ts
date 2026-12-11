@@ -7,14 +7,14 @@ import { join } from "node:path";
 import { codexOpenRollout, codexTranscriptPath } from "./codex.ts";
 import type { ProcessRow } from "../../platform/windows-processes.ts";
 import * as codexModule from "./codex.ts";
-import * as conversationModule from "../../panes/conversation.ts";
+import * as transcriptPaths from "../../panes/transcript-paths.ts";
 import * as processStart from "../../platform/process-start.ts";
 import { processStartedAt } from "../../platform/process-start.ts";
 import * as kiro from "./kiro-terminal.ts";
 import * as tmux from "./tmux-terminal.ts";
 import * as restartManager from "../../platform/windows-restart-manager.ts";
 import * as herdr from "../../herdr/client.ts";
-import { paneTranscript } from "../../panes/conversation.ts";
+import { paneTranscript } from "../../panes/transcript-paths.ts";
 import { limitCodexHistoryForTests } from "./codex-held-threads.ts";
 import { codexProcessesOf, windowsShellCodex } from "./codex-processes.ts";
 import { asCodexTitle } from "./codex-titles.ts";
@@ -938,7 +938,7 @@ it.skipIf(process.platform === "win32")("does not read a rollout renamed over th
   const foreign = join(root, "foreign.jsonl");
   writeFileSync(foreign, JSON.stringify({ type: "session_meta", payload: { id: "foreign", cwd: root } }) + "\n");
   // the real resolver proves the held rollout; another file is renamed over it before the outcome read's stat
-  expect(await conversationModule.readCommandTranscript(root)).not.toBeNull();
+  expect(await transcriptPaths.readCommandTranscript(root)).not.toBeNull();
   const resolver = codexModule.codexTranscriptPath;
   let swapped = false;
   const swap = spyOn(codexModule, "codexTranscriptPath").mockImplementation(async (...args: Parameters<typeof resolver>) => {
@@ -947,7 +947,7 @@ it.skipIf(process.platform === "win32")("does not read a rollout renamed over th
     return chosen;
   });
   try {
-    expect(await conversationModule.readCommandTranscript(root)).toBeNull();
+    expect(await transcriptPaths.readCommandTranscript(root)).toBeNull();
     expect(swapped).toBe(true);
   } finally { swap.mockRestore(); }
 });

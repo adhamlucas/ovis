@@ -5,7 +5,8 @@ import { join } from "node:path";
 import { WINDOWS_CTRL_ENTER } from "../../../packages/protocol/herdr-input.ts";
 import type { HerdrPane } from "../../../packages/protocol/protocol.ts";
 import * as claudeSessions from "../agents/claude/claude-sessions.ts";
-import * as conversation from "../panes/conversation.ts";
+import * as transcriptClaude from "../panes/transcript-claude.ts";
+import * as transcriptPaths from "../panes/transcript-paths.ts";
 import { CopilotActivity } from "../panes/copilot-activity.ts";
 import * as copilot from "../agents/copilot/copilot-foreground.ts";
 import * as documents from "../platform/state-document.ts";
@@ -648,7 +649,7 @@ describe("native OpenCode ownership verified during a snapshot", () => {
   });
 });
 
-const realStoppedAgentJob = conversation.stoppedAgentJob;
+const realStoppedAgentJob = transcriptPaths.stoppedAgentJob;
 let procs = 0;
 
 describe("native OpenCode ownership without a status event", () => {
@@ -735,7 +736,7 @@ describe("native OpenCode ownership without a status event", () => {
     });
     const untrack = trackVerifiedOpenCodePanes(collector.trackPane, collector.refresh);
     let info: { mockRestore(): void } | undefined;
-    const stopped = spyOn(conversation, "stoppedAgentJob").mockImplementation(async (shellPid, agent) => shellPid === 41000 && agent === "opencode");
+    const stopped = spyOn(transcriptPaths, "stoppedAgentJob").mockImplementation(async (shellPid, agent) => shellPid === 41000 && agent === "opencode");
     try {
       await collector.ready;
       reconciled = Promise.withResolvers<void>();
@@ -777,7 +778,7 @@ describe("native OpenCode ownership without a status event", () => {
       version: "2.0.32", config: { baseUrl: "http://127.0.0.1:1", port: 1, pid: process.pid, password: "fixture" },
     });
     const session = spyOn(service, "openCodeHasSession").mockResolvedValue(true);
-    const roots = spyOn(conversation, "paneProcessRoots").mockResolvedValue({ omo: null, environ: null, pid: 41002, cwd: null });
+    const roots = spyOn(transcriptPaths, "paneProcessRoots").mockResolvedValue({ omo: null, environ: null, pid: 41002, cwd: null });
     let closed = false;
     const events = spyOn(service, "subscribeOpenCodeEvents").mockImplementation(() => ({ close() { closed = true; } }));
     h.herdrSays(pane);
@@ -801,7 +802,7 @@ describe("native OpenCode ownership without a status event", () => {
     writeFileSync(join(proc, "41001", "stat"), "41001 (opencode) T 41000 41001 41000 34816 41000 4194304");
     writeFileSync(join(proc, "41001", "cmdline"), "/usr/bin/opencode\0");
     let resumed = false;
-    const stopped = spyOn(conversation, "stoppedAgentJob").mockImplementation(async (shellPid, agent, options) => {
+    const stopped = spyOn(transcriptPaths, "stoppedAgentJob").mockImplementation(async (shellPid, agent, options) => {
       if (fg) { resumed = true; return false; }
       return realStoppedAgentJob(shellPid, agent, { ...options, proc });
     });
@@ -1796,7 +1797,7 @@ describe("a /loop wakeup that fires at a Claude pane herdr reads at rest (#3494)
     const from = Date.now();
     fires(old.path, from);
     const h = hub(old.path);
-    const lookup = spyOn(conversation, "claudePaneSession").mockResolvedValue(null);
+    const lookup = spyOn(transcriptClaude, "claudePaneSession").mockResolvedValue(null);
     try {
       h.herdrSays(old.pane);
       handlers.onBaseline([old.pane]);
