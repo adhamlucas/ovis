@@ -1003,10 +1003,12 @@ describe("a pairing code made only for a PC in no account", () => {
     const store = new DeviceStore(mkdtempSync(join(dir, "no-account-code-guard-")));
     const laptop = await paired(store, "Laptop");
     const qr = store.pairingForNoAccount();
-    const pending: unknown = Reflect.get(store, "pending");
+    const state = Reflect.get(store, "state") as object;
+    const pending: unknown = Reflect.get(state, "pending");
     expect(store.linkAccountKey(laptop.id, laptop.key, laptop.key, "acct_1")).not.toBeNull();
     // the end on join is one guard; the check at redeem is the other, should a code outlive the join
-    Reflect.set(store, "pending", pending);
+    Reflect.set(state, "pending", pending);
+    expect(store.activePairing()).toEqual(qr);
     expect(store.pairRelay(qr.code, "Stranger", (await relayKeys()).publicKeySpki)).toBeNull();
     expect(store.activePairing()).toBeNull();
     expect(store.list(null).map((device) => device.label)).toEqual(["Laptop"]);
