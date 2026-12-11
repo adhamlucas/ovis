@@ -8,9 +8,10 @@ import { join } from "node:path";
 import { pickedTurn, searchPattern, searchTurns } from "../../../../packages/protocol/conversation-search.ts";
 import type { ConversationPart } from "../../../../packages/protocol/protocol.ts";
 import { codexImageParts, codexOutputPicture, codexTranscriptImage, DataUrlPictureScan, imageType, inlineImageType, InlinePictureScan } from "./codex-images.ts";
-import { forgetHistoryChains, parseCodexTranscript } from "../codex/codex.ts";
+import { forgetHistoryChains } from "../codex/codex.ts";
 import { codexPromptImage, codexToolImage, forgetTranscriptState, transcriptPage } from "../../panes/conversation.ts";
 import { withTempDir } from "../../../../packages/protocol/fs-test-helpers.ts";
+import { parseCodexTranscript } from "../codex/codex-transcript-parser.ts";
 
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aH1sAAAAASUVORK5CYII=", "base64");
 const data = `data:image/png;base64,${png.toString("base64")}`;

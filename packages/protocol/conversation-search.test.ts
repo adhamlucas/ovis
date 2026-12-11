@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import type { ConversationTurn } from "./protocol.ts";
-import { createCodexTranscriptParser } from "../../apps/host/agents/codex/codex.ts";
 import { parseHermesRows, type HermesMessageRow } from "../../apps/host/agents/hermes/hermes.ts";
 import { conversationTurnAnchor, matchSnippet, pickAhead, pickedTurn, pickSettled, searchableText, searchedTurnChanged, searchPattern, searchTurns } from "./conversation-search.ts";
+import { createCodexTranscriptParser } from "../../apps/host/agents/codex/codex-transcript-parser.ts";
 
 const user = (text: string, ts: string | null = "2026-10-01T00:00:00Z"): ConversationTurn => ({ role: "user", ts, parts: [{ kind: "text", text }] });
 

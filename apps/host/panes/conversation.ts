@@ -43,7 +43,7 @@ import { agentGet, herdrSocketPath, paneProcessInfo, paneRead, paneScrollInfo, s
 import { resolveAgent } from "../agents/common/pane-context.ts";
 import { followServedThread, servedStatus } from "../approvals/codex.ts";
 import type { ServedThreadSettings } from "../approvals/codex-status.ts";
-import { codexFreshSession, codexHistorySegments, createCodexTranscriptParser, type HistorySegment, codexOutputText, codexTranscriptPath, defaultCodexHome, forgetAllCodexState, forgetCodexStateFor, paneCodexHomePlaced, paneCodexProcess, parseCodexTranscript, readRange, rolloutThread } from "../agents/codex/codex.ts";
+import { codexFreshSession, codexHistorySegments, type HistorySegment, codexTranscriptPath, defaultCodexHome, forgetAllCodexState, forgetCodexStateFor, paneCodexHomePlaced, paneCodexProcess, readRange, rolloutThread } from "../agents/codex/codex.ts";
 import { awaited, CODEX_IMAGE_REF, CODEX_TOOL_IMAGE_REF, codexOutputPicture, codexTranscriptImage, DataUrlPictureScan, finish, finishAsync, forgetOmpBlobTypes, InlinePictureScan, MAX_IMAGE_BYTES, ompBlobAnchor, ompBlobDigest, ompBlobPictureSteps, type Steps } from "../agents/common/codex-images.ts";
 import { type Held, heldOpenPlatform, openHeldDirectory } from "../platform/held-open.ts";
 import { darwinProcess } from "../platform/darwin-process.ts";
@@ -103,6 +103,7 @@ import { type ClaudeBranch, claudeForks, followClaudeBranch, type PromptChain, t
 import { copilotSetAside } from "../agents/copilot/copilot.ts";
 import { DevinLockMissing, devinLockProof, devinSessionForPane, isDevinProcess, type DevinLockProof } from "../agents/devin/devin-session.ts";
 import { userHome } from "../../../packages/protocol/user-home.ts";
+import { createCodexTranscriptParser, codexOutputText, parseCodexTranscript } from "../agents/codex/codex-transcript-parser.ts";
 
 export { isOmoProcess } from "../agents/omo/omo.ts";
 export { devinSessionForPane, isDevinProcess } from "../agents/devin/devin-session.ts";

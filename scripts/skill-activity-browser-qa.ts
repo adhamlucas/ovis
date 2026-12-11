@@ -5,8 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
 import { parseClaudeTranscript } from "../apps/host/panes/conversation.ts";
-import { parseCodexTranscript } from "../apps/host/agents/codex/codex.ts";
 import { chromePath } from "./chrome-path.ts";
+import { parseCodexTranscript } from "../apps/host/agents/codex/codex-transcript-parser.ts";
 
 const root = mkdtempSync(join(tmpdir(), "herdr-skill-browser-"));
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;

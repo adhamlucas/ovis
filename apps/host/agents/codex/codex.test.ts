@@ -4,11 +4,12 @@ import { appendFileSync, chmodSync, readFileSync, mkdirSync, mkdtempSync, readdi
 import { tmpdir } from "node:os";
 import { join, posix, win32 } from "node:path";
 import { Database } from "bun:sqlite";
-import { codexCallFailed, codexLastTurnEnd, codexTurnEnd, codexHistoryTail, CodexStoreChanged, openCodexStore, codexHomeInPsLine, codexRolloutPath, interactiveCodexRollout, processCodexHome, forgetHistoryChains, matchCodexFirstExchange, matchCodexTranscript, matchShortCodexAnswers, parseCodexTranscript, codexPeersIn, resumedThread, rolloutInsideStore, storedCwdCondition, unansweredCodexQuestions, footedShortTranscript, footedTailTranscript } from "./codex.ts";
+import { codexLastTurnEnd, codexTurnEnd, codexHistoryTail, CodexStoreChanged, openCodexStore, codexHomeInPsLine, codexRolloutPath, interactiveCodexRollout, processCodexHome, forgetHistoryChains, matchCodexFirstExchange, matchCodexTranscript, matchShortCodexAnswers, codexPeersIn, resumedThread, rolloutInsideStore, storedCwdCondition, unansweredCodexQuestions, footedShortTranscript, footedTailTranscript } from "./codex.ts";
 import { sameDirectory, storedCwds, withoutVerbatimPrefix } from "../../platform/directory-key.ts";
 import type { HerdrPane } from "../../../../packages/protocol/protocol.ts";
 import { splitTurn } from "../../../web/src/lib/workBlocks.ts";
 import rolloutHeaders from "../../fixtures/codex-rollout-headers.json";
+import { codexCallFailed, parseCodexTranscript } from "./codex-transcript-parser.ts";
 
 const ts = "2026-09-22T01:00:00.000Z";
 const item = (payload: unknown, timestamp = ts) => ({ type: "response_item", timestamp, payload });
@@ -304,6 +305,22 @@ describe("Codex conversation records", () => {
       message("user", "continue"),
       event({ type: "user_message", message: "continue" }, "2026-09-22T01:00:02.000Z"),
     ))).toHaveLength(2);
+  });
+
+  it("pairs a display record with its model record up to a second apart, not later", () => {
+    const apart = (timestamp: string) => parseCodexTranscript(jsonl(
+      message("user", "continue"),
+      event({ type: "user_message", message: "continue" }, timestamp),
+    )).length;
+    expect(apart("2026-09-22T01:00:01.000Z")).toBe(1);
+    expect(apart("2026-09-22T01:00:01.001Z")).toBe(2);
+  });
+
+  it("hides metadata after a fence indented four spaces, which is no fence", () => {
+    const text = "Code:\n    ~~~xml\n<oai-mem-citation>hidden</oai-mem-citation>\n    ~~~\nAfter";
+    expect(parseCodexTranscript(jsonl(message("assistant", text)))[0]?.parts).toEqual([
+      { kind: "text", text: "Code:\n    ~~~xml\n\n    ~~~\nAfter" },
+    ]);
   });
 
   it("folds matched function/freeform tool output and commentary, keeping only the final answer outside", () => {
@@ -1232,7 +1249,7 @@ describe("Codex native call id and state", () => {
   });
 
   it("append and full poll replacement preserve call id and update or omit state", async () => {
-    const { createCodexTranscriptParser } = await import("./codex.ts");
+    const { createCodexTranscriptParser } = await import("./codex-transcript-parser.ts");
     const parser = createCodexTranscriptParser();
     const first = jsonl(message("user", "Plan"), plan("call_a"), plan("call_b"));
     parser.write(first);
@@ -1253,7 +1270,7 @@ describe("Codex native call id and state", () => {
 
 describe("incremental Codex records", () => {
   it("pairs citation-bearing answers across writes and previews without changing earlier snapshots", async () => {
-    const { createCodexTranscriptParser } = await import("./codex.ts");
+    const { createCodexTranscriptParser } = await import("./codex-transcript-parser.ts");
     const parser = createCodexTranscriptParser();
     const text = "Match `<oai-mem-citation>` literally.\nThe answer continues.";
     parser.write(jsonl(event({ type: "agent_message", message: text })));
@@ -1268,7 +1285,7 @@ describe("incremental Codex records", () => {
   });
 
   it("pairs duplicates and tool results across writes without mutating earlier snapshots", async () => {
-    const { createCodexTranscriptParser } = await import("./codex.ts");
+    const { createCodexTranscriptParser } = await import("./codex-transcript-parser.ts");
     const parser = createCodexTranscriptParser();
     const first = jsonl(event({ type: "task_started" }), message("user", "Inspect"), item({ type: "function_call", call_id: "long", name: "exec_command", arguments: '{"cmd":"pwd"}' }));
     parser.write(first);

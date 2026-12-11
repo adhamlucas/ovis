@@ -3,7 +3,6 @@ import { Database } from "bun:sqlite";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createCodexTranscriptParser, parseCodexTranscript } from "../codex/codex.ts";
 import { parseClaudeTranscript } from "../../panes/conversation.ts";
 import { parseOmpTranscript } from "./transcript-records.ts";
 import { codexReadCall, codexReadSkills, hermesSkillPrompt, selectedSkill, skillInvocationPrompt, skillPromptMessage } from "./skill-activity.ts";
@@ -14,6 +13,7 @@ import { devinConversation, forgetDevinState } from "../devin/devin.ts";
 import { turnSkills } from "../../../web/src/lib/skillActivity.ts";
 import type { ConversationTurn, SkillActivity } from "../../../../packages/protocol/protocol.ts";
 import { splitTurn, workFailed, workSummary } from "../../../web/src/lib/workBlocks.ts";
+import { createCodexTranscriptParser, parseCodexTranscript } from "../codex/codex-transcript-parser.ts";
 
 const lines = (rows: unknown[]) => rows.map((row) => JSON.stringify(row)).join("\n") + "\n";
 const response = (payload: unknown) => ({ type: "response_item", timestamp: "2026-09-27T00:00:01Z", payload });
