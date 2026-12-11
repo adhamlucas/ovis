@@ -1,6 +1,8 @@
 import { createHmac, randomBytes } from "node:crypto";
 import { RECEIPT_RESUME_ID } from "../../../../packages/protocol/receipt-resume.ts";
 import { authenticatedWebSocket } from "../../platform/remote-websocket.ts";
+import { socketHandler } from "../../platform/socket-handler.ts";
+import { remoteSnapshot } from "./remote-frames.ts";
 import { OUTPUT_HARD_BYTES, OUTPUT_HIGH_BYTES, OUTPUT_STALL_MS } from "../../terminal/output-window.ts";
 import { OUTPUT_STALLED_CLOSE_CODE } from "../../../../packages/protocol/terminal-flow.ts";
 import type { MachineManager } from "./machines.ts";
@@ -85,16 +87,17 @@ export class MachineRelay {
     if (scoped) target.searchParams.set("receipt_resume_id", scoped);
     this.upstream = authenticatedWebSocket(target.href, endpoint.token);
     this.untrack = manager.trackTerminal(id, () => this.close(SERVICE_RESTART_CLOSE_CODE, "PC disconnected"));
+    const failed = () => this.close(SERVICE_RESTART_CLOSE_CODE, "Remote connection failed");
     this.ready = new Promise((resolve, reject) => {
       const timeout = setTimeout(() => { this.close(); reject(new Error("Remote websocket timed out")); }, 15_000);
-      this.upstream.addEventListener("open", () => {
+      this.upstream.addEventListener("open", socketHandler(() => {
         if (this.readOnly) this.upstream.send(JSON.stringify({ type: "role", mode: "observe" }));
         clearTimeout(timeout); resolve();
-      }, { once: true });
-      this.upstream.addEventListener("error", () => { clearTimeout(timeout); reject(new Error("Remote websocket unavailable")); this.close(); }, { once: true });
-      this.upstream.addEventListener("close", () => { clearTimeout(timeout); reject(new Error("Remote websocket closed")); }, { once: true });
+      }, failed), { once: true });
+      this.upstream.addEventListener("error", socketHandler(() => { clearTimeout(timeout); reject(new Error("Remote websocket unavailable")); this.close(); }, failed), { once: true });
+      this.upstream.addEventListener("close", socketHandler(() => { clearTimeout(timeout); reject(new Error("Remote websocket closed")); }, failed), { once: true });
     });
-    this.upstream.onmessage = (event) => {
+    this.upstream.onmessage = socketHandler((event: MessageEvent) => {
       const raw = this.told(String(event.data));
       if (this.closed || raw === null) return;
       if (!this.client) {
@@ -103,8 +106,8 @@ export class MachineRelay {
         if (this.bytes > OUTPUT_HARD_BYTES || this.large > LARGE_REPLY_BYTES) this.close(OUTPUT_STALLED_CLOSE_CODE, "output overflow");
         else this.waiting.push(raw);
       } else this.send(raw);
-    };
-    this.upstream.onclose = (event) => this.close(upstreamCloseCode(event.code), event.reason || "Remote connection ended");
+    }, failed);
+    this.upstream.onclose = socketHandler((event: CloseEvent) => this.close(upstreamCloseCode(event.code), event.reason || "Remote connection ended"), failed);
     this.timer = setInterval(() => this.tick(), 100);
     this.timer.unref();
   }
@@ -112,7 +115,8 @@ export class MachineRelay {
    * A frame as the browser is told it: a frame that names `tokens` anywhere is read, whatever its key
    * order, and a snapshot among them re-written where a value leaves; a watch-only browser's features frame
    * leaves its `paste_dir`; the agents' browser tabs of a PC from before the built-in browser's removal are told to
-   * no one (`OLD_BROWSER_FRAMES`); the rest pass unread. null: not told.
+   * no one (`OLD_BROWSER_FRAMES`); the rest pass unread. A snapshot this server cannot read for those values is told to
+   * no one either. null: not told.
    */
   private told(raw: string): string | null {
     const pasteDir = this.readOnly && raw.includes('"paste_dir"');
@@ -120,6 +124,8 @@ export class MachineRelay {
     if (!raw.includes('"tokens"') && !pasteDir && !tabs) return raw;
     let message: ServerMessage;
     try { message = JSON.parse(raw) as ServerMessage; } catch { return raw; }
+    if (typeof message !== "object" || message === null || Array.isArray(message)) return raw;
+    if (message.type === "snapshot" && remoteSnapshot(message.snapshot) === null) return null;
     if (tabs) {
       const { type, features } = message as { type?: unknown; features?: unknown };
       if (typeof type === "string" && OLD_BROWSER_FRAMES.has(type)) return null;

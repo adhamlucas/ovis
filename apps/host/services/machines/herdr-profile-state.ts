@@ -5,6 +5,7 @@ import type { SessionSnapshot } from "../../../../packages/protocol/protocol.ts"
 import { writePrivateState } from "../../platform/private-state.ts";
 import { holdsDocument, readStateDocument, setAsideDamaged } from "../../platform/state-document.ts";
 import { validateTarget } from "../access/machine-security.ts";
+import { remoteSnapshot } from "./remote-frames.ts";
 
 /** `retiring`: this binding's key removal was started and has not succeeded yet. */
 interface ProfileState { binding: string; approved: boolean; connectionApproved: boolean; snapshot: SessionSnapshot | null; retiring?: true; herdrChoice?: Pick<SshTarget, "herdr_socket" | "start_new_herdr" | "own_ovis"> }
@@ -41,7 +42,8 @@ export class HerdrProfileState {
         || (item.connectionApproved !== undefined && typeof item.connectionApproved !== "boolean")
         || (item.retiring !== undefined && item.retiring !== true)
         || (item.snapshot !== null && (!item.snapshot || typeof item.snapshot !== "object" || !Array.isArray(item.snapshot.panes)))) throw new Error("Invalid herdr-profile-state.json; approvals were preserved");
-      this.entries.set(item.profile_id, { binding: item.binding, approved: item.approved, connectionApproved: item.connectionApproved ?? item.approved, snapshot: item.snapshot, ...(item.retiring ? { retiring: true as const } : {}) });
+      // a cached snapshot this server cannot read is dropped, the approvals kept: the PC's next read brings a new one
+      this.entries.set(item.profile_id, { binding: item.binding, approved: item.approved, connectionApproved: item.connectionApproved ?? item.approved, snapshot: remoteSnapshot(item.snapshot), ...(item.retiring ? { retiring: true as const } : {}) });
       if (item.herdrChoice !== undefined) {
         const choice = validateTarget({ ...item.herdrChoice, destination: "stored-choice" });
         this.entries.get(item.profile_id)!.herdrChoice = { herdr_socket: choice.herdr_socket, start_new_herdr: choice.start_new_herdr, own_ovis: choice.own_ovis };

@@ -39,7 +39,7 @@ it.each(["socket success", "socket failure", "session success", "session failure
       return Bun.serve({ port: 0, hostname: "127.0.0.1", fetch(request, server) {
         const path = new URL(request.url).pathname;
         if (path === "/api/bridge") return Response.json({ ...descriptor(socket), socket_id: socket, herdr: { protocol: 22, version: "0.9.3" } });
-        if (path === "/api/session") return Response.json({ snapshot: { panes: [], workspaces: [{ id: socket, name: socket }] } });
+        if (path === "/api/session") return Response.json({ snapshot: { panes: [], agents: [], workspaces: [{ id: socket, name: socket }] } });
         if (path === "/ws" && server.upgrade(request, { data: undefined })) return;
         return new Response("absent", { status: 404 });
       }, websocket: { message() {} } });
@@ -104,7 +104,7 @@ it.each(["manual", "catalog socket", "catalog new", "manual default", "catalog d
       return Bun.serve({ port: 0, hostname: "127.0.0.1", fetch(request, server) {
         const path = new URL(request.url).pathname;
         if (path === "/api/bridge") return Response.json({ ...descriptor, socket_id: "fixture:1", herdr: { protocol: 22, version: "0.9.3" } });
-        if (path === "/api/session") return Response.json({ snapshot: { panes: [], workspaces: [] } });
+        if (path === "/api/session") return Response.json({ snapshot: { panes: [], agents: [], workspaces: [] } });
         if (path === "/ws" && server.upgrade(request, { data: undefined })) return;
         return new Response("absent", { status: 404 });
       }, websocket: { message() {} } });
@@ -223,7 +223,7 @@ it.each(["refused", "gone", "usable"] as const)("reuses a live bridge for a chos
       return Bun.serve({ port: 0, hostname: "127.0.0.1", fetch(request, server) {
         const path = new URL(request.url).pathname;
         if (path === "/api/bridge") return Response.json({ ...descriptor, socket_id: "fixture:1", herdr: { protocol: 22, version: "0.9.3" } });
-        if (path === "/api/session") return Response.json({ snapshot: { panes: [], workspaces: [] } });
+        if (path === "/api/session") return Response.json({ snapshot: { panes: [], agents: [], workspaces: [] } });
         if (path === "/ws" && server.upgrade(request, { data: undefined })) return;
         return new Response("absent", { status: 404 });
       }, websocket: { message() {} } });

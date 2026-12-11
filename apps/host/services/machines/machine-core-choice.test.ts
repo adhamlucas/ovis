@@ -188,7 +188,7 @@ it.each(["connect", "default bridge", "default herdr", "default herdr chosen", "
         return Response.json({ ...descriptor, pid: selected && outcome === "wrong pid" ? process.pid + 1 : process.pid, managed_remote: selected && outcome === "managed", socket_id: selected && outcome === "other socket id" ? "1:2" : socketId(), herdr: { protocol: 22, version: "0.1.17", runtime: selected && outcome === "wrong runtime" ? "herdr" : "herdr-core" }, ...(older ? {} : { found_herdr_sessions: sessions }),
           ...(selected && outcome === "newer bundle" && !discovering ? { bundle_version: String(Number(REMOTE_BUNDLE_VERSION) + 1) } : {}) });
       }
-      if (path === "/api/session") return Response.json({ snapshot: { panes: [], workspaces: [{ id: "core-work", name: "Existing core work" }] } });
+      if (path === "/api/session") return Response.json({ snapshot: { panes: [], agents: [], workspaces: [{ id: "core-work", name: "Existing core work" }] } });
       if (path === "/ws" && server.upgrade(request, { data: undefined })) return;
       return new Response(null, { status: 404 });
     }, websocket: { message() {} } });

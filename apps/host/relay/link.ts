@@ -17,6 +17,7 @@ import { SignedInSessions } from "./admissions.ts";
 import type { ResumeTable } from "./resume.ts";
 import type { RelayErrorCode } from "../../../packages/protocol/protocol.ts";
 import { startWakeDetector, type WakeDetector } from "../../../packages/mux/relay-wake.ts";
+import { socketHandler } from "../platform/socket-handler.ts";
 
 export type LinkErrorCode = Extract<RelayErrorCode, "relay_unreachable" | "server_key_refused" | "pass_required">;
 
@@ -231,7 +232,8 @@ export class RelayLink {
     let proofAnswered = false;
     let lastPong = this.clock.now();
     this.cancelKeepalive = this.clock.setTimeout(() => socket.close(), 15_000);
-    socket.onopen = () => {
+    const failed = () => socket.close();
+    socket.onopen = socketHandler(() => {
       if (this.stopped || this.control !== socket) { socket.close(); return; }
       this.cancelKeepalive?.();
       lastPong = this.clock.now();
@@ -242,8 +244,8 @@ export class RelayLink {
         this.cancelKeepalive = this.clock.setTimeout(heartbeat, 10_000);
       };
       this.cancelKeepalive = this.clock.setTimeout(heartbeat, 10_000);
-    };
-    socket.onmessage = (event) => {
+    }, failed);
+    socket.onmessage = socketHandler((event: MessageEvent) => {
       if (this.stopped || this.control !== socket || typeof event.data !== "string") return;
       // Bounded before parsing; no rate limit, since client arrivals and departures drive this traffic.
       if (event.data.length > CONTROL_MESSAGE_BYTES) { socket.close(); return; }
@@ -274,9 +276,9 @@ export class RelayLink {
         else if (value.type === "disconnected") this.data.get(value.connection_id)?.retire();
         else socket.close();
       } else socket.close();
-    };
-    socket.onerror = () => socket.close();
-    socket.onclose = (event) => {
+    }, failed);
+    socket.onerror = socketHandler(() => socket.close(), failed);
+    socket.onclose = socketHandler((event: CloseEvent) => {
       if (this.control !== socket) return;
       this.control = undefined;
       if (this.proven === socket) this.proven = undefined;
@@ -304,7 +306,7 @@ export class RelayLink {
         return;
       }
       if (!this.stopped) this.retry();
-    };
+    }, () => { if (!this.stopped) this.retry(); });
   }
 
   private prove(socket: WebSocket, frame: unknown, role: "control" | "data" | "warm", connectionId: string | null): boolean {
@@ -365,7 +367,7 @@ export class RelayLink {
       cancelKeepalive = this.clock.setTimeout(heartbeat, 10_000);
     };
     cancelKeepalive = this.clock.setTimeout(heartbeat, 10_000);
-    socket.onmessage = (event) => {
+    socket.onmessage = socketHandler((event: MessageEvent) => {
       if (this.warm !== socket) return;
       lastHeard = this.clock.now();
       if (!proofAnswered) {
@@ -381,9 +383,9 @@ export class RelayLink {
       if (this.hasRoom(id)) this.serveData(id, socket, true);
       else socket.close();
       this.openWarm();
-    };
-    socket.onerror = abandon;
-    socket.onclose = abandon;
+    }, abandon);
+    socket.onerror = socketHandler(abandon, abandon);
+    socket.onclose = socketHandler(abandon, abandon);
   }
 
   private retryWarm(): void {
@@ -431,7 +433,8 @@ export class RelayLink {
       }
     }
     let proofAnswered = proven;
-    socket.onmessage = (event) => {
+    const failed = () => retire(1011, "Relay data connection failed");
+    socket.onmessage = socketHandler((event: MessageEvent) => {
       if (!proofAnswered) {
         proofAnswered = this.prove(socket, event.data, "data", id);
         return;
@@ -440,23 +443,23 @@ export class RelayLink {
       if (typeof event.data === "string" || event.data instanceof ArrayBuffer) {
         transport.onmessage?.({ data: event.data, isBinary: typeof event.data !== "string" });
       } else retire();
-    };
+    }, failed);
     // the carrier's owner hears the error first and retires it, its keys zeroed, before the socket is asked to close
-    socket.onerror = () => retire(1011, "Relay data connection failed");
-    socket.onclose = (event) => {
+    socket.onerror = socketHandler(failed, failed);
+    socket.onclose = socketHandler((event: CloseEvent) => {
       entry.cancelTimeout();
       entry.cancelKeepalive?.();
       // a session held for a resume keeps its place: it is released when the session ends (onClose below)
       transport.onclose?.(event.code, event.reason);
       if (this.data.get(id) === entry) this.data.delete(id);
-    };
+    }, failed);
     const heartbeat = () => {
       if (this.stopped || this.data.get(id) !== entry) return;
       if (proofAnswered) socket.send('{"type":"ping"}');
       entry.cancelKeepalive = this.clock.setTimeout(heartbeat, 10_000);
     };
     if (proven) entry.cancelKeepalive = this.clock.setTimeout(heartbeat, 10_000);
-    else socket.onopen = () => { entry.cancelKeepalive = this.clock.setTimeout(heartbeat, 10_000); };
+    else socket.onopen = socketHandler(() => { entry.cancelKeepalive = this.clock.setTimeout(heartbeat, 10_000); }, failed);
     let resumeKey: Uint8Array | undefined;
     /** The channel of this carrier's handshake once open: an error retires it, which zeroes its keys, before the socket closes. */
     let secure: SecureChannel | undefined;

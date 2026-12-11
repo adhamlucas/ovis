@@ -246,6 +246,34 @@ describe("MachineRelay snapshot frames", () => {
       await upstream.stop(true);
     }
   });
+  test("tells the browser no snapshot whose lists it cannot read for hidden tokens, and keeps the connection", async () => {
+    const unreadable = [{ panes: [{ pane_id: "w1:p1", tokens: { quota: "off · private" } }] }, { panes: [null], agents: [], tokens: {} }, null];
+    const last = JSON.stringify({ type: "pong" });
+    const upstream = Bun.serve({
+      port: 0, hostname: "127.0.0.1",
+      fetch(request, server) { return server.upgrade(request) ? undefined : new Response("no", { status: 400 }); },
+      websocket: { open(socket) { for (const snapshot of unreadable) socket.send(JSON.stringify({ type: "snapshot", snapshot, tokens: true })); socket.send(last); }, message() {} },
+    });
+    const manager = { endpoint: () => ({ url: `http://127.0.0.1:${upstream.port}`, token: "test" }), trackTerminal: () => () => {} } as unknown as MachineManager;
+    const rows = agentRowTokens(Bun.TOML.parse(`[ui.sidebar.agents]\nrows = [[{ token = "$quota", rules = [{ starts_with = "off", hide = true }] }]]`));
+    const relay = new MachineRelay(manager, "pc", true, (read: SessionSnapshot) => snapshotWithoutHiddenTokens(rows, read));
+    const frames: string[] = [];
+    const closes: number[] = [];
+    const done = Promise.withResolvers<void>();
+    const deadline = setTimeout(() => done.reject(new Error("timed out waiting for the relayed frames")), 5_000);
+    try {
+      await relay.ready;
+      relay.bind({ getBufferedAmount: () => 0, send: (raw: string) => { frames.push(raw); if (raw === last) done.resolve(); return raw.length; }, close: (code?: number) => { closes.push(code ?? 0); } } as unknown as ServerWebSocket<unknown>);
+      if (frames.includes(last)) done.resolve();
+      await done.promise;
+      expect(frames).toEqual([last]);
+      expect(closes).toEqual([]);
+    } finally {
+      clearTimeout(deadline);
+      relay.close();
+      await upstream.stop(true);
+    }
+  });
   test("keeps every connection from a PC's agent tabs from before the browser's removal: not told of them, nor let take one", async () => {
     const features = JSON.stringify({ type: "features", features: ["submit", "server-browser", "browser-control"], connection: "c1" });
     const held = JSON.stringify({ type: "browser-control", tab: "T1", holder: "other" });

@@ -187,46 +187,55 @@ export function createSocket({ clients, present, stopped, admit, setRole, watcha
     },
 
     async message(client, raw) {
-      if (stopped() || connectionOf(client).closing) return;
-      const presence = presenceOf(raw);
-      if (presence === true) {
-        present.add(client);
-        if (!client.data.relay) countVisit(undefined, { surface: client.data.surface, ingress: client.data.ingress });
-      } else if (presence === false) present.delete(client);
-      if (client.data.relay) { client.data.relay.message(raw); return; }
-      if (presence !== null) return;
-      let message: ClientMessage;
+      // Bun ends the process on a rejected websocket handler: a frame that fails past the frame handlers' own catch
+      // ends its socket alone
       try {
-        message = JSON.parse(String(raw)) as ClientMessage;
-      } catch {
-        send(client, { type: "error", code: "invalid_json", message: "message must be JSON" });
-        return;
-      }
-      // an older app's acknowledgement of a notice: this PC keeps no notices, so it decides and records nothing
-      if (message.type === "notice-seen") return;
-      if (message.type === "notice-answer") {
-        // An older app may acknowledge a retired notification. Only Not me needs a final named receipt.
-        if (typeof message.id !== "string" || message.answer !== "not_me" || !Array.isArray(message.blocks) || message.blocks.length > 2) return;
-        send(client, { type: "notice-answer-result", id: message.id, receipts: message.blocks.map(refuseBlock) });
-        return;
-      }
-      try {
-        const frame = typeof message.type === "string" && Object.hasOwn(handlers, message.type)
-          ? handlers[message.type as keyof FrameHandlers] as (client: Client, message: ClientMessage) => void | Promise<void> : undefined;
-        await frame?.(client, message);
-        if (message.type === "conversation-watch" && !message.detached) {
-          const attached = client.data.attached.get(message.pane_id);
-          if (attached) attached.visibleCards = message.enabled && message.visible_cards === true;
+        if (stopped() || connectionOf(client).closing) return;
+        const presence = presenceOf(raw);
+        if (presence === true) {
+          present.add(client);
+          if (!client.data.relay) countVisit(undefined, { surface: client.data.surface, ingress: client.data.ingress });
+        } else if (presence === false) present.delete(client);
+        if (client.data.relay) { client.data.relay.message(raw); return; }
+        if (presence !== null) return;
+        let message: ClientMessage;
+        try {
+          message = JSON.parse(String(raw)) as ClientMessage;
+        } catch {
+          send(client, { type: "error", code: "invalid_json", message: "message must be JSON" });
+          return;
         }
-        if (message.type === "detach" || (message.type === "role" && message.mode === "observe")
-          || ((message.type === "conversation-watch" || message.type === "prompt-watch") && !message.enabled)) chatLeft?.();
+        // JSON that is no object (null, a list, a number) is a frame of no known type: nothing to do
+        if (typeof message !== "object" || message === null || Array.isArray(message)) return;
+        // an older app's acknowledgement of a notice: this PC keeps no notices, so it decides and records nothing
+        if (message.type === "notice-seen") return;
+        if (message.type === "notice-answer") {
+          // An older app may acknowledge a retired notification. Only Not me needs a final named receipt.
+          if (typeof message.id !== "string" || message.answer !== "not_me" || !Array.isArray(message.blocks) || message.blocks.length > 2) return;
+          send(client, { type: "notice-answer-result", id: message.id, receipts: message.blocks.map(refuseBlock) });
+          return;
+        }
+        try {
+          const frame = typeof message.type === "string" && Object.hasOwn(handlers, message.type)
+            ? handlers[message.type as keyof FrameHandlers] as (client: Client, message: ClientMessage) => void | Promise<void> : undefined;
+          await frame?.(client, message);
+          if (message.type === "conversation-watch" && !message.detached) {
+            const attached = client.data.attached.get(message.pane_id);
+            if (attached) attached.visibleCards = message.enabled && message.visible_cards === true;
+          }
+          if (message.type === "detach" || (message.type === "role" && message.mode === "observe")
+            || ((message.type === "conversation-watch" || message.type === "prompt-watch") && !message.enabled)) chatLeft?.();
+        } catch (error) {
+          const code = error instanceof HerdrError ? error.code : "command_failed";
+          // an attach that could not start names its pane: the panes of a PC share this connection, and one
+          // without a pane would end every terminal on it
+          const failed = code === "attach_failed" && message.type === "attach" ? { pane_id: message.pane_id } : {};
+          const fault = faultOf(error, code, herdrFailure);
+          send(client, { type: "error", code: fault.code, message: fault.message, ...failed });
+        }
       } catch (error) {
-        const code = error instanceof HerdrError ? error.code : "command_failed";
-        // an attach that could not start names its pane: the panes of a PC share this connection, and one
-        // without a pane would end every terminal on it
-        const failed = code === "attach_failed" && message.type === "attach" ? { pane_id: message.pane_id } : {};
-        const fault = faultOf(error, code, herdrFailure);
-        send(client, { type: "error", code: fault.code, message: fault.message, ...failed });
+        console.error("A WebSocket frame failed outside its handler:", error);
+        client.close(1011, "frame failed");
       }
     },
 

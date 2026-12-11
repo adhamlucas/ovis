@@ -70,7 +70,7 @@ describe("approved bridge replacement", () => {
               if (options.oversizedIdentity && descriptor.pid === 4242) return new Response(`{${" ".repeat(64 * 1024)}${JSON.stringify({ ...descriptor, socket_id: "fixture:1", herdr: { version: "0.9.3", protocol: 22 } }).slice(1)}`);
               return Response.json({ ...descriptor, socket_id: "fixture:1", herdr: { version: "0.9.3", protocol: 22 }, ...(descriptor.pid === 4242 ? options.identity : replacementChecks > 1 ? { ...(options.repeatBundle ? { bundle_version: options.repeatBundle } : {}), ...options.repeatIdentity } : {}) });
             }
-            if (path === "/api/session") return Response.json({ snapshot: { panes: [], workspaces: [] } });
+            if (path === "/api/session") return Response.json({ snapshot: { panes: [], agents: [], workspaces: [] } });
             if (path === "/ws" && server.upgrade(request)) return;
             return new Response("not found", { status: 404 });
           }, websocket: { message() {} },

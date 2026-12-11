@@ -8,6 +8,7 @@ import { registerCatalogSource } from "../common/catalog-sources.ts";
 import type { CatalogSource } from "../common/catalog-sources.ts";
 import { defaultCodexHome, paneCodexProcess } from "./codex.ts";
 import { processEnviron } from "../../platform/process-env.ts";
+import { socketHandler } from "../../platform/socket-handler.ts";
 
 /**
  * Skills from the Codex app-server daemon every Codex TUI shares since 0.157, read-only.
@@ -121,10 +122,11 @@ export class DaemonConnection {
   private constructor(private readonly socket: WebSocket, private readonly onChanged: () => void, private readonly onClose: () => void) {
     this.ready = new Promise<void>((resolve, reject) => { this.opened = resolve; this.failed = reject; });
     this.ready.catch(() => undefined);
-    socket.onopen = () => this.opened();
-    socket.onmessage = (event) => this.receive(event.data);
-    socket.onclose = () => this.finish();
-    socket.onerror = () => this.finish();
+    const failed = () => this.close();
+    socket.onopen = socketHandler(() => this.opened(), failed);
+    socket.onmessage = socketHandler((event: MessageEvent) => this.receive(event.data), failed);
+    socket.onclose = socketHandler(() => this.finish(), failed);
+    socket.onerror = socketHandler(() => this.finish(), failed);
   }
 
   static start(path: string, onChanged: () => void, onClose: () => void): DaemonConnection {
