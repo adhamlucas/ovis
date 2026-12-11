@@ -16,7 +16,7 @@ export interface SocketOwner { bind(client: ReturnType<typeof relayClient>): voi
 export interface SocketData {
   /** Only the connection server grants this document; remote terminal relays do not. */
   machineEvents?: MachineEventDocument;
-  deviceId?: string;
+  deviceId?: string | undefined;
   provedKey?: string;
   readOnly?: boolean;
   /** let in by the open LAN alone, while nothing was paired (access.ts `via: "open"`): no device, token, sign-in or
@@ -32,15 +32,15 @@ export interface SocketData {
   /** A managed machine's own bearer can correlate submissions; it grants no bridge-only API access. */
   managedReceipts?: boolean;
   commandBrowser?: string;
-  surface?: TelemetrySurface;
-  ingress?: TelemetryIngress;
+  surface?: TelemetrySurface | undefined;
+  ingress?: TelemetryIngress | undefined;
   /** a visitor Portal signed in: the socket is closed after this many ms, and the page's reconnect meets Portal's sign-in again (apps/host/services/access/portal.ts `recheckMs`) */
   recheckMs?: number;
   /** let in on a grant that can later be refused: it ends when that refusal fires */
   untilLock?: (close: () => void) => () => void;
   connectionId: string;
   /** A fresh claim per attach lifetime; deleting it invalidates queued terminal keys. */
-  attached: Map<string, { keepSize: boolean; visibleCards?: boolean; receiptResumeId?: string; fitGrid?: { cols: number; rows: number; drives: boolean } }>;
+  attached: Map<string, { keepSize: boolean; visibleCards?: boolean; receiptResumeId?: string | undefined; fitGrid?: { cols: number; rows: number; drives: boolean } }>;
   conversationInterests: Set<string>;
   conversationWatches: Set<string>;
   promptWatches: Set<string>;
@@ -49,10 +49,10 @@ export interface SocketData {
 
 interface ConnectionState {
   closing: boolean;
-  stopMachineEvents?: () => void;
+  stopMachineEvents?: (() => void) | undefined;
   machineWire?: RosterWire;
   /** a roster notice the socket refused, sent again when it drains (drainMachineEvents) */
-  pendingNotice?: () => void;
+  pendingNotice?: (() => void) | undefined;
   revoked: boolean;
   gated?: boolean;
   /** the connection's authority: observe connections cannot type or resize */
@@ -64,7 +64,7 @@ interface ConnectionState {
   unwatchGate?: () => void;
   unwatchLock?: () => void;
   recheck?: ReturnType<typeof setTimeout>;
-  excused?: { frames: ExcusedFrame[]; last: number };
+  excused?: { frames: ExcusedFrame[]; last: number } | undefined;
 }
 
 interface ExcusedFrame { ahead: number; frame: number; timer: ReturnType<typeof setTimeout> }
@@ -262,7 +262,7 @@ interface PaneView {
   process: Pick<PaneWatch, "kill" | "exited">;
   over: boolean;
   stopped: boolean;
-  next?: { cols: number; rows: number };
+  next?: { cols: number; rows: number } | undefined;
 }
 
 export function createConnections({ clients, present, pending, devices, detachClaimed, dropClaims, startWatch = (options) => new PaneWatch(options) }: {

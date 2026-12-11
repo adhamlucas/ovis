@@ -612,7 +612,7 @@ export class Telemetry {
   start(): void { this.schedule(START_DELAY_MS); }
   stop(): void { clearTimeout(this.timer); this.abort?.abort(); this.activeTimer?.clear(); this.activeAbort?.abort(); this.countsTimer?.clear(); this.countsAbort?.abort(); }
 
-  active(agents: readonly VisitPane[] | Promise<readonly VisitPane[]>, visit: { surface?: TelemetrySurface | null; ingress?: TelemetryIngress | null } = {}): Promise<void> {
+  active(agents: readonly VisitPane[] | Promise<readonly VisitPane[]>, visit: { surface?: TelemetrySurface | null | undefined; ingress?: TelemetryIngress | null | undefined } = {}): Promise<void> {
     const day = utcDay(this.now());
     // the counter the visit is recorded under, or null when it is not kept: while off, before the current notice, when its
     // write failed, or when another server held the lock

@@ -31,7 +31,7 @@ function delivery(foreground: { pid: number; name: string; argv0?: string; argv?
     hooks.read?.();
     return { text } as Awaited<ReturnType<typeof herdr.paneRead>>;
   });
-  const hooks: { paste?: () => void; keys?: () => void; read?: () => void; submitText?: () => void } = {};
+  const hooks: { paste?: (() => void) | undefined; keys?: () => void; read?: (() => void) | undefined; submitText?: () => void } = {};
   spyOn(herdr, "paneSendText").mockImplementation(async (_pane, text) => { if (count.atPaste < 0) count.atPaste = count.reads; writes.push(text); hooks.paste?.(); if (afterPaste !== undefined) screen = afterPaste; });
   spyOn(herdr, "paneSendKeys").mockImplementation(async (_pane, keys) => { if (count.atEnter < 0) count.atEnter = count.reads; writes.push(keys.join(",")); hooks.keys?.(); });
   const owner = { data: connectionData({ deviceId: undefined, readOnly: false }), getBufferedAmount: () => 0, send: (value: string) => { frames.push(JSON.parse(value) as Frame); return 1; } };

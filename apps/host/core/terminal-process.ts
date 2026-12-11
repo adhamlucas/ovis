@@ -153,16 +153,16 @@ interface AttachmentState {
   cols: number;
   rows: number;
   grids: Map<Client, { cols: number; rows: number }>;
-  driver?: Client;
+  driver?: Client | undefined;
   replay: ReplayBuffer;
   stalled: Map<Client, number>;
   /** another web bridge holds herdr's one attach slot for this terminal: waiting for it to let go */
   held?: boolean;
   recovering?: boolean;
-  retry?: ReturnType<typeof setTimeout>;
+  retry?: ReturnType<typeof setTimeout> | undefined;
   relookup?: ReturnType<typeof setTimeout>;
-  recovery?: ReturnType<typeof setTimeout>;
-  repaint?: ReturnType<typeof setTimeout>;
+  recovery?: ReturnType<typeof setTimeout> | undefined;
+  repaint?: ReturnType<typeof setTimeout> | undefined;
   repaintedAt?: number;
 }
 
@@ -203,8 +203,8 @@ export function paneGrid(snapshot: Pick<SessionSnapshot, "layouts">, pane: Pick<
 }
 
 export function createSpawnAttachment({ attachments, retiringAttachments, terminalAttach, nativeControl, isStopped, closeAttachment, broadcast, sendOutput, reconcileOutput, holdPendingPane, inputReady, holdFor, heldRetry, retryFor, relookupFor, herdrFailure }: {
-  nativeControl?: (socket: string) => Promise<string | null>;
-  herdrFailure?: HerdrFailureView;
+  nativeControl?: ((socket: string) => Promise<string | null>) | undefined;
+  herdrFailure?: HerdrFailureView | undefined;
   attachments: Map<string, PaneAttachment>;
   retiringAttachments: Map<string, Promise<void>>;
   terminalAttach: () => Promise<boolean>;

@@ -291,7 +291,7 @@ it("records an abnormal close while running and stays quiet once the server is s
 
 it("words an error frame's message by the server's view of failed herdr calls, keeping the frame's own code, and keeps its own without a view", async () => {
   const view = () => ({ code: "worded", message: "the view's words" });
-  const told: Record<string, { code?: string; message?: string }[]> = {};
+  const told: Record<string, { code?: string | undefined; message?: string | undefined }[]> = {};
   for (const [name, herdrFailure] of [["view", view], ["none", undefined]] as const) {
     const handler = createSocket({
       clients: new Set(), present: new Set(), stopped: () => false, admit: () => true, setRole() {}, watchable: () => true, terminalHistory: () => false, terminalModes: () => false, watchPane() {}, unwatchPane() {},

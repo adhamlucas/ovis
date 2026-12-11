@@ -31,7 +31,7 @@ export type PendingFramesContext = {
   queueHeld: (paneId: string, fresh: boolean) => boolean;
   cardWaiting: (paneId: string) => boolean;
   SUBMIT_DEADLINE_MS: number;
-  commands: Map<string, { hash: string; at: number; fault?: { code: string; message?: string; }; pending?: Pick<PendingMessage, "id" | "created_at" | "request_id" | "agent_only" | "state">; }>;
+  commands: Map<string, { hash: string; at: number; fault?: { code: string; message?: string | undefined; } | undefined; pending?: Pick<PendingMessage, "id" | "created_at" | "request_id" | "agent_only" | "state"> | undefined; }>;
   PI_RESUME_LIMIT: number;
   pending: PendingInputs<PendingOwner, PendingLease | null>;
   elapsed: () => number;

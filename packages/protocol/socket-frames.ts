@@ -69,7 +69,7 @@ export interface PendingMessage {
    * pane at rest, or one on its way). Gone once that is over. */
   waiting?: "omp_starting";
   /** its submit was `agent_only`: a resend of a saved copy says so again */
-  agent_only?: true;
+  agent_only?: true | undefined;
 }
 
 export type ClientMessage =
@@ -81,7 +81,7 @@ export type ClientMessage =
    */
   | { type: "machine-events"; enabled: boolean; compact_agents?: boolean; notify?: boolean; actions?: readonly MachineAction[] }
   /** keep_size: the grid is covered (the chat lens), so the attach leaves the shared pty's size as it is */
-  | { type: "attach"; pane_id: string; cols: number; rows: number; flow_control?: "ack"; /** Output of this stream may come zstd-compressed (packages/protocol/terminal-zstd.ts); an older server ignores it. */ compress?: "zstd"; keep_size?: boolean; /** Understands an explicit fixed:false geometry grant on a Windows mirror. Never grants authority by itself. */ windows_fit?: boolean; /** Opaque browser UUID for device-bound Pi presentation receipts only; never input authority. */ receipt_resume_id?: string }
+  | { type: "attach"; pane_id: string; cols: number; rows: number; flow_control?: "ack"; /** Output of this stream may come zstd-compressed (packages/protocol/terminal-zstd.ts); an older server ignores it. */ compress?: "zstd"; keep_size?: boolean; /** Understands an explicit fixed:false geometry grant on a Windows mirror. Never grants authority by itself. */ windows_fit?: boolean; /** Opaque browser UUID for device-bound Pi presentation receipts only; never input authority. */ receipt_resume_id?: string | undefined }
   | { type: "detach"; pane_id: string }
   /** Native invalidations require "conversation-watch" and an attachment; observers may subscribe.
    * Detaching clears interest, so reconnect/reattach must enable it again. REST remains authoritative.
@@ -299,12 +299,12 @@ export type ServerMessage =
    * `sending_at`: on an ok for a message this request typed (an immediate send, or one with
    * `typed_now`), the PC's clock (ISO 8601) before it typed anything, as a queued row's `sending_at`:
    * the message's turn is written after it on that clock. An older server never sends it. */
-  | { type: "submit-result"; id: number; pane_id: string; ok: boolean; pending?: PendingMessage; replayed?: true; typed_now?: true; sending_at?: string; code?: string; message?: string; draft?: string; box?: string }
+  | { type: "submit-result"; id: number; pane_id: string; ok: boolean; pending?: PendingMessage; replayed?: true; typed_now?: true; sending_at?: string; code?: string; message?: string | undefined; draft?: string; box?: string }
   | { type: "pending-result"; id: number; pane_id: string; pending_id: string; ok: boolean; code?: string; message?: string }
   /** ok once herdr accepted the inserted bytes (`pane.send_text` answered), never that the program
    * took or ran them; a refusal names why and nothing was typed, except `insert_failed`, whose bytes
    * may or may not have arrived. Older bridges never send it. */
-  | { type: "insert-result"; id: number; pane_id: string; ok: boolean; code?: string; message?: string }
+  | { type: "insert-result"; id: number; pane_id: string; ok: boolean; code?: string; message?: string | undefined }
   /** the answer to an `input` with an `id` (feature "input-receipt"): ok once its bytes were written to the pty or
    * herdr took them, never that the program read them; a refusal names why (an error frame says it to the user too).
    * Input whose connection ended before its turn is never typed, and nothing answers it. */

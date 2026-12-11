@@ -29,7 +29,7 @@ function pane() {
   spyOn(herdr, "paneSendText").mockImplementation(async (_pane, text) => { typed.push(text); });
   spyOn(herdr, "paneSendKeys").mockImplementation(async (_pane, keys) => { typed.push(keys.join(",")); });
   const frames: Array<{ type: string; messages?: Row[] }> = [];
-  const told: { then?: () => void } = {};
+  const told: { then?: (() => void) | undefined } = {};
   const page = { data: connectionData({ deviceId: undefined, readOnly: false }), getBufferedAmount: () => 0,
     send: (value: string) => { frames.push(JSON.parse(value) as { type: string; messages?: Row[] }); told.then?.(); return 1; } };
   let tail: Promise<unknown> = Promise.resolve();

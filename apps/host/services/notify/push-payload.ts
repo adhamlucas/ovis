@@ -228,9 +228,9 @@ export interface PushServiceOptions {
   /** whether a subscription's device may answer a prompt (not one paired to watch only): only it gets the buttons */
   canAnswer?: (deviceId: string | null | undefined) => boolean;
   localName?: string;
-  serverId?: () => string | undefined;
-  timing?: Partial<AlertTiming>;
-  now?: () => number;
+  serverId?: (() => string | undefined) | undefined;
+  timing?: Partial<AlertTiming> | undefined;
+  now?: (() => number) | undefined;
   canDeliver?: (deviceId: string | null | undefined) => boolean;
   inUse?: () => boolean;
   muted?: (machineId: string, paneId: string) => boolean;

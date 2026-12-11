@@ -166,7 +166,7 @@ export async function paneProcessRoots(paneId: string, agent: string | null | un
   environ: string[] | null;
   pid: number | null;
   cwd: string | null;
-  processes?: ProcessInfo;
+  processes?: ProcessInfo | undefined;
 }> {
   const processes = await paneProcessInfo(paneId).catch(() => undefined);
   const home = userHome();

@@ -5,11 +5,11 @@ export interface PendingIdentity {
   agent: string | null;
   terminalId: string;
   session: string | null;
-  processPid?: number | null;
-  processBirth?: number | null;
-  omoSession?: string | null;
+  processPid?: number | null | undefined;
+  processBirth?: number | null | undefined;
+  omoSession?: string | null | undefined;
   /** the session Claude's PID record names: it changes with /clear and /resume in the same process, hook or not */
-  claudeSession?: string | null;
+  claudeSession?: string | null | undefined;
   /** Pi's extension-verified file when the backend does not report the session. */
   piSession?: { readonly path: string; readonly fileIdentity: string | null };
 }

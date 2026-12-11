@@ -840,7 +840,7 @@ export async function withPlanFile(prompt: InteractivePrompt | null, transcript:
  * it was read from: what a question's alert offers as buttons (apps/host/services/notify/push-payload.ts promptActions, which checks
  * the one against the other). Null when none stands, or the read is not one an answer could be checked against.
  */
-export async function currentPrompt(paneId: string, options: { codexHome?: string; openCodeStateDir?: string; openCodeState?: OpenCodePromptState; signal?: AbortSignal }): Promise<{ prompt: InteractivePrompt; screen?: string } | null> {
+export async function currentPrompt(paneId: string, options: { codexHome?: string | undefined; openCodeStateDir?: string | undefined; openCodeState?: OpenCodePromptState | undefined; signal?: AbortSignal | undefined }): Promise<{ prompt: InteractivePrompt; screen?: string } | null> {
   const read = await readPrompt(paneId, options.codexHome, options.openCodeStateDir, options.openCodeState ?? defaultOpenCodeState, options.signal);
   if (read.stale || read.inputUnverified || !read.prompt || heldOnly(read.prompt)) return null;
   return { prompt: read.prompt, ...(read.screen === undefined ? {} : { screen: read.screen }) };
@@ -853,7 +853,7 @@ export async function currentPrompt(paneId: string, options: { codexHome?: strin
  * replace. omp's session lookups are the watch's own too (`ompLookups`), so failing watch reads never use up the ones
  * an answer stands on.
  */
-export async function shownPromptText(pane: HerdrPane, panes: HerdrPane[], options: { codexHome?: string; openCodeStateDir?: string; openCodeState: OpenCodePromptState; ompLookups: OmpLookups; answers?: OpenCodePromptState }): Promise<string | null | undefined> {
+export async function shownPromptText(pane: HerdrPane, panes: HerdrPane[], options: { codexHome?: string | undefined; openCodeStateDir?: string | undefined; openCodeState: OpenCodePromptState; ompLookups: OmpLookups; answers?: OpenCodePromptState | undefined }): Promise<string | null | undefined> {
   const cmd = cmdPending(approvalHub, pane.pane_id);
   if (cmd) return cmd.id;
   const agent = labelledAgent(pane.agent) ?? "";
@@ -892,7 +892,7 @@ export function waitingKindOf(prompt: InteractivePrompt): "permission" | "questi
  * caller's own OpenCode and omp state so it never overwrites the route's drafts, while sharing per-asking identity with
  * `askings` (never clearing an active page asking on a null or non-waiting read).
  */
-export async function waitingCard(pane: HerdrPane, panes: HerdrPane[], options: { codexHome?: string; openCodeStateDir?: string; openCodeState: OpenCodePromptState; ompLookups: OmpLookups }): Promise<{ kind: "permission" | "question" | null; id: string; asking?: string } | null | undefined> {
+export async function waitingCard(pane: HerdrPane, panes: HerdrPane[], options: { codexHome?: string | undefined; openCodeStateDir?: string | undefined; openCodeState: OpenCodePromptState; ompLookups: OmpLookups }): Promise<{ kind: "permission" | "question" | null; id: string; asking?: string } | null | undefined> {
   const cmd = cmdPending(approvalHub, pane.pane_id);
   if (cmd) return { kind: cmd.question ? "question" : "permission", id: cmd.id, asking: cmd.id };
   const agent = pane.agent;

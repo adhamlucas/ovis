@@ -46,8 +46,8 @@ function watchablePane(paneId: unknown): paneId is string {
 }
 
 export function createSocket({ clients, present, stopped, admit, setRole, watchable, terminalHistory, terminalModes, watchPane, unwatchPane, end, holdPending, attachments, clientSnapshot, herdrLifetime, browserSnapshot, countVisit, drainOutput, frames, herdrFailure, chatLeft, accountEnabled = accountOpensAll(process.env[OVIS_ACCOUNT_OPENS_ALL]), rosterNotify = () => process.env["OVIS_MACHINE_EVENTS_NOTIFY"] !== "0" }: {
-  chatLeft?: () => void;
-  herdrFailure?: HerdrFailureView;
+  chatLeft?: (() => void) | undefined;
+  herdrFailure?: HerdrFailureView | undefined;
   clients: Set<Client>;
   present: Set<Client>;
   stopped: () => boolean;
@@ -70,7 +70,7 @@ export function createSocket({ clients, present, stopped, admit, setRole, watcha
   herdrLifetime: () => string | undefined;
   /** a snapshot as a browser is told it: without the token values the sidebar rows hide (apps/host/herdr-host/herdr-sidebar.ts) */
   browserSnapshot: (snapshot: SessionSnapshot) => SessionSnapshot;
-  countVisit: (snapshot?: Promise<SessionSnapshot>, visit?: { surface?: TelemetrySurface; ingress?: TelemetryIngress }) => void;
+  countVisit: (snapshot?: Promise<SessionSnapshot>, visit?: { surface?: TelemetrySurface | undefined; ingress?: TelemetryIngress | undefined }) => void;
   drainOutput: (client: Client) => void;
   frames: Omit<FrameHandlers, ConnectionFrame>;
   accountEnabled?: boolean | undefined;

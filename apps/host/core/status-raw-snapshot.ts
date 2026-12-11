@@ -65,8 +65,8 @@ export async function readRawSnapshot(hub: RawSnapshotHub, current = hub.lifetim
     for (const pane of named.panes) {
       const id = pane.pane_id;
       if ((paneClosed.get(id) ?? 0) >= read) continue;
-      lastPanes.set(id, (agentExited.get(id) ?? 0) > read ? { ...pane, agent: null, agent_session: undefined }
-        : (agentChangedAt.get(id) ?? 0) > read ? { ...pane, agent_session: undefined } : pane);
+      lastPanes.set(id, (agentExited.get(id) ?? 0) > read ? { ...pane, agent: null, agent_session: null }
+        : (agentChangedAt.get(id) ?? 0) > read ? { ...pane, agent_session: null } : pane);
     }
     for (const [paneId, closed] of paneClosed) {
       if (closed > read) continue;

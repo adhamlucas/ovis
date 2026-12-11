@@ -18,7 +18,7 @@ const queuedRow = (text: string) => `▸ ${text} (alt+m to send immediately)`;
 function pane() {
   const typed: string[] = [];
   const now = { status: "working", screen: agyScreen([]) };
-  const on: { keys?: (keys: string[]) => void; read?: (count: number) => void } = {};
+  const on: { keys?: ((keys: string[]) => void) | undefined; read?: (count: number) => void } = {};
   let reads = 0;
   spyOn(processStart, "processStartedAtAsync").mockImplementation(async () => 1000);
   spyOn(herdr, "paneProcessInfo").mockImplementation(async () => ({ pane_id: "p", shell_pid: 41000, foreground_processes: [{ pid: 41001, name: "agy", argv: ["agy"] }] }) as Awaited<ReturnType<typeof herdr.paneProcessInfo>>);

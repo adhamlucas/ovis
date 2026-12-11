@@ -56,7 +56,10 @@ interface Picked { readonly pane: HerdrPane; readonly asker: Asker; readonly lif
  */
 export interface Roster { all(): HerdrPane[]; pane(paneId: string): HerdrPane | undefined; lifetime(paneId: string): number }
 
-function askerOf(pane: Pick<HerdrPane, "agent" | "agent_session">): Asker | null {
+/** The agent told for a pane and its session; the host also passes undefined for an agent it has not been told. */
+type Hands = { agent?: HerdrPane["agent"] | undefined; agent_session?: HerdrPane["agent_session"] };
+
+function askerOf(pane: Hands): Asker | null {
   return pane.agent ? { agent: pane.agent, session: pane.agent_session?.agent === pane.agent ? pane.agent_session.value : undefined } : null;
 }
 /** another name is another agent, and so is another session of it; a session not known on one side tells nothing */
@@ -65,7 +68,7 @@ function sameAsker(one: Asker, other: Asker): boolean {
 }
 
 /** Whether the agent told for a pane now is not the one told before: another name, another session of it, or none any more. */
-export function changedHands(before: Pick<HerdrPane, "agent" | "agent_session">, now: Pick<HerdrPane, "agent" | "agent_session">): boolean {
+export function changedHands(before: Hands, now: Hands): boolean {
   const ran = askerOf(before);
   const runs = askerOf(now);
   return ran !== null && (runs === null || !sameAsker(ran, runs));

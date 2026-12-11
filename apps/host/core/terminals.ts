@@ -40,7 +40,7 @@ export function validGeometry(cols: unknown, rows: unknown): { cols: number; row
 }
 
 export function createTerminalRegistry({ options, clients, stopped, terminalAttach, nativeControl, holdFor, heldRetry, retryFor, relookupFor, holdPending, holdPendingPane, attached, transcriptChanged, inputReady, end }: {
-  nativeControl?: (socket: string) => Promise<string | null>;
+  nativeControl?: ((socket: string) => Promise<string | null>) | undefined;
   options: { codexHome?: string; devinDbPath?: string; opencodeDb?: string; hermesHome?: string; grokHome?: string; museData?: string;
     herdrFailure?: HerdrFailureView };
   clients: Set<Client>;

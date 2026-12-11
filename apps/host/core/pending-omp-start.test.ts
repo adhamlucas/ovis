@@ -23,7 +23,7 @@ function omp(setup: { startedAgo?: number; argv?: readonly string[]; reported?: 
   const calls: string[] = [], frames: Frame[] = [];
   const pane: Record<string, unknown> = { pane_id: "p", terminal_id: "p", workspace_id: "w", tab_id: "t", agent: "omp", agent_status: "idle", focused: false, revision: 0,
     ...(setup.reported ? { agent_session: SESSION } : {}) };
-  const hooks: { look?: (looks: number) => void; read?: (reads: number) => void | Promise<void>; authorize?: () => void;
+  const hooks: { look?: ((looks: number) => void) | undefined; read?: ((reads: number) => void | Promise<void>) | undefined; authorize?: () => void;
     processes?: (start: boolean) => "fail" | "empty" | undefined } = {};
   let looks = 0, reads = 0, asked = 0, allowed = true, skew = 0, typedCount = 0;
   const herdrNow = { silent: false, paneGone: false };
