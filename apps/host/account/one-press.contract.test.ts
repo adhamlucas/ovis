@@ -1,5 +1,5 @@
 /**
- * Adding this PC to an account in one press (docs/account.md, "One press"): POST /api/account/one-press binds a PC in
+ * Adding this PC to an account in one press (docs/account.md, "Adding a PC"): POST /api/account/one-press binds a PC in
  * no account to the account its local owner is signed in to, on the account service's word for that account alone.
  * Conditions of security-triage: only the PC's owner here names the account, the PC's named account and the service's
  * answer must both be it, and nothing is bound otherwise.

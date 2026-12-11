@@ -393,7 +393,7 @@ export class RelaySession implements ResumeHost {
         this.keyProof = frame.payload.features.includes(KEY_PROOF_FEATURE);
         this.pcCodeAdd = frame.payload.features.includes(PC_CODE_ACCOUNT_ONLY);
         this.listingErrors = frame.payload.features.includes(ACCOUNT_LISTING_ERRORS);
-        // an intent is selected only with pair-sas, and only the one offered (docs/account.md, "Negotiation")
+        // an intent is selected only with pair-sas, and only the one offered (docs/relay.md, "Who gets in")
         const intents = frame.payload.features.filter((f) => f === PAIR_INTENT_PC || f === PAIR_INTENT_ACCOUNT || f === PAIR_INTENT_VOUCHED);
         if (intents.length > 1) { this.close("protocol_error"); return; }
         // the vouched intent is selected only with pair-pc-proof offered: an older PC that offers it alone reads the

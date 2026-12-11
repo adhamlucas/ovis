@@ -134,8 +134,8 @@ export class LocalError extends Error {
 export class AwayError extends Error {}
 
 /**
- * What `add` reads of a code it asked for for the account that signed in (`x-ovis-expect-account`; docs/account.md,
- * "A code made for an account"): the account the PC made it for, and the code's id. An Ovis from before that answers
+ * What `add` reads of a code it asked for for the account that signed in (`x-ovis-expect-account`; docs/relay.md,
+ * "Who gets in"): the account the PC made it for, and the code's id. An Ovis from before that answers
  * neither field.
  */
 export interface ForAccount { readonly expect_account?: string; readonly pairing?: { readonly id: string } }

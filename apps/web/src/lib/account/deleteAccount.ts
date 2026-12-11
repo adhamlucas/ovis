@@ -1,5 +1,5 @@
 /**
- * Deleting the account (docs/account.md, "Deleting the account"): the account service erases the
+ * Deleting the account (docs/account.md, "Signing in"): the account service erases the
  * account and everything it keeps under it, and this device forgets the sign-in and its account key.
  * Nothing is revoked on a PC: its own device list decides who gets in (rule 1), so every pairing,
  * this device's included, stays until it is revoked on that PC, as one made by QR code stays.

@@ -53,7 +53,7 @@ export const PAIR_INTENT_PC = "pair-intent-pc";
 export const PAIR_INTENT_ACCOUNT = "pair-intent-account";
 /**
  * A PC's server pairing with another PC of its account, vouched for by a signed-in device's admission
- * (docs/account.md, "Adding a PC of your account"): taken only under the account join's gates, shown to the
+ * (docs/relay.md, "Who gets in"): taken only under the account join's gates, shown to the
  * account's members as "pair this PC", and it makes a plain row there, never an account member.
  */
 export const PAIR_INTENT_VOUCHED = "pair-intent-pc-vouched";

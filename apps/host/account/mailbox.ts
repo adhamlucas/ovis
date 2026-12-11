@@ -125,7 +125,7 @@ export class AccountMailbox {
   }
 
   /**
-   * What holds an add back here (docs/account.md, "Enrolling a PC"): the enrollment barrier, a waiting
+   * What holds an add back here: the enrollment barrier, a waiting
    * remove for its key (whatever its signer), a held key, and a queue that is full or cannot be read.
    */
   gates(_source: "add" | "list" = "add"): AddGates {
@@ -452,7 +452,7 @@ export class AccountMailbox {
 
   /**
    * Whether `account` vouched for `key` at this PC: the account service holds a fresh admission for it
-   * (docs/account.md, "The account's word"). For a link made while a code made for a PC in no account lives; this PC
+   * (docs/relay.md, "Who gets in"). For a link made while a code made for a PC in no account lives; this PC
    * needs no member for it. It is answered by a read that starts after it was asked, so an admission posted before
    * the link was sent is seen. A read is two calls, the challenge and the mailbox call (which reads, applies and
    * acknowledges nothing), with VOUCH_READ_MS for both; one at a time, and VOUCH_READ_GAP_MS apart, so a flood of

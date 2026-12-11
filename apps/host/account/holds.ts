@@ -1,5 +1,5 @@
 /**
- * What holds account `add`s back on this PC (docs/account.md, "Enrolling a PC"): the barrier a PC
+ * What holds account `add`s back on this PC: the barrier a PC
  * keeps from its first link until the member that linked it hands over the account's devices, and
  * the keys that member could not let in (removed somewhere it checked). Both are on disk, so a stop
  * lifts neither, and a file that will not parse holds every add back until it is restored.
@@ -60,7 +60,7 @@ export class AccountHolds {
   }
 
   /**
-   * The barrier of a link whose device waited to link (docs/account.md, "Who may admit a device"). Nothing of such a
+   * The barrier of a link whose device waited to link. Nothing of such a
    * device is written before its link has passed, so its barrier goes to disk in the turn that writes its row, right
    * before it. A barrier that stands and no link confirmed (another link's, on its way or refused) already holds
    * the adds back, and is left as it is. Returns what takes this call's write back, should the row not be written.

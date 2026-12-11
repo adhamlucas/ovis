@@ -198,7 +198,7 @@ export type { DevicePairedEvent, DevicePairedSeenEvent, DeviceRemovedEvent, Pair
  *                                          the server's first look for hc has ended), herdr_runtime?: HerdrRuntimeFacts (a driving owner
  *                                          only: which runtime this server serves and what Settings may switch it to),
  *                                          account_devices?: { unlinked: { id, label }[], own_word: { id, label }[] } (a driving
- *                                          owner only: docs/account.md, "How a device joined") } (boot_id: this server
+ *                                          owner only) } (boot_id: this server
  *                                          lifetime's id, the supervisor's when managed; older servers sent null unmanaged)
  *  GET    /api/session                   -> { snapshot: SessionSnapshot }
  *  POST   /api/runtime                   -> 202 { accepted: true }; body { runtime: "herdr" | "herdr-core" }, X-Herdr-Update: 1,
@@ -242,14 +242,14 @@ export type { DevicePairedEvent, DevicePairedSeenEvent, DeviceRemovedEvent, Pair
  *         offer carries that one); with x-ovis-no-account-only: 1, a code of its own made only
  *         while the PC is in no account (409 in_account otherwise) and an account is named for it (409
  *         no_account_named otherwise: RelayStatus.account_named), ended when the PC joins one; a device that
- *         pairs with that code through the relay waits to link (docs/account.md, "Who may admit a device"):
+ *         pairs with that code through the relay waits to link (docs/relay.md, "Who gets in"):
  *         403 link_required for all but its account status and its link, gone after 30 s; 409 relay_off
  *         while off, relay_offline in error. With x-ovis-expect-account: <account id> (on POST /api/relay/code
  *         too), such a code made for that account, whose waiting devices are taken into it alone, answered
  *         with AccountPairing beside the fields above; the offer carries the code pending for the same account,
- *         else one of its own; 400 invalid_account, 409 in_account (docs/account.md, "A code made for an account").
+ *         else one of its own; 400 invalid_account, 409 in_account (docs/relay.md, "Who gets in").
  *         Either kind of code is made only with an account service (409 account_service_off), its offer carries
- *         `admission: 1`, and a link while it lives needs the account's admission (docs/account.md, "The account's word")
+ *         `admission: 1`, and a link while it lives needs the account's admission (docs/relay.md, "Who gets in")
  *  POST   /api/relay/offer/keep          -> AccountPairingState; JSON { id }: such a code read by its pairing.id;
  *         400 invalid_body without one
  *  POST   /api/relay/link                -> { url, window_id }; a pairing link without a code, for pairing by comparing

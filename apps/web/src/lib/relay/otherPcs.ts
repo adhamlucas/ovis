@@ -1,5 +1,5 @@
 /**
- * The hosted app's other PCs as trees in its sidebar (docs/account.md, "The hosted app and the phone apps"): the page
+ * The hosted app's other PCs as trees in its sidebar (docs/guide.md, "The account's other PCs"): the page
  * opens one relay session of its own to each PC this device is paired with whose row is unfolded, with the key it holds
  * for that PC, and lists that PC's own workspaces under its row as it lists its own PC's. Nothing goes through the PC
  * whose page this is: its requests, sockets and event stream go straight to that PC (routedTransport).

@@ -1,5 +1,5 @@
 /**
- * Account records (docs/account.md, "Records"): `add`, `remove` and `link`, each signed on its own
+ * Account records (docs/account.md, "PC API"): `add`, `remove` and `link`, each signed on its own
  * by a client's account key. Safety records (`block`, `freeze`, `lift`, `lock`, `unlock`, `forget`) are the
  * entries of a PC's safety log; they have a parser of their own, so nothing that reads the three
  * older kinds ever sees one.
@@ -173,7 +173,7 @@ export async function exportAccountKey(publicKey: CryptoKey): Promise<string> {
   return toBase64Url(new Uint8Array(await crypto.subtle.exportKey("spki", publicKey)));
 }
 
-/** The id a PC gives a device an `add` puts there; the client works out the same to sign in (docs/account.md, "Account members"). */
+/** The id a PC gives a device an `add` puts there; the client works out the same to sign in. */
 export function accountDeviceId(serverId: string, devicePublicKey: string): string {
   return bytesToHex(sha256(utf8ToBytes(`ovis-account-device/1${serverId}${devicePublicKey}`))).slice(0, 16);
 }
@@ -198,8 +198,8 @@ export const PC_ADD_PREFIX = "ovis-pc-add/1";
 export type PcAddPurpose = "admit" | "confirm" | "list";
 
 /**
- * What a sign-in's registered key signs to add a PC once that sign-in is older than ten minutes (docs/account.md, "In
- * one press"): `ovis-pc-add/1`, then the purpose, the account, the PC's server_id, the listing ID (the one a confirm
+ * What a sign-in's registered key signs to add a PC once that sign-in is older than ten minutes (docs/relay.md, "A PC
+ * with no screen"): `ovis-pc-add/1`, then the purpose, the account, the PC's server_id, the listing ID (the one a confirm
  * names, else the PC's current one, "" when the account lists none), the challenge id and the challenge, laid out as
  * registerSigningBytes lays out its own. Must stay byte-for-byte equal to the account service's.
  */

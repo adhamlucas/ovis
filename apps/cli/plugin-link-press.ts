@@ -92,8 +92,8 @@ const FIRST_JOIN_MS = 10 * 60_000;
 
 /**
  * The end of `add` at a terminal, once this PC is in the account. A PC added in one press has no member yet, so the
- * first device that opens it sends a first join, which nobody but this PC may let in (docs/account.md, "Who may admit
- * a device"), and a PC with no screen has no window to do that in: its terminal stands in, as `ovis approve` does.
+ * first device that opens it sends a first join, which nobody but this PC may let in (docs/relay.md, "A PC with
+ * no screen"), and a PC with no screen has no window to do that in: its terminal stands in, as `ovis approve` does.
  * For up to ten minutes it reads this PC's waiting joins (GET /api/relay/joins), asks about each first join by its
  * device, the account and when it asked, and lets it in once the six digits that device shows are typed here (POST
  * /api/relay/join, which compares them and ends that join at one wrong entry; the device may ask again). It never shows

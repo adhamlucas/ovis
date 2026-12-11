@@ -1,5 +1,5 @@
 /**
- * OmO's terminal-control socket: the one its extension registers for each TUI (senpi docs/rpc.md, "terminal
+ * OmO's terminal-control socket: the one its extension registers for each TUI (senpi/docs/rpc.md, "terminal
  * control"), under `<agentDir>/rpc/tui/`, mode 0600, with a 32-byte secret beside it (`<socket>.secret`). A
  * connection sends that secret's raw bytes, then JSON lines; each request is answered by a `response` line with its
  * `id`. Measured on OmO 5.1.81 (senpi 2026.11.19-5): `set_thinking_level` and `set_model` change the TUI's own

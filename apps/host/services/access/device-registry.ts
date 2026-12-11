@@ -63,7 +63,7 @@ export interface StoredDevice {
    */
   member_approved_in?: string;
   /**
-   * how a `link` made the row a member (docs/account.md, "How a device joined"): set once, by the link that took it from
+   * how a `link` made the row a member: set once, by the link that took it from
    * no account into one, and kept by every later link. Absent on a row that became a member before this was recorded,
    * and on one an account member's signature (`add`) or approval (`member_approved_in`, for that account) stands behind. A value this PC does
    * not know is kept as it is and counts as `word`.

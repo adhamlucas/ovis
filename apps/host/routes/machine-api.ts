@@ -403,8 +403,8 @@ export async function handleMachineRequest(request: Request, manager: MachineMan
         return fail(`typed_code_${error.failure}`, message, status);
       }
     }
-    // Add a connection → Ovis relay: another PC of the account, vouched for by this window's admission (docs/account.md,
-    // "Adding a PC of your account"). Only a device that drives this PC, directly or over the relay, gets here (dispatch.ts)
+    // Add a connection → Ovis relay: another PC of the account, vouched for by this window's admission (docs/remote-pcs.md,
+    // "Through the relay"). Only a device that drives this PC, directly or over the relay, gets here (dispatch.ts)
     if (parts[0] === "relay" && parts[1] === "account" && parts.length === 3) {
       setRequestRoute(`/api/machines/relay/account/${parts[2]}`);
       if (readOnly) return fail("read_only", "this device can only watch", 403);

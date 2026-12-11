@@ -80,8 +80,8 @@ export async function handleRelayRequest(request: Request, pathname: string, con
   if (!updateRequestAllowed(request)) return fail("invalid_relay_request", "Use the relay controls from this app.", 403);
   // A relayed session would hold the relay it runs on; Portal visitors are refused in dispatch.ts (owner_only).
   if (context.peer.kind === "relay") return fail("local_required", "Control the relay from a direct connection to this PC.", 403);
-  // the account this PC is to join, named by the call that makes the code (docs/account.md, "A code made for an
-  // account"): a device that pairs with it is taken into that account alone. A header, as the two below
+  // the account this PC is to join, named by the call that makes the code (docs/relay.md, "Who gets
+  // in"): a device that pairs with it is taken into that account alone. A header, as the two below
   const account = pathname === "/api/relay/offer" || pathname === "/api/relay/code" ? request.headers.get("x-ovis-expect-account") : null;
   const invalidAccount = () => fail("invalid_account", "x-ovis-expect-account names no account id.", 400);
   try {

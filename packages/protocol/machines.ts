@@ -505,8 +505,9 @@ export interface SetupJob {
 }
 export type SetupAction = { action: "answer"; challenge_id: string; answer: string } | { action: "approve" } | { action: "cancel" } | { action: "start_headless" };
 /**
- * A device lost its access (docs/account.md, "On the PC"): revoked on this PC (`by` "pc", or the device that
- * revoked it), or removed by an account record (`by` the member that signed it). Told to driving streams only.
+ * A device lost its access: revoked on this PC (`by` "pc", or the device that revoked it; docs/relay.md, "Ending access"),
+ * or removed by an account record (`by` the member that signed it; docs/account.md, "Disconnect is the one control").
+ * Told to driving streams only.
  */
 export interface DeviceRemovedEvent {
   type: "device-removed";
@@ -529,7 +530,7 @@ export interface DevicePairedEvent {
   device_id: string;
   label: string;
   enrolled_at: string;
-  /** the account member that approved it from another device (docs/account.md, "Who may admit a device"); absent when approved on this PC or by a code */
+  /** the account member that approved it from another device (docs/account.md, "Another device can approve a new one, if you like"); absent when approved on this PC or by a code */
   approved_by?: { device_id: string; label: string };
 }
 /**
@@ -540,7 +541,7 @@ export interface DevicePairedSeenEvent {
   type: "device-paired-seen";
   event_id: string;
 }
-/** What a comparison asks for (docs/account.md, "Negotiation"): pairing this PC only, or joining the account. */
+/** What a comparison asks for (docs/relay.md, "Who gets in"): pairing this PC only, or joining the account. */
 export type PairingIntent = "pc" | "account";
 /**
  * An account join taken outside the pairing window, as this PC's own window lists it (GET /api/relay/joins): never its
@@ -592,8 +593,8 @@ export interface RemotePairingRequest {
   /** the new device's key (P-256 SPKI, base64url) from PAIR_REQUEST, bound by its commitment and the digits: what the approver signs an `add` for */
   key: string;
   /**
-   * Another PC of the account vouched for by an admission (`pair-intent-pc-vouched`, docs/account.md "Adding a PC of
-   * your account"): its intent stays `pc`, so nothing is signed for it, and the approver shows who is asking and checks
+   * Another PC of the account vouched for by an admission (`pair-intent-pc-vouched`, docs/relay.md "Who gets
+   * in"): its intent stays `pc`, so nothing is signed for it, and the approver shows who is asking and checks
    * the admission as for an account join. Absent from an older server, or when false.
    */
   vouched?: true;

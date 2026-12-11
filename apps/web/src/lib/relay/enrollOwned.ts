@@ -246,7 +246,7 @@ export async function enrollOwned(ports: EnrollPorts, opened: RelayTransport, se
       const again = sendAgainWhenBack({ before: sending, signal });
       // the PC takes an enrollment only from a session that signed in with the account key, which the ones above did not
       let signedIn = opened;
-      // the account's other PCs this device is in, read first for what they keep out (docs/account.md, "Enrolling a PC")
+      // the account's other PCs this device is in, read first for what they keep out
       const peers: RelayTransport[] = [];
       try {
         if (linking || fresh) signedIn = await open(offerOf(device), { store: enrollmentStore, label });

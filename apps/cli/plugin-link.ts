@@ -12,7 +12,7 @@
  *   once the six digits that device shows are typed (`watchFirstJoins`).
  * - `link --qr` (or `--print`), and `link` on a PC that takes no such admission: the same sign-in, then
  *   one QR code: a device signed in to that account that scans it puts this PC in the account, with nothing
- *   to type and nothing to approve here (docs/account.md, "Who may admit a device": a code admits whoever holds it).
+ *   to type and nothing to approve here (docs/relay.md, "Who gets in": a code admits whoever holds it).
  *   So the code is shown only on a terminal (or with `--print`), on a screen of its own that goes when it ends, for
  *   30 minutes at most (under the fleet preview, apps/host/platform/preview.ts: only on a terminal, `--print` too, and only once
  *   Enter was pressed there under the name of the account that signed in), and the command says which account this PC
@@ -25,7 +25,7 @@
  *   as they run out, until Ctrl+C.
  *
  * It talks only to a server on this machine (a loopback address): approving a device is an act of
- * the PC itself (docs/account.md, "Who may admit a device"), and the sign-in lives in this process.
+ * the PC itself (docs/relay.md, "Who gets in"), and the sign-in lives in this process.
  */
 import { hostname } from "node:os";
 import { isLoopbackHost } from "../host/services/access/access.ts";

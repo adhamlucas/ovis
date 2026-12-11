@@ -28,8 +28,8 @@ export async function handleAccountRequest(request: Request, pathname: string, c
   const fail = (code: string, message: string, status: number) => reply({ error: { code, message } }, status);
   const devices = context.services.devices;
   const peer = context.peer;
-  // a device that waits to link (it paired with a code made for a PC in no account; docs/account.md, "Who may admit
-  // a device") makes two calls here: it reads its own status, and sends its link
+  // a device that waits to link (it paired with a code made for a PC in no account; docs/relay.md, "Who gets
+  // in") makes two calls here: it reads its own status, and sends its link
   const waiting = peer.kind === "relay" && peer.device.provisional === true ? peer.device.id : null;
   // Old joiners (including watching devices) treat a 404 as an empty introduction.
   if (pathname === "/api/account/introduction" && request.method === "GET") {

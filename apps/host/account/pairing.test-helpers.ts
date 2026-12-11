@@ -168,7 +168,7 @@ export async function setUpFor(pc: Pc, account: string): Promise<void> {
 
 /**
  * What an app signed in to `account` does before it pairs with a code whose offer carries the mark: it lists the PC in
- * its account and posts an admission for `device`'s key at it, quiet or ringing (docs/account.md, "The account's word").
+ * its account and posts an admission for `device`'s key at it, quiet or ringing (docs/relay.md, "Who gets in").
  * `server`: the PC it names, this one by default. On a PC whose clock a test moves by hand, that clock is moved on to
  * when the PC may next read the account service, so a link sent after this is judged at once.
  */

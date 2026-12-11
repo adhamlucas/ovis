@@ -22,8 +22,8 @@ export interface LogoutIo {
 }
 
 /**
- * `ovis logout`: this PC leaves its Ovis account. The PC's account is cleared only with every row (docs/account.md,
- * "Revoke all"; apps/host/account/pc-binding.ts), so this is Revoke all, said as leaving the account and asked for with a
+ * `ovis logout`: this PC leaves its Ovis account. The PC's account is cleared only with every row (docs/guide.md,
+ * "In a terminal"; apps/host/account/pc-binding.ts), so this is Revoke all, said as leaving the account and asked for with a
  * typed yes at a terminal. Only once that went through is the PC taken off the account's list (`leave`); a service
  * from before that route keeps listing it, and the command says to remove it in the app.
  */

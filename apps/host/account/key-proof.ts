@@ -1,5 +1,5 @@
 /**
- * Pairing by proving a key (docs/account.md, "Confirmed on this PC"), for a relay session on a PC with screen proof:
+ * Pairing by proving a key (docs/relay.md, "Frames": `KEY_CHALLENGE`, `KEY_PROVE`, `KEY_PENDING`), for a relay session on a PC with screen proof:
  * the device names its key with the code, the code is checked and one use of it held for that key, the PC then makes a
  * challenge, the device proves the key over it once, and waits until the PC's screen approves that very key by its
  * fingerprint. Only then is a row written, through Track A's admission (admitConfirmed), which sets the row's origin

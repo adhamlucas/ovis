@@ -302,7 +302,7 @@ export class DeviceEnrollment {
       : id !== undefined && this.ports.has(id);
     if (collision) { this.ports.noteRelayFailure(approval.path, now); return null; }
     if (admit && this.isNewKey(publicKey) && !admit()) return null;
-    // another PC of the account's server only watches here (docs/account.md, "Adding a PC of your account"): it is one row for
+    // another PC of the account's server only watches here: it is one row for
     // every device of that PC, and a Revoke or block of one of them here cannot reach it through that PC
     const role = approval.path === "vouched" ? "watch" : "drive";
     const paired = this.enrollRelay(label, publicKey, now, false, { addedBy: approval.addedBy, approvedIn: approval.addedBy === undefined ? undefined : this.ports.approverAccount(approval.addedBy) ?? undefined, digits: true, pairingHere, role, kind: approval.path === "vouched" ? "computer" : approval.kind }, id);

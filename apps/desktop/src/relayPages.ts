@@ -1,6 +1,6 @@
 /**
  * The app's window opens the account's other PCs itself, through the Ovis relay, with the key its own sign-in registered
- * (apps/web/src/lib/account/desktopPcs.ts, docs/account.md "The desktop app"): the same page code app.ovis.sh runs, on each PC's
+ * (apps/web/src/lib/account/desktopPcs.ts, docs/account.md "The desktop app opens a saved relay pairing immediately"): the same page code app.ovis.sh runs, on each PC's
  * page of this app's server (`/s/<id>/`). Its server's policy admits no relay, so this window's own session adds Ovis's
  * relays to `connect-src` of that server's pages, and `blob:` to `media-src` and `frame-src` for the files such a page
  * fetches over the relay (packages/protocol/web-policy.ts, SHELL_SOURCES). The server's header is left as it is for any browser, LAN

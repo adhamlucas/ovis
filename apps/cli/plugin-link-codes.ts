@@ -157,8 +157,8 @@ interface Joining {
  * the run ends; three codes at most; and never shown again once a device paired. It ends well only once this PC is
  * in the account that signed in, with that account's other devices in, and names the device that added it.
  *
- * The code is asked for for the account that signed in (`x-ovis-expect-account`; docs/account.md, "A code made for an
- * account"), and is taken only when the PC's answer repeats that account. A device that pairs with such a code is in
+ * The code is asked for for the account that signed in (`x-ovis-expect-account`; docs/relay.md, "Who gets
+ * in"), and is taken only when the PC's answer repeats that account. A device that pairs with such a code is in
  * no list until it linked itself into that account (one of another account, or signed in to none, is turned away),
  * and the PC ends the code itself once it is in the account: so a device that shows in the list did not come by that
  * code, and ends nothing. The code's id tells, at every look, whether it is still the pending one; one that ended

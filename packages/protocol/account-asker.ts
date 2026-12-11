@@ -1,5 +1,5 @@
 /**
- * Who is asking (docs/account.md, "Who is asking"): what an approval shows of a device the person
+ * Who is asking (docs/guide.md, "Signing in a PC"): what an approval shows of a device the person
  * cannot see, against a phished device code (RFC 8628 section 5.4). The system the device says it
  * runs, and the approximate place the account service saw its request come from (Cloudflare's
  * country and city, never the address).

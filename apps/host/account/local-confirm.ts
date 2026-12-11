@@ -1,5 +1,5 @@
 /**
- * Proof from this PC's own screen (docs/account.md, "Confirmed on this PC"): one named act, asked for by whoever
+ * Proof from this PC's own screen: one named act, asked for by whoever
  * may ask, answered on a screen of this PC that no caller of Ovis' routes can supply, and used up once by the code
  * that does the act. Only two paths answer one: the desktop-owner channel, a descriptor the desktop app that started
  * this server holds the other end of, and the local confirm listener, a page on 127.0.0.1 of its own that is not

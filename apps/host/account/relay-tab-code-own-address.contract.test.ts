@@ -1,6 +1,6 @@
 /**
- * The code of the relay tab's QR code at this PC's own address (POST /api/devices/pair; docs/account.md, "Who may
- * admit a device"): it is redeemed through the relay only.
+ * The code of the relay tab's QR code at this PC's own address (POST /api/devices/pair; docs/relay.md, "Who gets
+ * in"): it is redeemed through the relay only.
  */
 import { afterEach, expect, test } from "bun:test";
 import { linkRecord, pairingPc, sendLink, setUpFor, signedInWith, vouchFor, type Answer, type Pc } from "./pairing.test-helpers.ts";

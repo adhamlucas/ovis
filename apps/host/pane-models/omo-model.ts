@@ -1,6 +1,6 @@
 /**
  * An OmO terminal's model and thinking level, through its control socket (omo-control.ts), whose session controls run
- * the pane's own paths (senpi docs/rpc.md, "terminal control"): `get_available_models` and `get_state` to read, and
+ * the pane's own paths (senpi/docs/rpc.md, "terminal control"): `get_available_models` and `get_state` to read, and
  * `set_model` (this session only, on a terminal endpoint) and `set_thinking_level` with `scope: "turn"` (this session
  * only, as `/efforts` sends it in command-data-send.ts) to change. A model is named `<provider>/<id>`.
  */

@@ -48,7 +48,7 @@ export interface DeviceSignInOptions {
   readonly wait?: (ms: number, signal: AbortSignal) => Promise<void>;
   readonly lock?: AccountLock;
   readonly provider?: DeviceSignInProvider;
-  /** what this device is, for the link page's confirmation (docs/account.md, "Who is asking"); a provider's own device page takes none */
+  /** what this device is, for the link page's confirmation (docs/guide.md, "Signing in a PC"); a provider's own device page takes none */
   readonly requester?: { readonly label: string; readonly os: AccountOs | null };
   /**
    * the service said it links a sign-in by its verified email (OfferedProviders.emailLink): only then does a first

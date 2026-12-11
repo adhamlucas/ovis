@@ -140,7 +140,7 @@ export function DevicesPage({ auth, security, onSignOut, onRevokedAll, machines,
     return () => window.removeEventListener(ACCOUNT_QR_WATCH_EVENT, open);
   }, [tellsQrNotice]);
   // a new device joins by signing in only to a PC in the account this browser is signed in to (docs/account.md
-  // "Joining through the account")
+  // "A device joins by signing in")
   const [pcAccount, setPcAccount] = useState<string | null>(null);
   const [pcAddFromAccount, setPcAddFromAccount] = useState<PcAccountStatus["pcAddFromAccount"]>();
   useEffect(() => {

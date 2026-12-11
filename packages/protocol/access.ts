@@ -162,7 +162,7 @@ export interface PairedDevice {
    * no `account_key`: that names a devices.json member, whose key signs removes on this PC
    */
   readonly account_device_key?: string;
-  /** account members only, and only to a caller that may drive (docs/account.md, "Account members") */
+  /** account members only, and only to a caller that may drive */
   readonly account?: string;
   /** that member's account key: its `relay_public_key`, which is public */
   readonly account_key?: string;
@@ -204,7 +204,7 @@ export interface PairingCode {
 
 /**
  * What POST /api/relay/code and POST /api/relay/offer add to their answer for a code made for an account
- * (`x-ovis-expect-account`; docs/account.md, "A code made for an account"). An older PC answers neither field.
+ * (`x-ovis-expect-account`; docs/relay.md, "Who gets in"). An older PC answers neither field.
  */
 export interface AccountPairing {
   /** the account the call named: only a device that links itself into it becomes a device of this PC */

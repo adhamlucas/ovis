@@ -1,5 +1,5 @@
 /**
- * How a device joined the PC's account (docs/account.md, "How a device joined"): the mark a link leaves on the row,
+ * How a device joined the PC's account: the mark a link leaves on the row,
  * the members /api/account/status lists under `own_word`, and the two groups the PC's own health answer tells its
  * owner. No test sleeps: the clock a waiting device is bounded on is moved by hand, and nothing here moves it.
  */

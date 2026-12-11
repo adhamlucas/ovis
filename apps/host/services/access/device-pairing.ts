@@ -212,8 +212,8 @@ export class DevicePairing {
   }
 
   /**
-   * The code of an offer asked for with `x-ovis-expect-account: <account>` (docs/account.md, "A code made for an
-   * account"): the code pending when that was made for the same account, else a fresh one (startAccountPairing).
+   * The code of an offer asked for with `x-ovis-expect-account: <account>` (docs/relay.md, "Who gets
+   * in"): the code pending when that was made for the same account, else a fresh one (startAccountPairing).
    * `want`: the id of the code pending to carry; `new` asks for a fresh one. An id that names no code this offer can
    * carry starts none (PairingGoneError): a fresh code would replace the one pending, which another run may have made
    * since, with the devices that wait under it. `by` as in startPairing.

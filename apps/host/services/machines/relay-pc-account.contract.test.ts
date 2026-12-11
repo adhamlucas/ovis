@@ -23,8 +23,8 @@ import { rotateRelayIdentity } from "../../relay/identity.ts";
 import type { RelayPcKey } from "./relay-pc.ts";
 import { bounded, deferred, relayConnection } from "../../relay/test-helpers.ts";
 
-// Add a connection → Ovis relay → Add, between two real servers on a local relay (docs/account.md, "Adding a PC of
-// your account"): PC A's server pairs with PC B of the same account, vouched for by an admission its page posted, and
+// Add a connection → Ovis relay → Add, between two real servers on a local relay (docs/remote-pcs.md, "Through the
+// relay"): PC A's server pairs with PC B of the same account, vouched for by an admission its page posted, and
 // B lets it in only once a drive member verifies the source PC and allows this request.
 
 const cleanup: (() => void | Promise<void>)[] = [];

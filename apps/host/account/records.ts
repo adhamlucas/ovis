@@ -1,6 +1,6 @@
 /**
- * Applying account records to this PC's devices.json (docs/account.md, "Account members" and
- * "Records"). The device list stays the only authority: a record changes it only when its signer is
+ * Applying account records to this PC's devices.json (docs/account.md, "PC API").
+ * The device list stays the only authority: a record changes it only when its signer is
  * a drive member of this PC's account, and never lets a removed key back in.
  */
 import { AccountRecordError, ACCOUNT_RECORDS_MAX, parseAccountRecord, verifyAccountRecord, type AccountRecord, type LinkRecord } from "../../../packages/crypto/account-records.ts";
@@ -11,7 +11,7 @@ import type { Vouch } from "./mailbox.ts";
 
 export type RecordRefusal = "record_invalid" | "signature_invalid" | "account_mismatch" | "signer_not_member" | "tombstoned" | "link_not_owner" | "account_unavailable" | "enrolling" | "removal_pending" | "older_device" | "closed";
 
-/** What holds an `add` back on this PC (mailbox.ts `gates`, docs/account.md "Enrolling a PC"). */
+/** What holds an `add` back on this PC (mailbox.ts `gates`). */
 export interface AddGates {
   /** A flag-on mailbox keeps signed adds pending until its whole snapshot commits. */
   readonly deferAdd?: (record: AccountRecord) => boolean;
@@ -169,7 +169,7 @@ function look(store: DeviceStore, link: LinkRecord, deviceId: string, arrival: L
     return { refused: "account_mismatch", message: SET_UP_FOR_NO_ACCOUNT };
   }
   // while such a code lives, the account it is for must vouch for the key of every link, and always for the link of a
-  // row that paired with one (docs/account.md, "The account's word")
+  // row that paired with one (docs/relay.md, "Who gets in")
   return { waits, expected, vouching: (waits || arrival.pinned !== null) && expected !== null };
 }
 

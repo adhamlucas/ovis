@@ -34,7 +34,7 @@ export async function thisPcAccount(): Promise<string | null> {
 
 /**
  * The account this PC belongs to (null while it is in none), and whether it still waits for its first member's
- * enrollment (docs/account.md, "Enrolling a PC"): until that ends, the account's other devices are not let in.
+ * enrollment: until that ends, the account's other devices are not let in.
  */
 export async function thisPcMembership(): Promise<{ readonly account: string | null; readonly enrolling: boolean }> {
   const status = await pcAccountStatus(apiFetch);

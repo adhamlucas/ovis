@@ -125,7 +125,7 @@ export async function pair(args: readonly string[], parts?: Awaited<ReturnType<t
 }
 
 /**
- * The PC's terminal is the PC itself, so this is approval on this PC (docs/account.md, "Who may admit a device"): the
+ * The PC's terminal is the PC itself, so this is approval on this PC (docs/relay.md, "Who gets in"): the
  * devices waiting with their digits, and the account joins this PC's own route lists (GET /api/relay/joins, as its own
  * window's card does), each let in with all six digits its device shows typed here: one a member could also approve
  * (#28), and a first join, which only this PC may let in (the first device that opens a PC added in one press).

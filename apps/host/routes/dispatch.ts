@@ -407,7 +407,7 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
   // a repository's checkouts are its folders' paths and branches, those not open in herdr too; the worktree
   // dialog that lists them is a drive feature, and the sidebar names a branch only for a driving device (#2250)
   const worktreeList = /^\/api\/(?:machines\/[^/]+\/)?worktree\/(?:list|inventory)$/.test(pathname);
-  // the digits of a waiting comparison are what approving it takes (docs/account.md, "Who may admit a device")
+  // the digits of a waiting comparison are what approving it takes (docs/relay.md, "Who gets in")
   const pairingDigits = pathname === "/api/relay/pairings";
   // a device that waits to link (it paired with a code made for a PC in no account) has the role with the fewest
   // rights, and sends one mutation: its own link, which makes it a device (apps/host/account/routes.ts). Its relay
@@ -486,8 +486,8 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
     setRequestRoute("owner-refusal");
     return jsonResponse({ error: { code: "owner_only", message: "Add PCs from your Tailscale on this PC itself, or from a device paired with it directly." } }, 403);
   }
-  // Another PC of the account is paired with this PC's server by a device that drives this PC (docs/account.md, "Adding a
-  // PC of your account"): a window direct to it, or a device paired with it over the relay, which is how the hosted shell
+  // Another PC of the account is paired with this PC's server by a device that drives this PC (docs/remote-pcs.md, "Through
+  // the relay"): a window direct to it, or a device paired with it over the relay, which is how the hosted shell
   // and the phone reach this PC at all. Their account sign-in posts the admission that vouches for this PC, and a member
   // still picks the digits on the other PC. An open LAN window or a Portal visitor has no such sign-in and must not have
   // this PC pair itself with whatever PC they name; a watching device is refused above and in machine-api.ts (read_only).

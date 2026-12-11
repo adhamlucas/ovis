@@ -324,8 +324,8 @@ export class AccountService {
   }
 
   /**
-   * A proof by `key`, the key this sign-in registered (signInKey.ts), for adding `serverId` (docs/account.md, "In one
-   * press"): the service's single-use challenge (POST /v1/pcs/challenge), signed over pcAddSigningBytes. Null when the
+   * A proof by `key`, the key this sign-in registered (signInKey.ts), for adding `serverId` (docs/relay.md, "A PC with
+   * no screen"): the service's single-use challenge (POST /v1/pcs/challenge), signed over pcAddSigningBytes. Null when the
    * service gives no challenge (404: one from before key proofs, or Step 2 off; 403 `own_sign_in_required`: a device code's
    * sign-in, which the add then refuses as before).
    */

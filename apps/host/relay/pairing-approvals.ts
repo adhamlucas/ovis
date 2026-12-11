@@ -68,7 +68,7 @@ function decoys(digits: string): [string, string, string] {
  * The phones waiting for approval after both screens showed the same digits (server/relay/session.ts).
  * Held in memory only: a restart drops them with their sessions. The PC's own windows hear of every
  * change with the digits (`relay-pairings`); eligible driving devices connected through the relay hear
- * of it with three candidates instead (`remote-pairings`, docs/account.md "Who may admit a device").
+ * of it with three candidates instead (`remote-pairings`, docs/account.md, "Another device can approve a new one, if you like").
  *
  * The pairing window itself is kept in `path` when one is given, so a PC that restarts (an update)
  * while it waits to be added still takes the comparison it asked for: never past the ten minutes it

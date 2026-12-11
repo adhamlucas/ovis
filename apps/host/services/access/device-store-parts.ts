@@ -38,7 +38,7 @@ export type KeyRemovedCause = "revoke" | "remove" | "block" | "revoke_all";
 export const VOUCHED: ReadonlySet<unknown> = new Set<JoinedBy>(["code", "service"]);
 
 /**
- * The three ways relay pairing failures are counted (docs/account.md, "Who may admit a device"): codes
+ * The three ways relay pairing failures are counted (docs/relay.md, "Who gets in"): codes
  * and comparisons for this PC alone, comparisons asking to join the account, and another PC of the
  * account vouched for, so a flood of one kind cannot pause the others.
  */

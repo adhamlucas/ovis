@@ -455,7 +455,7 @@ export function firstJoinLead(join: OwnJoin, account: string | null | undefined)
 /**
  * `ovis approve` for the account joins this PC's own window lists: the PC's terminal is the PC itself, so it asks as
  * that window does (apps/web/src/components/OwnJoins.tsx OwnJoinCard). A join a member could also approve (#28) and a first
- * join, which nobody but this PC may let in (docs/account.md, "Who may admit a device"), are both let in only by all six
+ * join, which nobody but this PC may let in (docs/relay.md, "Who gets in"), are both let in only by all six
  * digits the new device shows, typed here: none are shown, three are not enough. The PC compares them
  * (pairing-approvals.ts decideTyped), and one wrong entry ends that join; the device may ask again. Enter by itself
  * leaves it waiting until its own deadline. A locked or strict PC refuses, and nothing more is asked. What is not a

@@ -551,7 +551,7 @@ function admitRelays(): void {
 /**
  * The server's own pages in this app's windows send the launch's secret with each request and socket to that server, so
  * it can tell them from any other program on this PC that reaches its loopback address: only they may open, sign for
- * and drive the account PCs the window opened (docs/account.md "The desktop app"). Never to another address, and never
+ * and drive the account PCs the window opened (docs/account.md "The desktop app opens a saved relay pairing immediately"). Never to another address, and never
  * from a file the server shows at its address (an opaque origin).
  */
 function markOwnWindow(): void {

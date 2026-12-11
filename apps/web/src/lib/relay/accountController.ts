@@ -673,7 +673,7 @@ export function createAccountController(mount: RelayShellMount, view: {
           if (error instanceof SignedOutError) throw new ConsentChangedError();
           signal.throwIfAborted();
           console.warn("Ovis: this PC could not be listed in the account before pairing", error instanceof AccountServiceError ? error.code : error instanceof Error ? error.name : error);
-          // refused for the sign-in itself (an old one with no key to prove, docs/account.md "In one press"): the failure
+          // refused for the sign-in itself (an old one with no key to prove, docs/relay.md "A PC with no screen"): the failure
           // screen signs in again right there, and the same pairing goes on after it
           if (error instanceof AccountServiceError && error.code === "session_not_fresh") throw new AdmissionRefusedError("sign-in");
           throw new AdmissionRefusedError(error instanceof AccountServiceError && error.status === 429 ? "busy" : error instanceof AccountServiceError && error.status < 500 ? "refused" : "unanswered");

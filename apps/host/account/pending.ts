@@ -1,5 +1,5 @@
 /**
- * Pending redemptions (docs/account.md, "Confirmed on this PC"): a code redeemed on a PC with screen proof admits
+ * Pending redemptions (`KEY_PENDING` in docs/relay.md, "Frames"): a code redeemed on a PC with screen proof admits
  * nobody. The device names its key first; only then does the PC make a challenge, so the key cannot be chosen to show
  * a wanted fingerprint. The device proves the key over that challenge once, and waits in memory until the PC's screen
  * approves that one key by its fingerprint, declines it, or it runs out. A restart ends them all.
