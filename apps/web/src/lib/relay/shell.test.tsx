@@ -16,7 +16,7 @@ import { exportPublicKey, generateKeyPair, openDaemonSecureChannel, type Transpo
 import { RelaySession } from "../../../../host/relay/session.ts";
 import { bounded, relayDevice, relayFixture } from "../../../../host/relay/test-helpers.ts";
 import { unitHerdrOnly } from "../../../../../scripts/test-herdr.ts";
-import { encodeOffer } from "../../../../../packages/mux/relay-offer.ts";
+import { encodeOffer, type RelayOffer } from "../../../../../packages/mux/relay-offer.ts";
 import { deriveServerId } from "../../../../../packages/crypto/relay-server-proof.ts";
 import { RelayShell, type RelayShellProps } from "../../components/RelayShell.tsx";
 import { usePagePcWorking } from "../../components/PagePcs.tsx";
@@ -25,7 +25,8 @@ import { beginSignIn } from "../../../../../packages/account/signin.ts";
 import { memoryAccountStore, newKey, type AccountStore } from "../../../../../packages/account/store.ts";
 import { getTransport, nativeTransport, setTransport } from "../transport.ts";
 import type { RelayDevice, ShellDeviceStore } from "./device.ts";
-import { ACCOUNT_READ_WAIT_MS, ACCOUNT_STEPS_WAIT_MS, DIRECTORY_HINT_WAIT_MS, mountRelayShell, type RelayShellMount } from "./shell.tsx";
+import { ACCOUNT_READ_WAIT_MS, mountRelayShell, type RelayShellMount } from "./shell.tsx";
+import { ACCOUNT_STEPS_WAIT_MS, DIRECTORY_HINT_WAIT_MS } from "./shellConnect.ts";
 import { openRelayTransport, RelayTransport, type RelayTransportOptions } from "./transport.ts";
 import { RelayAdmissionTimeoutError, RelayPcOfflineError, RelayUnreachableError, SecurityOfferChangedError } from "./channel.ts";
 import { readRemovals } from "./removedPcs.ts";
@@ -3207,6 +3208,35 @@ describe("the hosted shell's front page", () => {
     expect(selfCalls).toEqual([undefined]);
   });
 
+  // the relay finds this PC's own page's PC absent while the open still waits for it: a directory relay hint found
+  // meanwhile opens the PC again over that relay, before the page says it is off
+  it("reopens a scoped saved PC over its directory relay hint when the relay finds the PC absent while the open waits", async () => {
+    const row = accountRow({ label: "Seoul Box", relay: AP, last_seen_at: new Date().toISOString() });
+    const server_public_key = exportPublicKey(Uint8Array.from(row.public_key.match(/../g)!, (p) => parseInt(p, 16)));
+    const ec = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]);
+    const saved: RelayDevice = { server_id: row.server_id, server_public_key, name: row.label, relay: "wss://relay.ovis.sh", device_id: "paired", private_key: ec.privateKey, public_spki: "fixture", label: "Phone" };
+    const { accountStore } = await registeredSignIn();
+    const calls: (readonly string[] | undefined)[] = [];
+    const reopened = Promise.withResolvers<void>();
+    void mountRelayShell(mountFor({
+      entryUrl: `https://app.ovis.sh/s/${row.server_id}/`,
+      store: deviceStore([saved]),
+      accountStore,
+      accountService: SERVICE,
+      accountProviders: ["github"],
+      accountFetch: directoryOf([row]),
+      open: (_offer, options) => {
+        calls.push(options?.extraRelays);
+        if (calls.length > 1) { reopened.resolve(); return Promise.reject(new RelayPcOfflineError()); }
+        // the relay took the page and found nobody for the PC: the open keeps waiting until this page ends it
+        options?.onAssigned?.(false);
+        return new Promise<never>((_resolve, reject) => { options?.signal?.addEventListener("abort", () => reject(options.signal?.reason), { once: true }); });
+      },
+    }));
+    await reopened.promise;
+    expect(calls).toEqual([undefined, [AP]]);
+  });
+
   it("does not let an overlapping directory refresh restore paired: true after forgetSaved completes", async () => {
     const row = accountRow({ label: "Overlap Box", last_seen_at: new Date().toISOString() });
     const server_public_key = exportPublicKey(Uint8Array.from(row.public_key.match(/../g)!, (p) => parseInt(p, 16)));
@@ -3601,5 +3631,66 @@ describe("the hosted shell's front page", () => {
     last().onForgetSaved?.(row.server_id);
     await until(() => last().pcStatus?.get(row.server_id)?.kind === "answered", "directory Seoul row answered after Forget");
     expect(forgetProbed).toEqual(["wss://relay.ovis.sh", AP]);
+  });
+
+  // the mount's callbacks are its caller's: the shell calls each as a plain function, so a regular function handed in
+  // gets no receiver, whichever part of the shell calls it
+  describe("the mount's callbacks", () => {
+    class Admitted extends RelayTransport {
+      override get server() { return { version: "1.0.0", relayProtocol: RELAY_PROTOCOL }; }
+      override get route() { return undefined; }
+      override async fetch() { return Response.json({ managed: false }); }
+    }
+    /** `act` as a regular function that keeps the receiver of each call in `receivers` */
+    const unbound = <A extends unknown[], R>(receivers: unknown[], act: (...args: A) => R) =>
+      function (this: unknown, ...args: A): R { receivers.push(this); return act(...args); };
+    const launch = (): void => { sessionStorage.removeItem("ovis-launched"); setShellRoute({ visited: undefined }); };
+
+    it("opens a PC, counts the open and moves to another PC when it goes away, each with no receiver", async () => {
+      const { server_id, server_public_key } = keyFor(), [b, c] = ["b".repeat(32), "c".repeat(32)];
+      const [mine, ...rest] = await pcs(server_id, b, c);
+      const transport = new Admitted({ v: 1, server_id, server_public_key, relay: AP });
+      const opens: unknown[] = [], counts: unknown[] = [], replaces: unknown[] = [], moves: string[] = [];
+      let away: (() => void) | undefined, apps = 0;
+      await mountRelayShell(mountFor({
+        entryUrl: `https://app.ovis.sh/s/${server_id}/`, store: deviceStore([{ ...mine!, server_public_key }, ...rest]), shellVersion: "1.0.0", checkPc: answering([b]),
+        open: unbound(opens, async (_offer: RelayOffer, given?: RelayTransportOptions) => { away = given?.onPcAway; return transport; }),
+        countOpen: unbound(counts, () => {}), replace: unbound(replaces, (path: string) => { moves.push(path); }),
+        renderApp: () => { apps++; return { render() {}, unmount() {} }; }, pendingPush: { get: async () => undefined, clear: async () => {} },
+      }));
+      try {
+        await until(() => apps === 1, "the app");
+        away?.();
+        await until(() => moves.length > 0, "the move");
+        expect({ moves, opens, counts, replaces }).toEqual({ moves: [`/s/${c}/`], opens: [undefined], counts: [undefined], replaces: [undefined] });
+      } finally { transport.close(); }
+    });
+
+    it("sends a launch to the saved PC that answers with no receiver", async () => {
+      const pc = keyFor(), [saved] = await pcs(pc.server_id), went: string[] = [], receivers: unknown[] = [];
+      launch();
+      await mountRelayShell(mountFor({ store: deviceStore([{ ...saved!, ...pc }]), checkPc: answering(), navigate: unbound(receivers, (path: string) => { went.push(path); }) }));
+      expect({ went, receivers }).toEqual({ went: [`/s/${pc.server_id}/`], receivers: [undefined] });
+    });
+
+    it("opens the failed row Check again found answering with no receiver", async () => {
+      const pc = keyFor(), [saved] = await pcs(pc.server_id), went: string[] = [], receivers: unknown[] = [];
+      keepOpenFailure(pc.server_id, "pc-unresponsive");
+      try {
+        await mountRelayShell(mountFor({ store: deviceStore([{ ...saved!, ...pc }]), checkPc: answering(), navigate: unbound(receivers, (path: string) => { went.push(path); }) }));
+        last().onCheckPc!(pc.server_id);
+        await until(() => went.length > 0, "the failed row opened after answering");
+        expect({ went, receivers }).toEqual({ went: [`/s/${pc.server_id}/`], receivers: [undefined] });
+      } finally { dropKeptPcFacts(); }
+    });
+
+    it("sends a launch whose PC turned out off back to the front page with no receiver", async () => {
+      const { server_id, server_public_key } = keyFor(), [saved] = await pcs(server_id);
+      const went: string[] = [], receivers: unknown[] = [], opens: unknown[] = [];
+      await issueLaunch(browser.accountStore, { launchedPc: server_id });
+      await mountRelayShell(mountFor({ entryUrl: `https://app.ovis.sh/s/${server_id}/`, store: deviceStore([{ ...saved!, server_public_key }]),
+        navigate: unbound(receivers, (path: string) => { went.push(path); }), open: unbound(opens, async (): Promise<never> => { throw new RelayPcOfflineError(); }) }));
+      expect({ went, receivers, opens }).toEqual({ went: ["/"], receivers: [undefined], opens: [undefined] });
+    });
   });
 });
