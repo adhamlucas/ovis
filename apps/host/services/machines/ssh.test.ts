@@ -340,8 +340,9 @@ describe.skipIf(process.platform === "win32")("SSH without connection sharing", 
           socket.end("HTTP/1.1 200 OK\r\ncontent-length: 2\r\nconnection: close\r\n\r\n{}");
         } } });
         cleanups.push(() => squatter.stop(true));
-        const opened = forward(port, remotePort);
-        await writeFile(gate, "\n");
+        // ssh's refusal can come back before the gate's write does: the forward is awaited from the start, never left
+        // unobserved, or its rejection is an unhandled one
+        const [opened] = await Promise.all([forward(port, remotePort), writeFile(gate, "\n")]);
         return opened;
       };
       const manager = new MachineManager(join(root, "manager"), {} as PushService, {} as CompletionTracker);
