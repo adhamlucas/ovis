@@ -17,7 +17,7 @@
 import { sha256 } from "@noble/hashes/sha2.js";
 import { concatBytes, utf8ToBytes } from "@noble/hashes/utils.js";
 
-/** How long both people have, from PAIR_REQUEST, to compare the digits and approve; under the relay's 120 s idle close (apps/relay/core.ts IDLE_MS). */
+/** How long both people have, from PAIR_REQUEST, to compare the digits and approve; under the relay's 120 s idle close (apps/relay/room-wire.ts IDLE_MS). */
 export const PAIR_APPROVAL_MS = 90_000;
 export const PAIR_NONCE_BYTES = 32;
 

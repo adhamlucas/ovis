@@ -23,8 +23,8 @@ import { parsePairRequest, type PairSocketRequest } from "./pair-room.ts";
 import { SERVER_KEY_INVALID, SERVER_KEY_MISMATCH, SERVER_PROOF_CLOSE, SERVER_PROOF_MS, SERVER_PROOF_REQUIRED, deriveServerId, proofKey, serverChallenge, verifyServerProof } from "../../packages/crypto/relay-server-proof.ts";
 import { RELAY_CLIENTS_FULL, RELAY_NEW_SESSIONS_CLOSE, RELAY_NEW_SESSIONS_REFUSED, RELAY_OVER_CAP_CLOSE, RELAY_OVER_CAP_REFUSED, RELAY_PASS_CLOSE, RELAY_PASS_EXPIRED, RELAY_PASS_HEADER, RELAY_PASS_INVALID, RELAY_PASS_REQUIRED, RELAY_PASS_SKEW_S, RELAY_PENDING_FULL } from "../../packages/protocol/relay-pass.ts";
 import { checkPass, passMayHold, passMode, passNotice, type PassPolicy, type PassResult, type PassState } from "./pass.ts";
+import { IDLE_MS, KEEPALIVE_PING, KEEPALIVE_PONG, WIRE_VERSION, passRefusal } from "./room-wire.ts";
 
-export const WIRE_VERSION = "1";
 /** clients the PC has answered, one server_id may have at once */
 export const MAX_CLIENTS = 8;
 /** clients one server_id may have that the PC has not answered yet (waiting for their data socket, or for its first frame) */
@@ -52,10 +52,6 @@ export const HANDSHAKE_MS = 15_000;
  * keepalives or not; the app itself gives up after 15 s (apps/web/src/lib/relay/channel.ts PC_ANSWER_MS)
  */
 export const OFFLINE_WAIT_MS = 30_000;
-export const IDLE_MS = 120_000;
-/** On Cloudflare the runtime answers this keepalive itself, without waking the Durable Object. */
-export const KEEPALIVE_PING = '{"type":"ping"}';
-export const KEEPALIVE_PONG = '{"type":"pong"}';
 export const USAGE_REPORT_MS = 5 * 60_000;
 const SEEN_WRITE_MS = 30_000;
 
@@ -265,12 +261,6 @@ export async function admit(request: Request, address: string, limiters?: Limite
   const serverId = "kind" in socket ? socket.key?.server_id : pcServerId;
   if (!policy || policy.mode === "off" || serverId === undefined) return socket;
   return { ...socket, pass: pass ?? await checkPass(policy, header, serverId, Date.now()) };
-}
-
-/** Why a PC socket or a pairing host must close at once for its pass (`enforce` and no pass that holds), or null. */
-export function passRefusal(socket: Pick<SocketRequest, "role" | "pass"> | PairSocketRequest, policy: PassPolicy | undefined, now: number): string | null {
-  if (!policy || socket.role === "client" || socket.role === "guest" || passMode(policy, now) !== "enforce") return null;
-  return socket.pass?.state === "ok" ? null : socket.pass?.reason ?? RELAY_PASS_REQUIRED;
 }
 
 /** A room's relay pass authorization: the latest expiry any of its proven PC sockets' passes gave, that pass's key id, and whether it allows no new client sessions. */

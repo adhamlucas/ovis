@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { startBunRelay, type BunRelay } from "./bun.ts";
-import { IDLE_MS, KEEPALIVE_PING, KEEPALIVE_PONG } from "./core.ts";
+import { IDLE_MS, KEEPALIVE_PING, KEEPALIVE_PONG } from "./room-wire.ts";
 import { PAIR_CLOSE, PAIR_GUESTS_PER_ROOM, PAIR_MAX_FRAME, ATTEMPT_BYTES } from "./pair-room.ts";
 import { Peer, newServer, type TestServer } from "./relay-test-client.ts";
 import { PAIR_ATTEMPT_BYTES, PAIR_CLOSE as SHARED_PAIR_CLOSE } from "../../packages/crypto/relay-pair-code.ts";

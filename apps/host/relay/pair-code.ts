@@ -25,7 +25,7 @@ import type { RelayIdentity } from "./identity.ts";
 export const PAIR_CODE_ATTEMPT_MS = 20_000;
 const NAMEPLATE_TRIES = 5;
 const REOPEN_MS = 1000;
-/** under the relay's 120 s idle close (apps/relay/core.ts IDLE_MS), so a code nobody tries keeps its nameplate */
+/** under the relay's 120 s idle close (apps/relay/room-wire.ts IDLE_MS), so a code nobody tries keeps its nameplate */
 const KEEPALIVE_MS = 30_000;
 const PAIR_CODE_HOLD_MS = 60_000;
 const KEEPALIVE_PING = '{"type":"ping"}';

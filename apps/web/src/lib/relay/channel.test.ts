@@ -12,7 +12,7 @@ import type { RelayOffer } from "../../../../../packages/mux/relay-offer.ts";
 import { exportPublicKey, generateKeyPair, openDaemonSecureChannel } from "../../../../../packages/mux/relay-e2ee.ts";
 import type { SecureChannel, Transport } from "../../../../../packages/mux/relay-e2ee.ts";
 import { decodeFrame, encodeFrame, FrameType, LIMITS_V1, MuxProtocolError } from "../../../../../packages/mux/relay-mux.ts";
-import { KEEPALIVE_PING, KEEPALIVE_PONG } from "../../../../relay/core.ts";
+import { KEEPALIVE_PING, KEEPALIVE_PONG } from "../../../../relay/room-wire.ts";
 import type { MuxFrame } from "../../../../../packages/mux/relay-mux.ts";
 import { MuxEngine } from "../../../../../packages/mux/relay-mux-engine.ts";
 import type { RelayChannelOptions } from "../../../../../packages/mux/relay-channel.ts";

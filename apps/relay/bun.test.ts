@@ -5,7 +5,8 @@ import { passPolicy } from "./pass.ts";
 import { RELAY_PASS_HEADER, signRelayPass } from "../../packages/protocol/relay-pass.ts";
 import { relayPassFromArgs } from "./bun-limits.ts";
 import { SERVER_PROOF_CLOSE, answerServerChallenge } from "../../packages/crypto/relay-server-proof.ts";
-import { BUFFER_FRAMES, CLOSE, KEEPALIVE_PING, KEEPALIVE_PONG, MAX_CLIENTS, MAX_MESSAGE_BYTES, MAX_PENDING } from "./core.ts";
+import { BUFFER_FRAMES, CLOSE, MAX_CLIENTS, MAX_MESSAGE_BYTES, MAX_PENDING } from "./core.ts";
+import { KEEPALIVE_PING, KEEPALIVE_PONG } from "./room-wire.ts";
 import { Peer, answerChallenge, equalBytes, establish, newServer, openPair, openServer, randomServerId, relayUrls } from "./relay-test-client.ts";
 
 let relay: BunRelay;
