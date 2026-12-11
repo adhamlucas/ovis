@@ -2,7 +2,7 @@
   "scripts/chat-browser-qa.ts": 1,
   "scripts/check.ts": 1,
   "scripts/deep-link-demo-regression.ts": 3,
-  "scripts/file-viewer-regression.ts": 1,
+  "scripts/file-viewer-transitions-regression.ts": 1,
   "scripts/follow-focus-regression.ts": 1,
   "scripts/machines-browser-qa.ts": 2,
   "apps/cli/plugin.test.ts": 5,
