@@ -28,16 +28,16 @@ import { TELEMETRY_URL, ACTIVE_URL, COUNTS_URL, FILE, OFF_FILE, MIGRATED_MARK, L
 export class Telemetry {
   private saved: Saved;
   private sending: Promise<void> | null = null;
-  private abort?: AbortController;
+  private abort?: AbortController | undefined;
   private timer?: ReturnType<typeof setTimeout>;
   private activeSending: Promise<void> | null = null;
   private activeAgain = false;
   private activeAgainVisit = false;
-  private activeAbort?: AbortController;
+  private activeAbort?: AbortController | undefined;
   private activeTimer?: Timer;
   private countsSending: Promise<void> | null = null;
   private readonly countsDelivered = new Map<string, number>();
-  private countsAbort?: AbortController;
+  private countsAbort?: AbortController | undefined;
   /** how deep this server is in a lock section: one inside another takes no second lock, so a server never waits on itself */
   private lockDepth = 0;
   private lockStamp: string | null = null;
@@ -60,11 +60,11 @@ export class Telemetry {
     activeUrl?: string;
     countsUrl?: string;
     /** whether buttons are counted; COUNTS_ON (this build's notice says so) when unset. Tests turn it on */
-    countsOn?: boolean;
+    countsOn?: boolean | undefined;
     platform?: string;
     arch?: string;
     previousVersion?: () => string | null;
-    runtime?: TelemetryRuntime;
+    runtime?: TelemetryRuntime | undefined;
     now?: () => number;
     noticeGraceMs?: number;
     setTimer?: (fn: () => void, ms: number) => Timer;

@@ -41,7 +41,7 @@ export interface SignIn {
   baseUrl?: string;
   chatgptAccount?: string | null;
   fallbacks?: string[];
-  account?: Account | null;
+  account?: Account | null | undefined;
   /** Copilot: found only through the GitHub CLI, never signed in to Copilot in an editor */
   cliOnly?: boolean;
   /** Copilot: named editor accounts to match when an older CLI cannot identify its token */

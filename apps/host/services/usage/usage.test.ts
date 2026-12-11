@@ -41,7 +41,7 @@ function context(platform: NodeJS.Platform = "linux"): UsageContext {
       if (!reply) throw new Error(`unexpected request ${url}`);
       await reply.gate;
       if (reply.error) throw reply.error;
-      return new Response(reply.raw ?? JSON.stringify(reply.body ?? {}), { status: reply.status ?? 200, headers: reply.headers });
+      return new Response(reply.raw ?? JSON.stringify(reply.body ?? {}), { status: reply.status ?? 200, headers: reply.headers ?? {} });
     },
     keychain: async (service, account) => keychain.get(`${service}|${account ?? ""}`) ?? { status: "missing" },
     run: async (argv) => {

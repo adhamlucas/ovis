@@ -16,11 +16,11 @@ export function shownPairings(machines: Machine[]): Machine[] {
 
 export interface MachineEventDocument {
   manager: Pick<MachineManager, "subscribe" | "list">;
-  preferences?: { get(): SharedPreferences; subscribe(listener: (preferences: SharedPreferences) => void): () => void };
-  herdrSidebar?: { get(): AgentRowTokens | null; subscribe(listener: (agents: AgentRowTokens | null) => void): () => void };
-  seen?: { list(): SeenFinish[]; subscribe(listener: (finish: SeenFinish) => void): () => void };
+  preferences?: { get(): SharedPreferences; subscribe(listener: (preferences: SharedPreferences) => void): () => void } | undefined;
+  herdrSidebar?: { get(): AgentRowTokens | null; subscribe(listener: (agents: AgentRowTokens | null) => void): () => void } | undefined;
+  seen?: { list(): SeenFinish[]; subscribe(listener: (finish: SeenFinish) => void): () => void } | undefined;
   /** Filtered for the authenticated device and browser at the transport's admission boundary. */
-  pairings?: { subscribe(listener: (event: DevicePairedEvent | DevicePairedSeenEvent | DeviceRemovedEvent | RelayPairingsEvent | RemotePairingsEvent | PendingRedemptionsEvent) => void): () => void };
+  pairings?: { subscribe(listener: (event: DevicePairedEvent | DevicePairedSeenEvent | DeviceRemovedEvent | RelayPairingsEvent | RemotePairingsEvent | PendingRedemptionsEvent) => void): () => void } | undefined;
   /**
    * PCs this document never names: for anyone but the desktop app's own window, the account PCs that window opened
    * (MachineManager.ownWindowDrives). Its rows and their messages are left out.

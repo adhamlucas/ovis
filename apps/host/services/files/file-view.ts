@@ -375,7 +375,7 @@ export type RenderOperation = FileOperation<"render", { readonly path: string; r
  * `within`: the folder the file must be opened in (`openAuthorized`), for a file the scratch
  * fallback found
  */
-export type OpenOperation = FileOperation<"open", { readonly path: string; readonly get: { range: string | null; ifRange: boolean } | null; readonly opened?: Int32Array<SharedArrayBuffer>; readonly fastDiskMs?: number; readonly within?: string | null }, OpenedFile | null>;
+export type OpenOperation = FileOperation<"open", { readonly path: string; readonly get: { range: string | null; ifRange: boolean } | null; readonly opened?: Int32Array<SharedArrayBuffer>; readonly fastDiskMs?: number | undefined; readonly within?: string | null | undefined }, OpenedFile | null>;
 
 export async function fileResponse(info: FileInfo, download: boolean, render = false, media: PageMedia | null = null, request: Request | null = null, watched?: ReturnType<typeof watchPageMedia>, within: string | null = null, stream = false): Promise<Response> {
   const page = render && !download && isHtmlPage(info);

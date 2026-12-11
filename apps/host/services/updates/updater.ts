@@ -228,12 +228,12 @@ export class Updater {
     pluginCheckout?: boolean;
     /** The herdr plugin checkout whose launcher runs this compiled server, and its version: its updates come from
      * `herdr plugin update`, so the app offers none and says so (the binary's own updates are todo 7's). */
-    pluginBinary?: { checkout: string; version: string };
+    pluginBinary?: { checkout: string; version: string } | undefined;
     /** an installed compiled server whose updates the installer alone brings (Windows, or no launcher that swaps it in) */
     installedBinary?: boolean;
-    binary?: BinaryUpdates;
+    binary?: BinaryUpdates | undefined;
     afterInstall?: (release: Release) => void | Promise<void>;
-    notice?: string;
+    notice?: string | undefined;
     activate: (release: Release, commit: () => void) => Promise<void>;
     publish: (status: UpdateStatus) => void;
     channel?: () => UpdateChannel;

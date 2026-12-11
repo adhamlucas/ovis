@@ -395,7 +395,7 @@ export interface WorktreeOpenResult {
 }
 
 export async function worktreeCreate(
-  options: { workspaceId: string; branch: string; base?: string; label?: string; path?: string; expected?: WorktreeExpectation },
+  options: { workspaceId: string; branch: string; base?: string | undefined; label?: string | undefined; path?: string | undefined; expected?: WorktreeExpectation },
   socketPath?: string,
 ): Promise<WorktreeOpenResult> {
   return herdrRpc(options.expected ? "worktree.create_checked" : "worktree.create", {
@@ -414,7 +414,7 @@ export async function worktreeList(workspaceId: string, socketPath?: string): Pr
 }
 
 export async function worktreeOpen(
-  options: { workspaceId: string; path?: string; branch?: string; label?: string },
+  options: { workspaceId: string; path?: string | undefined; branch?: string | undefined; label?: string | undefined },
   socketPath?: string,
 ): Promise<WorktreeOpenResult> {
   return herdrRpc("worktree.open", {

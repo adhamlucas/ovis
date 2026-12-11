@@ -271,7 +271,7 @@ export interface LayoutView { shown: SessionSnapshot; own: boolean }
 /** How a caller reads the core into a snapshot. */
 export interface ReadOptions {
   firstTurn?: FirstTurn;
-  sessionOf?: SessionOf;
+  sessionOf?: SessionOf | undefined;
   host: CoreHost;
   /** finished terminals too (`terminal.list` with `all`), each through `shown` before the snapshot groups it */
   all?: boolean;
@@ -328,13 +328,13 @@ export interface LayoutStoreOptions {
   /** a live terminal's record, refused for one finished or gone */
   terminal: (address: string) => Promise<HcTerminal>;
   /** what every shell the store starts runs in, over the core's own and under a call's `env`; unset, the core's own */
-  terminalEnv?: () => Promise<Record<string, string>>;
+  terminalEnv?: (() => Promise<Record<string, string>>) | undefined;
   /** where a split or a new tab starts in place of the folder it would use; unset, that folder */
   startFolder?: (folder: string | undefined) => string | undefined;
 }
 
 /** How a new shell starts: in `cwd`, with `env` over the store's, carrying `labels` besides its place. */
-export interface NewShell { cwd?: string; env?: Record<string, string>; labels?: Record<string, string> }
+export interface NewShell { cwd?: string | undefined; env?: Record<string, string> | undefined; labels?: Record<string, string> }
 
 type EndResult = { terminal: string; step: "removed" } | { terminal: string; step: "kill" | "rm"; error: unknown };
 
@@ -426,7 +426,7 @@ export class LayoutStore {
    * the snapshot groups it by those labels (snapshot.ts `groups`). Names live in the app's document,
    * which Ovis never writes: a name given here is a label.
    */
-  async createWorkspace({ name, cwd, env, labels }: NewShell & { name?: string }) {
+  async createWorkspace({ name, cwd, env, labels }: NewShell & { name?: string | undefined }) {
     return this.startShell({ ...newShellLabels({ kind: "workspace", space: this.options.newId(), tab: this.options.newId(), name }), ...labels }, { cwd, env });
   }
 
@@ -444,7 +444,7 @@ export class LayoutStore {
    * at home once that folder is gone, unless `cwd` says. "Other terminals" is no space of the app's:
    * a tab there is a terminal of its own.
    */
-  async createTab(workspaceId: string, { name, cwd, env, labels }: NewShell & { name?: string }) {
+  async createTab(workspaceId: string, { name, cwd, env, labels }: NewShell & { name?: string | undefined }) {
     const { shown } = await this.options.snapshot();
     const workspace = shown.workspaces.find((candidate) => candidate.workspace_id === workspaceId);
     if (!workspace && workspaceId !== OTHER_WORKSPACE_ID) throw new AdapterError("workspace_not_found", `workspace ${workspaceId} not found`);

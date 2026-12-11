@@ -73,7 +73,8 @@ it.skipIf(win)("writes the shell hooks only as the first terminal opens, never a
 async function shellSays(argv: string[], env: Record<string, string>, typed: string): Promise<string> {
   let out = "";
   const decoder = new TextDecoder();
-  const child = Bun.spawn(argv, { env, cwd: env["HOME"], timeout: 10_000, killSignal: "SIGKILL", terminal: { cols: 200, rows: 24, data(_terminal, bytes) { out += decoder.decode(bytes, { stream: true }); } } });
+  const home = env["HOME"];
+  const child = Bun.spawn(argv, { env, ...(home === undefined ? {} : { cwd: home }), timeout: 10_000, killSignal: "SIGKILL", terminal: { cols: 200, rows: 24, data(_terminal, bytes) { out += decoder.decode(bytes, { stream: true }); } } });
   try {
     child.terminal!.write(`${typed}\nexit\n`);
     await child.exited;

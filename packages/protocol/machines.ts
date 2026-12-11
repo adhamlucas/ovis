@@ -285,7 +285,7 @@ export function pcAlertKey(machine: Pick<Machine, "name" | "relay" | "server_id"
 export interface MachineRoster { machines: Machine[]; verified_source_boot?: { machine_id: string; boot_id: string } }
 
 /** POST /api/machines/:machine_id/forward: one TCP port on the SSH PC's localhost. */
-export interface MachineForwardRequest { readonly port: number; readonly bind?: string }
+export interface MachineForwardRequest { readonly port: number; readonly bind?: string | undefined }
 /** The listener on the requested local loopback address (default 127.0.0.1), not a public URL. */
 export interface MachineForwardResponse { readonly url: string }
 

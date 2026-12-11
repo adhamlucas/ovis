@@ -48,7 +48,7 @@ export interface BinaryUpdateOptions {
   /** the folder of the release that runs (apps/host/platform/entries.ts ROOT, its real path) */
   running: string;
   /** the release the launcher would go back to while an update is on trial (OVIS_ROLLBACK_RELEASE): kept by a download */
-  rollback?: string;
+  rollback?: string | undefined;
   remote?: string;
   releases?: string;
   /** a test's own key; a server passes none, so only RELEASE_PUBLIC_KEY is trusted */

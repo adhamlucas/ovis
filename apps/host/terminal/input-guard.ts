@@ -1,7 +1,7 @@
 export interface SeenAttachment<Client> {
   clients: { has(client: Client): boolean };
   ready: boolean;
-  held?: boolean;
+  held?: boolean | undefined;
   process: unknown;
   kind: "pty" | "mirror";
   cols: number;

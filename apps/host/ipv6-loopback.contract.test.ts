@@ -52,6 +52,6 @@ test.skipIf(!ipv6Available)("a taken ::1 port fails the start and frees the IPv4
   const taken = Bun.serve({ hostname: "::1", port: 0, fetch: () => new Response("taken") });
   try {
     expect(() => createServer({ hostname: "127.0.0.1", port: taken.port, stateDir, ipv6Loopback: true })).toThrow();
-    await Bun.serve({ hostname: "127.0.0.1", port: taken.port, fetch: () => new Response("ok") }).stop(true);
+    await Bun.serve({ hostname: "127.0.0.1", port: taken.port!, fetch: () => new Response("ok") }).stop(true);
   } finally { await taken.stop(true); rmSync(stateDir, { recursive: true, force: true }); }
 });

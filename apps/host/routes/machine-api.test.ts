@@ -19,7 +19,7 @@ it("T60: the machine router forwards only the records POST with the target PC cr
   const send = (method: string, suffix = "account/records", origin = "https://app.example", readOnly = false, owner = true) =>
     handleMachineRequest(new Request(`https://app.example/api/machines/desk/${suffix}`, {
       method, headers: { origin, "x-herdr-machine": "1", "content-type": "application/json", authorization: "Bearer caller" },
-      body: method === "GET" ? undefined : JSON.stringify(records),
+      body: method === "GET" ? null : JSON.stringify(records),
     }), manager, undefined, undefined, readOnly, undefined, undefined, undefined, undefined, owner, true);
 
   expect((await send("POST", "account/records", "https://other.example")).status).toBe(403);

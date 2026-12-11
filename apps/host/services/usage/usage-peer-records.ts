@@ -72,9 +72,9 @@ export interface PeerMergeOptions {
   readonly refresh?: boolean;
   readonly includeWindowPcs?: boolean;
   /** Live opt-in check re-evaluated before every outbound phase (Phase 1 and Phase 2) and before merge. */
-  readonly isEnabled?: () => boolean;
+  readonly isEnabled?: (() => boolean) | undefined;
   /** Live exclusion check (removed + hidden keys) re-evaluated before every outbound phase; `null` aborts the phase. */
-  readonly excludedKeys?: () => ReadonlySet<string> | null;
+  readonly excludedKeys?: (() => ReadonlySet<string> | null) | undefined;
 }
 
 export interface PeerSyncReportResult {
@@ -135,7 +135,7 @@ export interface SeenObservation {
   seenAt: number;
 }
 
-export const hasNumbers = (entry: { readonly windows: readonly { readonly used_percent: number }[]; readonly resets?: UsageResets; readonly credits?: UsageCredits }): boolean =>
+export const hasNumbers = (entry: { readonly windows: readonly { readonly used_percent: number }[]; readonly resets?: UsageResets | undefined; readonly credits?: UsageCredits | undefined }): boolean =>
   entry.windows.length > 0 || entry.resets !== undefined || entry.credits !== undefined;
 
 export function unwrapReport(value: UsageReport | PeerSyncReportResult): { readonly report: UsageReport; readonly peerEligible: boolean } {

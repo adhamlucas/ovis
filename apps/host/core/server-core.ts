@@ -31,7 +31,7 @@ type CoreOptions = Parameters<typeof createTerminalRegistry>[0]["options"] & Par
     attachRetryForMs?: number;
     attachHeldRetryMs?: number;
     attachRelookupForMs?: number;
-    attachHoldMs?: number;
+    attachHoldMs?: number | undefined;
     accountOpensAll?: boolean;
   };
 

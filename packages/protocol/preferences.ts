@@ -36,7 +36,7 @@ export interface SharedPreferences {
    * A server that keeps the list always sends it, empty when nothing is muted; a document without
    * it comes from an older server, and a browser then offers no mute.
    */
-  muted_panes?: string[];
+  muted_panes?: string[] | undefined;
   /**
    * A few words of the first message each agent pane was given, which a tab herdr still names by
    * its number shows (apps/web/src/lib/tabLabels.ts). Keyed `<paneStorageId>|<terminal_id>`: herdr reuses

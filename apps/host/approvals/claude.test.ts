@@ -59,7 +59,7 @@ const settingsOf = (args: string[]): { path: string; settings: HookSettings } =>
 const ourHook = (args: string[]): CommandHook => settingsOf(args).settings.hooks.PermissionRequest.at(-1)!.hooks[0]!;
 
 function ask(hook: CommandHook, body: unknown, cwd?: string) {
-  const relay = Bun.spawn([hook.command, ...hook.args], { cwd, stdin: new Blob([JSON.stringify(body)]), stdout: "pipe", stderr: "pipe", env: process.env });
+  const relay = Bun.spawn([hook.command, ...hook.args], { ...(cwd === undefined ? {} : { cwd }), stdin: new Blob([JSON.stringify(body)]), stdout: "pipe", stderr: "pipe", env: process.env });
   const answer = async () => {
     const out = await new Response(relay.stdout).text();
     expect(await relay.exited).toBe(0);

@@ -64,7 +64,7 @@ function setup(options: { version?: string; env?: Record<string, string>; status
 
 /** a visit's panes, one per agent named (null: a pane with no agent) */
 /** the usage `agents` a visit adds for panes no Ovis server started and no session version, by kind: the most panes seen at once */
-const seenAgents = (counts: Record<string, number>): TelemetryUsage["agents"] => Object.fromEntries(Object.entries(counts).map(([kind, other]) => [kind, { ovis: 0, other, versions: [] }]));
+const seenAgents = (counts: Record<string, number>): NonNullable<TelemetryUsage["agents"]> => Object.fromEntries(Object.entries(counts).map(([kind, other]) => [kind, { ovis: 0, other, versions: [] }]));
 const panes = (...agents: (string | null | undefined)[]): VisitPane[] => agents.map((agent) => ({ agent }));
 
 const settled = () => new Promise<void>((resolve) => setImmediate(resolve));
@@ -1306,7 +1306,7 @@ describe("another server on the same state directory", () => {
   test("an on told while another server's off is marked but not written keeps no settings", () => {
     const { telemetry, stateDir } = setup();
     seen(telemetry);
-    const generation = telemetry.status().counts_generation;
+    const generation = telemetry.status().counts_generation!;
     // the other server's off has marked, and is paused before it writes telemetry.json
     writeFileSync(join(stateDir, "telemetry-off"), "paused off");
     const browser = setup({ stateDir });
@@ -1319,7 +1319,7 @@ describe("another server on the same state directory", () => {
     const observer = setup({ stateDir, grace: 60_000 });
     const snapshot = settingsSnapshot({ theme: "light" });
     observer.telemetry.change({ notice_seen: true, notice_version: NOTICE_VERSION, settings: snapshot, generation: 0 });
-    const generation = telemetry.status().counts_generation;
+    const generation = telemetry.status().counts_generation!;
     // the other server's off marked, and its server went before it wrote telemetry.json
     writeFileSync(join(stateDir, "telemetry-off"), "an off never written");
     observer.telemetry.change({ settings: snapshot, generation });
@@ -1335,7 +1335,7 @@ describe("another server on the same state directory", () => {
     const { telemetry, sent, clock, stateDir } = setup({ grace: 60_000 });
     const snapshot = settingsSnapshot({ theme: "light" });
     telemetry.change({ notice_seen: true, notice_version: NOTICE_VERSION, settings: snapshot, generation: 0 });
-    const generation = telemetry.status().counts_generation;
+    const generation = telemetry.status().counts_generation!;
     writeFileSync(join(stateDir, "telemetry-off"), "an off never written");
     // its start writes telemetry.json without the settings the off dropped
     setup({ stateDir, grace: 60_000 });
@@ -1348,7 +1348,7 @@ describe("another server on the same state directory", () => {
   test("an off another server marked and never wrote is counted though the file already says off", async () => {
     const { telemetry, sent, clock, stateDir } = setup({ grace: 60_000 });
     seen(telemetry);
-    const generation = telemetry.change({ enabled: false }).counts_generation;
+    const generation = telemetry.change({ enabled: false }).counts_generation!;
     offNeverWritten(setup({ stateDir }).telemetry, stateDir);
     // a page that heard the first off and not the second turns the counts on
     telemetry.change({ enabled: true, settings: settingsSnapshot({ theme: "light" }), generation });
@@ -1361,7 +1361,7 @@ describe("another server on the same state directory", () => {
     const { telemetry, sent, clock, stateDir } = setup({ grace: 60_000 });
     seen(telemetry);
     offNeverWritten(setup({ stateDir }).telemetry, stateDir);
-    const generation = telemetry.status().counts_generation;
+    const generation = telemetry.status().counts_generation!;
     offNeverWritten(setup({ stateDir }).telemetry, stateDir);
     telemetry.change({ enabled: true, settings: settingsSnapshot({ theme: "light" }), generation });
     clock.now += 60_000;
@@ -1374,9 +1374,9 @@ describe("another server on the same state directory", () => {
     const observer = setup({ stateDir, grace: 60_000 });
     seen(telemetry);
     writeFileSync(join(stateDir, "telemetry-off"), "the first off never written");
-    const generation = telemetry.status().counts_generation;
+    const generation = telemetry.status().counts_generation!;
     writeFileSync(join(stateDir, "telemetry-off"), "the second off never written");
-    observer.telemetry.change({ settings: settingsSnapshot(), generation: observer.telemetry.status().counts_generation });
+    observer.telemetry.change({ settings: settingsSnapshot(), generation: observer.telemetry.status().counts_generation! });
     telemetry.change({ enabled: true, settings: settingsSnapshot({ theme: "light" }), generation });
     clock.now += 60_000;
     await telemetry.report();
@@ -1388,7 +1388,7 @@ describe("another server on the same state directory", () => {
     const { telemetry, sent, clock, stateDir } = setup({ grace: 60_000 });
     seen(telemetry);
     const off = join(stateDir, "telemetry-off");
-    const generation = telemetry.change({ enabled: false }).counts_generation;
+    const generation = telemetry.change({ enabled: false }).counts_generation!;
     const heardMark = readFileSync(off, "utf8");
     // another server's off marks and goes; then this off's mark, written again after its write, lands late
     writeFileSync(off, "another off never written");
@@ -1404,7 +1404,7 @@ describe("another server on the same state directory", () => {
     const observer = setup({ stateDir, grace: 60_000 });
     seen(telemetry);
     observer.telemetry.status();
-    const generation = setup({ stateDir }).telemetry.change({ enabled: false }).counts_generation;
+    const generation = setup({ stateDir }).telemetry.change({ enabled: false }).counts_generation!;
     writeFileSync(join(stateDir, "telemetry-off"), "an off never written");
     chmodSync(join(stateDir, "telemetry.json"), 0o000);
     observer.telemetry.change({ settings: settingsSnapshot(), generation });
@@ -1434,7 +1434,7 @@ describe("another server on the same state directory", () => {
     const observer = setup({ stateDir, grace: 60_000 });
     const snapshot = settingsSnapshot({ theme: "light" });
     observer.telemetry.change({ notice_seen: true, notice_version: NOTICE_VERSION, settings: snapshot, generation: 0 });
-    const generation = telemetry.status().counts_generation;
+    const generation = telemetry.status().counts_generation!;
     offNeverWritten(setup({ stateDir }).telemetry, stateDir);
     chmodSync(join(stateDir, "telemetry.json"), 0o000);
     observer.telemetry.change({ settings: snapshot, generation });
@@ -1449,7 +1449,7 @@ describe("another server on the same state directory", () => {
     const { telemetry, sent, clock, stateDir } = setup({ grace: 60_000 });
     const other = setup({ stateDir });
     seen(telemetry);
-    const generation = telemetry.change({ enabled: false }).counts_generation;
+    const generation = telemetry.change({ enabled: false }).counts_generation!;
     const file = join(stateDir, "telemetry.json");
     const renameSync = fs.renameSync;
     let stalled = false;
@@ -1486,7 +1486,7 @@ describe("another server on the same state directory", () => {
     try { expect(() => setup({ stateDir }).telemetry.change({ enabled: false })).toThrow("the server went"); }
     finally { rename.mockRestore(); }
     telemetry.change({ enabled: false });
-    const generation = telemetry.change({ enabled: true }).counts_generation;
+    const generation = telemetry.change({ enabled: true }).counts_generation!;
     offNeverWritten(setup({ stateDir }).telemetry, stateDir);
     writeFileSync(off, late);
     // a page that heard the on and not the off after it turns the counts on again
@@ -1514,7 +1514,7 @@ describe("another server on the same state directory", () => {
     try { late.telemetry.change({ enabled: false }); }
     finally { rename.mockRestore(); }
     // a page that heard the other off and not this one turns the counts on again
-    telemetry.change({ enabled: true, settings: settingsSnapshot({ theme: "light" }), generation: heard });
+    telemetry.change({ enabled: true, settings: settingsSnapshot({ theme: "light" }), generation: heard! });
     clock.now += 60_000;
     await telemetry.report();
     expect(sent.map((event) => event.settings)).toEqual([null]);

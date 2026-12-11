@@ -695,7 +695,7 @@ export async function handleMachineRequest(request: Request, manager: MachineMan
       // a read of that PC's account now only for a Disconnect, which waits for that PC's gap between reads; any other
       // fresh read would have it ask the account service at once, as often as asked (account/mailbox.ts freshen)
       if (path === "account/status" && target.searchParams.get("reason") !== "disconnect") target.searchParams.delete("fresh");
-      let sent: ReadableStream | string | null | undefined = ["GET", "HEAD"].includes(request.method) ? undefined : request.body;
+      let sent: ReadableStream | string | null = ["GET", "HEAD"].includes(request.method) ? null : request.body;
       // an older PC (0.5.16) still raises `fap-on.` cards (an agent's start on another PC) and takes this PC's own
       // credential as its owner's: only this PC's owner answers one through here, never a visitor who may drive its panes
       if (path === "pane/prompt/answer" && request.method === "POST" && !owner) {

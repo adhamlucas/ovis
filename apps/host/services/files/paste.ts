@@ -139,7 +139,7 @@ export async function savePaneImage(options: {
   paneId: string;
   contentType: string;
   dataBase64: string;
-  name?: string;
+  name?: string | undefined;
 }): Promise<string> {
   const image = pastedImage(options);
   const pane = await paneGet(options.paneId);

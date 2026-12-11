@@ -93,7 +93,7 @@ it("diagnoses fallback and recovery without changing the conversation or 304 res
     cursor: null, history_id: "private-history", version: "fixture",
   });
   const ask = (headers?: HeadersInit) => requestIdContext.run({ id, route: "unmatched" }, () =>
-    handlePaneRequest(new Request(url, { headers }), url, "/api/pane/conversation", {}));
+    handlePaneRequest(new Request(url, { headers: headers ?? {} }), url, "/api/pane/conversation", {}));
   try {
     const fallback = (await ask())!;
     expect(fallback.status).toBe(200);
@@ -114,7 +114,7 @@ it("answers a conversation with the PC's clock, which its turns' times are on", 
   const read = spyOn(conversation, "paneConversation").mockResolvedValue({
     source: "claude-transcript", turns: [], metadata: { model: null, reasoning_effort: null }, cursor: null, history_id: "h", version: "clock-fixture",
   });
-  const ask = (headers?: HeadersInit) => handlePaneRequest(new Request(url, { headers }), url, "/api/pane/conversation", {});
+  const ask = (headers?: HeadersInit) => handlePaneRequest(new Request(url, { headers: headers ?? {} }), url, "/api/pane/conversation", {});
   try {
     const before = Date.now();
     const answered = (await ask())!;

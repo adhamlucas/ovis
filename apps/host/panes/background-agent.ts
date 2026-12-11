@@ -15,7 +15,7 @@ export interface BackgroundAgentDeps {
   omoPane: (paneId: string) => boolean;
   claudeAgents: Pick<ClaudeSubagentStatus, "ensure" | "sessionOf">;
   opencodeAgents?: Pick<OpencodeSubagentStatus, "ensure" | "sessionOf" | "beginRead">;
-  read?: (parentPath: string, agentId: string) => ReturnType<typeof backgroundAgentDetail> | Promise<ReturnType<typeof backgroundAgentDetail>>;
+  read?: ((parentPath: string, agentId: string) => ReturnType<typeof backgroundAgentDetail> | Promise<ReturnType<typeof backgroundAgentDetail>>) | undefined;
   now?: () => number;
 }
 

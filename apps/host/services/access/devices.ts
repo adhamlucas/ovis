@@ -103,7 +103,7 @@ export class DeviceStore {
   private readonly listedChanges = new Set<() => void>();
   private readonly revokeAllPath: string;
   private readonly stateDirPath: string;
-  constructor(stateDir: string, blocked: string | null = null, accountBlocked: string | null = null, account: { pc?: PcAccountState | null; joinedRows?: AccountRowSource | ((devices: DeviceStore) => AccountRowSource | null) | null; foreignSibling?: boolean; siblingLegacyCredential?: (row: StoredDevice) => boolean } = {}) {
+  constructor(stateDir: string, blocked: string | null = null, accountBlocked: string | null = null, account: { pc?: PcAccountState | null; joinedRows?: AccountRowSource | ((devices: DeviceStore) => AccountRowSource | null) | null; foreignSibling?: boolean; siblingLegacyCredential?: ((row: StoredDevice) => boolean) | undefined } = {}) {
     this.joinedRows = typeof account.joinedRows === "function" ? account.joinedRows(this) : account.joinedRows ?? null;
     this.pc = account.pc ?? null;
     // a clear from before the add-at-the-PC rule is dated now, before anything this run admits

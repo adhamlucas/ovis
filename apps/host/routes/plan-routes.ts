@@ -21,7 +21,7 @@ export async function handlePlanRequest(request: Request, url: URL, pathname: st
     const paneId = url.searchParams.get("pane_id");
     if (!paneId) return badRequest("missing_pane_id", "pane_id query parameter is required");
     // Herdr may name an OmO pane `claude`: use its resolved identity before looking up a plan.
-    const seen: { pane?: HerdrPane } = {};
+    const seen: { pane?: HerdrPane | undefined } = {};
     await within(1000, (async () => {
       const pane = seen.pane = omo.apply(await sessionSnapshot()).panes.find((candidate) => candidate.pane_id === paneId);
       if (pane === undefined || plans.known(pane)) return;

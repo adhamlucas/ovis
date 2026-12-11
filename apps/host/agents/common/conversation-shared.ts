@@ -172,7 +172,7 @@ export function answerVersion(key: string, signature: string): string {
 }
 
 export type ConversationPage = {
-  before?: string | undefined; since?: string | undefined; from?: string | undefined; history_id?: string;
+  before?: string | undefined; since?: string | undefined; from?: string | undefined; history_id?: string | undefined;
   prompts?: number | undefined;
 };
 

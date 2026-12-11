@@ -660,12 +660,12 @@ export interface UsageRequestPeerOptions {
       report: UsageReport,
       options?: {
         readonly refresh?: boolean;
-        readonly includeWindowPcs?: boolean;
-        readonly isEnabled?: () => boolean;
-        readonly excludedKeys?: () => ReadonlySet<string> | null;
+        readonly includeWindowPcs?: boolean | undefined;
+        readonly isEnabled?: (() => boolean) | undefined;
+        readonly excludedKeys?: (() => ReadonlySet<string> | null) | undefined;
       },
     ): Promise<UsageReport>;
-  };
+  } | undefined;
   readonly includeWindowPcs?: boolean;
   readonly isEnabled?: () => boolean;
   readonly excludedKeys?: () => ReadonlySet<string> | null;

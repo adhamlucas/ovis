@@ -48,7 +48,7 @@ import type { DeviceMatch } from "./devices.ts";
 
 export interface AccessInput {
   /** Authenticated by the relay transport, never derived from request headers or cookies. */
-  relayPeer?: DeviceMatch;
+  relayPeer?: DeviceMatch | undefined;
   /** the connection came from this machine: 127/8, ::1 or their IPv4-mapped forms */
   loopback: boolean;
   /** a proxy in front shows in the request (`cameThroughProxy`): tailscale serve and most reverse proxies do */
@@ -289,7 +289,7 @@ export function ownerAccess(access: Access): boolean {
  * forwarding or identity header shows a proxy in front of the socket: a forwarder is not the owner. Anybody
  * else is nobody: no token, device cookie, Tailscale login, Portal identity or open install counts there.
  */
-export function decideMachineAccess(input: { relayPeer?: DeviceMatch; ownerSocket: boolean; host: string | null; forwarded: boolean }): Access {
+export function decideMachineAccess(input: { relayPeer?: DeviceMatch | undefined; ownerSocket: boolean; host: string | null; forwarded: boolean }): Access {
   if (input.relayPeer !== undefined) return { level: "full", via: "relay", role: input.relayPeer.role, device: input.relayPeer };
   if (input.ownerSocket && input.host === "localhost" && !input.forwarded) return { level: "full", via: "local", role: "drive" };
   return { level: "none", reason: "pairing_required" };

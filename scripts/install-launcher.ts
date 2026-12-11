@@ -8,7 +8,7 @@ import { checked, download } from "./server-release-files.ts";
 
 const BUDGET_MS = 12_000;
 const MAX_BINARY = 32 * 1024 * 1024;
-interface SignedRelease { releases: string; at: string; version: string; publicKey: string; serverBytes: Uint8Array; fetchFile?: typeof fetch }
+interface SignedRelease { releases: string; at: string; version: string; publicKey: string; serverBytes: Uint8Array; fetchFile?: typeof fetch | undefined }
 
 /**
  * The Ovis launcher (crates/ovis-launcher), optional, into `bin`: only when its own signed companion manifest names it

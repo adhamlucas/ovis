@@ -40,7 +40,7 @@ export interface PaneSummaries {
    */
   summaries: Record<string, PaneSummary | null>;
   /** Panes the request did not reach, rather than reads that timed out or failed. Older servers omit this. */
-  readonly skipped?: readonly string[];
+  readonly skipped?: readonly string[] | undefined;
 }
 
 type TextPart = Extract<ConversationPart, { kind: "text" }>;

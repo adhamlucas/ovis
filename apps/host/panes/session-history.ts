@@ -69,9 +69,9 @@ export interface SessionHistoryOptions {
   env?: Record<string, string | undefined>;
   /** The folder under Claude's `projects/` the pane's Claude names (CLAUDE_CODE_PROJECT_DIR_NAME, claude-sessions.ts claudeProjectDirName), listed beside its cwd's. */
   claudeProjectName?: string | null;
-  codexHome?: string;
-  opencodeDb?: string;
-  hermesHome?: string;
+  codexHome?: string | undefined;
+  opencodeDb?: string | undefined;
+  hermesHome?: string | undefined;
   piReader?: PiSessionReader;
   /** Reads at most `max` bytes from the start of a checked non-Pi file (tests count bytes): descriptor only. */
   readHead?: (fd: number, max: number) => Buffer;

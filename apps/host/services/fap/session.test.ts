@@ -42,8 +42,8 @@ function memoryLink(hello: () => Promise<Hello> = async () => HELLO) {
 function memorySocket() {
   const frames: Record<string, unknown>[] = [];
   const waiters: ((frame: Record<string, unknown>) => void)[] = [];
-  let closed: { code?: number; reason?: string } | undefined;
-  const closing: ((value: { code?: number; reason?: string }) => void)[] = [];
+  let closed: { code?: number | undefined; reason?: string | undefined } | undefined;
+  const closing: ((value: { code?: number | undefined; reason?: string | undefined }) => void)[] = [];
   const socket: OwnedSocket = {
     send(raw) {
       const frame = JSON.parse(raw) as Record<string, unknown>;
@@ -57,7 +57,7 @@ function memorySocket() {
   return {
     socket,
     next: () => frames.length > 0 ? Promise.resolve(frames.shift() as Record<string, unknown>) : new Promise<Record<string, unknown>>((resolve) => waiters.push(resolve)),
-    closed: () => closed !== undefined ? Promise.resolve(closed) : new Promise<{ code?: number; reason?: string }>((resolve) => closing.push(resolve)),
+    closed: () => closed !== undefined ? Promise.resolve(closed) : new Promise<{ code?: number | undefined; reason?: string | undefined }>((resolve) => closing.push(resolve)),
     pending: () => frames.length,
   };
 }

@@ -121,7 +121,7 @@ export interface PushSubscriptionRecord {
   keys: { p256dh: string; auth: string };
   alerts?: AlertPrefs;
   /** null: local/token sign-in; absent: legacy subscription awaiting ownership. */
-  device_id?: string | null;
+  device_id?: string | null | undefined;
   /**
    * The stream keys of the browser that registered it (apps/host/services/access/devices.ts `streamKeys`), so a
    * pairing that browser makes is not pushed back to it, whatever access it subscribed through.

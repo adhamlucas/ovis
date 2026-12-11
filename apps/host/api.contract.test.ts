@@ -4665,7 +4665,7 @@ describe("token auth", () => {
 
   it("keeps web push behind the gate: a subscription receives pane titles", async () => {
     for (const [method, path] of [["GET", "/api/push"], ["POST", "/api/push/subscribe"], ["POST", "/api/push/test"]] as const) {
-      const res = await fetch(`${securedBase()}${path}`, { method, body: method === "GET" ? undefined : "{}" });
+      const res = await fetch(`${securedBase()}${path}`, { method, body: method === "GET" ? null : "{}" });
       expect(res.status).toBe(401);
     }
   });
@@ -6078,7 +6078,7 @@ describe("access facts on /api/health", () => {
       const list = (await (await fetch(`http://127.0.0.1:${secured.port}/api/devices`, { headers: { cookie } })).json()) as { devices: Array<{ id: string }> };
       const id = list.devices[0]!.id;
       for (const [method, path] of [["POST", "pair/start"], ["PATCH", id], ["DELETE", id]] as const) {
-        const response = await fetch(`http://127.0.0.1:${secured.port}/api/devices/${path}`, { method, headers: { ...guard, cookie }, body: method === "DELETE" ? undefined : "{}" });
+        const response = await fetch(`http://127.0.0.1:${secured.port}/api/devices/${path}`, { method, headers: { ...guard, cookie }, body: method === "DELETE" ? null : "{}" });
         expect([method, response.status]).toEqual([method, 403]);
       }
       expect((await secured.read({ cookie })).body.security).toMatchObject({ pairing_gate: "closed" });

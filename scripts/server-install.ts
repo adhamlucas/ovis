@@ -202,9 +202,9 @@ export interface InstallServerOptions {
   home: string;
   version: string;
   platform?: ServerPlatform;
-  releases?: string;
+  releases?: string | undefined;
   /** a test's own key; the launcher passes none, so only RELEASE_PUBLIC_KEY is trusted */
-  publicKey?: string;
+  publicKey?: string | undefined;
   repairKeeper?: boolean;
   ptyRuns?: (path: string) => boolean;
   inWindow?: () => Promise<void>;

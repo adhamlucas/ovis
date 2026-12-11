@@ -36,7 +36,7 @@ export interface UpdateStatus {
    * supervisor, which would install whatever its own check finds: the controls then ask for a
    * restart instead of offering an install.
    */
-  revision_bound_install?: boolean;
+  revision_bound_install?: boolean | undefined;
   /**
    * The supervisor stops an install while it builds when asked (POST /api/updates/cancel): it then
    * ends `error` with `error_code: "update_cancelled"`, nothing installed and its offer kept. Once it

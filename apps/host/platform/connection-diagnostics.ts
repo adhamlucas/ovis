@@ -37,7 +37,7 @@ interface Fields {
   request_id?: string | undefined;
   machine_id?: string;
   elapsed_ms?: number;
-  connect_ms?: number;
+  connect_ms?: number | undefined;
   timeout_ms?: number;
   pending?: number;
   phase?: "connect" | "response";

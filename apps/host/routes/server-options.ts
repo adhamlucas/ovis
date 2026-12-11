@@ -28,13 +28,13 @@ export type ServerOptions = {
   profile?: "machine";
   machineEngine?: string;
   machineRefusal?: () => string | null | Promise<string | null>;
-  port?: number;
+  port?: number | undefined;
   hostname?: string;
   ipv6Loopback?: boolean;
-  lanHttps?: LanHttpsConfig;
+  lanHttps?: LanHttpsConfig | undefined;
   token?: string;
   /** where VAPID keys and push subscriptions persist; tests pass a temp dir */
-  stateDir?: string;
+  stateDir?: string | undefined;
   siblingStateDir?: string | null;
   /** the built web client this server serves; unset, dist/ under OVIS_ASSETS or the checkout (static.ts). Tests pass a synthetic build. */
   distDir?: string;
@@ -55,13 +55,13 @@ export type ServerOptions = {
   openCodeStateDir?: string;
   devinDbPath?: string;
   hermesHome?: string;
-  updates?: UpdateService;
-  herdrUpdate?: HerdrUpdater;
-  herdrCoreFacts?: () => HerdrCoreFacts | undefined;
-  runtimeService?: RuntimeService;
-  herdrCoreInstaller?: HcInstaller;
+  updates?: UpdateService | undefined;
+  herdrUpdate?: HerdrUpdater | undefined;
+  herdrCoreFacts?: (() => HerdrCoreFacts | undefined) | undefined;
+  runtimeService?: RuntimeService | undefined;
+  herdrCoreInstaller?: HcInstaller | undefined;
   launchAccepted?: () => boolean;
-  portal?: PortalService;
+  portal?: PortalService | undefined;
   relay?: RelayService | (() => RelayService);
   accountService?: { url: string; fetch?: (request: Request) => Promise<Response> };
   /** the desktop app's per-launch secret for its own window; unset, OVIS_WINDOW_SECRET (packages/protocol/machines.ts) */
@@ -117,8 +117,8 @@ export type ServerOptions = {
   attachRetryForMs?: number;
   attachHeldRetryMs?: number;
   attachRelookupForMs?: number;
-  attachHoldMs?: number;
-  piSessionDeadlineMs?: number;
+  attachHoldMs?: number | undefined;
+  piSessionDeadlineMs?: number | undefined;
   terminalAttach?: boolean | (() => Promise<boolean>);
   backgroundAgentRead?: BackgroundAgentDeps["read"];
   sidecar?: boolean | (() => boolean);

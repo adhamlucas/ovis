@@ -530,7 +530,7 @@ export interface TelemetryCountsChange {
    * the counting generation (TelemetryStatus.counts_generation) the page last heard: every off begins a new one,
    * and a batch from an older one (another tab's, from before an off) is dropped
    */
-  generation?: number;
+  generation?: number | undefined;
   /** the UTC day the batch was counted on (YYYY-MM-DD): a batch sent just after midnight still counts for the day before */
   day?: string;
 }

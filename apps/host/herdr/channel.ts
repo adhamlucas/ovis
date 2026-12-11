@@ -114,7 +114,7 @@ export interface EventFrame {
 export interface SubscribeHandlers {
   onEvent: (frame: EventFrame) => void;
   onStarted?: () => void;
-  onError?: (err: Error) => void;
+  onError?: ((err: Error) => void) | undefined;
   onClose?: () => void;
 }
 

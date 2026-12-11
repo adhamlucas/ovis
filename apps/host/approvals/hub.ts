@@ -193,7 +193,7 @@ interface Launch {
   owner?: { pid: number; start: number | null; watch: ReturnType<typeof setInterval> };
   streams?: Set<Socket>;
   /** the stream socket that last sent a non-reset delta for this launch */
-  activeStream?: Socket;
+  activeStream?: Socket | undefined;
   /** true while deltas have been forwarded without a subsequent full reset */
   streamActive?: boolean;
   /** true while the pane may hold a live or settling overlay from this launch */
@@ -323,15 +323,15 @@ export class ApprovalHub {
     now?: () => number; heldMs?: number; onHeld?: (paneId: string) => void; onSettled?: (paneId: string) => void; platform?: string;
     chatConnected?: (paneId: string) => boolean;
     /** a turn of the agent started in `paneId` began or ended, as its hook or app server told */
-    onTurn?: (paneId: string, kind: string, turn: TurnEvent) => void;
+    onTurn?: ((paneId: string, kind: string, turn: TurnEvent) => void) | undefined;
     /** the agent started in `paneId` ran a command, as its hook told */
     onCommand?: (paneId: string, kind: string, command: CommandEvent) => void;
     /** the live context of an agent started in `paneId` changed, including when its reading became unavailable */
-    onContext?: (paneId: string, context: PaneContext | null) => void;
+    onContext?: ((paneId: string, context: PaneContext | null) => void) | undefined;
     /** a live text/thinking delta or reset from the agent started in `paneId` */
-    onDelta?: (paneId: string, kind: string, delta: ConversationDeltaEvent) => void;
+    onDelta?: ((paneId: string, kind: string, delta: ConversationDeltaEvent) => void) | undefined;
     /** what the hook runs, before its own arguments */
-    relay?: readonly string[];
+    relay?: readonly string[] | undefined;
     /** whether an agent of this kind started now gets its hook (a setting turns pi's off); unset: every adapter's does */
     wanted?: (kind: string) => boolean;
   } = {}) {

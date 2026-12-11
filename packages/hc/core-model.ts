@@ -83,8 +83,8 @@ const HOLDER_LOST = "holder_lost";
 interface CoreModelOptions {
   firstTurn: FirstTurn;
   host: CoreHost;
-  observeSeen?: (address: string, turn: number, labels: Record<string, string>) => void;
-  noteSession?: SessionNote;
+  observeSeen?: ((address: string, turn: number, labels: Record<string, string>) => void) | undefined;
+  noteSession?: SessionNote | undefined;
 }
 
 /**

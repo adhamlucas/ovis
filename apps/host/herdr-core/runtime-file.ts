@@ -10,7 +10,7 @@ export function runtimeFile(port: number): string {
 export interface SavedRuntime {
   runtime: Runtime;
   previous: Runtime | null;
-  id?: string;
+  id?: string | undefined;
   previous_detected?: boolean;
 }
 

@@ -559,7 +559,7 @@ export function createServer(
   if (ipv6Loopback) {
     try {
       ipv6 = Bun.serve<SocketData>({
-        hostname: "::1", port: server.port, maxRequestBodySize: BUN_BODY_CEILING,
+        hostname: "::1", port: server.port!, maxRequestBodySize: BUN_BODY_CEILING,
         fetch: (request, bunServer) => handleRequest(request, socketContext(bunServer)),
         websocket: core.websocket,
       });

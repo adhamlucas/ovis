@@ -46,7 +46,7 @@ test("typing taken into an attach goes only into that attach, while it still has
   expect(typedThen(origin, origin, "a")).toBe(false);
 });
 
-type Attachment = { clients: Set<unknown>; ready: boolean; held?: boolean; process: object; kind: "pty" | "mirror"; cols: number };
+type Attachment = { clients: Set<unknown>; ready: boolean; held?: boolean | undefined; process: object; kind: "pty" | "mirror"; cols: number };
 type Scenario = {
   label: string;
   message: { pane_id: string };

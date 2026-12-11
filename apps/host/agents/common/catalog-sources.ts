@@ -8,8 +8,8 @@ export type CatalogPane = Awaited<ReturnType<typeof paneContext>>["pane"];
 
 /** The asking server's own stores: a provider reads these, never a process-wide default, when they are set. */
 export interface CatalogContext {
-  codexHome?: string;
-  openCodeStateDir?: string;
+  codexHome?: string | undefined;
+  openCodeStateDir?: string | undefined;
 }
 
 export interface CatalogSource {

@@ -775,7 +775,7 @@ export interface PromptRequestOptions {
   claudeTranscript?: ((paneId: string) => string | null) | undefined;
   /** the requester can only watch: it gets the screen's card, never the plan file's text or path */
   readOnly?: boolean | undefined;
-  openCodeStateDir?: string;
+  openCodeStateDir?: string | undefined;
   openCodeState?: OpenCodePromptState;
   onAnswering?: (paneId: string) => (way: AnswerWay | null) => void;
   /** the approvals an agent this server started holds through its hook */

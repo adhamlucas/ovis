@@ -977,7 +977,7 @@ describe("managed source updates with real Git repositories and builds", () => {
     await managed.initialize();
     await managed.request("check");
     expect(managed.timeouts).toEqual([10 * 60_000]);
-    const runs: Array<{ argv: string[]; timeout?: number }> = [];
+    const runs: Array<{ argv: string[]; timeout?: number | undefined }> = [];
     await managed.realUnshallowFetch(10 * 60_000, (_cwd, argv, _signal, timeout) => {
       runs.push({ argv, timeout });
       return Promise.resolve("fixture run");

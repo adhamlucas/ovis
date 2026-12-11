@@ -62,7 +62,7 @@ export class WindowsControl {
   private live = true;
   private granted = false;
   private leaving?: ReturnType<typeof setTimeout>;
-  private resumeRead?: ReturnType<typeof Promise.withResolvers<void>>;
+  private resumeRead?: ReturnType<typeof Promise.withResolvers<void>> | undefined;
   private readonly opening: ReturnType<typeof setTimeout>;
   constructor(options: WindowsControlOptions) {
     // Herdr derives its client socket from the API path and adds the pipe prefix itself.

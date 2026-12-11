@@ -77,7 +77,7 @@ function readClaim(value: unknown): SendClaim | undefined {
   return { id: value["id"], until: value["until"] };
 }
 
-export function claimSend(entry: { claim?: SendClaim }): SendClaim | null {
+export function claimSend(entry: { claim?: SendClaim | undefined }): SendClaim | null {
   const now = Date.now();
   if (entry.claim && entry.claim.until > now) return null;
   const claim = { id: randomUUID(), until: now + SEND_CLAIM_MS };
@@ -98,7 +98,7 @@ export interface ActiveDay {
    * a receiver may have read a message whose answer was lost; null before one went */
   wire_usage: TelemetryUsage | null;
   sent_at: number | null;
-  claim?: SendClaim;
+  claim?: SendClaim | undefined;
   /** the day's answers per way, exactly: `usage.answers` sends only their buckets */
   answer_counts: Partial<Record<TelemetryAnswerWay, number>>;
 }
@@ -204,7 +204,7 @@ interface CountDay {
   version: string;
   narrow: WidthTally | null;
   wide: WidthTally | null;
-  claim?: SendClaim;
+  claim?: SendClaim | undefined;
 }
 
 function readTally(value: unknown): WidthTally | null {

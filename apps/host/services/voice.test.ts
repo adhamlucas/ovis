@@ -29,7 +29,7 @@ function call(voice: VoiceService, pathname: string, init: RequestInit = {}): Pr
 
 const put = (voice: VoiceService, body: unknown) => call(voice, "/api/voice/config", { method: "PUT", body: JSON.stringify(body) });
 
-function clipForm(fields: { audio?: Blob | null; name?: string; mode?: string; polish?: string; keywords?: string; language?: string } = {}): FormData {
+function clipForm(fields: { audio?: Blob | null; name?: string; mode?: string; polish?: string; keywords?: string; language?: string | undefined } = {}): FormData {
   const form = new FormData();
   const audio = fields.audio === undefined ? new Blob([new Uint8Array([1, 2, 3, 4])], { type: "audio/webm;codecs=opus" }) : fields.audio;
   if (audio) form.append("audio", audio, fields.name ?? "clip.webm");

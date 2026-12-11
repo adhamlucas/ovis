@@ -40,7 +40,7 @@ function connect(port: number, paneId: string) {
   sockets.push(ws);
   const state = {
     frames: 0, tail: "", errors: [] as string[], errorPanes: [] as (string | undefined)[], exits: 0, exitCodes: [] as (number | null)[],
-    ready: 0, resumed: 0, submits: [] as { ok: boolean; code?: string }[],
+    ready: 0, resumed: 0, submits: [] as { ok: boolean; code?: string | undefined }[],
   };
   ws.addEventListener("message", (event) => {
     const frame = JSON.parse(String(event.data)) as ServerMessage;
