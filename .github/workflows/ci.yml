@@ -483,6 +483,7 @@ jobs:
             ./apps/tui/fidelity.live.test.ts
             ./apps/tui/coexist.live.test.ts
             ./apps/tui/view/mouse.live.test.ts
+            ./apps/desktop/linux/before-remove.live.test.ts
           )
           # these read herdr's session as well: the test herdr's own isolated session (the test-herdr preload), never the browser scripts'
           herdr_files=(

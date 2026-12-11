@@ -40,15 +40,22 @@ export function coreSocket(options: CoreSocketOptions = {}): CoreSocket {
   const home = options.home ?? userHome(env, platform);
   const session = env["HC_SESSION"]?.trim() || "default";
   const config = join(env["XDG_CONFIG_HOME"] || join(home, ".config"), "herdr-core", "config.toml");
-  const state = join(env["XDG_STATE_HOME"] || join(home, ".local", "state"), "herdr-core", session);
-  const path = env["HC_SOCKET"] || configuredSocket(config) || defaultSocket();
+  const path = env["HC_SOCKET"] || configuredSocket(config) || sessionSocket(session, options);
   return { session, path, running: exists(path) };
+}
 
-  function defaultSocket(): string {
-    if (platform === "win32") return `\\\\.\\pipe\\herdr-core-${(env["USERNAME"] ?? "").replace(/[^A-Za-z0-9]/g, "")}-${session}.sock`;
-    const run = runtimeDir(env, options);
-    return run === null ? join(state, `${session}.sock`) : join(run, "herdr-core", `${session}.sock`);
-  }
+/**
+ * Where hc puts the socket of `session` when neither HC_SOCKET nor its config names one: `<session>.sock` in
+ * herdr-core under the runtime dir (XDG_RUNTIME_DIR, else /run/user/<uid>), else beside the state; on Windows, the
+ * session's pipe. HC_SOCKET and HC_SESSION in the environment are not read.
+ */
+export function sessionSocket(session: string, options: CoreSocketOptions = {}): string {
+  const env = options.env ?? process.env;
+  const platform = options.platform ?? process.platform;
+  if (platform === "win32") return `\\\\.\\pipe\\herdr-core-${(env["USERNAME"] ?? "").replace(/[^A-Za-z0-9]/g, "")}-${session}.sock`;
+  const home = options.home ?? userHome(env, platform);
+  const run = runtimeDir(env, options);
+  return run === null ? join(env["XDG_STATE_HOME"] || join(home, ".local", "state"), "herdr-core", session, `${session}.sock`) : join(run, "herdr-core", `${session}.sock`);
 }
 
 /** Whether hc in `env` would reach the user's default core: the one this process's environment, or its owner's home, names when no HC_SOCKET or HC_SESSION does. */

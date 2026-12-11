@@ -42,23 +42,45 @@ terminals and their agents running. The logs are in `<user data>/logs/ovis.log`.
 
 ## Removing the app
 
-Removing the app stops its core (`herdr-core server stop` for the `ovis` session), with the
-terminals and agents in it. Ovis's own data stays.
+At each launch the app records the hc session it starts its core on in `<userData>/hc-session`
+(`ovis` unless `HC_SESSION` names another; `packages/hc/app-session.ts`). Removing the app (.deb or
+Windows) stops the herdr-core server of that session, with the terminals and agents in it, only
+when all of these hold:
 
-- **.deb**: the package's `prerm` (`linux/before-remove.sh`) stops it for the user who removed the
-  package with `sudo` or `pkexec`. A removal by root alone (no `SUDO_UID` or `PKEXEC_UID`) or an app
-  that ran with its data outside `~/.config/Ovis` leaves it running.
-- **AppImage** and **macOS** run nothing as they go. Stop the core first:
+- `hc-session` is there, names a session hc takes, and that session is not `default` (the shared
+  session is never the app's to stop);
+- hc's config (`config.toml`) is known to name no `socket` (one there means the address no longer
+  tells the session): it is not there, or every line before its first table is blank, a comment, or
+  `<bare key other than socket> = <scalar>` with the scalar whole on that line (a basic or literal
+  string, a number, `true` or `false`, maybe followed by a comment). Any other line (an array, an
+  inline table, a multiline string, a quoted or dotted key, a value going on to the next line) or a
+  file that cannot be read counts as naming one;
+- a server listens on exactly that session's own socket, or its pipe on Windows. A stale socket file
+  is not a server, and on Windows a listed pipe whose name differs from it only in case means
+  nothing is stopped;
+- on Linux, exactly one listener is bound there, and every process holding it serves the session
+  by its own environment (`HC_SESSION`, and its `HC_SOCKET` or the socket hc derives from it). Windows
+  offers no such check here, so there the name of the pipe is all that is checked.
 
-  ```sh
-  HC_SESSION=ovis ~/.config/Ovis/bin/herdr-core server stop                                # Linux
-  HC_SESSION=ovis ~/Library/Application\ Support/Ovis/bin/herdr-core server stop          # macOS
-  ```
+Then it asks hc to stop the server at exactly that address (`HC_SOCKET` set to it, so an inherited
+`HC_SOCKET` or a config cannot point elsewhere) and counts it as stopped only when hc says so. In
+every other case it stops nothing, never starts a core (hc is not asked at all), and says why. A
+core on any other session keeps running. Ovis's own data stays.
 
-- **Windows** (Settings > Apps, or `Uninstall Ovis.exe`): stops the core and removes
-  `%LOCALAPPDATA%\ovis-desktop-updater`. `%APPDATA%\Ovis` stays. A core started under another
-  `HC_SESSION` or from another `--user-data-dir` (the try-it setups below) is not found: stop it by
-  hand.
+- **.deb**: the package's `prerm` (`linux/before-remove.sh`) does it for the user who removed the
+  package with `sudo` or `pkexec`, reading `~/.config/Ovis`. A removal by root alone (no `SUDO_UID`
+  or `PKEXEC_UID`), an app that ran with its data elsewhere, or one launched with its own
+  `XDG_RUNTIME_DIR` (the removal works out `/run/user/<uid>`) stops nothing it cannot find.
+- **Windows** (Settings > Apps, or `Uninstall Ovis.exe`): does it through `windows/stop-ovis-core.ps1`,
+  and removes `%LOCALAPPDATA%\ovis-desktop-updater`. `%APPDATA%\Ovis` stays. A core started from
+  another `--user-data-dir` (the try-it setups below) is not looked for.
+- **AppImage** and **macOS** run nothing as they go: removing the app leaves its core and terminals
+  running.
+
+Stopping a core yourself is a separate, deliberate step: first check which core listens on the
+session's socket, then run hc's `server stop` with `HC_SOCKET` set to that socket. Without it,
+`server stop` addresses whatever an `HC_SOCKET` in your environment or a `socket` in hc's config
+names, and `server status` starts a core when none runs.
 
 On Windows the installer replaces Ovis for Windows (`apps/mobile/windows`) through
 `windows/replace-old-setup.ps1`. It never runs that app's own Remove, and herdr, the Ovis server it

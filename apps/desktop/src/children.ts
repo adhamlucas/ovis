@@ -7,6 +7,7 @@ import { basename, dirname, join, posix } from "node:path";
 import type { Saved } from "../../../packages/protocol/desktop-command-listener.ts";
 import { WINDOW_SECRET_ENV } from "../../../packages/protocol/machines.ts";
 import { RENAMED } from "../../host/platform/legacy-env.ts";
+import { APP_SESSION } from "../../../packages/hc/app-session.ts";
 import { isFile, processStart, runProcess, windowsProcessQuery, withoutInherited } from "../../../packages/protocol/desktop-process.ts";
 
 type Env = Record<string, string | undefined>;
@@ -24,7 +25,7 @@ export function layout(root: string, platform: NodeJS.Platform = process.platfor
 }
 
 /** hc's session for the app's own core, apart from the `default` one another hc client may run. */
-export const HC_SESSION = "ovis";
+export const HC_SESSION = APP_SESSION;
 export const coreSession = (env: Env): string => env["HC_SESSION"]?.trim() || HC_SESSION;
 
 /** the lists an AppImage's AppRun puts its own folders in front of */

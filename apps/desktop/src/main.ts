@@ -24,6 +24,7 @@ import { choosableLinkBrowser, findBrowsers, linkBrowserChoices, readLinkBrowser
 import { homedir, userInfo } from "node:os";
 import { commandState, installCommand, READ_TERMINAL_PATH, readMacShellPath, SHELL_PATH_SCRIPT, shellPath, writeLauncher, type CommandHost } from "./terminalCommand.ts";
 import { readStagingProfile } from "./stagingProfile.ts";
+import { APP_SESSION_FILE, writeAppSession } from "../../../packages/hc/app-session.ts";
 import { WINDOW_SECRET_HEADER } from "../../../packages/protocol/machines.ts";
 
 type StepState = "pending" | "ok" | "failed";
@@ -258,6 +259,8 @@ async function launch(): Promise<void> {
     try {
       log = openLog(join(logs, "ovis.log"));
       hc = await installCore(programs.hc, join(app.getPath("userData"), "bin"), coreEnv(process.env), log);
+      // the session it starts its core on, for whatever later asks which core is the app's (its uninstall above all)
+      writeAppSession(join(app.getPath("userData"), APP_SESSION_FILE), coreSession(process.env));
       await startCore(hc, coreEnv(process.env), log);
       setStatus({ core: "ok" });
     } catch (error) {
