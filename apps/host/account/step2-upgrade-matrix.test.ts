@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, spyOn, test } from "bun:test";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { accountDeviceId, newRecordId, signAccountRecord } from "../../../packages/crypto/account-records.ts";
@@ -164,8 +164,9 @@ test.skipIf(!available).each(cells)("boot=%s folders=%s clock=%s history=%s", as
     // Persist the bit the previous version wrote, not a feature toggle on the server under test.
     const upgradedState = start(false);
     await upgradedState.stop();
-    PcAccountState.open(active).setServiceStep2Off(true);
-    expect(PcAccountState.open(active).serviceStep2Off()).toBe(true);
+    const pcPath = join(active, "account-pc.json");
+    const saved = JSON.parse(readFileSync(pcPath, "utf8")) as { binding: { bind_id: string } };
+    writeFileSync(pcPath, JSON.stringify({ ...saved, service_step2: { bind_id: saved.binding.bind_id, revision: 1, off: true } }), { mode: 0o600 });
   } else if (history === "rollback-pair") {
     const activating = start(false);
     await activating.stop();

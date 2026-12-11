@@ -50,7 +50,6 @@ import { createSkillMatcher } from "../lib/skillMentions.ts";
 import { endsWithTurn, stoppedTurn, type TurnIdentity } from "../lib/compose.ts";
 import { afterMove, moveCommand, type HistoryMove, outcomeRows } from "../lib/outcomeChip.ts";
 import { usePaneCommands } from "../lib/usePaneCommands.ts";
-import { commandScreenClosed, sentOutcome, type TerminalPeek } from "../lib/terminalPeek.ts";
 
 const SCROLL_INPUT_MS = 500;
 // Without a reader input event or a known layout correction, an upward scroll must leave
@@ -159,9 +158,6 @@ export interface ChatViewProps {
   title?: string | null;
   onOpenTerminal?: (text: string) => void;
   covered?: boolean;
-  peek?: TerminalPeek | null;
-  onCommandScreenClosed?: (peek: TerminalPeek) => void;
-  onOutcomes?: (paneId: string, ids: readonly string[]) => void;
   /** this connection may type into the pane (it is no watching device or observer): only then can a message be rewound to */
   interactive?: boolean;
   /** this device may only watch (its pairing's permission, not a window that lets another type): the prompt card answers nothing */
@@ -176,7 +172,7 @@ export interface ChatViewProps {
 const NO_ROWS: readonly Pick<PendingMessage, "id" | "state">[] = [];
 
 
-export const ChatView = memo(function ChatView({ paneId, presentationKey, finishEpoch, finishId, active = true, visible: paneVisible = true, pageScroll, refreshKey, invalidationKey = 0, onConversationWatch, onConversationDelta, conversationPushes = false, onTerminalOutput, sentKey = 0, unsentKey = 0, pendingRows = NO_ROWS, localSend, navigation, connected, ended, agent, agentStatus, backgroundWait = false, backgroundWaitLine = false, agentSession = null, agentSessionLastSeen = false, onMetadata, onRead, greeted = false, onPrompt, onSuggestion, onRestored, promptRefreshKey = 0, approvalReflowRevision = 0, approvalReflowPromptId, refreshingApproval = false, onApprovalReflowRead, pendingAnswer = null, onPendingAnswerDone, promptDock = null, onPromptAnswered, title = null, onOpenTerminal, covered = false, peek = null, onCommandScreenClosed, onOutcomes, interactive = false, watching = false, quotable = false, cwd = null, promptContext = null, searchRequest = 0 }: ChatViewProps) {
+export const ChatView = memo(function ChatView({ paneId, presentationKey, finishEpoch, finishId, active = true, visible: paneVisible = true, pageScroll, refreshKey, invalidationKey = 0, onConversationWatch, onConversationDelta, conversationPushes = false, onTerminalOutput, sentKey = 0, unsentKey = 0, pendingRows = NO_ROWS, localSend, navigation, connected, ended, agent, agentStatus, backgroundWait = false, backgroundWaitLine = false, agentSession = null, agentSessionLastSeen = false, onMetadata, onRead, greeted = false, onPrompt, onSuggestion, onRestored, promptRefreshKey = 0, approvalReflowRevision = 0, approvalReflowPromptId, refreshingApproval = false, onApprovalReflowRead, pendingAnswer = null, onPendingAnswerDone, promptDock = null, onPromptAnswered, title = null, onOpenTerminal, covered = false, interactive = false, watching = false, quotable = false, cwd = null, promptContext = null, searchRequest = 0 }: ChatViewProps) {
   const t = useT();
   const { fetchPaneConversation, peekPaneConversation, fetchPanePromptState, fetchPaneTranscript } = useMachineApi();
   const { settings } = useSettings();
@@ -307,8 +303,6 @@ export const ChatView = memo(function ChatView({ paneId, presentationKey, finish
   const moveMade = useRef<CommandOutcome | null>(null);
   const enteredMoves = useRef<Set<string> | null>(null);
   const shownAt = useRef(0);
-  const onOutcomesRef = useRef(onOutcomes);
-  onOutcomesRef.current = onOutcomes;
   const catalogNoted = useRef(new Set<string>());
   const sentKeyRef = useRef(sentKey);
   sentKeyRef.current = sentKey;
@@ -459,7 +453,7 @@ export const ChatView = memo(function ChatView({ paneId, presentationKey, finish
   const blocked = agentStatus === "blocked";
   useChatPrompt({
     answeredPrompt, approvalReflowPromptId, approvalReflowRevision, blocked, catalogNoted, enteredMoves,
-    failedPromptReads, fetchPanePromptState, machineId, onApprovalReflowRead, onOutcomesRef, onPendingAnswerDone,
+    failedPromptReads, fetchPanePromptState, machineId, onApprovalReflowRead, onPendingAnswerDone,
     onPrompt, onRestoredRef, onSuggestionRef, paneId, pollPrompt, prompt, promptGone, promptPollKey, promptRefreshKey,
     readApprovalReflow, readApprovalReflowRef, sentKeyRef, sessionRef, setAnsweredPrompt, setOutcomes, setOutcomesRead,
     setPrompt, setPromptStale, setReadApprovalReflow, setRestored, shownAt, visible
@@ -806,17 +800,6 @@ export const ChatView = memo(function ChatView({ paneId, presentationKey, finish
     control?.focus();
   }, [promptDock]);
   const promptUp = prompt !== null;
-  const peekSentAt = useRef<{ peek: TerminalPeek; at: string } | null>(null);
-  useEffect(() => {
-    if (peek === null || onCommandScreenClosed === undefined) return;
-    let at = peekSentAt.current?.peek === peek ? peekSentAt.current.at : null;
-    if (at === null) {
-      at = sentOutcome(peek, outcomes)?.created_at ?? null;
-      if (at === null) return;
-      peekSentAt.current = { peek, at };
-    }
-    if (commandScreenClosed(peek, agent, at, turns)) onCommandScreenClosed(peek);
-  }, [peek, outcomes, turns, agent, onCommandScreenClosed]);
   const openTerminal = useMemo(() => onOpenTerminal ? () => onOpenTerminal("") : undefined, [onOpenTerminal]);
   const outcomeActions = useMemo((): OutcomeActions => ({ answer: promptUp ? focusPrompt : null, terminal: onOpenTerminal ?? null }), [promptUp, focusPrompt, onOpenTerminal]);
 

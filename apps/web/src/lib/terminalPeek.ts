@@ -1,18 +1,14 @@
 /**
  * The chat comes back by hand (Back to Chat, the header's Chat, Mod+Shift+J, a phone's Back), and
- * on its own after a command its agent is known to close in a way the chat can see:
- * - Claude Code records a `local_command` answer when one of its panels closes ("Settings dialog
- *   dismissed"), and the chat reads it as a local-command notice. Only a notice written after the
- *   send's own outcome was created counts; both times are the PC's clock, never this browser's.
- * - The other agents with a recorded input row (lib/inputRow.ts) draw that row again, empty, when
- *   the screen closes: the peek watches the grid's frames, arms once the row has gone (or been
- *   covered) after the send, and ends on the first frame that shows it back.
+ * on its own after a command its agent is known to close in a way the chat can see: the agents with
+ * a recorded input row (lib/inputRow.ts) draw that row again, empty, when the screen closes. The
+ * peek watches the grid's frames, arms once the row has gone (or been covered) after the send, and
+ * ends on the first frame that shows it back.
  *
  * A peek ended by hand while the command's screen is still open leaves a guard on the composer
  * (PaneTerminal's still-open notice): the next message would be typed into that screen.
  */
 
-import type { CommandOutcome, ConversationTurn } from "../../../../packages/protocol/protocol.ts";
 import type { PaneView } from "./actions.ts";
 import type { InputRowState } from "./inputRow.ts";
 import type { SplitSlot } from "./split.ts";
@@ -32,25 +28,6 @@ export interface TerminalPeek extends PeekRequest {
   paneId: string;
 }
 
-/**
- * The Claude Code commands whose screen, closed and only then, makes Claude record a
- * `local_command` answer the chat reads as a local-command notice (recorded with Claude Code
- * 2.1.306, each sent bare): "Settings dialog dismissed" for /usage, /cost and /status, "<X> dialog
- * dismissed" for /stats, /help, /config, /permissions, /hooks, /skills, /workflows and /passes,
- * "Theme picker dismissed", "Resume cancelled", "Power-ups closed" and "Fast mode ON/OFF".
- *
- * An allow list, so every other command (a custom or unknown one included) comes back by hand:
- * /diff records when its panel opens, which would end the peek at once; /export, /plugin, /mobile,
- * /autocompact, /add-dir, /mcp and /scroll-speed record entries the chat does not show; /sandbox
- * and /tasks record nothing; /memory hands a picked file to the editor. Claude's fullscreen renderer
- * records nothing for most of these, and a session records nothing before its first message: the
- * peek never waits on the record, it only comes back sooner when there is one.
- */
-export const CLAUDE_AUTO_RETURN: ReadonlySet<string> = new Set([
-  "usage", "cost", "status", "stats", "help", "config", "theme", "permissions", "hooks", "skills", "workflows", "passes",
-  "resume", "powerup", "fast",
-]);
-
 export function peekFor(peek: TerminalPeek | null, slot: SplitSlot, machineId: string, paneId: string | null): TerminalPeek | null {
   return peek !== null && peek.slot === slot && peek.machineId === machineId && peek.paneId === paneId ? peek : null;
 }
@@ -58,15 +35,6 @@ export function peekFor(peek: TerminalPeek | null, slot: SplitSlot, machineId: s
 export function paneLensFlags(view: PaneView, peek: TerminalPeek | null): { chatMounted: boolean; gridCovered: boolean } {
   const chatMounted = view === "chat";
   return { chatMounted, gridCovered: chatMounted && peek === null };
-}
-
-/**
- * Whether the chat comes back by itself after `text`, which invokes `command` (its name, no
- * trigger), is sent to `agent`: Claude Code's record, and only a bare command the recording covers
- * (`/fast on` sets the mode with no screen to close, and no other form was recorded).
- */
-export function autoReturnArmed(agent: string | null, text: string, command: string): boolean {
-  return agent === "claude" && /^\S+$/u.test(text.trim()) && CLAUDE_AUTO_RETURN.has(command.toLocaleLowerCase());
 }
 
 export interface ScreenReturn {
@@ -139,13 +107,6 @@ export const SCREEN_AUTO_RETURN: Readonly<Record<string, ScreenReturn>> = {
   },
 };
 
-export function screenReturnArmed(agent: string | null, text: string, command: string): boolean {
-  const known = agent === null ? undefined : SCREEN_AUTO_RETURN[agent];
-  if (known === undefined || !Object.hasOwn(SCREEN_AUTO_RETURN, agent!)) return false;
-  const name = command.toLocaleLowerCase();
-  return /^\S+$/u.test(text.trim()) ? known.bare.has(name) : known.withArguments.has(name);
-}
-
 export type WatchStep = { step: "wait"; armed: boolean } | { step: "return" } | { step: "manual" };
 
 /**
@@ -163,34 +124,6 @@ export function watchReturn(agent: string, armed: boolean, state: InputRowState)
   if (state === "ready") return { step: "return" };
   if (state === "draft") return { step: "manual" };
   return { step: "wait", armed: true };
-}
-
-/**
- * An older identical send was read already and is passed over; so is one sent just before that no
- * read had listed yet, whose earlier close notice would otherwise end this peek at once.
- */
-export function sentOutcome(peek: PeekRequest, outcomes: readonly CommandOutcome[]): CommandOutcome | null {
-  if (peek.text === null || peek.knownOutcomeIds === null) return null;
-  const known = new Set(peek.knownOutcomeIds);
-  const text = peek.text.trim();
-  for (let index = outcomes.length - 1; index >= 0; index -= 1) {
-    const outcome = outcomes[index]!;
-    if (!known.has(outcome.id) && outcome.text.trim() === text) return outcome;
-  }
-  return null;
-}
-
-/**
- * Whether the command's screen has closed: Claude Code wrote a local-command notice after the
- * send's outcome was created (`sentAt`, that outcome's `created_at`). No other agent says so in
- * its transcript; their peek stays until the reader leaves it.
- */
-export function commandScreenClosed(peek: PeekRequest, agent: string | null, sentAt: string | null, turns: readonly ConversationTurn[]): boolean {
-  if (!peek.auto || agent !== "claude" || sentAt === null) return false;
-  const sent = Date.parse(sentAt);
-  if (!Number.isFinite(sent)) return false;
-  return turns.some((turn) => turn.role === "user" && turn.ts !== null && Date.parse(turn.ts) > sent
-    && turn.parts.some((part) => part.kind === "notice" && part.source === "local-command"));
 }
 
 export interface ReturnBlockers {

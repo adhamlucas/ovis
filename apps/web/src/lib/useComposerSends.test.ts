@@ -33,7 +33,7 @@ function sends(pane: string, answer: SubmitResult, shown: string[], extra: Parti
       heldRef: { current: false }, secretRef: { current: null }, observeRef: { current: false }, draftHeldForRef: { current: null },
       stillOpenRef: { current: null }, stillOpenNotedRef: { current: false }, chatNavigation: { current: 0 }, setChatLocalSend: () => {},
       ended: false, heldByOpenQueue: false, answering: null, answerPending: false, pendingAnswer: null, settings: { autoSendQueued: false },
-      knownOutcomes: () => [], inputRowNow: () => "ready", showSentCommand: (_pane, text) => { shown.push(text); },
+      noteSent: (_pane, text) => { shown.push(text); },
       submitComposerMessage: () => Promise.resolve(answer),
       ...extra,
     };

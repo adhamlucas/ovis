@@ -212,5 +212,5 @@ export function usePeekReturn(deps: PeekReturnDeps) {
       stackRef.current?.querySelector<HTMLTextAreaElement>(".composer-text")?.focus({ preventScroll: true });
     }
   }, [peek, chatMounted]); // eslint-disable-line react-hooks/exhaustive-deps -- read at the end only
-  return { autoPeek, onCommandScreenClosed, stillOpen, stillOpenRef, setStillOpen, pendingOpenRef, undecidedOpenRef, chatHistoryRef, stillOpenNotedRef, onInputRowFrameRef, stillOpenNote, showStillOpen };
+  return { autoPeek, stillOpen, stillOpenRef, setStillOpen, pendingOpenRef, undecidedOpenRef, chatHistoryRef, stillOpenNotedRef, onInputRowFrameRef, stillOpenNote, showStillOpen };
 }

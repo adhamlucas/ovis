@@ -782,7 +782,7 @@ export class DeviceStore {
 
   private accountAddsPorts(): AccountAddsPorts {
     return {
-      account: () => this.account(), joinedRows: () => this.joinedRows, tombstones: () => this.tombstones, stale: device => this.stale(device),
+      account: () => this.account(), tombstones: () => this.tombstones, stale: device => this.stale(device),
       accountGroups: () => this.accountGroups(), save: devices => this.save(devices),
     };
   }
@@ -854,7 +854,6 @@ export class DeviceStore {
   tombstoneKeys(): string[] { return [...new Set(this.tombstones.map((t) => t.key))]; }
 
   /** The account adds group's members (device-account-adds.ts). */
-  accountSession(id: string, sessionKey: string): boolean { return this.accountAdding.accountSession(id, sessionKey); }
   accountAdds(): AddRecord[] { return this.accountAdding.accountAdds(); }
   keepAccountAdd(record: AddRecord, signerId: string): void { this.accountAdding.keepAccountAdd(record, signerId); }
   accountRemovals(): RemoveRecord[] { return this.accountAdding.accountRemovals(); }

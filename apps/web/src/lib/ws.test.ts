@@ -503,8 +503,8 @@ it.each(["queued", "held", "unsupported", "sent"] as const)("keeps Stop's second
       stillOpenNotedRef: { current: false }, chatNavigation: { current: 0 }, sessionRef: { current: null },
       answerPending: false, ended: false, heldByOpenQueue: false, queueStore: null, submitRetention: null,
       answerPanePrompt: async () => {}, setChatLocalSend: () => {}, setPendingAnswer: () => {}, setPromptRefresh: () => {},
-      showSentCommand: () => {}, stillOpenNote: () => "",
-      knownOutcomes: () => [], inputRowNow: () => "ready", settings: { autoSendQueued: mode !== "held" },
+      noteSent: () => {}, stillOpenNote: () => "",
+      settings: { autoSendQueued: mode !== "held" },
       submitComposerMessage: () => {
         pendingMessages.accept(pane, pending, "scope");
         return Promise.resolve({ ok: true, pending } as const);

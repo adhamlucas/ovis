@@ -1,17 +1,15 @@
 /**
  * The signed records and member rows an account PC shows (/api/account/status, recovery-server.ts): the `add`s kept
- * on its devices.json rows and how an approver's add is kept, the `remove`s behind its tombstones, its member counts,
- * and whether a session is one of its account's devices.
+ * on its devices.json rows and how an approver's add is kept, the `remove`s behind its tombstones, and its member
+ * counts.
  */
 import { AccountRecordError, parseAccountRecord, type AddRecord, type RemoveRecord } from "../../../../packages/crypto/account-records.ts";
-import type { AccountRowSource } from "../../account/account-devices.ts";
 import type { AccountTombstone, StoredDevice } from "./device-registry.ts";
 import type { DeviceStoreState } from "./devices.ts";
 
 /** What the account adds group asks of the DeviceStore it belongs to: read at each call, so a spy on the store still binds. */
 export interface AccountAddsPorts {
   account(): string | null;
-  joinedRows(): Pick<AccountRowSource, "row"> | null;
   tombstones(): readonly AccountTombstone[];
   stale(device: StoredDevice): boolean;
   accountGroups(): { unlinked: { id: string }[]; own_word: { id: string }[] };
@@ -32,19 +30,6 @@ export class DeviceAccountAdds {
       members: this.state.devices.filter((d) => d.account !== undefined).length,
       unlinked: groups.unlinked.map((d) => d.id), own_word: groups.own_word.map((d) => d.id),
     };
-  }
-
-  /**
-   * Whether the session of row `id`, signed in with `sessionKey`, is one of a device of this PC's account: a row the
-   * account let in, or a pairing of the account's member. Its own row, as it stands now.
-   */
-  accountSession(id: string, sessionKey: string): boolean {
-    const account = this.ports.account();
-    if (account === null || sessionKey === "") return false;
-    const joined = this.ports.joinedRows()?.row(id) ?? null;
-    if (joined !== null) return joined.key === sessionKey && joined.state !== "expired";
-    const device = this.state.devices.find((candidate) => candidate.id === id);
-    return device !== undefined && device.account === account && device.relay_public_key === sessionKey && !this.ports.stale(device);
   }
 
   /** The signed `add`s behind this PC's account rows, as received: what /api/account/status lists. One that no longer parses or names another key is left out. */

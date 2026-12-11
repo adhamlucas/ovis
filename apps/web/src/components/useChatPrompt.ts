@@ -33,11 +33,11 @@ export const keptPrompt = (kept: { session: string | null; prompt: InteractivePr
 /** ChatView's poll of the pane's prompt (its own 2 s poll, apart from the transcript's) and what it hands up. */
 export function useChatPrompt({
   answeredPrompt, approvalReflowPromptId, approvalReflowRevision, blocked, catalogNoted, enteredMoves,
-  failedPromptReads, fetchPanePromptState, machineId, onApprovalReflowRead, onOutcomesRef, onPendingAnswerDone,
+  failedPromptReads, fetchPanePromptState, machineId, onApprovalReflowRead, onPendingAnswerDone,
   onPrompt, onRestoredRef, onSuggestionRef, paneId, pollPrompt, prompt, promptGone, promptPollKey, promptRefreshKey,
   readApprovalReflow, readApprovalReflowRef, sentKeyRef, sessionRef, setAnsweredPrompt, setOutcomes, setOutcomesRead,
   setPrompt, setPromptStale, setReadApprovalReflow, setRestored, shownAt, visible
-}: Pick<ChatViewScope, "answeredPrompt" | "approvalReflowPromptId" | "approvalReflowRevision" | "blocked" | "catalogNoted" | "enteredMoves" | "failedPromptReads" | "fetchPanePromptState" | "machineId" | "onApprovalReflowRead" | "onOutcomesRef" | "onPendingAnswerDone" | "onPrompt" | "onRestoredRef" | "onSuggestionRef" | "paneId" | "pollPrompt" | "prompt" | "promptGone" | "promptPollKey" | "promptRefreshKey" | "readApprovalReflow" | "readApprovalReflowRef" | "sentKeyRef" | "sessionRef" | "setAnsweredPrompt" | "setOutcomes" | "setOutcomesRead" | "setPrompt" | "setPromptStale" | "setReadApprovalReflow" | "setRestored" | "shownAt" | "visible">): void {
+}: Pick<ChatViewScope, "answeredPrompt" | "approvalReflowPromptId" | "approvalReflowRevision" | "blocked" | "catalogNoted" | "enteredMoves" | "failedPromptReads" | "fetchPanePromptState" | "machineId" | "onApprovalReflowRead" | "onPendingAnswerDone" | "onPrompt" | "onRestoredRef" | "onSuggestionRef" | "paneId" | "pollPrompt" | "prompt" | "promptGone" | "promptPollKey" | "promptRefreshKey" | "readApprovalReflow" | "readApprovalReflowRef" | "sentKeyRef" | "sessionRef" | "setAnsweredPrompt" | "setOutcomes" | "setOutcomesRead" | "setPrompt" | "setPromptStale" | "setReadApprovalReflow" | "setRestored" | "shownAt" | "visible">): void {
   useEffect(() => {
     const promptKey = paneStorageId(machineId, paneId);
     // (the same question asked by another session is another question: its card does not get the text)
@@ -92,7 +92,6 @@ export function useChatPrompt({
           setOutcomesRead(true);
           enteredMoves.current ??= new Set(next.outcomes.filter((outcome) => isSessionChange(outcome)
             && Date.parse(outcome.created_at) < shownAt.current).map((outcome) => outcome.id));
-          onOutcomesRef.current?.(paneId, next.outcomes.map((outcome) => outcome.id));
           noteCatalogChanges(next.outcomes, catalogNoted.current, () => invalidatePaneCommands(paneId, machineId));
           if (sentKeyRef.current === sent) {
             onSuggestionRef.current?.(paneId, next.suggestion);

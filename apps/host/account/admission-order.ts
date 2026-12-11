@@ -60,13 +60,6 @@ export function compareAdmission(a: AdmissionRow, b: AdmissionRow): "older" | "n
   return a.id === b.id ? null : compareAdmissionPositions(admissionPosition(a), admissionPosition(b));
 }
 
-/** What a remote caller may act on: its own row, and the rows that joined this PC after it (T19 in 2d). */
-export function remoteReach(caller: AdmissionRow, target: AdmissionRow): boolean {
-  if (caller.id === target.id) return true;
-  return compareAdmission(caller, target) === "older";
-}
-
-
 /** The stamp of a row that existed before the upgrade (T50): older than every later admission here. */
 export function legacyOrigin(createdAt: string): RowOrigin {
   return { from: "legacy", how: "legacy", by: null, admit_no: 0, at: createdAt };

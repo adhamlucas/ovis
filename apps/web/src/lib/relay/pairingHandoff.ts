@@ -40,13 +40,6 @@ export async function takeHandoff(store: AccountStore, offer: RelayOffer | null)
   return found;
 }
 
-/** Carry a pre-upgrade restriction. New confirmations are part of the admitted pairing row. */
-export async function keepPairingSubject(store: AccountStore, serverId: string, signIn: string | null): Promise<void> {
-  const id = crypto.randomUUID();
-  await store.update("pairing_subjects", (all) => ({ ...all, [id]: { server_id: serverId, sign_in_id: signIn } }));
-  setShellRoute({ subject: { id, serverId } });
-}
-
 /** AUTH_OK writes the pairing and the exact consent in the same transaction. A reconnect of
  * that transport uses the committed row rather than reinstalling a consumed choice. */
 export function withPairingConsent(store: ShellDeviceStore, consent: PendingConsent | undefined): RelayDeviceStore {

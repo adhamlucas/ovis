@@ -25,7 +25,7 @@ export function normalizeLabel(value: unknown, fallback: string): string {
 /** What the enrollment group asks of the DeviceStore it belongs to: read at each call, so a spy on the store still binds. */
 export interface EnrollmentPorts {
   /** this PC's account state (DeviceStore.pc), a field the store sets once as it is made */
-  pc(): Pick<PcAccountState, "admit" | "binding" | "first" | "serviceStep2Off" | "setOthersEver"> | null;
+  pc(): Pick<PcAccountState, "admit" | "first" | "setOthersEver"> | null;
   joinedRows(): Pick<AccountRowSource, "removeRows" | "rowsByKey"> | null;
   /** the admission guard (DeviceStore.admits), asked again in the commit turn */
   admits(key: string | undefined, confirm?: ConfirmProof, options?: { pairingHere?: boolean }): boolean;
@@ -142,11 +142,8 @@ export class DeviceEnrollment {
     if (this.state.pending?.memberRequired && (startedBy === null || !this.ports.isAccountApprover(startedBy))) return null;
     const token = randomBytes(32).toString("hex");
     const created_at = new Date(now).toISOString();
-    // An owner-issued local code during service opt-out pairs a cookie, never a Step-2 key.
-    const offBinding = this.state.pending?.ownPc === true && !this.state.pending.remote && this.ports.pc()?.serviceStep2Off()
-      ? this.ports.pc()!.binding()?.bind_id : undefined;
     const device: StoredDevice = { id: randomBytes(8).toString("hex"), label, role, ...(kind === undefined ? {} : { kind }), token_hash: hash(token), created_at,
-      last_seen_at: null, ...(offBinding === undefined ? {} : { off_pair_binding: offBinding }) };
+      last_seen_at: null };
     if (!this.ports.gated()) {
       this.ports.voidPending();
       this.state.unconfirmedFirstPairs.push({ device, expires: now + CODE_TTL_MS, origin });

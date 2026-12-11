@@ -6,7 +6,6 @@ import { keyboardControl } from "./keyboardControl.ts";
 import { composerMessage, composerPayload, insertNote, submitNote, submitNotTyped } from "./compose.ts";
 import { afterSend, afterSettled, greetingMemory, rememberGreeting } from "./greeting.ts";
 import { hasModifiers, terminalChord, type StickyModifiers } from "./keys.ts";
-import type { InputRowState } from "./inputRow.ts";
 import { paneStorageId } from "../../../../packages/protocol/machines.ts";
 import { pendingMessages } from "./pendingMessages.ts";
 import { beforeCursor, cursorRow, echoed, forgetTyped, noteTyped, rememberOnceEchoed } from "./sentHistory.ts";
@@ -30,12 +29,10 @@ export interface TerminalSendsDeps {
   heldRef: RefObject<boolean>;
   hostRef: RefObject<HTMLDivElement | null>;
   inputLine: boolean;
-  inputRowNow: () => InputRowState | null;
   keyboardHeld: boolean;
   keyboardOwnerRef: RefObject<string>;
   keyboardToggleFocusRef: RefObject<boolean>;
   lineFocus: RefObject<{ focus(): boolean } | null>;
-  knownOutcomes: (pane: string | null) => readonly string[] | null;
   lineComposingRef: RefObject<boolean>;
   machineId: string;
   modifiersRef: RefObject<StickyModifiers>;
@@ -55,7 +52,6 @@ export interface TerminalSendsDeps {
   setChatSent: Dispatch<SetStateAction<number>>;
   setChatUnsent: Dispatch<SetStateAction<number>>;
   setDraft: (value: InputDraft | ((previous: InputDraft) => InputDraft)) => void;
-  showSentCommand: (pane: string, text: string, known: readonly string[] | null, seen: boolean) => void;
   socketRef: RefObject<HerdrSocket | null>;
   stillOpenNote: (open: { pane: string; agent: string; command: string; named: boolean; history: string | undefined }) => string;
   stillOpenRef: RefObject<{ pane: string; agent: string; command: string; named: boolean; history: string | undefined } | null>;
@@ -67,7 +63,7 @@ export interface TerminalSendsDeps {
 
 export function useTerminalSends(deps: TerminalSendsDeps) {
   const { onImmediateSubmit } = deps;
-  const { activeRef, agent, cancelTouchRef, chatView, coarse, composingRef, directTyping, draft, draftHeldForRef, followCursorRef, heldRef, hostRef, inputLine, inputRowNow, keyboardHeld, keyboardOwnerRef, keyboardToggleFocusRef, knownOutcomes, lineComposingRef, lineFocus, machineId, modifiersRef, consumeModifiers, onChatSuggestion, paneId, paneRef, pendingEpochRef, pendingSubmissionsRef, reassertIfStaleRef, redrawGreeting, releaseRef, secretRef, sessionRef, setChatRefresh, setChatSent, setChatUnsent, setDraft, showSentCommand, socketRef, stillOpenNote, stillOpenRef, submitRetention, tRef, termRef, updateSettings } = deps;
+  const { activeRef, agent, cancelTouchRef, chatView, coarse, composingRef, directTyping, draft, draftHeldForRef, followCursorRef, heldRef, hostRef, inputLine, keyboardHeld, keyboardOwnerRef, keyboardToggleFocusRef, lineComposingRef, lineFocus, machineId, modifiersRef, consumeModifiers, onChatSuggestion, paneId, paneRef, pendingEpochRef, pendingSubmissionsRef, reassertIfStaleRef, redrawGreeting, releaseRef, secretRef, sessionRef, setChatRefresh, setChatSent, setChatUnsent, setDraft, socketRef, stillOpenNote, stillOpenRef, submitRetention, tRef, termRef, updateSettings } = deps;
   const sendDraft = useCallback(() => {
     const socket = socketRef.current;
     const pane = paneRef.current;
@@ -147,17 +143,14 @@ export function useTerminalSends(deps: TerminalSendsDeps) {
     // a screen a peek left open would take it: the row keeps it (the notice's close, or the screen's, lets it go)
     const open = stillOpenRef.current;
     if (pane !== null && open !== null && open.pane === pane) return Promise.resolve(stillOpenNote(open));
-    const known = knownOutcomes(pane);
-    const seen = inputRowNow() === "ready";
     const result = submitComposerMessage(text, delivery);
     return result === null ? false : result.then((answer) => {
       if (!answer.ok) return submitNote(answer.code, answer.message, agent);
       // an older bridge took it with no receipt: the held row goes, a row not confirmed keeps its text
       if (answer.unconfirmed && pane !== null) pendingMessages.keepUnconfirmed(paneStorageId(machineId, pane), text);
-      if (pane !== null && answer.pending === undefined && !answer.unconfirmed) showSentCommand(pane, text, known, seen);
       return true;
     });
-  }, [submitComposerMessage, agent, machineId, showSentCommand, inputRowNow, stillOpenNote]);
+  }, [submitComposerMessage, agent, machineId, stillOpenNote]);
 
   const sendTerminalLine = useCallback((text: string): false | Promise<true | string> => {
     const term = termRef.current;

@@ -350,7 +350,7 @@ describe("a first link's binding (bindingWith) and the number a linked row carri
     expect(log).toEqual(["write account-pc.json", "write devices.json", "write account-pc.json"]);
     expect(w.pc.account()).toBe(ACCOUNT);
     expect(w.pc.first()).toEqual({ key: k.spki, list_key: null });
-    expect(w.pc.othersEver()).toBe(false);
+    expect(pcFile(w.dir).others_ever).toBe(false);
     const binding = pcFile(w.dir).binding!;
     expect(binding.account).toBe(ACCOUNT);
     expect(binding.pending).toBeUndefined();
@@ -360,7 +360,7 @@ describe("a first link's binding (bindingWith) and the number a linked row carri
     log.length = 0;
     expect(w.store.linkAccountKey(paired.id, k.spki, k.spki, ACCOUNT)?.id).toBe(paired.id);
     expect(log).toEqual(["write devices.json"]);
-    expect(w.pc.othersEver()).toBe(false);
+    expect(pcFile(w.dir).others_ever).toBe(false);
   });
 
   it("takes the binding back when the row is not written, and the PC stays in no account", async () => {
@@ -423,11 +423,11 @@ describe("a first link's binding (bindingWith) and the number a linked row carri
   it("on a PC in an account, a member linking a key other than the first device's makes it a PC that had other devices", async () => {
     const m = await key();
     const w = world(ACCOUNT, pc => [row(I.M, m, 3, { account: ACCOUNT, origin: pc.admit("remote", "member", null, Date.parse(made(3))) })]);
-    expect(w.pc.othersEver()).toBe(false);
+    expect(pcFile(w.dir).others_ever).toBe(false);
     const log = recordWrites();
     expect(w.store.linkAccountKey(I.M, m.spki, m.spki, ACCOUNT)?.id).toBe(I.M);
     expect(log).toEqual(["write devices.json", "write account-pc.json"]);
-    expect(w.pc.othersEver()).toBe(true);
+    expect(pcFile(w.dir).others_ever).toBe(true);
     expect(w.pc.account()).toBe(ACCOUNT);
   });
 

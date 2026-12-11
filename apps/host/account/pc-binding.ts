@@ -71,13 +71,16 @@ interface PcDoc {
   clears: AccountClear[];
   /** the first-device fact (T67): the key of the row whose link bound the PC; `list_key` only when a link proved it */
   first: { key: string; list_key: string | null } | null;
-  /** set by the first admission of another account row and never unset (H2) */
+  /**
+   * Set by the first admission of another account row and never unset (H2). This Ovis decides nothing on it; it is kept
+   * because Ovis 0.5.16 refuses a file without it, and older ones read it.
+   */
   others_ever: boolean;
   /** P14: raised by every denial and policy change; a decision that widens commits only at the gen it noted */
   gen: number;
   /** the removal evidence was on disk once: its file missing since is damage, never a fresh start (S19) */
   evidence_written?: true;
-  /** A listed PC's explicit service opt-out cannot be undone by a named recovery release. */
+  /** The service opt-out an older Ovis saved: still checked so such a file loads as before, and read by nothing. */
   service_step2?: ServiceStep2;
 }
 
@@ -312,7 +315,6 @@ function reconciled(base: PcDoc, next: PcDoc, disk: PcDoc | null, path: string):
     first: moving ? null : next.first ?? disk.first,
   };
   if (disk.evidence_written === true) doc.evidence_written = true;
-  if (JSON.stringify(next.service_step2) === JSON.stringify(base.service_step2) && disk.service_step2 !== undefined) doc.service_step2 = disk.service_step2;
   return doc;
 }
 
@@ -331,10 +333,6 @@ function mergeClears(mine: readonly AccountClear[], theirs: readonly AccountClea
     }
   }
   return [...merged.values()];
-}
-
-function serviceStep2(doc: PcDoc, binding: AccountBinding | null): ServiceStep2 | undefined {
-  return binding !== null && doc.service_step2?.bind_id === binding.bind_id ? doc.service_step2 : undefined;
 }
 
 /** A folder by what it is on disk, so a link to it and its real path are one folder (P21). */
@@ -474,21 +472,8 @@ export class PcAccountState {
     if (mine !== null && theirs !== null && mine.account !== theirs.account) { this.problem = `${this.path} and ${path} bind this PC to two accounts`; return; }
     this.siblingBinding = theirs;
     const doc = { ...this.doc, binding: mine, clears, others_ever: this.doc.others_ever || parsed.others_ever };
-    const sharedStep2 = (binding: AccountBinding | null) => {
-      const mine = serviceStep2(this.doc, binding);
-      const other = serviceStep2(parsed, binding);
-      // A reconciliation supersedes the off decision it observed. An independent concurrent off wins a tie.
-      if (mine === undefined || (other !== undefined && (other.revision > mine.revision
-        || (other.revision === mine.revision && other.off)))) return other;
-      return mine;
-    };
-    const activeStep2 = sharedStep2(mine ?? theirs);
-    if (activeStep2) doc.service_step2 = activeStep2;
-    // Both folders keep the clears and the service opt-out for the binding they hold.
-    const siblingStep2 = sharedStep2(theirs);
     // the other folder learns a clear it does not hold
-    const siblingLacks = parsed.clears.length !== clears.length;
-    if (siblingLacks || (siblingStep2 && JSON.stringify(siblingStep2) !== JSON.stringify(parsed.service_step2))) {
+    if (parsed.clears.length !== clears.length) {
       try {
         // under that file's own lock, onto what it holds at that moment: a binding or a clear a server in that folder
         // wrote since this one read it is kept
@@ -496,9 +481,7 @@ export class PcAccountState {
           const current = docOnDisk(path) ?? parsed;
           const merged = mergeClears(current.clears, clears);
           const kept = current.binding !== null && !merged.some((clear) => clear.bind_id === current.binding!.bind_id) ? current.binding : null;
-          const written: PcDoc = { ...current, clears: merged, binding: kept };
-          if (siblingStep2) written.service_step2 = siblingStep2;
-          writePrivateState(path, written);
+          writePrivateState(path, { ...current, clears: merged, binding: kept });
         });
       } catch (error) {
         this.problem = `${path} cannot learn this PC's account denials (${error instanceof Error ? error.message : String(error)})`;
@@ -566,8 +549,6 @@ export class PcAccountState {
 
   /** The first-device fact (T67): the key that bound the PC, and its proved sign-in key or null. */
   first(): { readonly key: string; readonly list_key: string | null } | null { return this.doc.first; }
-
-  othersEver(): boolean { return this.doc.others_ever; }
 
   /** The first admission of another account row sets it; nothing unsets it (H2). */
   setOthersEver(): void {
@@ -643,25 +624,6 @@ export class PcAccountState {
     this.write({ ...this.doc, next_admit: this.doc.next_admit + 1 });
     // the number the file had not given: another server of this folder may have given numbers since this one read it
     return { from, how, by, admit_no: this.doc.next_admit - 1, at: new Date(now).toISOString() };
-  }
-
-  serviceStep2Off(): boolean {
-    return serviceStep2(this.doc, this.binding())?.off === true;
-  }
-
-  setServiceStep2Off(off: boolean): boolean {
-    const binding = this.binding();
-    if (binding === null) return false;
-    const prior = serviceStep2(this.doc, binding);
-    if ((prior?.off ?? false) === off) return false;
-    const revision = (prior?.revision ?? 0) + 1;
-    if (!Number.isSafeInteger(revision)) throw new Error("The service's Step 2 revision is exhausted");
-    try { this.write({ ...this.doc, service_step2: { bind_id: binding.bind_id, revision, off } }); }
-    catch (error) {
-      this.unwritten(error, "The service's Step 2 status could not be saved");
-      throw error;
-    }
-    return true;
   }
 
   private write(next: PcDoc): void {

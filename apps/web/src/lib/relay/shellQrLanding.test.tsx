@@ -1,5 +1,4 @@
-import { shellRoute } from "./shellRoute.ts";
-import { keepPairingSubject } from "./pairingHandoff.ts";
+import { setShellRoute, shellRoute } from "./shellRoute.ts";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { isValidElement, type ReactNode } from "react";
 import { decodeOffer, encodeOffer } from "../../../../../packages/mux/relay-offer.ts";
@@ -142,7 +141,10 @@ describe("a PC's own page on a device that has no pairing for it", () => {
 
   it("lets a link opened while the page reads the sign-in its pairing was confirmed under win over that pairing's connection", async () => {
     const page = pcKey(), other = pcKey();
-    await keepPairingSubject(browser.accountStore, page.server_id, "sign-in-1");
+    // the restriction a build from before the upgrade kept for this PC
+    const subject = crypto.randomUUID();
+    await browser.accountStore.update("pairing_subjects", (all) => ({ ...all, [subject]: { server_id: page.server_id, sign_in_id: "sign-in-1" } }));
+    setShellRoute({ subject: { id: subject, serverId: page.server_id } });
     const at = land(page, { listed: [], saved: true, heldSession: true, signInId: "sign-in-1" });
     await within("the sign-in's read", at.session);
     const scanned = encodeOffer({ v: 1, server_id: other.server_id, server_public_key: other.server_public_key, relay: RELAY, name: "Other", code: "654321" }, APP);

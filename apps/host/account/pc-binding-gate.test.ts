@@ -114,7 +114,6 @@ describe("the PC's account binding holds through upgrades, siblings and failures
     expect(pcFile(dir).others_ever).toBe(false);
     await linked(devices);
     expect(pcFile(dir).others_ever).toBe(true);
-    expect(PcAccountState.open(dir).othersEver()).toBe(true);
     // a flag-off PC whose every device was revoked: its gate stays closed, so it has had devices
     const used = stateDir();
     const before = new DeviceStore(used);

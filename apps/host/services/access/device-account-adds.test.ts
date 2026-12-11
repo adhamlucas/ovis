@@ -1,7 +1,7 @@
 /**
  * Pins of the signed records and member rows an account PC shows (/api/account/status): the `add`s kept on its rows
- * and how one is kept, the `remove`s behind its tombstones, the member counts, and whether a session is one of its
- * account's devices; on a real store over a temp dir, with every write recorded and stale rows left out.
+ * and how one is kept, the `remove`s behind its tombstones, and the member counts; on a real store over a temp dir,
+ * with every write recorded and stale rows left out.
  */
 import { afterEach, describe, expect, it, spyOn } from "bun:test";
 import { mkdtempSync, type PathLike, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -9,7 +9,6 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import * as records from "../../../../packages/crypto/account-records.ts";
 import { type AddRecord, exportAccountKey, newRecordId, type RemoveRecord, signAccountRecord } from "../../../../packages/crypto/account-records.ts";
-import type { AccountRow, AccountRowSource } from "../../account/account-devices.ts";
 import { legacyOrigin } from "../../account/admission-order.ts";
 import { PcAccountState } from "../../account/pc-binding.ts";
 import { privateStateFs } from "../../platform/private-state.ts";
@@ -73,25 +72,13 @@ function recordWrites(fail: ReadonlySet<string> = new Set()): string[] {
   return log;
 }
 
-function joinedSource(rows: AccountRow[]): AccountRowSource {
-  const source: Partial<AccountRowSource> = {
-    blocked: () => null, missing: () => false, account: () => ACCOUNT, rows: () => rows,
-    row: id => rows.find(item => item.id === id) ?? null, rowsByKey: k => rows.filter(item => item.key === k), removeRows: () => {},
-  };
-  return source as AccountRowSource;
-}
-
-function joined(id: string, key: string, state: AccountRow["state"] = "live"): AccountRow {
-  return { id, key, no: 1, label: id, origin: { from: "remote", how: "list", by: null, admit_no: 1, at: day(1) }, confirmed_at: day(1), last_signin_day: null, state, hold_until: null } as AccountRow;
-}
-
 interface World { dir: string; store: DeviceStore }
 
 /**
  * A PC migrated into `account` whose devices.json holds `devices`; `tombstones` go in account-tombstones.json, and
  * `staleKeys` get local Revokes in the pending file beside an unreadable main one, so their rows stay but are stale.
  */
-function world(devices: StoredDevice[], options: { account?: string | null; tombstones?: unknown[]; staleKeys?: string[]; joinedRows?: AccountRow[] } = {}): World {
+function world(devices: StoredDevice[], options: { account?: string | null; tombstones?: unknown[]; staleKeys?: string[] } = {}): World {
   const dir = folder();
   PcAccountState.open(dir).migrate(options.account === undefined ? ACCOUNT : options.account, true);
   writeFileSync(join(dir, "devices.json"), JSON.stringify({ gate_closed_at: day(1), devices }), { mode: 0o600 });
@@ -99,7 +86,7 @@ function world(devices: StoredDevice[], options: { account?: string | null; tomb
     writeFileSync(join(dir, "account-tombstones.json"), "{", { mode: 0o600 });
     writeFileSync(join(dir, "account-tombstones.pending.json"), JSON.stringify({ v: 1, tombstones: options.staleKeys.map(key => ({ key, account: ACCOUNT, record_id: "local", removed_at: day(2) })) }), { mode: 0o600 });
   } else if (options.tombstones) writeFileSync(join(dir, "account-tombstones.json"), JSON.stringify({ v: 1, tombstones: options.tombstones }), { mode: 0o600 });
-  const store = new DeviceStore(dir, null, null, { pc: PcAccountState.open(dir), joinedRows: options.joinedRows ? joinedSource(options.joinedRows) : null });
+  const store = new DeviceStore(dir, null, null, { pc: PcAccountState.open(dir) });
   return { dir, store };
 }
 
@@ -217,23 +204,3 @@ describe("the member rows the owner is shown (accountRows)", () => {
   });
 });
 
-describe("whether a session is one of this PC's account (accountSession)", () => {
-  it("is true only for a live account row's key, or a member row's own key, and never on a PC in no account", async () => {
-    const [ks, ko, kj, ke, kx] = [await freshKey(), await freshKey(), await freshKey(), await freshKey(), await freshKey()];
-    const devices = [row("s1", { relay_public_key: ks, account: ACCOUNT }), row("o1", { relay_public_key: ko }), row("j1", { relay_public_key: kx, account: ACCOUNT })];
-    const { store } = world(devices, { joinedRows: [joined("j1", kj), joined("e1", ke, "expired"), joined("q1", "")] });
-    expect([
-      store.accountSession("s1", ks), store.accountSession("s1", ""), store.accountSession("s1", kj), store.accountSession("o1", ko),
-      store.accountSession("j1", kj), store.accountSession("j1", kx), store.accountSession("e1", ke), store.accountSession("z1", ks),
-      store.accountSession("q1", ""),
-    ]).toEqual([true, false, false, false, true, false, false, false, false]);
-    const none = world([row("s1", { relay_public_key: ks })], { account: null, joinedRows: [joined("j1", kj)] }).store;
-    expect([none.accountSession("s1", ks), none.accountSession("j1", kj)]).toEqual([false, false]);
-  });
-
-  it("is false for a stale member row", async () => {
-    const [ks, kt] = [(await signer()).key, (await signer()).key];
-    const { store } = world([row("s1", { relay_public_key: ks, account: ACCOUNT }), row("t1", { relay_public_key: kt, account: ACCOUNT })], { staleKeys: [ks] });
-    expect([store.accountSession("s1", ks), store.accountSession("t1", kt)]).toEqual([false, true]);
-  });
-});

@@ -5,7 +5,6 @@ import { join } from "node:path";
 import { exportAccountKey, newRecordId, signAccountRecord } from "../../../packages/crypto/account-records.ts";
 import { DeviceStore } from "../services/access/devices.ts";
 import { loadRelayIdentity } from "../relay/identity.ts";
-import { AccountHolds } from "./holds.ts";
 import { AccountMailbox } from "./mailbox.ts";
 import { PcAccountState } from "./pc-binding.ts";
 import { applyAccountRecords } from "./records.ts";
@@ -57,13 +56,9 @@ describe("a block holds only while its signer is a member here (P16, P19, T73)",
     const [k, own, stranger] = [await key(), await key(), await key()];
     // a remove of another key from a signer that is no member here, and one a key signed of itself, both waiting
     writeFileSync(join(dir, "account-pending.json"), JSON.stringify([await remove(k.spki, stranger), await remove(own.spki, own)]), { mode: 0o600 });
-    const holds = new AccountHolds({ heldPath: join(dir, "account-held.json") });
-    const mailbox = new AccountMailbox({ devices, identity: () => undefined, service: "https://account.test", pendingPath: join(dir, "account-pending.json"), holds });
+    const mailbox = new AccountMailbox({ devices, identity: () => undefined, service: "https://account.test", pendingPath: join(dir, "account-pending.json") });
     expect(mailbox.gates().held(k.spki)).toBe(false);
     expect(mailbox.gates().held(own.spki)).toBe(true);
-    // Overflow of the obsolete holds file is not an account-wide denial.
-    holds.overflow();
-    expect(mailbox.gates().held(k.spki)).toBe(false);
     expect(mailbox.listHeld(k.spki)).toBe(false);
     expect(mailbox.listHeld(own.spki)).toBe(true);
   });

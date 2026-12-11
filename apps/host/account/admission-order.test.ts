@@ -7,7 +7,7 @@ import { DeviceStore } from "../services/access/devices.ts";
 import { readDeviceRegistry, type StoredDevice } from "../services/access/device-registry.ts";
 import { mergeRegistries } from "../services/state-merge.ts";
 import { relayFixture } from "../relay/test-helpers.ts";
-import { ADMISSION_FILE, compareAdmission, isRowOrigin, remoteReach } from "./admission-order.ts";
+import { ADMISSION_FILE, compareAdmission, isRowOrigin } from "./admission-order.ts";
 import { PcAccountState } from "./pc-binding.ts";
 
 const dirs: string[] = [];
@@ -71,16 +71,16 @@ describe("one admission order per PC (origin and admit_no)", () => {
     pc.migrate("acct_1", true);
     const devices = new DeviceStore(dir, null, null, { pc });
     const older = await pairRelay(devices, Date.now() - 1000);
-    expect(pc.setServiceStep2Off(true)).toBe(true);
+    // the opt-out an older Ovis saved: this one reads nothing from it
+    const path = join(dir, ADMISSION_FILE);
+    const saved = JSON.parse(readFileSync(path, "utf8")) as { binding: { bind_id: string } };
+    writeFileSync(path, JSON.stringify({ ...saved, service_step2: { bind_id: saved.binding.bind_id, revision: 1, off: true } }), { mode: 0o600 });
     const browser = devices.pair(devices.startPairing().code, "Opt-out browser", "drive");
     if (!browser) throw new Error("Missing locally issued cookie");
     const id = browser.device.id;
-    expect(devices.match(browser.token)?.id).toBe(id);
-    expect(pc.setServiceStep2Off(false)).toBe(true);
     const reopened = new DeviceStore(dir, null, null, { pc: PcAccountState.open(dir) });
-    expect({ olderMemberReachesNewRow: remoteReach(row(dir, older), row(dir, id)),
-      cookieMayRevokeOlderMember: reopened.remoteRevoke(id, older) === "allowed" })
-      .toEqual({ olderMemberReachesNewRow: true, cookieMayRevokeOlderMember: false });
+    expect(compareAdmission(row(dir, older), row(dir, id))).toBe("older");
+    expect(reopened.remoteRevoke(id, older) === "allowed").toBe(false);
     expect(reopened.match(browser.token)?.id).toBe(id);
   });
 
@@ -145,18 +145,6 @@ describe("one admission order per PC (origin and admit_no)", () => {
     const caller = await pairRelay(devices, Date.now());
     const newer = await pairRelay(devices, Date.now());
     const at = (id: string) => row(dir, id);
-
-    // itself, and the rows that joined this PC after it
-    expect(remoteReach(at(caller), at(caller))).toBe(true);
-    expect(remoteReach(at(caller), at(newer))).toBe(true);
-    // never an older row, and never one it cannot be placed against
-    expect(remoteReach(at(newer), at(caller))).toBe(false);
-    expect(remoteReach(at(caller), at(legacyA.id))).toBe(false);
-    expect(remoteReach(at(legacyA.id), at(legacyB.id))).toBe(false);
-    expect(remoteReach(at(legacyB.id), at(legacyA.id))).toBe(false);
-    const noOrigin = { ...at(newer), origin: undefined };
-    expect(remoteReach(at(caller), noOrigin)).toBe(false);
-    expect(remoteReach(noOrigin, at(caller))).toBe(false);
 
     // a merge keeps an origin only when both copies hold the same one; a row only the other dir holds has none here
     // (P22, T27 in 2d)

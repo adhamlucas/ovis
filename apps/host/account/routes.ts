@@ -7,7 +7,6 @@ import type { ServerContext } from "../routes/dispatch.ts";
 import { isJsonObject, jsonResponse, readJsonObject, setRequestRoute } from "../platform/http.ts";
 import { sameOrigin } from "../services/access/machine-security.ts";
 import { refuseBlock } from "./block-receipt.ts";
-import { ACCOUNT_HELD_MAX } from "./holds.ts";
 import { AccountAddError } from "../services/machines/machines.ts";
 import { notePressAsk, pressOnce, waitingForAdd } from "./one-press.ts";
 import { applyAccountRecords, applyLink, type LinkRefusal, type RecordOutcome } from "./records.ts";
@@ -18,6 +17,9 @@ const LINK_STATUS: Record<LinkRefusal, number> = {
   link_required: 403, unverified_device: 403, pairing_ended: 409, older_device: 403, closed: 409,
   replacement_needs_app: 409,
 };
+
+/** The most held keys an enroll body may name. */
+const ACCOUNT_HELD_MAX = 4096;
 
 /**
  * /api/account/* (docs/account.md, "PC API"): drive access only, directly or through the relay,

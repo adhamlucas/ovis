@@ -89,7 +89,6 @@ export interface ChatViewScope {
   onConversationDelta: ChatViewProps["onConversationDelta"];
   onConversationWatch: ChatViewProps["onConversationWatch"];
   onMetadataRef: RefObject<ChatViewProps["onMetadata"]>;
-  onOutcomesRef: RefObject<ChatViewProps["onOutcomes"]>;
   onPendingAnswerDone: ChatViewProps["onPendingAnswerDone"];
   onPrompt: ChatViewProps["onPrompt"];
   onRestoredRef: RefObject<ChatViewProps["onRestored"]>;

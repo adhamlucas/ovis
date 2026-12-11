@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { bounded } from "../relay/test-helpers.ts";
 import {
-  CONFIRM_MS, LOCAL_CONFIRM_FILE, LocalConfirms, desktopOwnerChannel, dropDesktopOwnerFd, peerUidInTable, openConfirmListener, openOnDesktop, peerUidOnLinux, takeDesktopOwnerFd, unknownServeArgument,
+  CONFIRM_MS, LOCAL_CONFIRM_FILE, LocalConfirms, desktopOwnerChannel, dropDesktopOwnerFd, openConfirmListener, openOnDesktop, peerUidOnLinux, takeDesktopOwnerFd, unknownServeArgument,
   type ScreenAction,
 } from "./local-confirm.ts";
 
@@ -385,8 +385,8 @@ test("Q20: the peer's user is the one of the exact connection, not of another lo
   const table = [TCP_HEADER,
     tcpRow(`0200007F:${peer.toString(16).toUpperCase()}`, `0100007F:${listener.toString(16).toUpperCase()}`, 2000),
     tcpRow(`0100007F:${peer.toString(16).toUpperCase()}`, `0100007F:${listener.toString(16).toUpperCase()}`, 1000)].join("\n");
-  expect(peerUidInTable(table, listener, peer)).toBe(1000);
-  expect(peerUidInTable([TCP_HEADER, tcpRow(`0200007F:${peer.toString(16).toUpperCase()}`, `0100007F:${listener.toString(16).toUpperCase()}`, 2000)].join("\n"), listener, peer)).toBeNull();
+  expect(peerUidOnLinux(listener, peer, () => table)).toBe(1000);
+  expect(peerUidOnLinux(listener, peer, () => [TCP_HEADER, tcpRow(`0200007F:${peer.toString(16).toUpperCase()}`, `0100007F:${listener.toString(16).toUpperCase()}`, 2000)].join("\n"))).toBeNull();
 });
 
 test.if(linux)("Q20: the confirm page lets a browser's own form send its origin", async () => {
@@ -406,9 +406,10 @@ test("Q20: only an established connection names the peer, and two exact rows nam
   const hex = (port: number) => port.toString(16).toUpperCase();
   const local = `0100007F:${hex(0xa000)}`;
   const remote = `0100007F:${hex(0x9c40)}`;
-  expect(peerUidInTable([TCP_HEADER, tcpRow(local, remote, 2000, "06"), tcpRow(local, remote, 1000)].join("\n"), 0x9c40, 0xa000)).toBe(1000);
-  expect(peerUidInTable([TCP_HEADER, tcpRow(local, remote, 1000, "06")].join("\n"), 0x9c40, 0xa000)).toBeNull();
-  expect(peerUidInTable([TCP_HEADER, tcpRow(local, remote, 1000), tcpRow(local, remote, 2000)].join("\n"), 0x9c40, 0xa000)).toBeNull();
+  const uid = (...rows: string[]) => peerUidOnLinux(0x9c40, 0xa000, () => [TCP_HEADER, ...rows].join("\n"));
+  expect(uid(tcpRow(local, remote, 2000, "06"), tcpRow(local, remote, 1000))).toBe(1000);
+  expect(uid(tcpRow(local, remote, 1000, "06"))).toBeNull();
+  expect(uid(tcpRow(local, remote, 1000), tcpRow(local, remote, 2000))).toBeNull();
 });
 
 test("Q20: a read of the socket table that missed the live row, or showed it twice, is read again, a bounded number of times; rows naming two users are final", () => {

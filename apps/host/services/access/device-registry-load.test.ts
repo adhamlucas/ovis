@@ -55,6 +55,7 @@ function writeTombstones(dir: string, tombstones: { key: string; account: string
 
 const registryFile = (dir: string) => JSON.parse(readFileSync(join(dir, "devices.json"), "utf8")) as { gate_closed_at: string | null; devices: StoredDevice[] };
 const tombstoneFile = (dir: string) => JSON.parse(readFileSync(join(dir, "account-tombstones.json"), "utf8")) as { v: number; tombstones: { key: string }[] };
+const othersEver = (dir: string) => (JSON.parse(readFileSync(join(dir, "account-pc.json"), "utf8")) as { others_ever: boolean }).others_ever;
 
 /** Every private-state write, by file, in order, from now on; a file in `fail` fails its write as a full disk would. */
 function recordWrites(fail: ReadonlySet<string> = new Set()): string[] {
@@ -241,7 +242,7 @@ describe("the one-time migration of a PC from before the upgrade", () => {
       { ...rows[0]!, origin: legacyOrigin(day(1)) }, { ...rows[1]!, origin: legacyOrigin(day(2)) },
       { ...rows[2]!, untrusted_created_at: future, origin: legacyOrigin(future) }, rows[3]!,
     ]);
-    expect([pc.account(), pc.othersEver(), pc.migrating, pc.strict]).toEqual([ACCOUNT, true, false, null]);
+    expect([pc.account(), othersEver(dir), pc.migrating, pc.strict]).toEqual([ACCOUNT, true, false, null]);
     expect(store.originOf("a1")).toEqual(legacyOrigin(day(1)));
   });
 
@@ -254,7 +255,7 @@ describe("the one-time migration of a PC from before the upgrade", () => {
     new DeviceStore(closed, null, null, { pc: a });
     new DeviceStore(fresh, null, null, { pc: b });
     expect(log).toEqual(["write account-pc.json", "write account-pc.json"]);
-    expect([a.othersEver(), a.account(), b.othersEver(), b.account()]).toEqual([true, null, false, null]);
+    expect([othersEver(closed), a.account(), othersEver(fresh), b.account()]).toEqual([true, null, false, null]);
   });
 
   it("fails closed and writes nothing for rows of two accounts, rows this dir numbered, or a registry that will not read", async () => {

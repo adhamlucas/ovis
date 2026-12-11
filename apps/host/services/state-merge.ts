@@ -392,8 +392,6 @@ function mergeDevices(active: string, sibling: string, base: MergeRecord | null,
       if (copy.token_hash !== device.token_hash) other.untrusted_created_at = copy.created_at;
       else if (copy.untrusted_created_at === undefined) delete other.untrusted_created_at;
       else other.untrusted_created_at = copy.untrusted_created_at;
-      if (copy.token_hash === device.token_hash && copy.off_pair_binding !== undefined) other.off_pair_binding = copy.off_pair_binding;
-      else delete other.off_pair_binding;
     }
     if (!rules.dropConflictingKeys && mineToo) {
       if (Object.hasOwn(copy, "held")) other.held = copy.held;

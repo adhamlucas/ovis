@@ -7,7 +7,6 @@ import { accountServiceOff, DEFAULT_ACCOUNT_SERVICE } from "../../../packages/pr
 import { isAccountKeyEncoding, isIsoTime } from "../../../packages/crypto/account-records.ts";
 import type { DeviceStore } from "../services/access/devices.ts";
 import type { RelayIdentity } from "../relay/identity.ts";
-import type { AccountHolds } from "./holds.ts";
 import type { UsedReport } from "../../../packages/protocol/account-snapshot.ts";
 import type { SnapshotPorts } from "./snapshot-read.ts";
 import type { RecordOutcome } from "./records.ts";
@@ -216,7 +215,6 @@ export interface AccountMailboxOptions {
   readonly identity: () => RelayIdentity | undefined;
   readonly service: string | Error;
   readonly fetch?: (request: Request) => Promise<Response>;
-  readonly holds?: AccountHolds;
   /**
    * The account's whole snapshot read (Step 2, S2-24), run after each pull: the account it reads and the ports that
    * apply it, or null for none now. The server gives it only while OVIS_ACCOUNT_OPENS_ALL is on.
