@@ -370,7 +370,7 @@ SteerClaim ==
   /\ Still /\ UNCHANGED <<laneLease, order, armed, laneIntact>>
 
 ----------------------------------------------------------------------------
-(* The queue: pending.ts drainPending, dispatchPending, dispatchPendingText *)
+(* The queue: pending.ts drainPending, dispatchPending, pending-dispatch.ts dispatchPendingText *)
 
 \* typists(pane): who could type a first message now
 Typist(c) == Present(c) /\ SocketOk(c) /\ FactsNow(c)

@@ -20,7 +20,7 @@
   "apps/host/core/composer.ts": 5,
   "apps/host/core/grok-queue.ts": 2,
   "apps/host/core/input.ts": 1,
-  "apps/host/core/pending.ts": 2,
+  "apps/host/core/pending-dispatch.ts": 2,
   "packages/hc/core.fake.live.test.ts": 1,
   "apps/host/agents/opencode/opencode-skill-attach.ts": 1,
   "apps/host/output.contract.test.ts": 5,

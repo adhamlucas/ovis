@@ -111,44 +111,58 @@ describe("verify-pending-lease enforcement", () => {
       pendingCaller.pattern,
       pendingCaller.wholeDecls,
     )).toBe(extractLeaseCallerSlice("apps/host/core/pending.ts", pendingCode, pendingCaller.pattern, pendingCaller.wholeDecls));
+    // dispatchPendingText, which types a pending message, lives in pending-dispatch.ts: its guards are pinned there
+    const DISPATCH = "apps/host/core/pending-dispatch.ts";
+    const dispatchCaller = CALLER_PATTERNS.find((entry) => entry.file === DISPATCH)!;
+    const dispatchCode = read(DISPATCH);
     // Dropping allowed() from paneSendText or paneSendKeys MUST trip the lease pin.
     expect(extractLeaseCallerSlice(
-      "apps/host/core/pending.ts",
-      pendingCode.replace("() => allowed() && inTime() && (wrote = true)", "() => inTime() && (wrote = true)"),
-      pendingCaller.pattern,
-      pendingCaller.wholeDecls,
-    )).not.toBe(extractLeaseCallerSlice("apps/host/core/pending.ts", pendingCode, pendingCaller.pattern, pendingCaller.wholeDecls));
+      DISPATCH,
+      dispatchCode.replace("() => allowed() && inTime() && (wrote = true)", "() => inTime() && (wrote = true)"),
+      dispatchCaller.pattern,
+      dispatchCaller.wholeDecls,
+    )).not.toBe(extractLeaseCallerSlice(DISPATCH, dispatchCode, dispatchCaller.pattern, dispatchCaller.wholeDecls));
     expect(extractLeaseCallerSlice(
-      "apps/host/core/pending.ts",
-      pendingCode.replace("() => allowed() && !(refused = resumed())", "() => !(refused = resumed())"),
-      pendingCaller.pattern,
-      pendingCaller.wholeDecls,
-    )).not.toBe(extractLeaseCallerSlice("apps/host/core/pending.ts", pendingCode, pendingCaller.pattern, pendingCaller.wholeDecls));
+      DISPATCH,
+      dispatchCode.replace("() => allowed() && !(refused = resumed())", "() => !(refused = resumed())"),
+      dispatchCaller.pattern,
+      dispatchCaller.wholeDecls,
+    )).not.toBe(extractLeaseCallerSlice(DISPATCH, dispatchCode, dispatchCaller.pattern, dispatchCaller.wholeDecls));
     // the typing guard answering yes when its check throws, and the refusal that holds the pane never holding it
-    const allowedBody = pendingCode.slice(pendingCode.indexOf("      const allowed = (): boolean => {"));
-    const lenient = pendingCode.replace(allowedBody, allowedBody.replace(/return false;/u, "return true;"));
-    expect(lenient).not.toBe(pendingCode);
-    const neverHolds = pendingCode.replace("const unannounced = !wrote && error instanceof CodexOwnScreenRefusal;", "const unannounced = false;");
-    expect(neverHolds).not.toBe(pendingCode);
+    const allowedBody = dispatchCode.slice(dispatchCode.indexOf("      const allowed = (): boolean => {"));
+    const lenient = dispatchCode.replace(allowedBody, allowedBody.replace(/return false;/u, "return true;"));
+    expect(lenient).not.toBe(dispatchCode);
+    const neverHolds = dispatchCode.replace("const unannounced = !wrote && error instanceof CodexOwnScreenRefusal;", "const unannounced = false;");
+    expect(neverHolds).not.toBe(dispatchCode);
     for (const mutated of [lenient, neverHolds]) {
-      expect(extractLeaseCallerSlice("apps/host/core/pending.ts", mutated, pendingCaller.pattern, pendingCaller.wholeDecls))
-        .not.toBe(extractLeaseCallerSlice("apps/host/core/pending.ts", pendingCode, pendingCaller.pattern, pendingCaller.wholeDecls));
+      expect(extractLeaseCallerSlice(DISPATCH, mutated, dispatchCaller.pattern, dispatchCaller.wholeDecls))
+        .not.toBe(extractLeaseCallerSlice(DISPATCH, dispatchCode, dispatchCaller.pattern, dispatchCaller.wholeDecls));
     }
     // the queue no longer going behind the turn Codex's server took a message as, or behind one it says runs
     for (const taken of ["          behindCodexTurn(paneId, viaData.over);\n          noteSubmitted(", "          behindCodexTurn(paneId, viaData.over);\n          throw new HerdrError(\"pending_wait\""]) {
-      const unawaited = pendingCode.replace(taken, taken.slice(taken.indexOf("\n") + 1));
-      expect(unawaited).not.toBe(pendingCode);
-      expect(extractLeaseCallerSlice("apps/host/core/pending.ts", unawaited, pendingCaller.pattern, pendingCaller.wholeDecls))
-        .not.toBe(extractLeaseCallerSlice("apps/host/core/pending.ts", pendingCode, pendingCaller.pattern, pendingCaller.wholeDecls));
+      const unawaited = dispatchCode.replace(taken, taken.slice(taken.indexOf("\n") + 1));
+      expect(unawaited).not.toBe(dispatchCode);
+      expect(extractLeaseCallerSlice(DISPATCH, unawaited, dispatchCaller.pattern, dispatchCaller.wholeDecls))
+        .not.toBe(extractLeaseCallerSlice(DISPATCH, dispatchCode, dispatchCaller.pattern, dispatchCaller.wholeDecls));
     }
+    // the factory returning a wrapper in place of dispatchPendingText, one that drops its committing argument
+    const wrapped = dispatchCode.replace("  return dispatchPendingText;\n}", "  return (...args: Parameters<typeof dispatchPendingText>) => dispatchPendingText(args[0], args[1], args[2], args[3], args[4], args[5], args[6], undefined, ...args.slice(8) as []);\n}");
+    expect(wrapped).not.toBe(dispatchCode);
+    expect(extractLeaseCallerSlice(DISPATCH, wrapped, dispatchCaller.pattern, dispatchCaller.wholeDecls))
+      .not.toBe(extractLeaseCallerSlice(DISPATCH, dispatchCode, dispatchCaller.pattern, dispatchCaller.wholeDecls));
+    // the delivery handing dispatchPendingText another function as behindCodexTurn, while both files' calls stay as they are
+    const swapped = pendingCode.replace(/(createPendingTextDispatch\(\{[^}]*?)\bbehindCodexTurn, /, "$1behindCodexTurn: () => {}, ");
+    expect(swapped).not.toBe(pendingCode);
+    expect(extractLeaseCallerSlice("apps/host/core/pending.ts", swapped, pendingCaller.pattern, pendingCaller.wholeDecls))
+      .not.toBe(extractLeaseCallerSlice("apps/host/core/pending.ts", pendingCode, pendingCaller.pattern, pendingCaller.wholeDecls));
     // The Codex steer's authorizePending moved from its writing callback to the end of its checkPane callback, an await
     // (thread/loaded/list) before the write: the calls keep their order, only the callback that owns the check changes.
     const steerWrite = "            await noMaskedPrompt(paneId, lease.sighting.facts().cols, identity);\n          }, () => {\n            authorizePending(owner, paneId, lease);\n";
-    const authorizeInCheck = pendingCode.replace(steerWrite,
+    const authorizeInCheck = dispatchCode.replace(steerWrite,
       "            await noMaskedPrompt(paneId, lease.sighting.facts().cols, identity);\n            authorizePending(owner, paneId, lease);\n          }, () => {\n");
-    expect(pendingCode).toContain(steerWrite);
-    expect(extractLeaseCallerSlice("apps/host/core/pending.ts", authorizeInCheck, pendingCaller.pattern, pendingCaller.wholeDecls))
-      .not.toBe(extractLeaseCallerSlice("apps/host/core/pending.ts", pendingCode, pendingCaller.pattern, pendingCaller.wholeDecls));
+    expect(dispatchCode).toContain(steerWrite);
+    expect(extractLeaseCallerSlice(DISPATCH, authorizeInCheck, dispatchCaller.pattern, dispatchCaller.wholeDecls))
+      .not.toBe(extractLeaseCallerSlice(DISPATCH, dispatchCode, dispatchCaller.pattern, dispatchCaller.wholeDecls));
 
     const terminalsCaller = CALLER_PATTERNS.find((entry) => entry.file === "apps/host/core/terminals.ts")!;
     const terminalsCode = read("apps/host/core/terminals.ts");

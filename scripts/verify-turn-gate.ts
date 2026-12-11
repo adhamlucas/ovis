@@ -2,7 +2,7 @@
  * Targeted AST pin for `.claude/skills/verify-turn-gate`: hashes only the covered turn-gate
  * declarations in `apps/host/panes/pending-input.ts`, `apps/host/agents/codex/codex-steering.ts`, `apps/host/panes/completion.ts`
  * and `apps/host/core/input.ts` plus the call sites and control-flow guards in
- * `apps/host/core/{pending,status,status-collector,server-core}.ts` and `apps/host/herdr-host/collector.ts` that read or mutate the
+ * `apps/host/core/{pending,pending-dispatch,status,status-collector,server-core}.ts` and `apps/host/herdr-host/collector.ts` that read or mutate the
  * turn gate, with comments stripped. Unrelated edits in those shared files leave the pin unchanged,
  * while an unverified turn-gate change fails `scripts/verify-turn-gate.test.ts` in `check fast`.
  */
@@ -32,13 +32,14 @@ const COMPLETION_MEMBERS = new Set([
 
 const CALLER_FILES = [
   "apps/host/core/pending.ts",
+  "apps/host/core/pending-dispatch.ts",
   "apps/host/core/status.ts",
   "apps/host/core/status-collector.ts",
   "apps/host/core/server-core.ts",
   "apps/host/herdr-host/collector.ts",
 ] as const;
 
-const GATE_CALL_PATTERN = /\bpending\.(?:status|observe|baseline|mark|current|waiting|next|claim|committing|typedAtOnce|settle|confirmRecorded|discard|enqueue|hold|holdQueued|holdItem|rehold|holdPane|move|forget|expire|resend|close|awaitTurn|turnOver)\b|\b(?:committing|behindCodexTurn|interruptCodexSteering|pendingContext|holdPending|holdPendingPane|movePendingPane|drainPending|deliverySnapshot|clientSnapshot|reconcileCodexDeliveries|steerMark|enterMark)\b|\bhandlers\.onBaseline\b|\bonBaseline\b|\bdeps\.snapshot\b|\bgate\.(?:status|baseline|drain)\b|\bstatusCollectorArgs\b/;
+const GATE_CALL_PATTERN = /\bpending\.(?:status|observe|baseline|mark|current|waiting|next|claim|committing|typedAtOnce|settle|confirmRecorded|discard|enqueue|hold|holdQueued|holdItem|rehold|holdPane|move|forget|expire|resend|close|awaitTurn|turnOver)\b|\b(?:committing|behindCodexTurn|createPendingTextDispatch|interruptCodexSteering|pendingContext|holdPending|holdPendingPane|movePendingPane|drainPending|deliverySnapshot|clientSnapshot|reconcileCodexDeliveries|steerMark|enterMark)\b|\bhandlers\.onBaseline\b|\bonBaseline\b|\bdeps\.snapshot\b|\bgate\.(?:status|baseline|drain)\b|\bstatusCollectorArgs\b/;
 
 const printer = ts.createPrinter({ removeComments: true, newLine: ts.NewLineKind.LineFeed });
 
@@ -86,6 +87,18 @@ function isLogicalOperator(kind: ts.SyntaxKind): boolean {
   return kind === ts.SyntaxKind.AmpersandAmpersandToken
     || kind === ts.SyntaxKind.BarBarToken
     || kind === ts.SyntaxKind.QuestionQuestionToken;
+}
+
+/** The factories that hand a split-out part of createPendingDelivery its functions: what each returns is pinned whole,
+ * so a wrapper returned in place of the part, passing other arguments, trips the pin. */
+const PIN_FACTORY_RETURNS: ReadonlySet<string> = new Set(["createPendingTextDispatch"]);
+
+/** What `node` returns, when it is a return statement of one of those factories' own bodies (not of a function inside). */
+function factoryReturn(node: ts.Node): ts.Expression | undefined {
+  if (!ts.isReturnStatement(node) || !node.expression) return undefined;
+  let up: ts.Node | undefined = node.parent;
+  while (up && !ts.isFunctionLike(up)) up = up.parent;
+  return up && ts.isFunctionDeclaration(up) && up.name && PIN_FACTORY_RETURNS.has(up.name.text) ? node.expression : undefined;
 }
 
 function controlContextPath(node: ts.Node, sf: ts.SourceFile): string {
@@ -198,6 +211,8 @@ export function extractCallerGateSlice(file: string, code: string): string {
   const sf = parseSource(file, code);
   const hits: string[] = [];
   function visit(node: ts.Node): void {
+    const returned = factoryReturn(node);
+    if (returned) hits.push(`${controlContextPath(node, sf)} => return:${printer.printNode(ts.EmitHint.Unspecified, returned, sf)}`);
     if (ts.isCallExpression(node)) {
       const callee = printer.printNode(ts.EmitHint.Unspecified, node.expression, sf);
       if (GATE_CALL_PATTERN.test(callee)) {
