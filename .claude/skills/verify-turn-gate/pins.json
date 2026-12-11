@@ -4,7 +4,8 @@
   "apps/host/panes/completion.ts#readSnapshot": "9efc671f578f6866350af8133d1c8e14776438e551c46d7352438381bb225617",
   "apps/host/core/input.ts#serialize": "5a19063395476d450f7b0db6b26979c7bf50fa1be2a3b733d1f54dcf5d345504",
   "apps/host/core/pending.ts#gate-calls": "6115591ee9ab5f0dce6b6a9400e6653f1d9cfa14d232cb1ce6b7c79baa5c600a",
-  "apps/host/core/status.ts#gate-calls": "55ca4c8e5ee188d39257b2fdaf7e1f062a234a4b88038ed12ce3a56b27f51736",
+  "apps/host/core/status.ts#gate-calls": "8f8c72c09e8dd04f5db0fbdaffb1af1e46e6aae83c6cbd0e548e36ae782fa4a6",
+  "apps/host/core/status-collector.ts#gate-calls": "55da89641c7f997d445fadd4ea1f4be584b0f95fbb598e800ea4fd747e65c3c2",
   "apps/host/core/server-core.ts#gate-calls": "68f7dace0a0ecf250edce41ee29b8e5875fa94513461ec4c54913cbe4fc6eb6f",
   "apps/host/herdr-host/collector.ts#gate-calls": "2319a70dc9a7a9b4246e8fb12ab7a5cf7dcada4914b32f1e6cb42ab4cb35859d"
 }

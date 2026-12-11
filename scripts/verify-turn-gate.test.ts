@@ -86,6 +86,21 @@ describe("verify-turn-gate enforcement", () => {
     const statusCode = read("apps/host/core/status.ts");
     expect(extractCallerGateSlice("apps/host/core/status.ts", statusCode.replace("pending.status(paneId,", "if (false) pending.status(paneId,")))
       .not.toBe(extractCallerGateSlice("apps/host/core/status.ts", statusCode));
+    // the collector's handlers ask the hub's gate from status-collector.ts: a baseline no longer drained MUST trip the pin
+    const COLLECTOR = "apps/host/core/status-collector.ts";
+    const collectorCode = read(COLLECTOR);
+    const undrained = collectorCode.replace("gate.baseline(pane.pane_id, status, askedAt);\n        gate.drain(pane.pane_id);", "gate.baseline(pane.pane_id, status, askedAt);");
+    expect(undrained).not.toBe(collectorCode);
+    expect(extractCallerGateSlice(COLLECTOR, undrained)).not.toBe(extractCallerGateSlice(COLLECTOR, collectorCode));
+    // the hub handing the collector's handlers another gate, while both files' calls stay as they are
+    const swappedGate = statusCode.replace(/(statusCollectorArgs\(\{[\s\S]*?)\bgate,/, "$1gate: { status() {}, baseline() {}, drain() {} },");
+    expect(swappedGate).not.toBe(statusCode);
+    expect(extractCallerGateSlice("apps/host/core/status.ts", swappedGate)).not.toBe(extractCallerGateSlice("apps/host/core/status.ts", statusCode));
+    // the gate's baseline waiting a turn before it reaches the queue: the collector's drain then comes first
+    const lateBaseline = statusCode.replace("baseline: (paneId: string, status: AgentStatus, askedAt: number): void => { pending.baseline(",
+      "baseline: async (paneId: string, status: AgentStatus, askedAt: number): Promise<void> => { await Promise.resolve(); pending.baseline(");
+    expect(lateBaseline).not.toBe(statusCode);
+    expect(extractCallerGateSlice("apps/host/core/status.ts", lateBaseline)).not.toBe(extractCallerGateSlice("apps/host/core/status.ts", statusCode));
 
     const serverCore = read("apps/host/core/server-core.ts");
     expect(extractCallerGateSlice("apps/host/core/server-core.ts", serverCore.replace("for (const paneId of pending.expire())", "for (const paneId of ([] as string[]))")))
