@@ -1,5 +1,6 @@
 /**
  * The move to herdr-core, offered from Settings → Runtime's herdr-core row (or the install before it).
+ * While earlier moves' terminals hold the move back, the row reads the server every two seconds to see them go.
  * Its dialog previews what every pane becomes and starts the move, then follows it, reading the
  * server every two seconds only while it is open: the wait for busy panes (Cancel ends it; a shell's
  * command can be ended there, all at once after a confirm, and an agent's pane opened), the steps,
@@ -13,19 +14,35 @@ import "./RuntimeMove.css";
 
 import type { MovePane, MovePlanResponse, MoveStopAllOffer } from "../../../../packages/protocol/runtime-move.ts";
 import { LOCAL_MACHINE } from "../../../../packages/protocol/machines.ts";
-import { ApiError, cancelMove, confirmStopAll, fetchBridgeHealth, fetchMovePlan, installHerdrCore, prepareStopAll, startMove, stopMovePane } from "../lib/api.ts";
+import { cancelMove, confirmStopAll, fetchBridgeHealth, fetchMovePlan, installHerdrCore, prepareStopAll, startMove, stopMovePane } from "../lib/api.ts";
 import { useT } from "../lib/i18n.ts";
 import { paneLifetimes } from "../lib/paneLifetime.ts";
-import { moveInProgress, runningCommands } from "../lib/runtimeMove.ts";
+import { moveInProgress, runningCommands, said } from "../lib/runtimeMove.ts";
 import { awaitRestart } from "../lib/runtimeSwitch.ts";
 import { useSheetSwipe } from "../lib/sheets.ts";
 import { usePhoneSheetBack } from "../lib/sheetHistory.ts";
 import { nativeModalOver, useFocusTrap } from "../lib/useFocusTrap.ts";
 import { MovingView, PlanView, ResultView, WaitingView } from "./RuntimeMoveViews.tsx";
+import { useEarlierMove } from "./RuntimeMovePrevious.tsx";
 
 const POLL_MS = 2000;
 
-const said = (reason: unknown): string => reason instanceof ApiError ? reason.detail : reason instanceof Error ? reason.message : String(reason);
+/**
+ * Reads the move's plan again every POLL_MS while `active`, until it is not or the caller unmounts: each read within
+ * fetchMovePlan's deadline, and every read still on its way given up (aborted) then.
+ */
+function useMovePlanPoll(active: boolean, onAnswer: (next: MovePlanResponse) => void, onError: (reason: unknown) => void): void {
+  const latest = useRef({ onAnswer, onError });
+  latest.current = { onAnswer, onError };
+  useEffect(() => {
+    if (!active) return;
+    const asked = new AbortController();
+    const timer = setInterval(() => {
+      void fetchMovePlan(asked.signal).then((next) => { if (!asked.signal.aborted) latest.current.onAnswer(next); }, (reason: unknown) => { if (!asked.signal.aborted) latest.current.onError(reason); });
+    }, POLL_MS);
+    return () => { asked.abort(); clearInterval(timer); };
+  }, [active]);
+}
 
 interface Options {
   bootId: string | null;
@@ -69,6 +86,11 @@ export function useRuntimeMove({ bootId, onServerRestarted, onOpenPane, onSwitch
     }, () => { if (!asked.signal.aborted) setLookup({ boot: bootId, read: false }); });
     return () => asked.abort();
   }, [bootId]);
+  // while earlier moves' terminals hold the move back, the row has no action for a program it leaves alone: only reading
+  // again shows it ended, and with it the shells' end or the move
+  const previous = answer?.available === true && !open ? answer.previous ?? null : null;
+  useMovePlanPoll(previous !== null, setAnswer, () => {});
+  const earlier = useEarlierMove(previous, () => void fetchMovePlan().then(setAnswer, () => {}));
 
   const pending = lookup?.boot !== bootId;
   const waiting = <button type="button" className="btn" disabled aria-busy="true">{t("Move…")}</button>;
@@ -119,6 +141,8 @@ export function useRuntimeMove({ bootId, onServerRestarted, onOpenPane, onSwitch
       dialog,
     };
   }
+  // earlier moves' terminals on herdr-core (or a herdr-core that could not be asked): the row says so, and the move waits
+  if (previous !== null) return { pending: false, offered, action: earlier.action, condition: earlier.condition, dialog };
   const action = answer.available
     ? <button type="button" className="btn" onClick={openDialog}>{state === "waiting" ? t("Waiting…") : state === "moving" ? t("Moving…") : t("Move…")}</button>
     : null;
@@ -154,13 +178,7 @@ function RuntimeMoveDialog({ answer, onAnswer, onClose, onSwitchOnly, onOpenPane
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [onClose, pending]);
-  useEffect(() => {
-    let live = true;
-    const timer = setInterval(() => {
-      void fetchMovePlan().then((next) => { if (live) { onAnswer(next); setError(null); } }, (reason: unknown) => { if (live) setError(said(reason)); });
-    }, POLL_MS);
-    return () => { live = false; clearInterval(timer); };
-  }, [onAnswer]);
+  useMovePlanPoll(true, (next) => { onAnswer(next); setError(null); }, (reason) => setError(said(reason)));
   useEffect(() => { if (status.state === "done") follow(); }, [status.state, follow]);
   useEffect(() => { if (view !== "waiting") setConfirming(null); }, [view]);
   useEffect(() => { if (!answer.available && status.state !== "done" && !moveInProgress(status)) onClose(); }, [answer.available, status, onClose]);

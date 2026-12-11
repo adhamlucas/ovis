@@ -36,7 +36,7 @@ export const DISPATCH_MUTATIONS = {
     "/api/account/link", "/api/account/enroll", "/api/account/introduce", "/api/account/records",
     "/api/account/relay-account", "/api/account/one-press", "/api/account/move", "/api/account/pc-proof", "/api/account/ssh-add", "/api/alerts/webhook", "/api/alerts/webhook/test",
     "/api/push/subscribe", "/api/push/status", "/api/push/test", "/api/runtime",
-    "/api/runtime/move", "/api/runtime/move/install", "/api/runtime/move/stop", "/api/runtime/move/stop-all",
+    "/api/runtime/move", "/api/runtime/move/install", "/api/runtime/move/stop", "/api/runtime/move/stop-all", "/api/runtime/move/end-previous",
     "/api/updates/install", "/api/updates/check", "/api/updates/cancel", "/api/herdr/update",
     "/api/account/lock", "/api/account/unlock", "/api/account/forget", "/api/account/confirm", "/api/account/confirm-page", "/api/account/leave",
     "/api/usage/peer",

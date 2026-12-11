@@ -40,6 +40,7 @@ it("lets the connection server holding the bridge token read and run this PC's m
   expect(await send("/api/runtime/move/stop-all", "POST", update, {})).toEqual([409, "not_waiting"]);
   expect(await send("/api/runtime/move/stop", "POST", update, { pane_id: "w1:p1" })).toEqual([409, "not_waiting"]);
   expect(await send("/api/runtime/move/install", "POST", update)).toEqual([409, "unavailable"]);
+  expect(await send("/api/runtime/move/end-previous", "POST", update, {})).toEqual([409, "unavailable"]);
   // without the app's header, or with a query, as for any other driver
   expect(await send("/api/runtime/move", "POST", bridge, { revision: "shown" })).toEqual([403, "forbidden"]);
   expect(await send("/api/runtime/move?x=1", "POST", update, { revision: "shown" })).toEqual([403, "forbidden"]);
@@ -76,7 +77,7 @@ it("refuses a Portal visitor that drives this PC: moving its runtime is the owne
   try {
     const visitor = { "x-portal-proof": "proof", "x-portal-user": "visitor", "x-portal-auth": "credential", "x-herdr-update": "1" };
     expect(await send("/api/runtime/move", "GET", visitor)).toEqual([403, "forbidden"]);
-    for (const path of ["/api/runtime/move", "/api/runtime/move/stop", "/api/runtime/move/stop-all", "/api/runtime/move/install"]) {
+    for (const path of ["/api/runtime/move", "/api/runtime/move/stop", "/api/runtime/move/stop-all", "/api/runtime/move/install", "/api/runtime/move/end-previous"]) {
       expect([path, ...await send(path, "POST", visitor, {})]).toEqual([path, 403, "forbidden"]);
     }
   } finally { vouches.mockRestore(); roleFor.mockRestore(); }

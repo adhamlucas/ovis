@@ -9,7 +9,7 @@ import type { ConversationSearchResponse } from "../../../../packages/protocol/c
 import { resumeConnectionTraces } from "./connectionTrace.ts";
 import type { SystemReport } from "../../../../packages/protocol/system.ts";
 import type { PaneModelChange, PaneModelChanged, PaneModelState } from "../../../../packages/protocol/pane-model.ts";
-import type { MovePlanResponse, MoveStartRequest, MoveStopAllOffer, MoveStopAllRequest, MoveStopRequest } from "../../../../packages/protocol/runtime-move.ts";
+import type { MoveEndPreviousOffer, MoveEndPreviousRequest, MoveEndPreviousResponse, MovePlanResponse, MoveStartRequest, MoveStopAllOffer, MoveStopAllRequest, MoveStopRequest } from "../../../../packages/protocol/runtime-move.ts";
 import type { PaneDocuments } from "../../../../packages/protocol/files.ts";
 import { parseSystemReport } from "./systemReport.ts";
 import { TAILNET_NODE_ROUTES, type TailnetNodesAnswer } from "../../../../packages/protocol/tailnet-nodes.ts";
@@ -183,6 +183,22 @@ export async function confirmStopAll(token: string): Promise<void> {
   const url = "/api/runtime/move/stop-all";
   const response = await apiFetch(url, { method: "POST", headers: { "content-type": "application/json", "x-herdr-update": "1" }, body: JSON.stringify({ token } satisfies MoveStopAllRequest) });
   if (!response.ok) throw await errorFrom(url, response);
+}
+
+/** The shells of this PC's earlier moves that a confirm may end, under a token for exactly those. */
+export async function prepareEndPrevious(): Promise<MoveEndPreviousOffer> {
+  const url = "/api/runtime/move/end-previous";
+  const response = await apiFetch(url, { method: "POST", headers: { "content-type": "application/json", "x-herdr-update": "1" }, body: JSON.stringify({} satisfies MoveEndPreviousRequest) });
+  if (!response.ok) throw await errorFrom(url, response);
+  return (await response.json()) as MoveEndPreviousOffer;
+}
+
+/** Ends the shells the token was given for: refused once they are no longer those, so the person is asked again. */
+export async function confirmEndPrevious(token: string): Promise<MoveEndPreviousResponse> {
+  const url = "/api/runtime/move/end-previous";
+  const response = await apiFetch(url, { method: "POST", headers: { "content-type": "application/json", "x-herdr-update": "1" }, body: JSON.stringify({ token } satisfies MoveEndPreviousRequest) });
+  if (!response.ok) throw await errorFrom(url, response);
+  return (await response.json()) as MoveEndPreviousResponse;
 }
 
 export async function installHerdrCore(): Promise<void> {

@@ -4,7 +4,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import type { HerdrRuntimeFacts, RuntimeName } from "../../../../packages/protocol/machines.ts";
 import type { PaneInfo, PaneProcessInfo, SessionSnapshot } from "../../../../packages/protocol/runtime-api.ts";
-import type { MovePlan, MovePlanResponse, MoveStatus, MoveStopAllOffer } from "../../../../packages/protocol/runtime-move.ts";
+import type { MoveEndPreviousOffer, MoveEndPreviousResponse, MovePlan, MovePlanResponse, MovePrevious, MoveStatus, MoveStopAllOffer } from "../../../../packages/protocol/runtime-move.ts";
 import { agentLaunch } from "../../panes/agent-launch.ts";
 import { beginPersonResume, storedSessionOfLaunch } from "../../panes/session-resume.ts";
 import { freeAgentName } from "../../panes/agent-name.ts";
@@ -18,7 +18,8 @@ import { hcEnv } from "../../herdr-core/runtime.ts";
 import { LAYOUT_DOC } from "../../../../packages/hc/snapshot.ts";
 import { moveUnavailable, planMove, storeResume, type MoveFacts } from "./runtime-move.ts";
 import { MoveLockUnsafe, takeMoveLock, type MoveLockHandle } from "./runtime-move-lock.ts";
-import { journalStatus, runMove, setAsideJournal, settleJournal, switchedMove, type MoveDestination, type MoveSource } from "./runtime-move-run.ts";
+import { journalStatus, ownMoveIds, runMove, setAsideJournal, settleJournal, switchedMove, type MoveDestination, type MoveSource } from "./runtime-move-run.ts";
+import { endableShells, endShells, hcPreviousMoveCore, lookAtCore, previousMove, type CoreLook, type PreviousMoveCore, type ShellTarget } from "./runtime-move-previous.ts";
 import type { SessionHistoryOptions } from "../../panes/session-history.ts";
 import { MOVE_LABEL } from "../../herdr-core/core-wire-parts.ts";
 
@@ -41,6 +42,9 @@ export interface MoveServiceOptions {
   lock: { path: string };
   installer?: HcInstaller;
   stopDeps?: PaneStopDeps;
+  previousCore?: PreviousMoveCore;
+  /** where a move builds: herdr-core (coreDestination) unless a test gives another */
+  destination?: (stateDir: string, id: string) => Promise<MoveDestination & { close: () => void }>;
 }
 
 export type StopRefusal = "not_waiting" | "not_running" | "changed" | "not_tried" | "own_server" | "own_group_unknown" | "not_local";
@@ -64,7 +68,14 @@ export interface HcInstaller {
 
 export interface MoveService {
   read: () => Promise<MovePlanResponse>;
-  start: (revision: string) => Promise<"plan_changed" | "unavailable" | "already_moving" | "locked" | { lock_unsafe: string } | "runtime_switching" | null>;
+  start: (revision: string) => Promise<"plan_changed" | "unavailable" | "already_moving" | "locked" | { lock_unsafe: string } | "runtime_switching" | "previous_move_running" | "previous_move_unknown" | null>;
+  /** The shells of this server's earlier moves a confirm may end (a plain shell in front), under a token for exactly those. */
+  prepareEndPrevious: () => Promise<"unavailable" | "already_moving" | "runtime_switching" | "previous_move_unknown" | "nothing_to_end" | MoveEndPreviousOffer>;
+  /**
+   * Ends the shells the token was given for (endShells in runtime-move-previous.ts): under the move's lock, never while
+   * a move waits or runs, and refused (`changed`) once they are no longer the ones shown.
+   */
+  endPrevious: (token: string) => Promise<"no_offer" | "unavailable" | "already_moving" | "locked" | { lock_unsafe: string } | "runtime_switching" | "changed" | MoveEndPreviousResponse>;
   cancel: () => void;
   /**
    * Ends the command a shell pane runs while the move waits, as the person would: Ctrl+C in the pane's
@@ -286,6 +297,7 @@ export function moveService(options: MoveServiceOptions): MoveService {
   let timer: ReturnType<typeof setTimeout> | null = null;
   let running = false;
   let starting = false;
+  let ending = false;
   let stopped = false;
   let generation = 0;
   let confirmed: MovePlan | null = null;
@@ -298,29 +310,58 @@ export function moveService(options: MoveServiceOptions): MoveService {
     holdsPending: options.holdsPending,
   };
   const plan = async (): Promise<MovePlan> => planMove(await deps.snapshot(), facts);
+  const earlier = options.previousCore ?? hcPreviousMoveCore();
+  const build = options.destination ?? coreDestination;
+  let unasked: string | null = null;
+  /** What earlier moves left on herdr-core. One that could not be asked is not known, and holds every move back. */
+  const lookAtEarlier = async (): Promise<CoreLook> => {
+    const look = await lookAtCore(earlier);
+    if (look.state === "unknown" && look.why !== unasked) console.warn(`Ovis: herdr-core could not be asked for an earlier move's terminals, so no move starts until it can be: ${look.why}`);
+    unasked = look.state === "unknown" ? look.why : null;
+    return look;
+  };
+  const refusalOf = (look: CoreLook): "previous_move_running" | "previous_move_unknown" | null => look.state === "left" ? "previous_move_running" : look.state === "unknown" ? "previous_move_unknown" : null;
+  const ownMoves = (): Set<string> => ownMoveIds(options.stateDir, options.port);
+  /** the shells End was confirmed for: one offer at a time, used once */
+  let endOffer: { token: string; targets: ShellTarget[] } | null = null;
   let held: MoveLockHandle | null = null;
   const release = (): void => { const handle = held; held = null; handle?.release(); };
   const go = async (current: MovePlan): Promise<void> => {
     running = true;
     const id = randomUUID();
-    let destination: Awaited<ReturnType<typeof coreDestination>> | null = null;
+    // this attempt: the wait it came from and the lock it holds. A cancel or a stop while it awaits moves the generation
+    // on and lets go of that lock; then it says and does nothing more, and never works without the lock it checked
+    const attempt = generation;
+    const lock = held;
+    const abandoned = (): boolean => stopped || attempt !== generation || lock === null || held !== lock;
+    let destination: Awaited<ReturnType<typeof build>> | null = null;
     try {
-      if (!(await held?.holds())) { status = { state: "rolled_back", reason: "locked", left: [] }; return; }
+      if (!(await lock?.holds())) { if (!abandoned()) status = { state: "rolled_back", reason: "locked", left: [] }; return; }
+      if (abandoned()) return;
+      // under the lock, before any agent is ended or anything built: the start's look may be old, a wait's older,
+      // and another server may have built its copy there since
+      const refused = refusalOf(await lookAtEarlier());
+      if (abandoned()) return;
+      if (refused !== null) { status = { state: "rolled_back", reason: refused, left: [] }; return; }
       status = { state: "moving", step: "ending_agents", done: 0, total: 0 };
-      destination = await coreDestination(options.stateDir, id);
+      destination = await build(options.stateDir, id);
+      if (abandoned()) return;
       if (options.switching()) { status = { state: "rolled_back", reason: "runtime_switching", left: [] }; return; }
-      if ((await plan()).revision !== current.revision) { status = { state: "rolled_back", reason: "plan_changed", left: [] }; return; }
+      const now = await plan();
+      if (abandoned()) return;
+      if (now.revision !== current.revision) { status = { state: "rolled_back", reason: "plan_changed", left: [] }; return; }
       const journal = await runMove(options.stateDir, options.port, id, current, herdrSource(options.holdsPending, options.inputEmpty, options.lane), destination, {
         switchRuntime: options.switchRuntime,
         onStep: (step) => { status = step; },
       });
       status = journalStatus(journal) ?? { state: "idle" };
     } catch (error) {
-      status = { state: "rolled_back", reason: `failed: ${error instanceof Error ? error.message : String(error)}`, left: [] };
+      if (!abandoned()) status = { state: "rolled_back", reason: `failed: ${error instanceof Error ? error.message : String(error)}`, left: [] };
     } finally {
       destination?.close();
       running = false;
-      release();
+      // a cancel let go of this attempt's lock already, and another attempt may hold one since
+      if (held === lock) release();
     }
   };
   const look = async (wait: number): Promise<void> => {
@@ -448,6 +489,11 @@ export function moveService(options: MoveServiceOptions): MoveService {
         return { available: false, reason, ...(install ? { install } : {}), status };
       }
       const current = await plan();
+      if (status.state !== "waiting" && status.state !== "moving") {
+        const look = await lookAtEarlier();
+        const previous: MovePrevious | null = look.state === "unknown" ? { checked: false } : look.state === "left" ? previousMove(look.terminals, ownMoves()) : null;
+        return { available: true, plan: current, ...(previous ? { previous } : {}), status };
+      }
       if (status.state !== "waiting" || tries.size === 0) return { available: true, plan: current, status };
       for (const [paneId, tried] of tries) {
         const front = commandGroup(await facts.processInfo(paneId));
@@ -465,9 +511,12 @@ export function moveService(options: MoveServiceOptions): MoveService {
     start: async (revision) => {
       if (moveUnavailable(options.serving(), options.facts()) !== null) return "unavailable";
       if (options.switching()) return "runtime_switching";
-      if (starting || running || status.state === "moving" || status.state === "waiting") return "already_moving";
+      if (starting || ending || running || status.state === "moving" || status.state === "waiting") return "already_moving";
       starting = true;
       try {
+        // a second copy beside what an earlier move left running there: the person ends that first. Looked at again under the lock (go)
+        const refused = refusalOf(await lookAtEarlier());
+        if (refused !== null) return refused;
         // a new start after a move a stopped server left: the person has seen it; it is set aside, never deleted
         if (status.state === "interrupted" || status.state === "rolled_back") { setAsideJournal(options.stateDir, options.port); status = { state: "idle" }; }
         const current = await plan();
@@ -491,6 +540,39 @@ export function moveService(options: MoveServiceOptions): MoveService {
         return null;
       } finally {
         starting = false;
+      }
+    },
+    prepareEndPrevious: async () => {
+      if (moveUnavailable(options.serving(), options.facts()) !== null) return "unavailable";
+      if (options.switching()) return "runtime_switching";
+      if (starting || ending || running || status.state === "moving" || status.state === "waiting") return "already_moving";
+      const look = await lookAtEarlier();
+      if (look.state === "unknown") return "previous_move_unknown";
+      const targets = look.state === "left" ? endableShells(look.terminals, ownMoves()) : [];
+      if (targets.length === 0) return "nothing_to_end";
+      endOffer = { token: randomUUID(), targets };
+      return { token: endOffer.token, shells: targets.map(({ cwd }) => ({ cwd })) };
+    },
+    endPrevious: async (token) => {
+      const offered = endOffer;
+      if (offered === null || offered.token !== token) return "no_offer";
+      endOffer = null;
+      if (moveUnavailable(options.serving(), options.facts()) !== null) return "unavailable";
+      if (options.switching()) return "runtime_switching";
+      if (starting || ending || running || status.state === "moving" || status.state === "waiting") return "already_moving";
+      ending = true;
+      let lock: MoveLockHandle | null = null;
+      try {
+        // a move of this herdr session builds under this lock: none of its terminals is ended while it holds it
+        try { lock = await takeMoveLock(options.lock.path); } catch (error) {
+          if (error instanceof MoveLockUnsafe) return { lock_unsafe: error.message };
+          throw error;
+        }
+        if (!lock) return "locked";
+        return await endShells(earlier, offered.targets, ownMoves());
+      } finally {
+        lock?.release();
+        ending = false;
       }
     },
     install: async () => {
@@ -517,7 +599,7 @@ export function moveService(options: MoveServiceOptions): MoveService {
       status = { state: "idle" };
       release();
     },
-    busy: () => starting || running || status.state === "waiting" || status.state === "moving",
+    busy: () => starting || ending || running || status.state === "waiting" || status.state === "moving",
     stop: () => { if (timer) clearTimeout(timer); timer = null; stopped = true; generation++; offer = null; if (!running) release(); },
   };
 }

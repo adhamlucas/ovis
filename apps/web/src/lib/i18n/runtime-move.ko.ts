@@ -1,6 +1,6 @@
 /**
  * Korean for the keys only the move to herdr-core uses:
- * components/RuntimeMove.tsx, components/RuntimeMoveViews.tsx, lib/runtimeMove.ts.
+ * components/RuntimeMove.tsx, components/RuntimeMoveViews.tsx, components/RuntimeMovePrevious.tsx, lib/runtimeMove.ts.
  * Register and fixed terms follow ../i18n.ko.ts; a key another feature also uses goes there.
  */
 export const RUNTIME_MOVE_KO: Record<string, string> = {
@@ -67,4 +67,17 @@ export const RUNTIME_MOVE_KO: Record<string, string> = {
   "An agent did not reopen its conversation on herdr-core.": "에이전트가 herdr-core에서 같은 대화를 다시 열지 못했습니다.",
   "Switch the view only, without moving": "옮기지 않고 보기만 바꾸기",
   "Installing…": "설치하는 중…",
+  "An earlier move left one terminal running on herdr-core. Move again once it is ended, so nothing is copied twice.": "이전에 옮길 때 만든 터미널 1개가 herdr-core에서 아직 돌고 있습니다. 같은 것이 두 번 생기지 않도록, 그 터미널을 끈 뒤에 다시 옮기세요.",
+  "An earlier move left {n} terminals running on herdr-core. Move again once they are ended, so nothing is copied twice.": "이전에 옮길 때 만든 터미널 {n}개가 herdr-core에서 아직 돌고 있습니다. 같은 것이 두 번 생기지 않도록, 그 터미널들을 끈 뒤에 다시 옮기세요.",
+  "A program runs in these, so Ovis leaves them alone. End them on herdr-core first, for example after switching the view to herdr-core:": "아래 터미널에서는 프로그램이 돌고 있어 Ovis가 건드리지 않습니다. 예를 들어 보기를 herdr-core로 바꾼 뒤, herdr-core에서 먼저 끄세요:",
+  "Ends these shells on herdr-core. When Ovis last looked, only the shell was in front in each; a line typed there and not run is lost:": "herdr-core의 아래 셸을 끕니다. Ovis가 마지막으로 봤을 때 각 셸에는 셸만 앞에 있었습니다. 입력만 하고 실행하지 않은 줄은 사라집니다:",
+  "End the shell…": "셸 끄기…",
+  "End {n} shells…": "셸 {n}개 끄기…",
+  "Ovis could not check herdr-core for terminals an earlier move left there, so it does not move now. Look again in a moment.": "이전 이동이 herdr-core에 남긴 터미널이 있는지 확인하지 못해 지금은 옮기지 않습니다. 잠시 뒤 다시 확인해 주세요.",
+  "One of them was left by a move from another Ovis on this PC: end it on herdr-core yourself.": "그중 1개는 이 PC의 다른 Ovis가 옮기며 남긴 것입니다. herdr-core에서 직접 끄세요.",
+  "{n} of them were left by moves from another Ovis on this PC: end those on herdr-core yourself.": "그중 {n}개는 이 PC의 다른 Ovis가 옮기며 남긴 것입니다. herdr-core에서 직접 끄세요.",
+  "One changed since you looked and was left running.": "보신 뒤 하나가 바뀌어 그대로 두었습니다.",
+  "{n} changed since you looked and were left running.": "보신 뒤 {n}개가 바뀌어 그대로 두었습니다.",
+  "An earlier move's terminals still run on herdr-core.": "이전 이동의 터미널이 아직 herdr-core에서 돌고 있습니다.",
+  "herdr-core could not be checked for an earlier move's terminals.": "herdr-core에 이전 이동의 터미널이 있는지 확인하지 못했습니다.",
 };

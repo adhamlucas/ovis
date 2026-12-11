@@ -1,6 +1,10 @@
 import { agentDisplayName } from "../../../../packages/protocol/agent-names.ts";
 import type { MoveNode, MovePane, MovePlan, MoveStatus, MoveVerdict } from "../../../../packages/protocol/runtime-move.ts";
+import { ApiError } from "./api.ts";
 import type { Translate } from "./i18n.ts";
+
+/** what a failed move request says: the server's own words where it answered */
+export const said = (reason: unknown): string => reason instanceof ApiError ? reason.detail : reason instanceof Error ? reason.message : String(reason);
 
 export type MoveTone = "ok" | "plain" | "warn" | "wait" | "you";
 
@@ -83,6 +87,8 @@ export function moveReasonText(t: Translate, reason: string): string {
   if (reason === "switch_not_started") return t("The switch to herdr-core did not come up; the agents run there. Switch again in Settings.");
   if (reason === "resume_unconfirmed") return t("An agent did not reopen its conversation on herdr-core.");
   if (reason === "runtime_switching") return t("The server was switching its runtime.");
+  if (reason === "previous_move_running") return t("An earlier move's terminals still run on herdr-core.");
+  if (reason === "previous_move_unknown") return t("herdr-core could not be checked for an earlier move's terminals.");
   if (reason === "server_stopped") return t("A server stopped partway; nothing was put back. Check the agents listed below.");
   return t("Something failed: {detail}", { detail: reason.replace(/^failed: /, "") });
 }

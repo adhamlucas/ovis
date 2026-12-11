@@ -157,7 +157,7 @@ const PART_FILES: Record<string, string[]> = {
   relay: ["components/relayPcState.tsx", "components/RelayShell.tsx", "components/RelayShellScreens.tsx", "components/NoPcOnline.tsx", "components/RelayAddPc.tsx", "components/ConnectStart.tsx", "components/AccountPcs.tsx", "lib/relay/shell.tsx", "lib/relay/accountController.ts", "components/relayFailureText.ts"],
   guide: ["components/SetupGuide.tsx", "components/SetupGuidePhone.tsx", "components/SetupGuideResume.tsx", "components/RelayOnlyWarning.tsx"],
   dashboard: ["components/AddPcSheet.tsx", "components/relayPcState.tsx"],
-  "runtime-move": ["components/RuntimeMove.tsx", "components/RuntimeMoveViews.tsx", "lib/runtimeMove.ts"],
+  "runtime-move": ["components/RuntimeMove.tsx", "components/RuntimeMoveViews.tsx", "components/RuntimeMovePrevious.tsx", "lib/runtimeMove.ts"],
 };
 
 const PARTS = { Korean: [KO, KO_PARTS], Japanese: [JA, JA_PARTS], Chinese: [ZH, ZH_PARTS] } as const;

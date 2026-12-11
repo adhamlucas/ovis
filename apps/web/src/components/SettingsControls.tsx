@@ -413,12 +413,14 @@ export function SettingsRow({ label, description, keywords, held = false, htmlFo
         ) : label_}
         {/* a page without sentences still has them read out, and found by search */}
         {description !== undefined && !sentence.opened && <span id={sentenceId} className={bare === false ? "settings-description" : "visually-hidden"}>{description}</span>}
-        {condition}
       </div>
       {preview !== undefined && <span className="settings-row-preview" aria-hidden="true">{preview}</span>}
       <SettingsRowSentence.Provider value={description !== undefined ? sentenceId : undefined}>{describedByRow(children, description !== undefined ? sentenceId : undefined)}</SettingsRowSentence.Provider>
       {/* opened by a tap: under the name and the control, as wide as the row */}
       {sentence.opened && <span id={sentenceId} className="settings-description settings-row-sentence">{description}</span>}
+      {/* what the row's state says or asks: under the name, the fact and the controls, as wide as the row, so a long one
+          never squeezes them into a column beside it */}
+      {condition !== undefined && condition !== null && condition !== false && <div className="settings-row-condition">{condition}</div>}
       {sentence.shown !== null && sentence.row.current !== null && <RowSentence row={sentence.row.current} drawn={sentence.drawn}>{description}</RowSentence>}
     </div>
   );

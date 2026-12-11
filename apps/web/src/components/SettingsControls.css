@@ -587,7 +587,25 @@
   color: var(--text);
 }
 
-.settings-row-text > .settings-condition {
+/* a row's condition takes its own line under the head (name, fact, controls), the whole row wide */
+.settings-row:has(> .settings-row-condition) {
+  flex-wrap: wrap;
+  row-gap: var(--space-2);
+}
+
+.settings-row > .settings-row-condition {
+  display: flex;
+  flex: 1 0 100%;
+  flex-direction: column;
+  gap: var(--space-half);
+  min-width: 0;
+}
+
+.settings-row:has(> .settings-row-text .settings-row-icon) > .settings-row-condition {
+  padding-inline-start: var(--settings-icon-column);
+}
+
+.settings-row-condition > .settings-condition {
   font-size: var(--fs-xs);
   white-space: normal;
 }
@@ -964,7 +982,7 @@
   .settings-hint,
   .settings-help,
   .settings-help-copy,
-  .settings-row-text > .settings-condition {
+  .settings-row-condition > .settings-condition {
     font-size: var(--fs-sm);
   }
 
@@ -1066,18 +1084,6 @@
 .settings-row:has(> .settings-chips) > .settings-row-text {
   flex: none;
   white-space: nowrap;
-}
-
-.settings-row:has(> .settings-chips) > .settings-row-text:has(> .settings-condition) {
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 50%;
-}
-
-@media (max-width: 640px) {
-  .settings-row.is-wide:has(> .settings-chips) > .settings-row-text:has(> .settings-condition) {
-    max-width: none;
-  }
 }
 
 .settings-row > .settings-chips {

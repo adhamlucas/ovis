@@ -124,6 +124,25 @@ export function runtimeRoutes(route: RouteRequest): RouteAnswer | Promise<RouteA
     }
   })();
 
+  if (pathname === `${RUNTIME_MOVE_PATH}/end-previous`) return (async () => {
+    setRequestRoute(pathname);
+    // ends terminals on herdr-core an earlier move left there: the move's own boundary, and only from this app's page
+    const move = requireMovePost("only a device that drives this PC can end what an earlier move left on herdr-core", "ending them must come from this app's own page");
+    if (move instanceof Response) return move;
+    let body: unknown;
+    try { body = await request.json(); } catch { return badRequest("invalid_json", "send {} to ask, or { \"token\": \"...\" } to confirm"); }
+    const token = body !== null && typeof body === "object" ? (body as Record<string, unknown>)["token"] : undefined;
+    if (token !== undefined && (typeof token !== "string" || token === "")) return badRequest("invalid_token", "token must be the one the ask returned");
+    try {
+      const answer = token === undefined ? await move.prepareEndPrevious() : await move.endPrevious(token);
+      if (typeof answer === "object") return "lock_unsafe" in answer ? jsonResponse({ error: { code: "move_lock_unsafe", message: answer.lock_unsafe } }, 409) : jsonResponse(answer);
+      if (answer === "locked") return jsonResponse({ error: { code: "already_moving", message: "Another Ovis on this PC is moving this herdr session: wait for that move to end." } }, 409);
+      return jsonResponse({ error: { code: answer, message: endPreviousRefusalText(answer) } }, 409);
+    } catch (error) {
+      return errorResponse(error);
+    }
+  })();
+
   if (pathname === RUNTIME_MOVE_PATH) return (async () => {
     setRequestRoute(pathname);
     // folders and conversation ids of every pane, and agents ended and started: the runtime switch's own boundary
@@ -146,12 +165,24 @@ export function runtimeRoutes(route: RouteRequest): RouteAnswer | Promise<RouteA
       if (refused === "locked") return jsonResponse({ error: { code: "already_moving", message: "Another Ovis on this PC is moving this herdr session already: its own page, or a connection server reaching it. Wait for that move to end; a holder that stopped lets go on its own." } }, 409);
       // why the lock cannot be taken here, in MoveLockUnsafe's own words (none names a path)
       if (typeof refused === "object") return jsonResponse({ error: { code: "move_lock_unsafe", message: refused.lock_unsafe } }, 409);
-      return jsonResponse({ error: { code: refused, message: refused === "plan_changed" ? "the panes changed since the plan was shown: look again" : refused === "already_moving" ? "a move is already waiting or running" : refused === "runtime_switching" ? "the server is switching its runtime: try again once it is back" : "no move to herdr-core is offered here" } }, 409);
+      return jsonResponse({ error: { code: refused, message: refused === "plan_changed" ? "the panes changed since the plan was shown: look again" : refused === "already_moving" ? "a move is already waiting or running" : refused === "runtime_switching" ? "the server is switching its runtime: try again once it is back" : refused === "previous_move_running" ? "an earlier move's terminals still run on herdr-core: end them first, so nothing is built there twice" : refused === "previous_move_unknown" ? "herdr-core could not be asked whether an earlier move's terminals still run there: try again once it answers" : "no move to herdr-core is offered here" } }, 409);
     } catch (error) {
       return errorResponse(error);
     }
   })();
   return NO_ROUTE;
+}
+
+function endPreviousRefusalText(refused: "no_offer" | "unavailable" | "already_moving" | "runtime_switching" | "changed" | "previous_move_unknown" | "nothing_to_end"): string {
+  switch (refused) {
+    case "no_offer": return "that confirm is used or unknown: ask again";
+    case "unavailable": return "no move to herdr-core is offered here";
+    case "already_moving": return "a move is waiting or running";
+    case "runtime_switching": return "the server is switching its runtime: try again once it is back";
+    case "changed": return "the shells changed since you looked: look again";
+    case "previous_move_unknown": return "herdr-core could not be asked: try again once it answers";
+    case "nothing_to_end": return "no shell of an earlier move from this PC is left to end";
+  }
 }
 
 function stopRefusalText(refused: StopRefusal): string {

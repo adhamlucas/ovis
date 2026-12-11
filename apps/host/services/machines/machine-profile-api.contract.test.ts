@@ -308,7 +308,7 @@ it("refuses every other route of /api/machines to its owner, as the routes betwe
 
 const restricted = [
   "/api/herdr/update", "/api/runtime", "/api/runtime/move", "/api/runtime/move/install",
-  "/api/runtime/move/stop", "/api/runtime/move/stop-all", "/api/runtime/move/start", "/api/runtime/move/cancel",
+  "/api/runtime/move/stop", "/api/runtime/move/stop-all", "/api/runtime/move/end-previous", "/api/runtime/move/start", "/api/runtime/move/cancel",
   "/api/portal", "/api/portal/start", "/api/relay/direct", "/api/machines", "/api/pc-links", "/api/machines/ssh-candidates",
   "/api/fleet/machines", "/api/fleet/invites", "/api/fleet/restore/confirm", "/api/bridge", "/api/devices/pair/start",
 ];

@@ -700,6 +700,13 @@
   }
 }
 
+/* a runtime's fact (Default, In use, its version) is a few short words: one line at every width, never broken */
+[data-section="runtime"] .settings-fact {
+  flex: none;
+  max-width: none;
+  white-space: nowrap;
+}
+
 /* Access is read, not operated: its text takes reading sizes (14 px on a desktop; 18 and 15 on a
    phone), scoped to this group so the other settings keep their scale */
 [data-section="access"] :is(.settings-label, .settings-description) {

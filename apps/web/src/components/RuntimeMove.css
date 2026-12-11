@@ -118,6 +118,27 @@
   font-size: var(--fs-sm);
 }
 
+.runtime-move-previous-lead {
+  margin: var(--space-1) 0 0;
+  color: var(--text);
+  font-size: var(--fs-sm);
+}
+
+.runtime-move-previous-list {
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  overflow-wrap: anywhere;
+}
+
+.runtime-move-previous-actions {
+  display: inline-flex;
+  gap: var(--space-2);
+}
+
 .runtime-move-confirm-list {
   margin: var(--space-1) 0 0;
   padding: 0;

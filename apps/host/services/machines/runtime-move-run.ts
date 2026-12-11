@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, renameSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import type { RuntimeName } from "../../../../packages/protocol/machines.ts";
 import type { MoveNode, MovePane, MovePlan, MoveStatus } from "../../../../packages/protocol/runtime-move.ts";
@@ -63,6 +63,24 @@ export function readJournal(stateDir: string, port: number): MoveJournal | null 
 export function switchedMove(stateDir: string, port: number): boolean {
   const state = readJournal(stateDir, port)?.state;
   return state === "switching" || state === "committed";
+}
+
+/**
+ * The ids of the moves this server ran from its herdr session: its journal and the ones set aside, which name every
+ * move id it labeled terminals on herdr-core with. A journal that cannot be read names none.
+ */
+export function ownMoveIds(stateDir: string, port: number): Set<string> {
+  const ids = new Set<string>();
+  let names: string[];
+  try { names = readdirSync(stateDir); } catch { return ids; }
+  const ours = new RegExp(`^runtime-move-${port}(?:\\.[^/]+)?\\.json$`);
+  for (const name of names.filter((entry) => ours.test(entry))) {
+    try {
+      const id: unknown = (JSON.parse(readFileSync(join(stateDir, name), "utf8")) as { id?: unknown }).id;
+      if (typeof id === "string" && id !== "") ids.add(id);
+    } catch { /* a journal that cannot be read names no move */ }
+  }
+  return ids;
 }
 
 export function setAsideJournal(stateDir: string, port: number): void {

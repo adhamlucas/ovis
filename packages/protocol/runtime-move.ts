@@ -76,10 +76,52 @@ export type MoveStatus =
   | { state: "rolled_back" | "interrupted"; reason: string; left: { pane_id: string; agent: string; why: string }[] };
 
 /**
- * `install`: no herdr-core is on this PC, and Ovis can install that version itself
- * (POST /api/runtime/move/install); once it is in, the move is offered.
+ * Terminals earlier moves built on herdr-core that still run there, the runtime having been switched
+ * back to herdr: a move now would build a second copy beside them, so none starts until they are gone.
+ * `checked: false`: herdr-core could not be asked, and no move starts until it can be.
+ * Of the moves this server ran (its journals name them): `shells`, how many have a plain interactive
+ * shell in front, which POST /api/runtime/move/end-previous may end after a confirm; `running`, those
+ * with anything else in front (`command`, `?` when the core names none), which Ovis never ends.
+ * `others`: live terminals of moves another Ovis made to the same herdr-core, never ended from here.
  */
-export type MovePlanResponse = ({ available: true; plan: MovePlan } | { available: false; reason: MoveUnavailable; install?: { version: string } }) & { status: MoveStatus };
+export interface MoveLeftOnCore {
+  checked: true;
+  shells: number;
+  running: { command: string; cwd: string }[];
+  others: number;
+}
+
+export type MovePrevious = { checked: false } | MoveLeftOnCore;
+
+/**
+ * `install`: no herdr-core is on this PC, and Ovis can install that version itself
+ * (POST /api/runtime/move/install); once it is in, the move is offered. `previous`: what earlier
+ * moves left running on herdr-core, absent when herdr-core said nothing is.
+ */
+export type MovePlanResponse = ({ available: true; plan: MovePlan; previous?: MovePrevious } | { available: false; reason: MoveUnavailable; install?: { version: string } }) & { status: MoveStatus };
+
+/**
+ * POST /api/runtime/move/end-previous with no token: the shells it would end (this server's own moves',
+ * a plain shell in front), under a token for exactly those terminals. With the token: each of them that
+ * is still that terminal with a plain shell in front is ended, read again right before; one that changed
+ * is skipped, and a list that is no longer the one shown is refused (`changed`), so the person is asked
+ * again. None is ever added.
+ */
+export interface MoveEndPreviousOffer {
+  token: string;
+  shells: { cwd: string }[];
+}
+
+export interface MoveEndPreviousRequest {
+  token?: string;
+}
+
+/** What the confirm ended and skipped, and what is left there. */
+export interface MoveEndPreviousResponse {
+  ended: number;
+  skipped: number;
+  previous: MovePrevious | null;
+}
 
 /**
  * A shell pane the waiting move sent Ctrl+C to (POST /api/runtime/move/stop) whose command still runs;

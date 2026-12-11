@@ -1,6 +1,6 @@
 /**
  * Japanese for the keys only the move to herdr-core uses:
- * components/RuntimeMove.tsx, components/RuntimeMoveViews.tsx, lib/runtimeMove.ts.
+ * components/RuntimeMove.tsx, components/RuntimeMoveViews.tsx, components/RuntimeMovePrevious.tsx, lib/runtimeMove.ts.
  * Register and fixed terms follow ../i18n.ja.ts; a key another feature also uses goes there.
  */
 export const RUNTIME_MOVE_JA: Record<string, string> = {
@@ -67,4 +67,17 @@ export const RUNTIME_MOVE_JA: Record<string, string> = {
   "An agent did not reopen its conversation on herdr-core.": "エージェントがherdr-coreで同じ会話を再開できませんでした。",
   "Switch the view only, without moving": "移さずに表示だけ切り替える",
   "Installing…": "インストール中…",
+  "An earlier move left one terminal running on herdr-core. Move again once it is ended, so nothing is copied twice.": "以前の移行で作られたターミナルが 1 つ、herdr-core でまだ動いています。同じものが二重にできないよう、それを終了してからもう一度移してください。",
+  "An earlier move left {n} terminals running on herdr-core. Move again once they are ended, so nothing is copied twice.": "以前の移行で作られたターミナルが {n} 個、herdr-core でまだ動いています。同じものが二重にできないよう、それらを終了してからもう一度移してください。",
+  "A program runs in these, so Ovis leaves them alone. End them on herdr-core first, for example after switching the view to herdr-core:": "以下のターミナルではプログラムが動いているため、Ovis は触れません。たとえば表示を herdr-core に切り替えてから、herdr-core 側で先に終了してください:",
+  "Ends these shells on herdr-core. When Ovis last looked, only the shell was in front in each; a line typed there and not run is lost:": "herdr-core の以下のシェルを終了します。Ovis が最後に確認したとき、どれも前面にはシェルだけがありました。入力しただけで実行していない行は失われます:",
+  "End the shell…": "シェルを終了…",
+  "End {n} shells…": "シェル {n} 個を終了…",
+  "Ovis could not check herdr-core for terminals an earlier move left there, so it does not move now. Look again in a moment.": "以前の移行が herdr-core に残したターミナルを確認できなかったため、今は移しません。少し待ってからもう一度確認してください。",
+  "One of them was left by a move from another Ovis on this PC: end it on herdr-core yourself.": "そのうち 1 つは、この PC の別の Ovis の移行で残ったものです。herdr-core で自分で終了してください。",
+  "{n} of them were left by moves from another Ovis on this PC: end those on herdr-core yourself.": "そのうち {n} 個は、この PC の別の Ovis の移行で残ったものです。herdr-core で自分で終了してください。",
+  "One changed since you looked and was left running.": "確認後に 1 つが変わったため、そのままにしました。",
+  "{n} changed since you looked and were left running.": "確認後に {n} 個が変わったため、そのままにしました。",
+  "An earlier move's terminals still run on herdr-core.": "以前の移行のターミナルがまだ herdr-core で動いています。",
+  "herdr-core could not be checked for an earlier move's terminals.": "herdr-core に以前の移行のターミナルがあるか確認できませんでした。",
 };

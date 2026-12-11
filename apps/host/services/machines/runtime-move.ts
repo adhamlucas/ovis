@@ -6,7 +6,7 @@ import type { SessionHistoryAgent } from "../../../../packages/protocol/session-
 import { isSessionHistoryAgent, listSessions, type SessionHistoryOptions } from "../../panes/session-history.ts";
 
 export const RUNTIME_MOVE_PATH = "/api/runtime/move";
-export const RUNTIME_MOVE_ROUTE = /^\/api\/runtime\/move(?:\/(?:stop|stop-all|install))?$/;
+export const RUNTIME_MOVE_ROUTE = /^\/api\/runtime\/move(?:\/(?:stop|stop-all|install|end-previous))?$/;
 
 export const EXIT_COMMANDS: Readonly<Record<string, string>> = {
   claude: "/exit", codex: "/quit", opencode: "/exit", pi: "/quit", omo: "/quit", omp: "/exit",
