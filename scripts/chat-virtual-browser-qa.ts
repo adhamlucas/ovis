@@ -99,11 +99,23 @@ async function metrics(page: Page) {
     };
   });
 }
+/**
+ * The view is within a pixel of the end at three animation frames in a row (it may move with the end between them):
+ * two frame boundaries pass at the end. A view the browser put at the end at once (it clamps it when the content
+ * shrinks) has its scroll event dispatched in the next frame, and the list hands that to the chat in a frame callback;
+ * a next step taken before then lands in the same event, read as a move the reader made. This does not wait for the
+ * transcript to stop changing.
+ */
 async function settleBottom(page: Page) {
   await page.waitForFunction(() => {
     const node = document.querySelector(".chat-view");
-    return node && node.scrollHeight - node.clientHeight - node.scrollTop <= 1;
-  });
+    const qa = window as { qaRested?: number };
+    if (!node || node.scrollHeight - node.clientHeight - node.scrollTop > 1) { qa.qaRested = 0; return false; }
+    qa.qaRested = (qa.qaRested ?? 0) + 1;
+    if (qa.qaRested < 3) return false;
+    qa.qaRested = 0;
+    return true;
+  }, undefined, { polling: "raf" });
 }
 /**
  * The reader scrolls to the end until they are there. One jump from far up, with a row held (a selection or a

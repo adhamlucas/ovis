@@ -323,6 +323,12 @@ export const ChatView = memo(function ChatView({ paneId, presentationKey, finish
   const pagingAway = useRef(false);
   const openedAway = useRef(false);
   const lastScrollTop = useRef(0);
+  // Where the view was and where the end was, from one moment: the last scroll the chat heard or the last layout
+  // write (the chat's own, or the list's), whichever came later. Every automatic move writes through layoutScroll.
+  const lastPlace = useRef<{ readonly top: number; readonly end: number } | null>(null);
+  const tookPlace = useCallback((node: HTMLElement) => {
+    lastPlace.current = { top: node.scrollTop, end: node.scrollHeight - node.clientHeight };
+  }, []);
   const scrollEventHeight = useRef<number | null>(null);
   const lastScrollGeometry = useRef<{ readonly node: HTMLDivElement; readonly height: number; readonly viewport: number } | null>(null);
   const scrollUpInputAt = useRef(-Infinity);
@@ -343,6 +349,7 @@ export const ChatView = memo(function ChatView({ paneId, presentationKey, finish
   // scroll has ended: a slow renderer can deliver the scroll long after the input, past any input window (CI).
   // Keys and the scrollbar keep the input window.
   const strokeHold = useRef<"touch" | "scroll" | null>(null);
+  const scrollEndUnheard = useRef(false);
   const followHeld = useCallback(() => strokeHold.current !== null || performance.now() - scrollUpInputAt.current < SCROLL_INPUT_MS, []);
   const pointerDragAt = useRef(-Infinity);
   const scrollInputRead = useRef(-Infinity);
@@ -505,8 +512,8 @@ export const ChatView = memo(function ChatView({ paneId, presentationKey, finish
   useScrollFollow({
     ChatTimeline, active, agentStatus, connected, ended, fallbackWaitVisible, followed, lastScrollTop, liveStreamActive,
     manualLayout, markScrollInput, measureEndRef, navigated, onScrollRef, pagingAway, pointerDragAt, prompt, restoring,
-    scrollEventHeight, scrollGesture, scrollUpInputAt, scrollbarInputAt, scrollbarPress, scroller, selecting, state, stickToBottom,
-    strokeHold, timeline, visible
+    scrollEndUnheard, scrollEventHeight, scrollGesture, scrollUpInputAt, scrollbarInputAt, scrollbarPress, scroller, selecting, state,
+    stickToBottom, strokeHold, timeline, tookPlace, visible
   });
   const onScroll = (listCorrected = false): void => {
     const node = scroller.current;
@@ -515,7 +522,9 @@ export const ChatView = memo(function ChatView({ paneId, presentationKey, finish
     const movedBy = node.scrollTop - lastScrollTop.current;
     const scrollingDown = movedBy > 0;
     const scrollingUp = movedBy < 0;
+    const place = lastPlace.current;
     lastScrollTop.current = node.scrollTop;
+    tookPlace(node);
     const geometry = lastScrollGeometry.current;
     lastScrollGeometry.current = { node, height: node.scrollHeight, viewport: node.clientHeight };
     // a shrink moves the view only before its scroll event: what the list measured while handling it did not
@@ -537,7 +546,14 @@ export const ChatView = memo(function ChatView({ paneId, presentationKey, finish
     // A held selection can be trimmed by a pixel even when the rounded transcript height is unchanged.
     const selectionTrimmed = selecting.current && -movedBy <= READER_ALLOWANCE_PX;
     const pendingBubbleLeft = performance.now() - pendingBubbleRemovedAt.current < PENDING_BUBBLE_SHRINK_MS;
-    const layoutMoved = !byReader && (listCorrected || stoppedShort || (scrollingUp && (shrank || selectionTrimmed || pendingBubbleLeft)));
+    // A follower's view the browser keeps a pixel inside a view whose height changed, heard only after the
+    // transcript grew below (a box the list never measured): at the end at the last place the chat took in, no more
+    // than that pixel below it now, and no gesture of the reader's under way. The room that grew is followed; any
+    // further move up, or one a held stroke or scrollbar makes, is the reader's.
+    const wentUp = place === null ? distanceFromBottom : place.end - node.scrollTop;
+    const grewBelow = place !== null && place.end - place.top <= READER_ALLOWANCE_PX && wentUp <= READER_ALLOWANCE_PX
+      && distanceFromBottom - wentUp > READER_ALLOWANCE_PX && !followHeld() && scrollbarPress.current === null;
+    const layoutMoved = !byReader && (listCorrected || stoppedShort || (scrollingUp && (shrank || grewBelow || selectionTrimmed || pendingBubbleLeft)));
     const readingUp = scrollingUp && (byReader || (!layoutMoved && distanceFromBottom > LAYOUT_ALLOWANCE_PX));
     if (readingUp) navigated();
     if ((!pagingAway.current || scrollingDown) && distanceFromBottom <= 1) pagingAway.current = false;
@@ -558,6 +574,11 @@ export const ChatView = memo(function ChatView({ paneId, presentationKey, finish
       const following = !pagingAway.current && distanceFromBottom <= allowance;
       if (following && !stickToBottom.current) manualLayout.current = false;
       stickToBottom.current = following;
+    }
+    // the last move of a scroll stroke whose scrollend came first has been judged with the stroke held: it lets go
+    if (scrollEndUnheard.current) {
+      scrollEndUnheard.current = false;
+      if (strokeHold.current === "scroll") strokeHold.current = null;
     }
     setAway(!stickToBottom.current);
     measureEnd();
