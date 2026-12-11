@@ -397,7 +397,7 @@ test.skipIf(!available).each(["release-default", "release-opt-in", "head-off-on"
     try {
       setFlag(history === "release-opt-in" ? "1" : undefined);
       const released = startRelease(stateDir, {
-        accountOpensAll: undefined,
+        accountOpensAll: "unset",
         ...(history === "release-opt-in" ? { accountService: { url: "https://account.test", fetch: service.fetch } } : {}),
       });
       let surviving: string;
@@ -426,7 +426,7 @@ test.skipIf(!available).each(["release-default", "release-opt-in", "head-off-on"
           expect(await credentialStatus(online.port, surviving)).toBe(200);
         } finally { await online.stop(); }
         if (history === "head-off-on") setFlag("0");
-        const off = history === "head-off-on" ? start() : startRelease(stateDir, { accountOpensAll: undefined });
+        const off = history === "head-off-on" ? start() : startRelease(stateDir, { accountOpensAll: "unset" });
         try {
           expect(off.context.services.devices.opensAll()).toBe(history === "head-off-on");
           expect(await credentialStatus(off.port, surviving)).toBe(200);

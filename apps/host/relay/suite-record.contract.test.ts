@@ -46,7 +46,11 @@ function warnings(): () => string[] {
 }
 
 /** A history's value without the ids of observations it applied (bookkeeping, not what the tests compare). */
-const withoutIds = (suite: RelayDevice["suite"]): RelayDevice["suite"] => suite && { ...suite, applied: undefined };
+const withoutIds = (suite: RelayDevice["suite"]): RelayDevice["suite"] => {
+  if (!suite) return suite;
+  const { applied: _applied, ...rest } = suite;
+  return rest;
+};
 
 const digestOf = (text: string | undefined): string => toBase64Url(sha256(utf8ToBytes(text ?? "")));
 

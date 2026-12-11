@@ -9,7 +9,7 @@ afterEach(async () => { for (const fixture of fixtures.splice(0)) await fixture.
 
 const welcomeFeatures = (flag: string | undefined, offered: readonly string[]) =>
   withEnv({ [OVIS_ACCOUNT_OPENS_ALL]: flag }, async () => {
-    const f = relayFixture(false, { accountOpensAll: undefined });
+    const f = relayFixture(false);
     if (flag !== "0") f.app.context.services.devices.bindByService("acct_hello");
     fixtures.push(f);
     const link = await relayConnection(f);
@@ -19,10 +19,10 @@ const welcomeFeatures = (flag: string | undefined, offered: readonly string[]) =
 
 describe("S2-25 the account-opens-all mux feature (S25)", () => {
   test.each([
-    ["a PC with OVIS_ACCOUNT_OPENS_ALL=1 selects the feature for an app that offers it", "1", [ACCOUNT_FEATURE, ACCOUNT_OPENS_ALL_FEATURE], [ACCOUNT_FEATURE, ACCOUNT_OPENS_ALL_FEATURE]],
-    ["a PC selects the feature by default for an app that offers it", undefined, [ACCOUNT_FEATURE, ACCOUNT_OPENS_ALL_FEATURE], [ACCOUNT_FEATURE, ACCOUNT_OPENS_ALL_FEATURE]],
-    ["an old app's hello selects only today's features", "1", [ACCOUNT_FEATURE], [ACCOUNT_FEATURE]],
-    ["a PC with the flag off selects only today's features", "0", [ACCOUNT_FEATURE, ACCOUNT_OPENS_ALL_FEATURE], [ACCOUNT_FEATURE]],
+    ["a PC in an account, with OVIS_ACCOUNT_OPENS_ALL=1, selects the feature for an app that offers it", "1", [ACCOUNT_FEATURE, ACCOUNT_OPENS_ALL_FEATURE], [ACCOUNT_FEATURE, ACCOUNT_OPENS_ALL_FEATURE]],
+    ["a PC in an account, with the flag unset, selects the feature for an app that offers it", undefined, [ACCOUNT_FEATURE, ACCOUNT_OPENS_ALL_FEATURE], [ACCOUNT_FEATURE, ACCOUNT_OPENS_ALL_FEATURE]],
+    ["a PC in an account selects only today's features for an old app's hello", "1", [ACCOUNT_FEATURE], [ACCOUNT_FEATURE]],
+    ["a PC in no account, with OVIS_ACCOUNT_OPENS_ALL=0, selects only today's features", "0", [ACCOUNT_FEATURE, ACCOUNT_OPENS_ALL_FEATURE], [ACCOUNT_FEATURE]],
   ] as const)("S25: %s", async (_title, flag, offered, expected) => {
     expect(await welcomeFeatures(flag, offered)).toEqual([...expected]);
   });

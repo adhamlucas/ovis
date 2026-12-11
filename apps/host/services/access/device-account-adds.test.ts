@@ -203,15 +203,15 @@ describe("the signed removes behind this PC's tombstones (accountRemovals)", () 
 
 describe("the member rows the owner is shown (accountRows)", () => {
   it("counts every member, and lists relay rows in no account and members on their own word", async () => {
-    const keys = [await freshKey(), await freshKey(), await freshKey(), await freshKey(), await freshKey(), await freshKey()];
+    const [ks, kw, kv, kc, ku, ky] = [await freshKey(), await freshKey(), await freshKey(), await freshKey(), await freshKey(), await freshKey()];
     const { store } = world([
-      row("s1", { relay_public_key: keys[0], account: ACCOUNT }),
-      row("w1", { relay_public_key: keys[1], account: ACCOUNT, joined_by: "word" }),
-      row("v1", { relay_public_key: keys[2], account: ACCOUNT, joined_by: "service" }),
-      row("c1", { relay_public_key: keys[3], account: ACCOUNT, joined_by: "code" }),
-      row("u1", { relay_public_key: keys[4] }),
+      row("s1", { relay_public_key: ks, account: ACCOUNT }),
+      row("w1", { relay_public_key: kw, account: ACCOUNT, joined_by: "word" }),
+      row("v1", { relay_public_key: kv, account: ACCOUNT, joined_by: "service" }),
+      row("c1", { relay_public_key: kc, account: ACCOUNT, joined_by: "code" }),
+      row("u1", { relay_public_key: ku }),
       row("x1"),
-      row("y1", { relay_public_key: keys[5], account: ACCOUNT, joined_by: "later" as never }),
+      row("y1", { relay_public_key: ky, account: ACCOUNT, joined_by: "later" as never }),
     ]);
     expect(store.accountRows()).toEqual({ members: 5, unlinked: ["u1"], own_word: ["w1", "y1"] });
   });

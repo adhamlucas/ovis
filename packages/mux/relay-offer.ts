@@ -18,11 +18,11 @@ export interface RelayOffer {
   relay: string;
   /** one-time pairing code, 6 digits */
   code?: string;
-  name?: string;
+  name?: string | undefined;
   /** 1: the PC lets a device that pairs with this code link only once the account service holds its admission */
   admission?: 1;
   /** optional direct carrier hints (Tailscale / private LAN) for direct-first or relay-less code pairing */
-  direct?: readonly string[];
+  direct?: readonly string[] | undefined;
 }
 
 /** A direct carrier suitable for a pairing offer: Tailscale or RFC 1918 LAN, never link-local (cloud metadata). */

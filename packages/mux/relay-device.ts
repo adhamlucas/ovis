@@ -22,13 +22,13 @@ export interface RelayDevice {
   readonly label: string;
   readonly server_public_key: string;
   readonly relay: string;
-  readonly name?: string;
+  readonly name?: string | undefined;
   /** the account key a link was sent for, before the PC's answer came: tried once if the PC refuses this key (apps/web/src/lib/account/join.ts) */
   readonly pending_key?: { readonly private_key: CryptoKey; readonly public_spki: string };
   /** the account this PC confirmed this pairing is a member of (a link it applied, or its account status): what leaving and disconnecting count as reached */
   readonly account?: string;
   readonly introduced_at?: number;
-  readonly direct?: readonly string[];
+  readonly direct?: readonly string[] | undefined;
   /** Ovis's relays the PC named in its last AUTH_OK (shared/relay-regions.ts hintedRelays): the ones a connection races */
   readonly relays?: readonly string[];
   /**

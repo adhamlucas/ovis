@@ -89,7 +89,7 @@ export interface AccessInput {
     auth: string | null;
     /** the server's stored invitation role, never a request header; absent means watch */
     role?: DeviceRole;
-  };
+  } | undefined;
 }
 
 export type Access =

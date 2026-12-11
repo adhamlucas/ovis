@@ -24,7 +24,7 @@ function lstatOrNull(path: string): Stats | null {
   try { return lstatSync(path); } catch { return null; }
 }
 
-interface Connection { buffered: string; answered: boolean; reply?: Uint8Array }
+interface Connection { buffered: string; answered: boolean; reply?: Uint8Array | undefined }
 
 function writeReply(socket: Socket<Connection>): void {
   const reply = socket.data.reply;

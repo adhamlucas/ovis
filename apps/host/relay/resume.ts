@@ -58,7 +58,7 @@ interface Attached {
   readonly peerReceived: bigint;
   /** The client's `submitted` in that request: what it sends again above this end's count. */
   readonly peerSubmitted: bigint;
-  cancelConfirm?: () => void;
+  cancelConfirm?: (() => void) | undefined;
 }
 
 interface Entry {
@@ -70,9 +70,9 @@ interface Entry {
   deadline: number | undefined;
   /** Rises each time a deadline is set: the deadline's timer acts only for the window it was started for. */
   window: number;
-  cancelDeadline?: () => void;
+  cancelDeadline?: (() => void) | undefined;
   /** The live carrier a session that unregistered itself still reads until it closes; it never suspends again. */
-  teardown?: Attached;
+  teardown?: Attached | undefined;
 }
 
 /** A session's place in the table. */

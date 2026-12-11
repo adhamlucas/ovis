@@ -44,7 +44,7 @@ export interface AccountBinding {
    * scoped receipt. Bound by a device's link: the listing its account rows were first let in under, compared with the
    * one the account names at each pull.
    */
-  readonly listing_id?: string;
+  readonly listing_id?: string | undefined;
   /**
    * A device's link made this binding a moment ago, and that device lists the PC only after its link: until this time,
    * or the first listing named, a read that finds the PC not listed is no removal.

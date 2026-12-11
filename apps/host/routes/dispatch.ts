@@ -156,7 +156,7 @@ export interface ServerContext {
   /** `serverId`: the relay identity the device signed in to, which a `link` must name (docs/account.md). */
   readonly peer: { kind: "socket" } | { kind: "relay"; device: DeviceMatch; sessionId: string; serverId: string; key: string };
   readonly services: RequestServices;
-  readonly relayBodyBudget?: EventStreamBudget;
+  readonly relayBodyBudget?: EventStreamBudget | undefined;
   /**
    * The request came in on the machine profile's owner socket (`<state folder>/serve.sock`): set by the
    * server for that listener alone, never read from the request. Only there is a local owner of the profile.

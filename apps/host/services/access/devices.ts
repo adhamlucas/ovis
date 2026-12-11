@@ -99,7 +99,7 @@ export class DeviceStore {
   private joinedRows: AccountRowSource | null = null;
   private readonly pc: PcAccountState | null;
   private readonly foreignSibling: boolean;
-  private readonly siblingLegacyCredential?: (row: StoredDevice) => boolean;
+  private readonly siblingLegacyCredential?: ((row: StoredDevice) => boolean) | undefined;
   private readonly listedChanges = new Set<() => void>();
   private readonly revokeAllPath: string;
   private readonly stateDirPath: string;

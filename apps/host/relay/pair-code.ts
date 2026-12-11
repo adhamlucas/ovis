@@ -40,9 +40,9 @@ export interface RelayPairCodesOptions {
   readonly identity: () => RelayIdentity;
   /** this PC's relay pass, sent in a header on Ovis's relays only */
   readonly pass?: () => string | null;
-  readonly connect?: (url: string, headers?: Record<string, string>) => WebSocket;
+  readonly connect?: ((url: string, headers?: Record<string, string>) => WebSocket) | undefined;
   readonly attemptMs?: number;
-  readonly keepaliveMs?: number;
+  readonly keepaliveMs?: number | undefined;
 }
 
 interface Attempt { id: string; exchange: PairCodeHost; timer: ReturnType<typeof setTimeout> }

@@ -62,7 +62,7 @@ export interface ShellPorts {
   readonly cancelAttempt: () => void;
   readonly rowToJoin: (serverId: string) => MyPc | undefined;
   readonly joinAtOnce: (pc: MyPc, leaving?: boolean) => Promise<boolean>;
-  readonly joinPc: (pc: Pick<MyPc, "server_id" | "join"> & { readonly name?: string }, options: { confirmed?: true; typed?: true; sheet: "new" | "join"; alone?: true; pairingFallback?: true }) => Promise<void>;
+  readonly joinPc: (pc: Pick<MyPc, "server_id" | "join"> & { readonly name?: string | undefined }, options: { confirmed?: true; typed?: true; sheet: "new" | "join"; alone?: true; pairingFallback?: true }) => Promise<void>;
   readonly waitForPcRead: (attempt: Attempt, key: NonNullable<Attempt["accountOpen"]>) => Promise<void>;
   // what one part answers for another, which the shell hands on
   readonly connect: (attempt: Attempt) => Promise<void>;

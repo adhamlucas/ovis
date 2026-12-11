@@ -61,7 +61,7 @@ export interface DevicesFile {
   snapshot: string | null;
   version: number;
   devices: AccountRow[];
-  removed?: ListCommit["removed"];
+  removed?: ListCommit["removed"] | undefined;
 }
 
 export const CLEARED: DevicesFile = { account: null, snapshot: null, version: 1, devices: [] };

@@ -263,7 +263,7 @@ export class WindowRelayPcKey implements RelayDeviceStore {
   /** the window's sign-in key this PC is opened with */
   get publicSpki(): string { return this.device.public_spki; }
   /** the PC key's suite history (windowPcSuites): this row lives only as long as its open */
-  suites: RelayDeviceStore["suites"];
+  suites?: NonNullable<RelayDeviceStore["suites"]>;
   async get(serverId: string): Promise<RelayDevice | undefined> {
     return serverId === this.device.server_id ? this.device : undefined;
   }

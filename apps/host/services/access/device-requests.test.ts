@@ -181,7 +181,7 @@ function expectAnswer(got: Answer, want: Partial<Answer> & { status: number }): 
   expect(seen).toEqual(full);
 }
 
-const json = (body: unknown): Ask["headers"] => ({ "content-type": "application/json", ...(body === "accept" ? { accept: "application/json" } : {}) });
+const json = (body: unknown): Record<string, string> => ({ "content-type": "application/json", ...(body === "accept" ? { accept: "application/json" } : {}) });
 const manage = (more: Record<string, string> = {}): Record<string, string> => ({ origin: BASE, "x-herdr-machine": "1", ...more });
 
 describe("a store that cannot be read", () => {

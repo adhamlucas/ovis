@@ -43,7 +43,7 @@ export interface RelayLinkOptions {
   readonly services: RequestServices;
   readonly port: number;
   /** Opens a socket; `headers` carries the relay pass on Ovis's relays. */
-  readonly connect?: (url: string, headers?: Record<string, string>) => WebSocket;
+  readonly connect?: ((url: string, headers?: Record<string, string>) => WebSocket) | undefined;
   /** This PC's relay pass for this relay, or null: sent with every PC socket (shared/relay-pass.ts). */
   readonly pass?: () => string | null;
   /**
@@ -54,11 +54,11 @@ export interface RelayLinkOptions {
   readonly honoredPass?: () => string | null;
   readonly onPassNotice?: (notice: RelayPassNotice | null) => void;
   readonly onPassRefused?: () => void;
-  readonly clock?: MuxClock;
+  readonly clock?: MuxClock | undefined;
   readonly now?: () => number;
-  readonly random?: () => number;
-  readonly serverVersion?: string;
-  readonly minSupportedClient?: string;
+  readonly random?: (() => number) | undefined;
+  readonly serverVersion?: string | undefined;
+  readonly minSupportedClient?: string | undefined;
   readonly onState: (phase: "connecting" | "online" | "error", error: string | null, code?: LinkErrorCode) => void;
   readonly relayHints?: () => readonly string[];
   readonly directCarriers?: (tailnet: boolean) => readonly string[];
@@ -96,7 +96,7 @@ interface DataConnection {
   session?: RelaySession;
   cancelKeepalive?: () => void;
   /** Set once the client signed in or paired; until then the connection holds no session place. */
-  deviceId?: string;
+  deviceId?: string | undefined;
   release?: () => void;
   chosen?: () => void;
   /** Ends this data connection from this end: its owner retires it, its keys cleared, before its socket closes (relay-e2ee.ts retireCarrier). */

@@ -570,7 +570,7 @@ export async function mountRelayShell(mount: RelayShellMount): Promise<void> {
     await joinPc(pc, { confirmed: true, sheet: fresh ? "new" : "join", alone: true, ...(fresh ? { typed: true } : {}) });
     return true;
   };
-  const joinPc = async (pc: Pick<MyPc, "server_id" | "join"> & { readonly name?: string }, options: { confirmed?: true; typed?: true; sheet: "new" | "join"; alone?: true; pairingFallback?: true }): Promise<void> => {
+  const joinPc = async (pc: Pick<MyPc, "server_id" | "join"> & { readonly name?: string | undefined }, options: { confirmed?: true; typed?: true; sheet: "new" | "join"; alone?: true; pairingFallback?: true }): Promise<void> => {
     if (!pc.join) return;
     const offer: RelayOffer = { v: 1, server_id: pc.server_id, ...pc.join, ...(pc.name === undefined ? {} : { name: pc.name }) };
     await sendOffer(offer, { sheet: { mode: options.sheet, server_id: pc.server_id, ...(options.alone ? { alone: true } : {}), ...(options.pairingFallback ? { pairingFallback: true } : {}) }, ...(options.typed ? { typed: true } : {}), ...(options.confirmed ? { confirmed: true } : {}) },

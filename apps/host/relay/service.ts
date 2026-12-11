@@ -61,7 +61,7 @@ export class AccountServiceOffError extends Error {
 
 export interface RelayServiceOptions {
   readonly stateDir: string;
-  readonly relay?: string;
+  readonly relay?: string | undefined;
   readonly app?: string;
   readonly connect?: RelayLinkOptions["connect"];
   readonly clock?: RelayLinkOptions["clock"];
@@ -86,14 +86,14 @@ export interface RelayServiceOptions {
    */
   readonly direct?: Pick<DirectCarrierOptions, "addresses" | "peerAllowed" | "preferredPort" | "refreshMs" | "advertise" | "tailnetIp" | "tailnetAddresses">;
   /** The account service a relay pass comes from (server/relay/pass.ts), or why none can be used; none is asked without it. */
-  readonly accountService?: string | Error;
+  readonly accountService?: string | Error | undefined;
   readonly accountFetch?: (request: Request) => Promise<Response>;
   readonly passClock?: RelayPassClock;
   /**
    * The relays that count as Ovis's own, the only ones a pass goes to: GLOBAL_RELAY and REGIONAL_RELAYS (or only the
    * staging copy OVIS_RELAY_URL names with OVIS_RELAY_STAGING=1) unless tests name theirs.
    */
-  readonly ovisRelays?: readonly string[];
+  readonly ovisRelays?: readonly string[] | undefined;
 }
 
 /** Ovis's staging account service (ovis-sh/account `[env.staging]`): the only one whose passes go to a staging relay. */

@@ -42,7 +42,13 @@ import { ask, ended, linkRecord, pairingPc, sendLink, setUpFor, signedInWith, vo
 const cleanup: (() => void | Promise<void>)[] = [];
 afterEach(async () => { for (const close of cleanup.splice(0).reverse()) await close(); });
 
-async function fixture(serveOnly?: boolean, options: Partial<RelayServiceOptions> = {}, appOptions: NonNullable<Parameters<typeof createServer>[0]> = {}) {
+/**
+ * A test's own service options, each one exact: an explicit undefined would erase the fixture's default before it
+ * (the loopback relay, the loopback connect, a machine's account service) and reach Ovis's real relays instead.
+ */
+type ServiceOverrides = { readonly [K in keyof RelayServiceOptions]?: Exclude<RelayServiceOptions[K], undefined> };
+
+async function fixture(serveOnly?: boolean, options: ServiceOverrides = {}, appOptions: NonNullable<Parameters<typeof createServer>[0]> = {}) {
   let attempts = 0;
   const hostOptions = { port: 0, pairGuestGapMs: 0, limiters: {
     perAddress: { async limit() { attempts++; return { success: true }; } },
@@ -92,7 +98,7 @@ async function fixture(serveOnly?: boolean, options: Partial<RelayServiceOptions
   const account = new FakeAccountService();
   const accountService = { url: "https://account.fixture.test", fetch: (request: Request) => account.fetch(request) };
   let app = createServer({ port: 0, hostname: "127.0.0.1", stateDir, token: "", tailscaleOwner: null, accountOpensAll: false,
-    sidecar: false, tailscaleServeOnly: serveOnly, accountService, ...appOptions, relay: service });
+    sidecar: false, ...(serveOnly === undefined ? {} : { tailscaleServeOnly: serveOnly }), accountService, ...appOptions, relay: service });
   cleanup.push(async () => { await service.shutdown(); await app.stop(); });
   return {
     stateDir,
@@ -112,8 +118,8 @@ async function fixture(serveOnly?: boolean, options: Partial<RelayServiceOptions
     },
     /** A call from this PC itself. The machine profile's local owner is the caller on its socket in the state folder. */
     local(path: string, init: { method?: string; headers?: Record<string, string> } = {}) {
-      if (appOptions.profile === "machine") return fetch("http://localhost" + path, { method: init.method, unix: join(stateDir, "serve.sock"), headers: { origin: "http://localhost", ...init.headers } });
-      return fetch(this.base + path, { method: init.method, headers: { origin: this.base, ...init.headers } });
+      if (appOptions.profile === "machine") return fetch("http://localhost" + path, { ...(init.method === undefined ? {} : { method: init.method }), unix: join(stateDir, "serve.sock"), headers: { origin: "http://localhost", ...init.headers } });
+      return fetch(this.base + path, { ...(init.method === undefined ? {} : { method: init.method }), headers: { origin: this.base, ...init.headers } });
     },
     async start() {
       const response = await this.request("/start", "POST");
@@ -1151,7 +1157,11 @@ async function regionalFixture({ rtt = { global: 130, regional: 13 } as Record<s
     synced: synced as { global: ReturnType<typeof deferred<void>>; regional: ReturnType<typeof deferred<void>>; [key: string]: ReturnType<typeof deferred<void>> },
     lost: lost as { global: ReturnType<typeof deferred<void>>; regional: ReturnType<typeof deferred<void>>; [key: string]: ReturnType<typeof deferred<void>> },
     probed, signals, service, post,
-    async offer() { return decodeOffer(((await (await post("/offer")).json()) as { url: string }).url)!; },
+    async offer(): Promise<RelayOffer & { code: string }> {
+      const offer = decodeOffer(((await (await post("/offer")).json()) as { url: string }).url);
+      if (offer?.code === undefined) throw new Error("The fresh offer carries no pairing code");
+      return { ...offer, code: offer.code };
+    },
     async link() { return decodeOffer(((await (await post("/link")).json()) as { url: string }).url)!; } };
 }
 
@@ -1463,7 +1473,7 @@ it("end to end: the hosted app's code screen finds the PC through the relay and 
   expect(f.app.context.services.devices.list(null).some((device) => device.via_relay)).toBe(true);
 });
 
-async function machineFixture(appOptions: NonNullable<Parameters<typeof createServer>[0]> = {}, relayOptions: Partial<RelayServiceOptions> = {}) {
+async function machineFixture(appOptions: NonNullable<Parameters<typeof createServer>[0]> = {}, relayOptions: ServiceOverrides = {}) {
   const account = new FakeAccountService();
   const options = { profile: "machine" as const, accountService: { url: "https://account.test", fetch: account.fetch }, ...appOptions };
   const f = await fixture(false, { accountService: "https://account.test", accountFetch: account.fetch, ...relayOptions }, options);

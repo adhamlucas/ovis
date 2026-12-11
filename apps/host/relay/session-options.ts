@@ -21,7 +21,7 @@ export interface RelaySessionOptions {
   /** The core's SocketLike handlers. Without either adapter, WS_OPEN is refused. */
   readonly websocket?: RelaySocketHandlers;
   /** Owns the upgrade and socket lifecycle, including stream disposal. Absent adapters refuse WS_OPEN. */
-  readonly onWs?: (stream: WsStream, exchange: RelayWebSocketRequest) => void;
+  readonly onWs?: ((stream: WsStream, exchange: RelayWebSocketRequest) => void) | undefined;
   readonly onClose?: (code: SessionError) => void;
   readonly onAuthenticated?: (deviceId: string) => void;
   readonly onChosen?: () => void;

@@ -34,9 +34,11 @@ export async function v057Fixture(checkout: string, tag: keyof typeof RELEASE = 
   const direct: { DirectCarrier: typeof DirectCarrier } = await import(join(checkout, "server/relay/direct.ts"));
   const relay: { RelaySession: typeof RelaySession } = await import(join(checkout, "server/relay/session.ts"));
   const records: { applyAccountRecords: typeof applyAccountRecords } = await import(join(checkout, "server/account/records.ts"));
-  const start = (stateDir: string, options: Pick<NonNullable<Parameters<typeof createServer>[0]>, "siblingStateDir" | "accountOpensAll" | "accountService" | "desktopOwner"> = {}) => release.createServer({
+  // accountOpensAll "unset": the release runs with no accountOpensAll at all, as OVIS_ACCOUNT_OPENS_ALL decides
+  const start = (stateDir: string, { accountOpensAll = false, ...options }: Pick<NonNullable<Parameters<typeof createServer>[0]>, "siblingStateDir" | "accountService" | "desktopOwner">
+    & { readonly accountOpensAll?: boolean | "unset" } = {}) => release.createServer({
     port: 0, hostname: "127.0.0.1", stateDir, token: "matrix-owner", sidecar: false,
-    tailscaleOwner: null, accountOpensAll: false, accountService: { url: "off" }, ...options,
+    tailscaleOwner: null, ...(accountOpensAll === "unset" ? {} : { accountOpensAll }), accountService: { url: "off" }, ...options,
   });
   return Object.assign(start, direct, relay, records);
 }

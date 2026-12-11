@@ -161,7 +161,7 @@ interface Carrier {
   /** the port listened on when it opened */
   readonly port: number | undefined;
   session?: RelaySession;
-  deviceId?: string;
+  deviceId?: string | undefined;
   release?: () => void;
   chosen?: () => void;
   /** Ends this carrier from this end: its owner retires it, its keys cleared, before its socket closes (relay-e2ee.ts retireCarrier). */
