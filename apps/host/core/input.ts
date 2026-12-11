@@ -17,6 +17,7 @@ const REPLY_RE = /^\x1b(?:\[[\x30-\x3f]*[\x20-\x2f]*[\x40-\x7e]|\][^\x07\x1b]*(?
 const INSERT_DEADLINE_MS = 45_000;
 
 type Frame<T extends ClientMessage["type"]> = Extract<ClientMessage, { type: T }>;
+type Receipt = (ok: boolean, code?: string) => void;
 
 export function createInputLane({ TYPED_SETTLE_MS, KEY_SETTLE_MS, clients, sight, poke, terminalAttach, terminalAttachKnown, mayType, authorizeSocket }: {
   TYPED_SETTLE_MS: number;
@@ -40,7 +41,21 @@ export function createInputLane({ TYPED_SETTLE_MS, KEY_SETTLE_MS, clients, sight
   };
   /** panes whose last pty keystroke ended in an ESC, which herdr holds ~150ms: a key waits TYPED_SETTLE_MS there */
   const typedEscape = new Set<string>();
-  const waitingKeys = new Map<string, { keys: string[]; client: unknown; origin: unknown; pty: unknown; claim: unknown; roles: number; run: Promise<unknown> | null; sent: boolean }>();
+  const waitingKeys = new Map<string, { keys: string[]; receipts: Receipt[]; client: unknown; origin: unknown; pty: unknown; claim: unknown; roles: number; run: Promise<unknown> | null; sent: boolean }>();
+
+  /**
+   * The answer to an `input` or `keys` frame with an `id` (features "input-receipt", "keys-receipt"): ok once what it
+   * carried was written to the attach or handed to herdr, or refused with why. A connection that has ended is told
+   * nothing. Answers are matched by id, not ordered: a refusal made on arrival (observe mode, a full key batch, a pane not
+   * ready) can come ahead of the answer to an earlier frame still waiting its turn, for `input` as for `keys`.
+   */
+  function receiptFor(client: Client, message: Frame<"input"> | Frame<"keys">): Receipt {
+    const id = Number.isSafeInteger(message.id) ? message.id : undefined;
+    return (ok, code) => {
+      if (id !== undefined && clients.has(client)) send(client, { type: "input-result", id, pane_id: message.pane_id, ok, ...(code ? { code } : {}) });
+    };
+  }
+
 
   function serialize<T>(paneId: string, task: () => T | Promise<T>): Promise<T> {
     const run = (paneQueues.get(paneId) ?? Promise.resolve()).catch(() => {}).then(task);
@@ -66,10 +81,7 @@ export function createInputLane({ TYPED_SETTLE_MS, KEY_SETTLE_MS, clients, sight
 
   const inputFrames = {
     input(client: Client, message: Frame<"input">): void {
-      const id = Number.isSafeInteger(message.id) ? message.id : undefined;
-      const receipt = (ok: boolean, code?: string) => {
-        if (id !== undefined && clients.has(client)) send(client, { type: "input-result", id, pane_id: message.pane_id, ok, ...(code ? { code } : {}) });
-      };
+      const receipt = receiptFor(client, message);
       if (connectionOf(client).mode === "observe") {
         send(client, { type: "error", code: "read_only", message: "this connection is in observe mode" });
         receipt(false, "read_only");
@@ -197,8 +209,10 @@ export function createInputLane({ TYPED_SETTLE_MS, KEY_SETTLE_MS, clients, sight
       return;
     },
     async keys(client: Client, message: Frame<"keys">): Promise<void> {
+      const receipt = receiptFor(client, message);
       if (connectionOf(client).mode === "observe") {
         send(client, { type: "error", code: "read_only", message: "this connection is in observe mode" });
+        receipt(false, "read_only");
         return;
       }
       // Terminal chords belong to the attachment that accepted them, just like input.
@@ -208,12 +222,14 @@ export function createInputLane({ TYPED_SETTLE_MS, KEY_SETTLE_MS, clients, sight
       const roles = connectionOf(client).roles;
       if (seen.currentHeld) {
         send(client, { type: "error", code: "attach_held", message: ATTACH_HELD_MESSAGE, pane_id: message.pane_id });
+        receipt(false, "attach_held");
         return;
       }
       // an attach still being looked up: its chord has no attachment to belong to yet, and must
       // not take the unattached RPC path around the claim it will be checked against
       if (!seen.origin && seen.claimed) {
         send(client, { type: "error", code: "input_not_ready", message: "Terminal input is not ready. Nothing was sent.", pane_id: message.pane_id });
+        receipt(false, "input_not_ready");
         return;
       }
       const waiting = waitingKeys.get(message.pane_id);
@@ -222,17 +238,25 @@ export function createInputLane({ TYPED_SETTLE_MS, KEY_SETTLE_MS, clients, sight
         && waiting.run !== null && paneQueues.get(message.pane_id) === waiting.run) {
         if (waiting.keys.length + message.keys.length > MAX_WAITING_KEYS) {
           send(client, { type: "error", code: "input_failed", message: "Terminal input could not be confirmed. Check the terminal before typing again.", pane_id: message.pane_id });
+          receipt(false, "input_failed");
           return;
         }
         waiting.keys.push(...message.keys);
+        waiting.receipts.push(receipt);
         return;
       }
-      const batch = { keys: [...message.keys], client: client as unknown, origin: sighting.origin, pty: sighting.pty, claim: sighting.claim, roles, run: null as Promise<unknown> | null, sent: false };
+      const batch = { keys: [...message.keys], receipts: [receipt], client: client as unknown, origin: sighting.origin, pty: sighting.pty, claim: sighting.claim, roles, run: null as Promise<unknown> | null, sent: false };
       // On herdr-core the keys go as the person's own keystrokes through their attach, in the keyboard modes the
       // program set, behind their typing on the same stream: hc's `terminal.keys` would hold them until nobody has
       // typed for ~3 s (#6311). null: modes that may be stale, or a key left to herdr's RPC as before
       const coreAttach = sighting.pty instanceof CoreAttachSession ? sighting.pty : null;
       const typedKeys = () => coreAttach?.encodeKeys(batch.keys) ?? null;
+      // every frame the batch took is answered with its outcome, once
+      const settle: Receipt = (ok, code) => { for (const answer of batch.receipts.splice(0)) answer(ok, code); };
+      const failed = () => {
+        if (clients.has(client)) send(client, { type: "error", code: "input_failed", message: "Terminal input could not be confirmed. Check the terminal before typing again.", pane_id: message.pane_id });
+        settle(false, "input_failed");
+      };
       const run = serialize(message.pane_id, async () => { try {
         // A key goes through herdr's RPC, around the attach pty that typing just went into: it
         // waits for that typing as a composer message does, or it overtakes it (a lone ESC is
@@ -243,15 +267,17 @@ export function createInputLane({ TYPED_SETTLE_MS, KEY_SETTLE_MS, clients, sight
         // pane's readiness, and the attach it holds by now has already been told it is ready
         const facts = sighting.facts();
         if (facts.origin && (!facts.sameAttachment || !facts.samePty || !facts.sameClaim || !facts.member)) {
-          if (clients.has(client)) send(client, { type: "error", code: "input_failed", message: "Terminal input could not be confirmed. Check the terminal before typing again.", pane_id: message.pane_id });
+          failed();
           return;
         }
         if (facts.origin && !facts.ready) {
           if (clients.has(client)) send(client, { type: "error", code: "input_not_ready", message: "Terminal input is not ready. Nothing was sent.", pane_id: message.pane_id });
+          settle(false, "input_not_ready");
           return;
         }
         if (facts.currentHeld) {
           send(client, { type: "error", code: "attach_held", message: ATTACH_HELD_MESSAGE, pane_id: message.pane_id });
+          settle(false, "attach_held");
           return;
         }
         // a key pressed by a connection that has gone since is not pressed
@@ -262,11 +288,12 @@ export function createInputLane({ TYPED_SETTLE_MS, KEY_SETTLE_MS, clients, sight
         const bytes = typedKeys();
         if (coreAttach !== null && bytes !== null) {
           if (!allowed() || !coreAttach.typeLiterally(bytes)) {
-            if (clients.has(client)) send(client, { type: "error", code: "input_failed", message: "Terminal input could not be confirmed. Check the terminal before typing again.", pane_id: message.pane_id });
+            failed();
             return;
           }
           typedIntoPty(message.pane_id, bytes);
           personTyped(message.pane_id);
+          settle(true);
           poke(message.pane_id);
           return;
         }
@@ -275,10 +302,15 @@ export function createInputLane({ TYPED_SETTLE_MS, KEY_SETTLE_MS, clients, sight
           personTyped(message.pane_id);
         } catch (error) {
           if (!(error instanceof HerdrError && error.code === "cancelled")) throw error;
-          if (clients.has(client)) send(client, { type: "error", code: "input_failed", message: "Terminal input could not be confirmed. Check the terminal before typing again.", pane_id: message.pane_id });
+          failed();
           return;
         }
+        settle(true);
         poke(message.pane_id);
+      } catch (error) {
+        // refused at its turn (authorizeSocket's read_only, a herdr error): each frame of the batch is told why
+        settle(false, error instanceof HerdrError ? error.code : "input_failed");
+        throw error;
       } finally {
         batch.sent = true;
         if (waitingKeys.get(message.pane_id) === batch) waitingKeys.delete(message.pane_id);

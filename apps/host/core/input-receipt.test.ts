@@ -43,12 +43,15 @@ function lane(ready = true, pty: unknown = "pty", typed: string[] = []) {
   });
   spyOn(client, "paneSendText").mockImplementation(async (_pane, text) => { typed.push(`text ${text}`); });
   const clients = new Set([phone, other]);
+  // set: the connection may no longer send (it turned to observe, say), as authorizeSocket says at each turn
+  const refusal = { code: null as string | null };
   const { inputFrames, typedInto, personTyped, serialize } = createInputLane({
     TYPED_SETTLE_MS, KEY_SETTLE_MS, clients, sight: () => sighting, poke: () => {},
-    terminalAttach: async () => false, terminalAttachKnown: () => true, mayType: () => true, authorizeSocket: () => {},
+    terminalAttach: async () => false, terminalAttachKnown: () => true, mayType: () => true,
+    authorizeSocket: () => { if (refusal.code !== null) throw new client.HerdrError(refusal.code, "this connection can only watch"); },
   });
   const results = () => told.filter((frame) => frame.type === "input-result");
-  return { typed, results, clients, phone, other, inputFrames, typedInto, personTyped, serialize, keyStarted, answer };
+  return { typed, results, clients, phone, other, inputFrames, typedInto, personTyped, serialize, keyStarted, answer, refusal };
 }
 
 it("brackets a fitted Windows agent's multiline paste before sending the following Enter", async () => {
@@ -160,6 +163,49 @@ it("sends a lone cursor key as hc's named key while the herdr-core attach is pau
     expect(results()).toEqual([{ type: "input-result", id: 4, pane_id: "w:p1", ok: true }]);
     expect(typedInto("w:p1")).toBe(4);
   }
+});
+
+it("answers numbered keys waiting in one batch each as refused with the reason when their connection may no longer send at their turn", async () => {
+  const { typed, results, phone, inputFrames, keyStarted, answer, refusal } = lane();
+  const first = inputFrames.keys(phone, { type: "keys", pane_id: "w:p1", keys: ["left"], id: 1 });
+  await keyStarted;
+  const waiting = inputFrames.keys(phone, { type: "keys", pane_id: "w:p1", keys: ["up"], id: 2 });
+  const joined = inputFrames.keys(phone, { type: "keys", pane_id: "w:p1", keys: ["down"], id: 3 });
+  refusal.code = "read_only";
+  answer();
+  const outcomes = await Promise.allSettled([first, waiting, joined]);
+  expect(outcomes.map((outcome) => outcome.status)).toEqual(["fulfilled", "rejected", "fulfilled"]);
+  expect(typed).toEqual(["keys left"]);
+  expect(results()).toEqual([
+    { type: "input-result", id: 1, pane_id: "w:p1", ok: true },
+    { type: "input-result", id: 2, pane_id: "w:p1", ok: false, code: "read_only" },
+    { type: "input-result", id: 3, pane_id: "w:p1", ok: false, code: "read_only" },
+  ]);
+});
+
+it("answers keys with an id once herdr took them, and keys joined to a waiting batch each with their own", async () => {
+  const { typed, results, phone, inputFrames, keyStarted, answer } = lane();
+  const first = inputFrames.keys(phone, { type: "keys", pane_id: "w:p1", keys: ["left"], id: 5 });
+  await keyStarted;
+  inputFrames.input(phone, { type: "input", pane_id: "w:p1", text: "echo hi", id: 6 });
+  const second = inputFrames.keys(phone, { type: "keys", pane_id: "w:p1", keys: ["up"], id: 7 });
+  const joined = inputFrames.keys(phone, { type: "keys", pane_id: "w:p1", keys: ["down"], id: 8 });
+  expect(results()).toEqual([]);
+  answer();
+  await Promise.all([first, second, joined]);
+  expect(typed).toEqual(["keys left", "text echo hi", "keys up,down"]);
+  expect(results()).toEqual([5, 6, 7, 8].map((id) => ({ type: "input-result", id, pane_id: "w:p1", ok: true })));
+});
+
+it("answers keys with an id that are refused with the refusal's code, keys herdr cancelled as failed, and keys without an id not at all", async () => {
+  const notReady = lane(false);
+  await notReady.inputFrames.keys(notReady.phone, { type: "keys", pane_id: "w:p1", keys: ["left"], id: 1 });
+  await notReady.inputFrames.keys(notReady.phone, { type: "keys", pane_id: "w:p1", keys: ["left"] });
+  expect(notReady.results()).toEqual([{ type: "input-result", id: 1, pane_id: "w:p1", ok: false, code: "input_not_ready" }]);
+  const cancelled = lane();
+  spyOn(client, "paneSendKeys").mockRejectedValue(new client.HerdrError("cancelled", "the pane changed"));
+  await cancelled.inputFrames.keys(cancelled.phone, { type: "keys", pane_id: "w:p1", keys: ["left"], id: 2 });
+  expect(cancelled.results()).toEqual([{ type: "input-result", id: 2, pane_id: "w:p1", ok: false, code: "input_failed" }]);
 });
 
 it("answers typing written straight to the pty at once, a refusal with its code, and an input without an id not at all", () => {

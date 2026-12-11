@@ -104,7 +104,9 @@ export type ClientMessage =
    * `id` (feature "input-receipt"): a per-connection integer the bridge answers with an input-result once the
    * text was written or refused. Without it no input-result comes, as on an older bridge. */
   | { type: "input"; pane_id: string; text: string; stop?: true; automatic?: true; id?: number }
-  | { type: "keys"; pane_id: string; keys: string[] }
+  /** `id` (feature "keys-receipt"): numbered with `input`'s ids, and answered with an input-result the same way once
+   * herdr or the attach took the keys, or they were refused. Without it no input-result comes, as on an older bridge. */
+  | { type: "keys"; pane_id: string; keys: string[]; id?: number }
   /** a composer message, sent to servers whose snapshot lists "submit": the server types it and
    * its own Enter after a short gap, and answers with a submit-result of the same id. `text` is
    * the message as written (agent.prompt pastes it itself), `payload` the same shaped for the
@@ -233,6 +235,8 @@ export interface ClientConnectionTrace {
  * client's own terminal knows how the program reads a plain arrow, so the browser types it as xterm encodes it (`input`),
  * in order with the keys typed around it. Without it the attach never says (herdr), and a plain arrow is a named key
  * (`keys`) herdr encodes for the program.
+ * `keys-receipt`: a `keys` frame's `id` is answered with an input-result, as an `input`'s is. A bridge with only
+ * `input-receipt` ignores that id, so the browser confirms its keys with a ping, as before.
  * `conversation-search`: GET /api/pane/conversation/search answers; without it the browser offers no conversation search.
  * `conversation-watch-detached` and `prompt-watch`: a client may follow a pane's conversation and prompt without
  * attaching it (the `conversation-watch` and `prompt-watch` frames).
@@ -245,7 +249,7 @@ export interface ClientConnectionTrace {
  * table P10, P15, T57). Only then may the server send `device-notice` and `device-notice-replay`, and only then does a
  * client send `notice-seen` and `notice-answer`.
  */
-export type ServerFeature = typeof ACCOUNT_OPENS_ALL_CAPABILITY | "submit" | "pending-input" | "pending-hold" | "secret-input" | "input-ready" | "take-over" | "watch" | "conversation-watch" | "ping" | "terminal-insert" | "agent-only" | "machine-events" | "machine-events-notify" | "terminal-history" | "terminal-modes" | "input-receipt" | "conversation-search" | "conversation-watch-detached" | "prompt-watch" | "secret-prompts-2" | "secret-prompts-3";
+export type ServerFeature = typeof ACCOUNT_OPENS_ALL_CAPABILITY | "submit" | "pending-input" | "pending-hold" | "secret-input" | "input-ready" | "take-over" | "watch" | "conversation-watch" | "ping" | "terminal-insert" | "agent-only" | "machine-events" | "machine-events-notify" | "terminal-history" | "terminal-modes" | "input-receipt" | "keys-receipt" | "conversation-search" | "conversation-watch-detached" | "prompt-watch" | "secret-prompts-2" | "secret-prompts-3";
 
 /** Where a connection's machine events go on once the PC ends them on its socket (machine-events-ended). */
 export type MachineEventsFallback = "sse" | "poll";
@@ -305,8 +309,9 @@ export type ServerMessage =
    * took or ran them; a refusal names why and nothing was typed, except `insert_failed`, whose bytes
    * may or may not have arrived. Older bridges never send it. */
   | { type: "insert-result"; id: number; pane_id: string; ok: boolean; code?: string; message?: string | undefined }
-  /** the answer to an `input` with an `id` (feature "input-receipt"): ok once its bytes were written to the pty or
-   * herdr took them, never that the program read them; a refusal names why (an error frame says it to the user too).
+  /** the answer to an `input` with an `id` (feature "input-receipt") or `keys` with one (feature "keys-receipt"): ok
+   * once its bytes were written to the pty or herdr took them, never that the program read them; a refusal names why
+   * (an error frame says it to the user too). Answers are matched by id, not ordered.
    * Input whose connection ended before its turn is never typed, and nothing answers it. */
   | { type: "input-result"; id: number; pane_id: string; ok: boolean; code?: string }
   /** Owner-only receipt and state; only an explicit removed outcome permits deleting a retained client message.

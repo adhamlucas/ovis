@@ -33,6 +33,8 @@ import { LATE_INPUT_MS, RelayTransport, RETRY_FIRST_MS } from "./transport.ts";
 const DIRECT = "ws://192.168.1.20:7444";
 const DIRECT_TWO = "ws://192.168.1.21:7444";
 const PANE = "w1:p1";
+/** a Late actions case run against a PC whose bridge gives named keys no receipt */
+const OLDER_PC_KEY = "a named key to a PC that gives keys no receipt (a pong confirms it)";
 /** Every wait is for an event a few turns away: well inside bun's own 5 s per test, so a stuck one names itself. */
 const WAIT = 3_000;
 
@@ -272,8 +274,10 @@ class FakePlugin implements DirectBridge {
  * not count. `routed`: the socket reaches this PC through the shell's routed transport, as the page's own PC or as a
  * second PC the page routes to. `suite`: 2 has the PC accept the hybrid suite 2 as well, as a PC with suite 2 on does.
  */
-async function setup({ direct = false, carriers = [DIRECT], plugin = false, headStart = false, wall = false, routed, suite = 1 }: {
+async function setup({ direct = false, carriers = [DIRECT], plugin = false, headStart = false, wall = false, routed, suite = 1, keysReceipt = true }: {
   direct?: boolean; carriers?: readonly string[]; plugin?: boolean; headStart?: boolean; wall?: boolean; routed?: "own" | "second"; suite?: 1 | 2;
+  /** the PC's bridge answers named keys with an input-result; false, an older one, whose keys a pong confirms */
+  keysReceipt?: boolean;
 } = {}) {
   const fixture = relayFixture();
   cleanup.push(() => fixture.close());
@@ -315,11 +319,14 @@ async function setup({ direct = false, carriers = [DIRECT], plugin = false, head
         pane.received.push("secret");
         if (!pane.holdReceipts) reply(stream, { type: "secret-result", id: message.id, pane_id: message.pane_id, ok: true });
       } else if (message.type === "submit") pane.received.push(`submit:${message.text}`);
-      else if (message.type === "keys") pane.received.push(`keys:${(message as unknown as { keys: string[] }).keys.join(",")}`);
+      else if (message.type === "keys") {
+        pane.received.push(`keys:${(message as unknown as { keys: string[] }).keys.join(",")}`);
+        if (keysReceipt && message.id !== undefined && !pane.holdReceipts) reply(stream, { type: "input-result", id: message.id, pane_id: message.pane_id, ok: true });
+      }
       signal();
     };
     stream.accept();
-    reply(stream, { type: "features", features: ["ping", "input-receipt", "input-ready", "submit", "pending-input", "secret-input"], connection: "c1" });
+    reply(stream, { type: "features", features: ["ping", "input-receipt", ...keysReceipt ? ["keys-receipt"] : [], "input-ready", "submit", "pending-input", "secret-input"], connection: "c1" });
   };
   const dispatch = (async (request: Request): Promise<Response> => {
     const path = new URL(request.url).pathname;
@@ -673,13 +680,14 @@ describe("E-02 through the web's RelayTransport", () => {
       "a composer submit": (h: Harness) => { expect(h.socket.submit(PANE, "x", "x")).not.toBeNull(); },
       "a POST through the mux": (h: Harness) => { void h.transport.fetch("/act", { method: "POST", body: "x" }).catch(() => {}); },
       "a named key (Ctrl+C)": (h: Harness) => { expect(h.socket.sendKeys(PANE, ["ctrl+c"])).toBe(true); },
+      [OLDER_PC_KEY]: (h: Harness) => { expect(h.socket.sendKeys(PANE, ["ctrl+c"])).toBe(true); },
       // the masked field's own send (PaneTerminal's sendSecret), not a key typed at the prompt (Astra confirm B1)
       "a password form": (h: Harness) => { expect(h.socket.sendSecret(PANE, "Password:", "pw", () => true)).not.toBeNull(); },
     } as const;
     for (const [what, act] of Object.entries(actions)) {
       for (const gap of [3_000, 1_000]) {
         it(`${what}, then a cut and a gap of ${gap / 1000} s: ${gap > LATE_INPUT_MS ? "a fresh handshake, and the PC never receives it" : "a resume, and the PC receives it once"}`, async () => {
-          const h = await setup();
+          const h = await setup({ keysReceipt: what !== OLDER_PC_KEY });
           h.pane.holdReceipts = true;
           holdTyping(h.live);
           act(h);
@@ -710,6 +718,45 @@ describe("E-02 through the web's RelayTransport", () => {
           expect(h.http).not.toContain("POST /now");
         });
       }
+    }
+
+    it("a named key the PC confirmed, then a cut and a gap of 3 s: a resume, and the PC received it once", async () => {
+      const h = await setup();
+      const receipts: number[] = [];
+      h.socket.on((message) => { if (message.type === "input-result") receipts.push(message.id); });
+      expect(h.socket.sendKeys(PANE, ["ctrl+c"])).toBe(true);
+      await until(() => receipts.length === 1, "the key's receipt");
+      h.plans.relay.push({}, {});
+      expect(await gapThenBack(h, 3_000)).toBe("resume");
+      await h.resumed();
+      expect([h.pane.received, h.opened("e2ee_hello")]).toEqual([["keys:ctrl+c"], 1]);
+    });
+
+    for (const gap of [1_000, 3_000]) {
+      it(`a named key the PC took, its receipt lost with the carrier, then a gap of ${gap / 1000} s: ${gap > LATE_INPUT_MS ? "a fresh handshake" : "a resume that brings the receipt"}, the PC received it once, and no draft holds it`, async () => {
+        const h = await setup();
+        const pane = paneOf(h);
+        const receipts: number[] = [];
+        h.socket.on((message) => { if (message.type === "input-result") receipts.push(message.id); });
+        // only what the PC sends back is held: the key goes, its receipt does not come
+        h.live.rule = (direction, data) => direction === "toPhone" && typeof data !== "string" ? "hold" : "pass";
+        expect(h.socket.sendKeys(PANE, ["ctrl+c"])).toBe(true);
+        await until(() => h.pane.received.length === 1 && h.live.kept.toPhone.length > 0, "the key at the PC and its receipt held");
+        h.plans.relay.push({}, {});
+        const next = await gapThenBack(h, gap);
+        if (gap > LATE_INPUT_MS) {
+          expect(next).toBe("hello");
+          h.clock.advance(0);
+          await until(() => h.opened("e2ee_hello") === 2 && h.socket.canInput(PANE), "the fresh channel and its pane");
+        } else {
+          expect(next).toBe("resume");
+          await h.resumed();
+          await until(() => receipts.length === 1, "the key's receipt after the resume");
+          expect(h.opened("e2ee_hello")).toBe(1);
+        }
+        expect(h.pane.received).toEqual(["keys:ctrl+c"]);
+        expect(pane.draft.text).toBe("");
+      });
     }
 
     it("a submit pressed while the terminal's probe waits for its pong, then a cut and a gap of 3 s: a fresh handshake, and the PC never receives it", async () => {

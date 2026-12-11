@@ -1,11 +1,20 @@
 import { ACCOUNT_OPENS_ALL_CAPABILITY } from "../../../../packages/protocol/account-devices-api.ts";
-import type { ServerMessage } from "../../../../packages/protocol/protocol.ts";
+import type { ServerFeature, ServerMessage } from "../../../../packages/protocol/protocol.ts";
 import { opensZstdStream, zstdStream } from "../../../../packages/protocol/terminal-zstd.ts";
 import { snapshotTimeoutMs } from "./snapshot.ts";
 import type { WebSocketLike } from "./transport.ts";
-import { confirmInput, fenceInput, settleKeys } from "./wsInput.ts";
+import { confirmInput, fenceInput } from "./wsInput.ts";
 import type { AttachState, SocketPorts, SocketState } from "./wsState.ts";
 import { matchesRequest, resolveRequest } from "./wsSubmit.ts";
+
+/** Drops from `held` what waits for a pong (no `id`), keeping what waits for its receipt. */
+function keepNumbered<T extends { id?: number }>(held: Map<string, T[]>): void {
+  for (const [paneId, entries] of held) {
+    const numbered = entries.filter((entry) => entry.id !== undefined);
+    if (numbered.length > 0) held.set(paneId, numbered);
+    else held.delete(paneId);
+  }
+}
 
 /** What one socket's frames share from its connect on; each connect starts its own. */
 export interface Link {
@@ -129,9 +138,20 @@ const STEPS: readonly Step[] = [
     // earlier connection: this bridge does not answer pings (an older one after a reconnect), so
     // its connection is trusted as before rather than dropped at the deadline or left paused
     if (!conn.pingKnown && ports.probing()) ports.endProbe();
-    if (!conn.features.has("input-receipt")) for (const typed of [...conn.unconfirmed.values(), ...conn.unconfirmedSecrets.values()]) for (const entry of typed) if (entry.id !== undefined) { delete entry.id; entry.fence = conn.nextPing; }
+    // what was numbered before the bridge said it answers that frame waits for a pong instead: typing and a password's
+    // keys need input-receipt, named keys (no text) keys-receipt
+    const unanswered = (entry: { fence: number; id?: number }, feature: ServerFeature): void => {
+      if (entry.id !== undefined && !conn.features.has(feature)) { delete entry.id; entry.fence = conn.nextPing; }
+    };
+    for (const entry of [...conn.unconfirmed.values()].flat()) unanswered(entry, entry.text === undefined ? "keys-receipt" : "input-receipt");
+    for (const entry of [...conn.unconfirmedSecrets.values()].flat()) unanswered(entry, "input-receipt");
     if (conn.features.has("ping")) fenceInput(conn, ports);
-    else { conn.unconfirmed.clear(); conn.unconfirmedSecrets.clear(); settleKeys(conn, Infinity); conn.inputFence = null; }
+    else {
+      // no pong will come: what waits for one is trusted, what waits for its receipt still waits
+      keepNumbered(conn.unconfirmed);
+      keepNumbered(conn.unconfirmedSecrets);
+      conn.inputFence = null;
+    }
     if (!conn.features.has("input-ready")) for (const pane of conn.outputSeen) if (conn.attached.has(pane)) conn.inputReady.add(pane);
     // Capabilities arrive after open's role/attach replay. Restore only current interest,
     // never send an unknown frame to an older bridge or replay a hidden/detached chat.

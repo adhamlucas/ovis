@@ -10,19 +10,20 @@ export function sendInput(conn: SocketState, ports: SocketPorts, paneId: string,
   // a password's too: its input-result proves the pane took it, where a pong proves only that the bridge read it
   const id = !automatic && (!conn.featuresKnown || conn.features.has("input-receipt")) ? conn.nextInput++ : undefined;
   try { ports.rawSend({ type: "input", pane_id: paneId, text, ...(stop ? { stop: true } : {}), ...(automatic ? { automatic: true } : {}), ...(id !== undefined ? { id } : {}) }); } catch { return false; }
-  if (!secret && !automatic) awaitReceipt(conn, ports, paneId, text, id);
+  if (!secret && !automatic) awaitReceipt(conn, ports, paneId, { text, ...(id !== undefined ? { id } : {}) });
   if (secret && !automatic) awaitSecretReceipt(conn, ports, paneId, id);
   return true;
 }
 
 /**
- * Typing the socket took has not yet reached the server: a relay carrier can stop before its mux
- * writes the frame, and a socket can go half-open just after a send (#2587).
+ * Typing or named keys the socket took have not yet reached the server: a relay carrier can stop before its mux
+ * writes the frame, and a socket can go half-open just after a send (#2587). One with an `id` waits for its
+ * input-result; one without, for a pong after it (fenceInput); a bridge without ping is trusted.
  */
-function awaitReceipt(conn: SocketState, ports: SocketPorts, paneId: string, text: string, id?: number): void {
-  if (id === undefined && conn.featuresKnown && !conn.features.has("ping")) return;
+function awaitReceipt(conn: SocketState, ports: SocketPorts, paneId: string, sent: { text?: string; id?: number }): void {
+  if (sent.id === undefined && conn.featuresKnown && !conn.features.has("ping")) return;
   const typed = conn.unconfirmed.get(paneId) ?? [];
-  typed.push({ text, fence: conn.nextPing, ...(id !== undefined ? { id } : {}) });
+  typed.push({ ...sent, fence: conn.nextPing });
   conn.unconfirmed.set(paneId, typed);
   if (conn.featuresKnown) fenceInput(conn, ports);
 }
@@ -36,11 +37,8 @@ function awaitSecretReceipt(conn: SocketState, ports: SocketPorts, paneId: strin
 
 function needsFence(conn: SocketState): boolean {
   for (const typed of [...conn.unconfirmed.values(), ...conn.unconfirmedSecrets.values()]) if (typed.some((entry) => entry.id === undefined)) return true;
-  return [...conn.actions].some((action) => action.fence !== undefined);
+  return false;
 }
-
-/** Named keys a pong up to `pong` confirmed, or every one when the connection that sent them ends (Infinity): nothing of them is kept. */
-export function settleKeys(conn: SocketState, pong: number): void { for (const action of conn.actions) if (action.fence !== undefined && action.fence <= pong) conn.actions.delete(action); }
 
 /** `work`, an accepted action, held in `actions` until its outcome. */
 export function owned<T>(conn: SocketState, work: () => Promise<T>): Promise<T> { const action = {}; conn.actions.add(action); return work().finally(() => conn.actions.delete(action)); }
@@ -52,7 +50,6 @@ export function fenceInput(conn: SocketState, ports: SocketPorts): void {
 }
 
 export function confirmInput(conn: SocketState, ports: SocketPorts, pong: number): void {
-  settleKeys(conn, pong);
   for (const [paneId, typed] of conn.unconfirmed) {
     const left = typed.filter((entry) => entry.id !== undefined || entry.fence > pong);
     if (left.length === 0) conn.unconfirmed.delete(paneId);
@@ -93,19 +90,22 @@ function traceProbeRefusal(conn: SocketState, ports: SocketPorts): void {
 
 export function sendKeys(conn: SocketState, ports: SocketPorts, paneId: string, keys: string[], typedAt?: number): boolean {
   if (!ports.takesKey(paneId, typedAt)) { traceProbeRefusal(conn, ports); return false; }
-  try { ports.rawSend({ type: "keys", pane_id: paneId, keys }); } catch { return false; }
-  // named keys have no receipt: a pong after them confirms them; a bridge without ping is trusted
-  if (!conn.featuresKnown || conn.features.has("ping")) { conn.actions.add({ fence: conn.nextPing }); if (conn.featuresKnown) fenceInput(conn, ports); }
+  // numbered as typing is, for a bridge whose input-result answers keys too; one that lists only input-receipt ignores the id
+  const id = !conn.featuresKnown || conn.features.has("keys-receipt") ? conn.nextInput++ : undefined;
+  try { ports.rawSend({ type: "keys", pane_id: paneId, keys, ...(id !== undefined ? { id } : {}) }); } catch { return false; }
+  awaitReceipt(conn, ports, paneId, id !== undefined ? { id } : {});
   return true;
 }
 
 /** A connection ended: what it sent that the server did not confirm moves to the held lists (takeUnconfirmedInput, takeUnconfirmedSecrets). */
 export function loseUnconfirmed(conn: SocketState): void {
-  // typing no pong confirmed may never have reached the server: the panes' terminals hold it for review
+  // typing no pong confirmed may never have reached the server: the panes' terminals hold it for review; named keys are not held
   for (const [paneId, typed] of conn.unconfirmed) {
+    const texts = typed.flatMap((entry) => entry.text ?? []);
+    if (texts.length === 0) continue;
     const earlier = conn.lostInput.get(paneId);
     const kept = earlier !== undefined && earlier.lifetime === conn.lifetime ? earlier.typed : [];
-    conn.lostInput.set(paneId, { lifetime: conn.lifetime, typed: [...kept, ...typed.map((entry) => entry.text)] });
+    conn.lostInput.set(paneId, { lifetime: conn.lifetime, typed: [...kept, ...texts] });
   }
   conn.unconfirmed.clear();
   for (const [paneId, fences] of conn.unconfirmedSecrets) {
@@ -114,6 +114,5 @@ export function loseUnconfirmed(conn: SocketState): void {
     conn.lostSecrets.set(paneId, { lifetime: conn.lifetime, count: kept + fences.length });
   }
   conn.unconfirmedSecrets.clear();
-  settleKeys(conn, Infinity);
   conn.inputFence = null;
 }

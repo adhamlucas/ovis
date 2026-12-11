@@ -341,7 +341,8 @@ describe("useTerminalMount input controllers", () => {
       const chord = terminalChord("c", ctrl)!;
       const keys = sentFrame(ws, (frame) => frame.type === "keys");
       term.textarea!.dispatchEvent(new KeyboardEvent("keydown", { key: "c", code: "KeyC", bubbles: true, cancelable: true }));
-      expect(await keys).toEqual({ type: "keys", pane_id: PANE, keys: [chord] });
+      // numbered for its receipt: this socket has not heard what the bridge takes yet (keys-receipt)
+      expect(await keys).toEqual({ type: "keys", pane_id: PANE, keys: [chord], id: 1 });
       expect(consumeModifiers).toHaveBeenCalledTimes(0);
       term.textarea!.dispatchEvent(new KeyboardEvent("keyup", { key: "c", code: "KeyC", bubbles: true, cancelable: true }));
       expect(consumeModifiers).toHaveBeenCalledTimes(1);
