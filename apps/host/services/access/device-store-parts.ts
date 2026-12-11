@@ -13,9 +13,6 @@ import type { MuxClock } from "../../../../packages/mux/relay-mux-engine.ts";
 import { COOKIE_MAX_AGE_SECONDS, parseCookies } from "./auth.ts";
 import { type AccountTombstone, type BeforeMove, type JoinedBy, parseTombstones, type StoredDevice } from "./device-registry.ts";
 
-/** The links one waiting row may send; the next turns it away. */
-export const WAITING_LINKS = 5;
-
 /** A clock that only moves forward, never the PC's wall clock: what a waiting row's time is counted on (DeviceStore.useClock). */
 export const MONOTONIC: MuxClock = {
   now: () => performance.now(),
@@ -27,11 +24,6 @@ export const MONOTONIC: MuxClock = {
   },
 };
 
-/** A link would replace a key approved on this PC's screen, from an app that did not ask to (T7): nothing changed. */
-export class ReplacementNeedsAppError extends Error {
-  constructor() { super("Replacing a key approved on this PC's screen needs an app that shows the replacement's fingerprint"); }
-}
-
 /** What a key confirm proves to the admission guard: that code's reserved key, confirmed on this PC's screen or by ovis recover. */
 export interface ConfirmProof { readonly codeId: string; readonly key: string; readonly source: "screen" | "recover"; readonly recoveredOver?: readonly string[] }
 /**
@@ -40,9 +32,6 @@ export interface ConfirmProof { readonly codeId: string; readonly key: string; r
  * holds the key back (`account_hold`, server/relay/join-verdict.ts).
  */
 export type KeptOut = "closed" | "untrusted" | "account_hold" | "revoked";
-/** How long a key waiting to replace a screen-approved key waits for its confirm (P22). */
-export const REPLACEMENT_TTL_MS = 5 * 60_000;
-
 export type KeyRemovedCause = "revoke" | "remove" | "block" | "revoke_all";
 
 /** The marks of a member something other than the device itself vouched for: every other mark is its own word. */
@@ -228,6 +217,4 @@ export function futureLegacyPairing(row: StoredDevice, now: number): boolean {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** How many keys may hold a reservation of one code at once (T71). */
-export const PENDING_PER_CODE = 5;
 export const tailnetNodesOf = (rows: readonly StoredDevice[]): string[] => [...new Set(rows.flatMap((d) => d.tailnet_nodes ?? []))];
