@@ -210,7 +210,7 @@ export function stretchedView(base: string, stretch: string): string {
   return `translateX(min(0px, calc(${room} - ${+(100 * factor).toFixed(4)}%))) ${stretch}`;
 }
 
-export interface ViewFont { readonly family: string; readonly size: number; readonly weight?: string | number }
+export interface ViewFont { readonly family: string; readonly size: number; readonly weight?: string | number | undefined }
 
 /**
  * An IME's pending text is not a row: it is drawn in a box of its own over the cursor (the composition view), in the plain

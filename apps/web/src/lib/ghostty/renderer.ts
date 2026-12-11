@@ -36,8 +36,8 @@ export function themeColors(theme: RendererTheme | undefined): GhosttyColors {
 export interface RendererStyle {
   fontFamily: string;
   fontSize: number;
-  fontWeight?: string | number;
-  fontWeightBold?: string | number;
+  fontWeight?: string | number | undefined;
+  fontWeightBold?: string | number | undefined;
   theme?: RendererTheme;
   minimumContrastRatio: number;
 }

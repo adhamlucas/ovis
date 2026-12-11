@@ -228,7 +228,7 @@ interface Job {
   readonly input: Generator<LocatedSegment, void>;
   readonly weight: number;
   readonly emit: Emit;
-  readonly done?: () => void;
+  readonly done?: (() => void) | undefined;
 }
 
 const MAX_PENDING = 8 * 1024 * 1024;
