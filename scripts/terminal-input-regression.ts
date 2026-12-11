@@ -208,7 +208,7 @@ export async function checkTerminalInput(browser: Browser, origin: string, pane:
     const box = (await dismiss.boundingBox())!;
     const lineBox = (await page.locator(".terminal-input").boundingBox())!;
     assert(box.y + box.height / 2 > lineBox.y, "the banner lies within the grown line's box");
-    assert(await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest(".terminal-banners"), [box.x + box.width / 2, box.y + box.height / 2]),
+    assert(await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest(".terminal-banners"), [box.x + box.width / 2, box.y + box.height / 2] as [number, number]),
       "a banner's button stays above the grown input line");
     await dismiss.click();
     await dismiss.waitFor({ state: "detached" });

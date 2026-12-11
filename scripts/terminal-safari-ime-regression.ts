@@ -41,7 +41,7 @@ export async function checkSafariIme(browser: Browser, origin: string, pane: str
         window.WebSocket = class extends Native {
           override send(data: string | ArrayBufferLike | Blob | ArrayBufferView): void {
             if (typeof data === "string" && data.startsWith('{"type":"ping"')) w.pinged = true;
-            super.send(data);
+            super.send(data as Parameters<WebSocket["send"]>[0]);
           }
         };
       });

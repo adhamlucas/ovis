@@ -68,7 +68,7 @@ const listen = () => {
  * where the policy says `script-src`, so it is the family of the directive that has to match.
  */
 function sameBlock(line: string, event: CspViolation): boolean {
-  const family = (event.effectiveDirective || event.violatedDirective).split(" ")[0].replace(/-(elem|attr)$/, "");
+  const family = ((event.effectiveDirective || event.violatedDirective).split(" ")[0] ?? "").replace(/-(elem|attr)$/, "");
   if (family && !line.includes(family)) return false;
   return !event.blockedURI || line.includes(event.blockedURI);
 }

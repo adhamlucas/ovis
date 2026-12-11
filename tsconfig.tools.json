@@ -31,7 +31,6 @@
     "scripts/composer-send-demo-regression.ts",
     "scripts/compressed-assets.test.ts",
     "scripts/core-history-scroll-demo-regression.ts",
-    "scripts/csp-violations.ts",
     "scripts/deep-link-demo-regression.ts",
     "scripts/demo-file-preview.ts",
     "scripts/device-security-demo-regression.ts",

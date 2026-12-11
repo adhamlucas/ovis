@@ -329,7 +329,9 @@ describe("Extracted UI checks", () => {
   const calls = (source: string) => [...source.matchAll(/\b(check[A-Z]\w*)\(/g)].map((match) => match[1]!);
 
   it("moves all 24 existing checks exactly once, in order, without removing core input checks", () => {
-    const core = calls(readFileSync(new URL("./ui-regression.ts", import.meta.url), "utf8"));
+    // ui-regression.ts and the parts it runs from files of its own
+    const core = ["./ui-regression.ts", "./ui-composer-regression.ts", "./ui-workspaces-regression.ts", "./ui-parts-regression.ts"]
+      .flatMap((file) => calls(readFileSync(new URL(file, import.meta.url), "utf8")));
     const contexts = calls(readFileSync(new URL("./ui-contexts-checks.ts", import.meta.url), "utf8"));
     expect(contexts.filter((name) => moved.includes(name))).toEqual(moved);
     expect(core.filter((name) => moved.includes(name))).toEqual([]);
