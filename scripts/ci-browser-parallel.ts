@@ -293,7 +293,7 @@ const RUN_MARK = "CI_BROWSER_PARALLEL_RUN";
  * not exited (after that its pid may belong to another process), the script and its tree in `ps`
  * (Chromium and the servers a script starts are its children's children).
  */
-async function runProcesses(child: { pid: number; exitCode: number | null; signalCode: string | null }, mark: string): Promise<number[]> {
+async function runProcesses(child: { pid: number; exitCode: number | null; signalCode: string | number | null }, mark: string): Promise<number[]> {
   const running = () => child.exitCode === null && child.signalCode === null;
   const tree = running() ? [child.pid, ...(await descendants(child.pid))] : [];
   const found = new Set(running() ? tree : []);

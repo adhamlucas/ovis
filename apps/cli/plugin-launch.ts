@@ -36,7 +36,7 @@ const root = resolve(import.meta.dir, "../..");
 const USAGE = "usage: bun apps/cli/plugin-launch.ts install | <command> [flags]   (the commands of apps/cli/plugin.ts: start, stop, status, phone-setup, add, ...)";
 
 /** a process `signal` ended exits with this, as a shell says it: 128 + the signal's number on this platform */
-const signalExit = (signal: NodeJS.Signals): number => 128 + constants.signals[signal];
+const signalExit = (signal: NodeJS.Signals | number): number => 128 + (typeof signal === "number" ? signal : constants.signals[signal]);
 
 export async function run(argv: string[], env: Record<string, string> = {}, received: { signal?: NodeJS.Signals } = {}): Promise<number> {
   // the child takes back what it handed out (a pairing code) on SIGTERM or SIGHUP: pass them on, and let Ctrl+C reach

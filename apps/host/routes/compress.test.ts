@@ -41,7 +41,7 @@ test("says Vary: accept-encoding on the plain answer and a 304 too, not only on 
 
 test("an /api answer is never served from another answer's gzip, even when their hashes collide", async () => {
   // Bun.hash is not collision-resistant: two different answers that hash alike must still come back as their own
-  const hash = spyOn(Bun, "hash").mockReturnValue(1);
+  const hash = spyOn(Bun, "hash").mockReturnValue(1n);
   try {
     for (const turns of ["a", "b"]) {
       const response = (await compressResponse(asks(), new Response(JSON.stringify({ turns: turns.repeat(5_000) }), { headers: { "content-type": "application/json" } })))!;

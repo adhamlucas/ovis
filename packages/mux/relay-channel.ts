@@ -167,7 +167,11 @@ export interface RelaySocket {
   close(code?: number, reason?: string): void;
   onmessage: ((event: MessageEvent) => void) | null;
   onclose: ((event: CloseEvent) => void) | null;
-  onerror: ((event: Event) => void) | null;
+  /**
+   * Bun types a WebSocket's error as an ErrorEvent, a browser fires a plain Event, and the channel reads
+   * neither: a method's parameter, so both sockets fit while a socket of our own still fires an Event.
+   */
+  onerror: { handle(event: Event): void }["handle"] | null;
   /** A direct socket the app named (its plugin answered `open`): set by a socket that can tell, apart from readyState. */
   readonly named?: boolean;
 }

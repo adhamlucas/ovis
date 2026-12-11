@@ -149,7 +149,7 @@ function provenCore(pid: number, socket: string): boolean {
  * else's. Never for a pid that is missing, 0 or 1, this process's own group, or not a group leader;
  * where there is no /proc, never. Answers whether the signal was sent.
  */
-export function signalChildGroup(child: { pid: number; exitCode: number | null; signalCode: string | null }, signal: NodeJS.Signals | 0): boolean {
+export function signalChildGroup(child: { pid: number; exitCode: number | null; signalCode: string | number | null }, signal: NodeJS.Signals | 0): boolean {
   if (child.exitCode !== null || child.signalCode !== null) return false;
   const pid = child.pid;
   if (!Number.isInteger(pid) || pid <= 1) return false;
