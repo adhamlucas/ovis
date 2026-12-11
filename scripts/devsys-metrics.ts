@@ -190,7 +190,8 @@ export function failuresByJob(jobs: readonly Job[]): Record<string, number> {
 }
 
 export function fastChecksByRunner(jobs: readonly Job[]): Record<RunnerKind, Stats> {
-  const times = grouped(jobs.filter((job) => job.name === FAST_JOB), classifyRunner, jobRunMinutes);
+  // one job, or one part of it ("Fast checks (1/3)") since the unit files are split
+  const times = grouped(jobs.filter((job) => job.name === FAST_JOB || job.name.startsWith(`${FAST_JOB} (`)), classifyRunner, jobRunMinutes);
   return Object.fromEntries(RUNNER_KINDS.map((kind) => [kind, stats(times.get(kind) ?? [])])) as Record<RunnerKind, Stats>;
 }
 

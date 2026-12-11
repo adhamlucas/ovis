@@ -7,14 +7,14 @@ import { fileURLToPath } from "node:url";
 
 // ci.yml's CI verdict: the one required check. Its decision step runs here with each needed job's result planted.
 type Step = { id?: string; name?: string; if?: string; uses?: string; run?: string; env?: Record<string, string>; with?: Record<string, string> };
-type Job = { name?: string; needs?: string[]; if?: string; uses?: string; permissions?: Record<string, string>; steps?: Step[] };
+type Job = { name?: string; needs?: string[]; if?: string; uses?: string; permissions?: Record<string, string>; outputs?: Record<string, string>; strategy?: { matrix?: { shard?: string[] } }; steps?: Step[] };
 const root = fileURLToPath(new URL("../", import.meta.url));
 const ci = Bun.YAML.parse(readFileSync(`${root}.github/workflows/ci.yml`, "utf8")) as { jobs: Record<string, Job> };
 const verdict = ci.jobs["verdict"]!;
 const decide = verdict.steps!.find((step) => step.name === "Check the needed jobs")!;
 const titleStep = verdict.steps!.find((step) => step.name === "Check the pull request's current title and description")!;
 
-const PASSED = { CHANGES_RESULT: "success", CODE: "true", FAST_RESULT: "success", INTEGRATION_BROWSER_RESULT: "success", WINDOWS_RESULT: "success", HOOK_RESULT: "success", COVERED: "" };
+const PASSED = { CHANGES_RESULT: "success", CODE: "true", FAST_RESULT: "success", FAST_PARTS: "true", INTEGRATION_BROWSER_RESULT: "success", WINDOWS_RESULT: "success", HOOK_RESULT: "success", COVERED: "" };
 // the run as the runner names it: a push to main unless a case says otherwise
 const PUSH = { GITHUB_EVENT_NAME: "push", GITHUB_REF: "refs/heads/main", GITHUB_SHA: "a".repeat(40), GITHUB_SERVER_URL: "https://github.com", GITHUB_REPOSITORY: "o/r" };
 function decided(results: Partial<typeof PASSED> & Partial<typeof PUSH>): { status: number | null; output: string } {
@@ -32,6 +32,7 @@ describe.skipIf(process.platform === "win32")("CI verdict", () => {
       CHANGES_RESULT: "${{ needs.changes.result }}",
       CODE: "${{ needs.changes.outputs.code }}",
       FAST_RESULT: "${{ needs.fast.result }}",
+      FAST_PARTS: "${{ needs.fast.outputs.passed_1 == 'true' && needs.fast.outputs.passed_2 == 'true' && needs.fast.outputs.passed_3 == 'true' }}",
       INTEGRATION_BROWSER_RESULT: "${{ needs.integration-browser.result }}",
       WINDOWS_RESULT: "${{ needs.windows-install.result }}",
       HOOK_RESULT: "${{ needs.hook-kill-tests.result }}",
@@ -42,6 +43,34 @@ describe.skipIf(process.platform === "win32")("CI verdict", () => {
     expect([ci.jobs["hook-kill-tests"]!.name, (ci.jobs["hook-kill-tests"] as { "runs-on"?: string })["runs-on"]]).toEqual(["Hook kill tests (container)",
       "${{ inputs.hosted_only && 'ubuntu-24.04' || github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-24.04' || fromJSON(needs.changes.outputs.hook || '\"ubuntu-24.04\"') }}"]);
     expect(ci.jobs["windows-install"]!.if).toBe("needs.changes.outputs.code == 'true'");
+  });
+
+  it("needs every Fast checks part to say it passed, so a part dropped from the matrix or never run is a no", () => {
+    const fast = ci.jobs["fast"]!;
+    const shards = fast.strategy!.matrix!.shard!;
+    expect(shards).toEqual(["1/3", "2/3", "3/3"]);
+    const keys = shards.map((shard) => `passed_${shard.split("/")[0]}`);
+    // each part writes its own shard's output, and the job hands every one of them on
+    expect(fast.outputs).toEqual(Object.fromEntries(keys.map((key) => [key, `\${{ steps.passed.outputs.${key} }}`])));
+    const say = fast.steps!.find((step) => step.id === "passed")!;
+    expect([say.if, say.env, say.run]).toEqual([undefined, { SHARD: "${{ matrix.shard }}" }, 'echo "passed_${SHARD%%/*}=true" >> "$GITHUB_OUTPUT"']);
+    // after every check step: only the upload of the logs, which runs whatever happened, follows it
+    expect(fast.steps!.slice(fast.steps!.indexOf(say) + 1).map((step) => step.if)).toEqual(["always()"]);
+    for (const shard of shards) {
+      const output = join(mkdtempSync(join(tmpdir(), "ci-fast-part-")), "output");
+      writeFileSync(output, "");
+      expect(spawnSync("bash", ["-e", "-c", say.run!], { env: { PATH: process.env.PATH ?? "", SHARD: shard, GITHUB_OUTPUT: output } }).status).toBe(0);
+      expect(readFileSync(output, "utf8")).toBe(`passed_${shard.split("/")[0]}=true\n`);
+      rmSync(join(output, ".."), { recursive: true, force: true });
+    }
+    // every key required, none left out
+    expect(decide.env!["FAST_PARTS"]).toBe(`\${{ ${keys.map((key) => `needs.fast.outputs.${key} == 'true'`).join(" && ")} }}`);
+    // a green aggregate with a part's output missing or false still fails
+    for (const parts of ["false", ""]) {
+      const { status, output } = decided({ FAST_PARTS: parts });
+      expect([parts, status]).toEqual([parts, 1]);
+      expect(output).toContain("Fast checks (success, every part said it passed: false)");
+    }
   });
 
   it("passes when every needed job passed, and when Native Windows install was skipped because no code changed", () => {

@@ -504,15 +504,30 @@ jobs:
           done
           if [ "${#failed[@]}" -gt 0 ]; then printf 'failed: %s\n' "${failed[@]}"; exit 1; fi
   fast:
-    name: Fast checks
+    name: Fast checks (${{ matrix.shard }})
     needs: changes
     # not again for a push to main whose commit a merge queue run passed (Detect changes' covered)
     if: needs.changes.outputs.covered == ''
     runs-on: ${{ inputs.hosted_only && 'ubuntu-24.04' || fromJSON(needs.changes.outputs.fast) }}
+    # The unit files took 320-430 s of a 400-470 s job: three jobs, each on its own runner, take a third of them by
+    # their seconds in scripts/ci-test-timings.json (UNIT_SHARD); the first also runs every other step of check fast
+    # (scripts/check.ts), so nothing runs twice. scripts/release-ci-reuse.ts looks each part's job up by name (CI_JOBS).
+    # release-validate.yml's hosted copy is this job step for step, and may read no other matrix or strategy value.
+    # Each part says it passed under its own shard's output (passed_1 for 1/3), and CI verdict needs all three, so a part
+    # that failed, was cancelled or never ran (one dropped from the matrix) leaves its output empty and the verdict no
+    outputs:
+      passed_1: ${{ steps.passed.outputs.passed_1 }}
+      passed_2: ${{ steps.passed.outputs.passed_2 }}
+      passed_3: ${{ steps.passed.outputs.passed_3 }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['1/3', '2/3', '3/3']
     timeout-minutes: 15
     env:
       CHECK_DIR: ${{ github.workspace }}/.ci
       UNIT_TEST_WORKERS: 4
+      UNIT_SHARD: ${{ matrix.shard }}
       # Whether this run's event gives the ratchets of scripts/conventions.test.ts (fixed sleeps, the
       # tools typecheck's exclude list) a base to compare with: a pull request or a push to main does,
       # a Release run (or a manual one) does not.
@@ -555,22 +570,29 @@ jobs:
           git cat-file -e 'c482ad601132ebb80c0013f9d9063d474eac96c1^{commit}'
           git cat-file -e 'acab7685663bebc0ce2e93c75b4e3c4048d9f0bb^{commit}'
       - name: Pinned actionlint
+        if: matrix.shard == '1/3'
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: bun ./scripts/actionlint-asset.ts
       - run: bun run check fast
       - name: Release guards
+        if: matrix.shard == '1/3'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           git fetch --no-tags --depth=1 origin '+refs/tags/v*:refs/tags/v*' '+refs/tags/remote-v*:refs/tags/remote-v*'
           if [ -n "$BASE_SHA" ]; then git fetch --no-tags --depth=1 origin "$BASE_SHA" || true; fi
           bun scripts/release-guards.ts --base "$BASE_SHA"
+      - id: passed
+        name: Say that Fast checks passed
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: echo "passed_${SHARD%%/*}=true" >> "$GITHUB_OUTPUT"
       - name: Preserve check report and verification logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: check-fast-${{ github.run_id }}-${{ github.run_attempt }}
+          name: check-fast-${{ strategy.job-index }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             .ci/report.json
             .ci/**/*.log
@@ -947,6 +969,8 @@ jobs:
           CHANGES_RESULT: ${{ needs.changes.result }}
           CODE: ${{ needs.changes.outputs.code }}
           FAST_RESULT: ${{ needs.fast.result }}
+          # every part's own output: one missing (a part that failed, was cancelled or never ran) is a no
+          FAST_PARTS: ${{ needs.fast.outputs.passed_1 == 'true' && needs.fast.outputs.passed_2 == 'true' && needs.fast.outputs.passed_3 == 'true' }}
           INTEGRATION_BROWSER_RESULT: ${{ needs.integration-browser.result }}
           WINDOWS_RESULT: ${{ needs.windows-install.result }}
           HOOK_RESULT: ${{ needs.hook-kill-tests.result }}
@@ -959,7 +983,7 @@ jobs:
           fi
           failed=""
           [ "$CHANGES_RESULT" = success ] || failed="$failed Detect changes ($CHANGES_RESULT);"
-          [ "$FAST_RESULT" = success ] || failed="$failed Fast checks ($FAST_RESULT);"
+          { [ "$FAST_RESULT" = success ] && [ "$FAST_PARTS" = true ]; } || failed="$failed Fast checks ($FAST_RESULT, every part said it passed: ${FAST_PARTS:-false});"
           [ "$INTEGRATION_BROWSER_RESULT" = success ] || failed="$failed Integration and browser ($INTEGRATION_BROWSER_RESULT);"
           [ "$HOOK_RESULT" = success ] || failed="$failed Hook kill tests ($HOOK_RESULT);"
           # skipped only where Detect changes skipped it: no code changed

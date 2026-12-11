@@ -27,8 +27,12 @@ const kind: "unit" | "integration" = suite;
 // from the runner's start, its setup included: what the tests ran under (scripts/runner-resources.ts)
 const clock = resourceClock();
 const timings = readTestTimings();
-const integrationShard = process.env["INTEGRATION_SHARD"]?.trim();
-const selected = suiteTestFiles(testFiles(process.cwd()), suite, { timings, shard: integrationShard });
+// CI splits each suite into parts by the files' seconds: INTEGRATION_SHARD, UNIT_SHARD ("k/n"). The part is this
+// runner's alone: a test that starts check.ts or this script again must not inherit it
+const shard = process.env[suite === "integration" ? "INTEGRATION_SHARD" : "UNIT_SHARD"]?.trim();
+delete process.env["INTEGRATION_SHARD"];
+delete process.env["UNIT_SHARD"];
+const selected = suiteTestFiles(testFiles(process.cwd()), suite, { timings, shard });
 if (!selected.length) throw new Error(`No ${suite} tests found`);
 const herdr = process.env["OVIS_HERDR_BIN"] || "herdr";
 if (suite === "integration" && !Bun.which(herdr)) {
