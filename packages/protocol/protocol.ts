@@ -5,10 +5,11 @@ export type { PcLinks } from "./pc-links.ts";
 /**
  * Ovis's own HTTP/WebSocket contract, shared by the Bun server and the React client.
  *
- * The herdr WIRE types are NOT hand-written here: they are generated from herdr's
- * published API schema into ./herdr-api.generated.ts and re-exported below, so a
- * herdr upgrade shows up as a failing `bun run generate:types --check` instead of
- * types that quietly disagree with the server.
+ * The runtime's wire types (panes, tabs, workspaces, agents, the session snapshot)
+ * are Ovis's own, in ./runtime-api.ts, and re-exported below. Legacy herdr's are
+ * generated from its schema into apps/host/herdr/legacy/herdr-api.generated.ts and
+ * held equal to them there, so a herdr upgrade that changes one shows up as a failing
+ * check instead of types that quietly disagree with the server.
  *
  * HTTP responses and successful WebSocket handshakes carry X-Request-Id, a fresh
  * server UUID. A client's optional X-Request-Id (1-64 ASCII letters, digits, dot,
@@ -32,7 +33,7 @@ export type {
   ReadSource,
   TabInfo,
   WorkspaceInfo,
-} from "./herdr-api.generated.ts";
+} from "./runtime-api.ts";
 
 /** POST /api/account/move, from the PC's own window. Prepare persists intent before the window lists the PC. */
 export interface AccountMoveRequest {
@@ -60,7 +61,7 @@ export interface AccountMoveStatus {
   readonly aborted?: AccountMoveAborted;
 }
 
-import type { AgentStatus, PaneInfo, SessionSnapshot as HerdrSnapshot, TabInfo, WorkspaceInfo, WorkspaceWorktreeInfo } from "./herdr-api.generated.ts";
+import type { AgentStatus, PaneInfo, SessionSnapshot as HerdrSnapshot, TabInfo, WorkspaceInfo, WorkspaceWorktreeInfo } from "./runtime-api.ts";
 
 /** GET /api/herdr-ui: the herdr client preferences of the PC serving the web UI, never the rest of its config. */
 export interface HerdrUiConfig {

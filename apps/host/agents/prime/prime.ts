@@ -2,7 +2,7 @@ import { closeSync, constants, fstatSync, openSync, readFileSync, readSync } fro
 import { basename, dirname } from "node:path";
 import { randomBytes } from "node:crypto";
 
-import type { PaneProcessInfoProcess } from "../../../../packages/protocol/herdr-api.generated.ts";
+import type { PaneProcessInfoProcess } from "../../../../packages/protocol/runtime-api.ts";
 import { paneProcessInfo } from "../../herdr/client.ts";
 import { processStartIdentity } from "../../platform/process-start.ts";
 import { descriptorTargets, sameDescriptors, socketInodes, unixSocketTable } from "../../platform/unix-peer.ts";

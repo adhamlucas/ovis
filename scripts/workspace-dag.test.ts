@@ -257,13 +257,14 @@ describe("the workspace graph", () => {
     it("reads a directory import, a workspace-name import and a computed name from the source", () => {
       // specifiers written out of literals, so the repository's own import rule does not read them as this file's imports
       const web = "../web", account = "@ovis/web/src/lib/account/service.ts", app = "@ovis/web/src/App.tsx", half = "../web/src/";
-      const code = `import "${web}";\nimport "${account}";\nexport { App } from "${app}";\nexport const late = (name: string) => import("${half}" + name);\nimport "@other/pkg";\n`;
+      const code = `import "${web}";\nimport "${account}";\nexport { App } from "${app}";\nexport const late = (name: string) => import("${half}" + name);\nimport "@other/pkg";\nimport type Service = require("${account}");\n`;
       const source = ts.createSourceFile("apps/cli/main.ts", code, ts.ScriptTarget.Latest);
       expect(workspaceImports("apps/cli/main.ts", source, new Map([["@ovis/web", "apps/web"]]))).toEqual([
         { file: "apps/cli/main.ts", line: 1, target: "apps/web" },
         { file: "apps/cli/main.ts", line: 2, target: "apps/web/src/lib/account/service.ts" },
         { file: "apps/cli/main.ts", line: 3, target: "apps/web/src/App.tsx" },
         { file: "apps/cli/main.ts", line: 4 },
+        { file: "apps/cli/main.ts", line: 6, target: "apps/web/src/lib/account/service.ts" },
       ]);
     });
 

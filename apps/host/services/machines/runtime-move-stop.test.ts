@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { PaneProcessInfo, SessionSnapshot } from "../../../../packages/protocol/herdr-api.generated.ts";
+import type { PaneProcessInfo, SessionSnapshot } from "../../../../packages/protocol/runtime-api.ts";
 import type { HerdrRuntimeFacts } from "../../../../packages/protocol/machines.ts";
 import type { MovePlanResponse } from "../../../../packages/protocol/runtime-move.ts";
 import { moveService, psProcessGroup, type MoveService, type PaneStopDeps } from "./runtime-move-service.ts";

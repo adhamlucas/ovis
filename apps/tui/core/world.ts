@@ -12,7 +12,7 @@ import { isRecord } from "../../../packages/hc/record.ts";
 import { buildSnapshot, coreHost, type FirstTurn, type HcTerminal, keptLayout, LAYOUT_DOC } from "../../../packages/hc/snapshot.ts";
 import { nestHelpers, sidebarAgents } from "../../../packages/protocol/agent-roster.ts";
 import { type AgentGroup, groupAgentRows, knownStatus, type KnownStatus, rollupStatus } from "../../../packages/protocol/attention.ts";
-import type { AgentStatus, PaneLayoutSnapshot } from "../../../packages/protocol/herdr-api.generated.ts";
+import type { AgentStatus, PaneLayoutSnapshot } from "../../../packages/protocol/runtime-api.ts";
 import { folderName } from "../../../packages/protocol/pane-title.ts";
 import { worktreeGroups } from "../../../packages/protocol/worktree-groups.ts";
 import { branchOf } from "./git-head.ts";

@@ -1,4 +1,4 @@
-import type { PaneInfo } from "./herdr-api.generated.ts";
+import type { PaneInfo } from "./runtime-api.ts";
 
 /** The two ways herdr splits a pane: a new pane to its right, or below it. */
 export type SplitPaneDirection = "right" | "down";

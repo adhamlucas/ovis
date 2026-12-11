@@ -1,4 +1,4 @@
-import type { TabInfo as HerdrTab } from "./herdr-api.generated.ts";
+import type { TabInfo as HerdrTab } from "./runtime-api.ts";
 
 /**
  * POST /api/workspace/move's answer. `order_epoch` and `moved_seq` (from 1) say which move this was

@@ -1,7 +1,7 @@
 import { realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, isAbsolute, join, relative, sep } from "node:path";
-import type { WorkspaceWorktreeInfo } from "../protocol/herdr-api.generated.ts";
+import type { WorkspaceWorktreeInfo } from "../protocol/runtime-api.ts";
 import type { WorktreeInfo } from "./worktree-info.ts";
 import type { HerdrWorkspaceWorktree } from "../protocol/protocol.ts";
 

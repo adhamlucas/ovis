@@ -1,4 +1,4 @@
-import type { AgentStatus, PaneInfo, TabInfo } from "./herdr-api.generated.ts";
+import type { AgentStatus, PaneInfo, TabInfo } from "./runtime-api.ts";
 import { MAX_LABEL_CHARS } from "./labels.ts";
 import { HC_OTHER_WORKSPACE_ID, paneStorageId } from "./machines.ts";
 import { shortPathTitle, stripPaneChrome } from "./pane-title.ts";

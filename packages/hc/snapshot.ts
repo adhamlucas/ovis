@@ -1,4 +1,4 @@
-import type { AgentInfo, AgentSessionInfo, AgentStatus, PaneInfo, PaneLayoutSnapshot, PaneProcessInfo, SessionSnapshot, TabInfo, WorkspaceInfo } from "../protocol/herdr-api.generated.ts";
+import type { AgentInfo, AgentSessionInfo, AgentStatus, PaneInfo, PaneLayoutSnapshot, PaneProcessInfo, SessionSnapshot, TabInfo, WorkspaceInfo } from "../protocol/runtime-api.ts";
 import { HC_OTHER_WORKSPACE_ID } from "../protocol/machines.ts";
 import type { CoreStatusTime, HerdrPane } from "../protocol/protocol.ts";
 import type { Foreground, Status, Terminal } from "./hc-api.generated.ts";

@@ -22,6 +22,8 @@ export function workspaceImports(file: string, source: ts.SourceFile, dirOf: Rea
   const visit = (node: ts.Node): void => {
     if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && literal(node.moduleSpecifier)) name(node, node.moduleSpecifier.text);
     else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument) && literal(node.argument.literal)) name(node, node.argument.literal.text);
+    // `import x = require("…")` (and `import type x = …`): a declaration, not a require() call
+    else if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference) && literal(node.moduleReference.expression)) name(node, node.moduleReference.expression.text);
     else if (ts.isCallExpression(node)) {
       const callee = node.expression;
       const loads = callee.kind === ts.SyntaxKind.ImportKeyword || (ts.isIdentifier(callee) && callee.text === "require")

@@ -8,7 +8,7 @@ import {
   subscribeEvents, type EventFrame,
 } from "./client.ts";
 import { makeLineReader } from "../../../packages/hc/line-reader.ts";
-import type { AgentInfo, PaneInfo, PaneLayoutRect, PaneLayoutSnapshot, SessionSnapshot, TabInfo, WorkspaceInfo } from "../../../packages/protocol/herdr-api.generated.ts";
+import type { AgentInfo, PaneInfo, PaneLayoutRect, PaneLayoutSnapshot, SessionSnapshot, TabInfo, WorkspaceInfo } from "../../../packages/protocol/runtime-api.ts";
 import { handlePaneRequest } from "../routes/pane-routes.ts";
 
 declare const either: boolean;

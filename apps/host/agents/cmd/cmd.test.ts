@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type { AgentInfo } from "../../../../packages/protocol/herdr-api.generated.ts";
+import type { AgentInfo } from "../../../../packages/protocol/runtime-api.ts";
 import { isCmdProcess } from "../../../../packages/hc/agent-identity.ts";
 import { cmdContextWindow, cmdSlug, cmdTranscriptInStore, unwrittenSession } from "./cmd.ts";
 import { transcriptPage } from "../../panes/conversation.ts";

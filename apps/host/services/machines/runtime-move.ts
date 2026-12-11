@@ -1,5 +1,5 @@
 import { statSync } from "node:fs";
-import type { PaneInfo, PaneLayoutSnapshot, PaneProcessInfo, SessionSnapshot } from "../../../../packages/protocol/herdr-api.generated.ts";
+import type { PaneInfo, PaneLayoutSnapshot, PaneProcessInfo, SessionSnapshot } from "../../../../packages/protocol/runtime-api.ts";
 import type { HerdrRuntimeFacts, RuntimeName } from "../../../../packages/protocol/machines.ts";
 import type { MoveNode, MovePane, MovePlan, MoveUnavailable, MoveVerdict, MoveWorkspace } from "../../../../packages/protocol/runtime-move.ts";
 import type { SessionHistoryAgent } from "../../../../packages/protocol/session-history.ts";

@@ -1,4 +1,4 @@
-import type { TabInfo } from "./herdr-api.generated.ts";
+import type { TabInfo } from "./runtime-api.ts";
 
 /**
  * The name a tab was given, or null while herdr names it itself: by its place in the row ("2"),

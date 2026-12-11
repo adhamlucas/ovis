@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import type { PaneInfo, PaneLayoutSnapshot, SessionSnapshot } from "../../../../packages/protocol/herdr-api.generated.ts";
+import type { PaneInfo, PaneLayoutSnapshot, SessionSnapshot } from "../../../../packages/protocol/runtime-api.ts";
 import { moveUnavailable, planMove, tabTree, type MoveFacts } from "./runtime-move.ts";
 
 // herdr 0.9.5's answer for a tab split right, then its right pane split down (isolated test session)

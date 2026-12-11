@@ -14,7 +14,7 @@ import type {
   PaneFindResponse,
   PaneFindMatch,
 } from "../../../packages/protocol/protocol.ts";
-import type { AgentInfo, AgentManifestInfo, AgentStartParams, PaneInfo, PaneLayoutSnapshot, PaneProcessInfo, PaneScrollInfo, TabInfo, WorkspaceInfo } from "../../../packages/protocol/herdr-api.generated.ts";
+import type { AgentInfo, AgentManifestInfo, AgentStartParams, PaneInfo, PaneLayoutSnapshot, PaneProcessInfo, PaneScrollInfo, TabInfo, WorkspaceInfo } from "../../../packages/protocol/runtime-api.ts";
 import type { HerdrMethod, HerdrMethods, SingleHerdrMethod, UntypedHerdrMethod } from "./methods.ts";
 import type { HerdrIdentity } from "../../../packages/protocol/machines.ts";
 import { runtimeIdentity } from "../runtime/capabilities.ts";

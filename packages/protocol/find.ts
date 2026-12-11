@@ -1,4 +1,4 @@
-import type { PaneScrollInfo } from "./herdr-api.generated.ts";
+import type { PaneScrollInfo } from "./runtime-api.ts";
 
 export interface PaneFindMatch {
   start: { row: number; col: number };

@@ -1,4 +1,4 @@
-import type { AgentSessionInfo, PaneInfo } from "../../../packages/protocol/herdr-api.generated.ts";
+import type { AgentSessionInfo, PaneInfo } from "../../../packages/protocol/runtime-api.ts";
 import type { SessionHistoryAgent } from "../../../packages/protocol/protocol.ts";
 
 export const SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{7,127}$/;

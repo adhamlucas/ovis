@@ -1,4 +1,4 @@
-import type { PaneLayoutRect, PaneLayoutSplit } from "../protocol/herdr-api.generated.ts";
+import type { PaneLayoutRect, PaneLayoutSplit } from "../protocol/runtime-api.ts";
 import { isRecord } from "./record.ts";
 
 /**

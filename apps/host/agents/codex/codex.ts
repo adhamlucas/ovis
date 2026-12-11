@@ -16,7 +16,7 @@ import { codexReadCall, codexReadSkills, selectedSkill } from "../common/skill-a
 import { trimOutput } from "../common/tool-output.ts";
 import type { TranscriptParser } from "../common/transcript-records.ts";
 import { ConversationReadPending, type FileIdentity, openBound, readBound } from "../common/conversation-shared.ts";
-import type { AgentInfo } from "../../../../packages/protocol/herdr-api.generated.ts";
+import type { AgentInfo } from "../../../../packages/protocol/runtime-api.ts";
 import { agentGet, HerdrError, paneGet, paneProcessInfo, paneRead, sessionSnapshot, type ProcessInfo } from "../../herdr/client.ts";
 import { kiroCodexProcess, kiroNested, kiroWrapper } from "./kiro-terminal.ts";
 import { resolveAgent } from "../common/pane-context.ts";

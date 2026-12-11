@@ -1,6 +1,6 @@
 import nodePath from "node:path";
 import { AGENT_CATALOG, CATALOG_PLATFORMS, type CatalogPlatform } from "../protocol/agent-catalog.ts";
-import type { AgentSessionInfo, AgentStatus } from "../protocol/herdr-api.generated.ts";
+import type { AgentSessionInfo, AgentStatus } from "../protocol/runtime-api.ts";
 import { OPENCODE_LAST_SEEN_SOURCE } from "../protocol/opencode-session.ts";
 
 export const AGENT_LABELS: Record<string, string> = {

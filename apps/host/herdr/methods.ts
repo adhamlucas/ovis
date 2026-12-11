@@ -1,4 +1,4 @@
-import type { AgentInfo, AgentTarget, PaneProcessInfo, PaneProcessInfoParams, PaneSendKeysParams, PaneSendTextParams } from "../../../packages/protocol/herdr-api.generated.ts";
+import type { AgentInfo, AgentTarget, PaneProcessInfo, PaneProcessInfoParams, PaneSendKeysParams, PaneSendTextParams } from "../../../packages/protocol/runtime-api.ts";
 
 /**
  * Hand-written on purpose: herdr's schema maps a method to its params (`request.oneOf`), but its
