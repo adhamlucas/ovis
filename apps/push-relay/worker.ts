@@ -95,7 +95,8 @@ const FCM_TOKEN = /^[A-Za-z0-9_:-]{32,900}$/;
 /** RFC 8030 section 5.4 */
 const TOPIC = /^[A-Za-z0-9_-]{1,32}$/;
 
-const status = (code: number, headers?: Record<string, string>) => new Response(null, { status: code, headers });
+// a ResponseInit member left undefined is read as absent (WebIDL), which lib.dom's optional `headers` cannot say
+const status = (code: number, headers?: Record<string, string>) => new Response(null, { status: code, headers } as ResponseInit);
 
 function decodeBase64(value: string): Uint8Array<ArrayBuffer> | null {
   const base64 = value.replace(/=+$/, "").replace(/-/g, "+").replace(/_/g, "/");

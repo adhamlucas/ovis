@@ -44,6 +44,9 @@
       "path": "./apps/telemetry"
     },
     {
+      "path": "./apps/push-relay"
+    },
+    {
       "path": "./apps/web/tsconfig.web.json"
     },
     {
