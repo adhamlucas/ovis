@@ -1,4 +1,4 @@
-import { describe, expect, it } from "bun:test";
+import { afterEach, describe, expect, it } from "bun:test";
 import { testTerminal, type TestTerminal } from "./ghostty/testTerminal.test-support.ts";
 import type { ILink } from "./terminalSelection/types.ts";
 import { fileUriPath } from "../../../../packages/protocol/fileUri.ts";
@@ -8,10 +8,14 @@ const click = { button: 0 } as MouseEvent;
 const written = (term: TestTerminal, text: string) => new Promise<void>((resolve) => term.write(text, resolve));
 
 describe("hyperlinkFilter", () => {
+  // each terminal holds a seat in the engine pool until disposed, which later files count on being free
+  const opened: TestTerminal[] = [];
+  afterEach(() => { for (const term of opened.splice(0)) term.dispose(); });
   const underlined = (term: TestTerminal, y: number, cols: number) => Array.from({ length: cols },
     (_, x) => term.buffer.active.getLine(y)?.getCell(x)?.isUnderline() ? "1" : "0").join("");
   const filtered = async () => {
     const term = await testTerminal({ cols: 30, rows: 4 });
+    opened.push(term);
     const filter = hyperlinkFilter();
     term.parser.registerOscHandler(8, filter.handler);
     return Object.assign(term, { filter });

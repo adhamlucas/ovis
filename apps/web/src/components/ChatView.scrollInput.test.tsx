@@ -34,7 +34,6 @@ let fetchSpy: ReturnType<typeof spyOn<typeof globalThis, "fetch">>;
 let translationSpy: ReturnType<typeof spyOn<typeof i18n, "useT">>;
 const translateEnglish: i18n.Translate = (key, vars) => i18n.translate("en", key, vars);
 const observers = new Set<TestResizeObserver>();
-const listResize = Symbol.for("ovis.test.legendListResize");
 class TestResizeObserver {
   readonly targets = new Set<Element>();
   constructor(readonly callback: (entries: readonly ResizeObserverEntry[]) => void) {}
@@ -52,8 +51,6 @@ const resize = (target: Element, height: number) => {
   for (const observer of observers) {
     if (observer.targets.has(target)) observer.callback(entries);
   }
-  const notify: unknown = Object.getOwnPropertyDescriptor(target, listResize)?.value;
-  if (typeof notify === "function") notify(entries);
 };
 const box = () => page.one<HTMLDivElement>(".chat-view");
 const scroll = () => {
@@ -65,7 +62,7 @@ const measure = (height: number) => {
   const row = page.one("[data-chat-row]");
   const targets = new Set([...observers].flatMap((observer) => [...observer.targets]));
   let target = row.parentElement;
-  while (target !== null && target !== box() && !targets.has(target) && !Object.hasOwn(target, listResize)) target = target.parentElement;
+  while (target !== null && target !== box() && !targets.has(target)) target = target.parentElement;
   if (!target || target === box()) throw new Error("The list did not observe its item");
   resize(target, height);
 };
@@ -505,7 +502,7 @@ test("a minimap row jump still waiting for the list to settle lands on its row a
     const targets = new Set([...observers].flatMap((observer) => [...observer.targets]));
     for (const row of page.container.querySelectorAll<HTMLElement>("[data-chat-row]")) {
       let target = row.parentElement;
-      while (target !== null && target !== box() && !targets.has(target) && !Object.hasOwn(target, listResize)) target = target.parentElement;
+      while (target !== null && target !== box() && !targets.has(target)) target = target.parentElement;
       if (target && target !== box()) resize(target, height);
     }
   };
@@ -589,7 +586,7 @@ async function mountLaidOutChat(paneId: string, turnCount: number) {
   const rowBox = (row: Element) => {
     const targets = new Set([...observers].flatMap((observer) => [...observer.targets]));
     let target = row.parentElement;
-    while (target !== null && target !== box() && !targets.has(target) && !Object.hasOwn(target, listResize)) target = target.parentElement;
+    while (target !== null && target !== box() && !targets.has(target)) target = target.parentElement;
     if (!target || target === box()) throw new Error("The list did not observe its item");
     return target;
   };

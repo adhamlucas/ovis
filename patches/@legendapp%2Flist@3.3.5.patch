@@ -1,5 +1,5 @@
 diff --git a/react.d.ts b/react.d.ts
-index b6c7481603f4119495551b3e4c1c071984c144af..7fba09c4ba014c5fb43884bff1029fad3c244d03 100644
+index b6c7481603f4119495551b3e4c1c071984c144af..245dba0f868f49572f99fa6e830677c0aa55a1a5 100644
 --- a/react.d.ts
 +++ b/react.d.ts
 @@ -32,7 +32,7 @@ interface MaintainVisibleContentPositionNormalized<ItemT = any> {
@@ -28,7 +28,7 @@ index b6c7481603f4119495551b3e4c1c071984c144af..7fba09c4ba014c5fb43884bff1029fad
          index: number;
          viewOffset?: number | undefined;
          viewPosition?: number | undefined;
-@@ -676,6 +679,9 @@ type LegendListRef$1 = {
+@@ -676,7 +679,10 @@ type LegendListRef$1 = {
      scrollToOffset(params: {
          offset: number;
          animated?: boolean | undefined;
@@ -38,8 +38,9 @@ index b6c7481603f4119495551b3e4c1c071984c144af..7fba09c4ba014c5fb43884bff1029fad
 +    endScrollToEnd(): void;
      /**
       * Sets a measured item size and recalculates list positions as needed.
+      * @param itemKey - The key of the item whose size changed.
 diff --git a/react.mjs b/react.mjs
-index 95465f2ab89ce41a10553f58af83618f7310e83c..cb92502393ab9dcfc6fc7522722b3008ab5d335c 100644
+index 95465f2ab89ce41a10553f58af83618f7310e83c..4b6d33bfe21bd40545b555dd31a02f5a3b286849 100644
 --- a/react.mjs
 +++ b/react.mjs
 @@ -1251,7 +1251,40 @@ function calculateOffsetWithOffsetPosition(ctx, offsetParam, params) {
@@ -245,7 +246,36 @@ index 95465f2ab89ce41a10553f58af83618f7310e83c..cb92502393ab9dcfc6fc7522722b3008
  }
  function applyItemSize(ctx, itemKey, sizeObj, resolvedMeasurementItem) {
    var _a3, _b;
-@@ -5668,7 +5753,10 @@ function sortDOMElements(container, indexByElement) {
+@@ -5266,6 +5351,7 @@ function getGlobalResizeObserver() {
+   return globalResizeObserver;
+ }
+ var callbackMap = /* @__PURE__ */ new WeakMap();
++var observedElements = 0;
+ function createResizeObserver(element, callback) {
+   var _a3;
+   if (typeof ResizeObserver === "undefined" || !element) {
+@@ -5277,6 +5363,7 @@ function createResizeObserver(element, callback) {
+   if (callbacks.size === 0) {
+     callbackMap.set(element, callbacks);
+     observer.observe(element, { box: "border-box" });
++    observedElements++;
+   }
+   callbacks.add(callback);
+   return () => {
+@@ -5284,6 +5371,12 @@ function createResizeObserver(element, callback) {
+     if (callbacks.size === 0) {
+       callbackMap.delete(element);
+       observer.unobserve(element);
++      // the last list gone: the next one observes through the ResizeObserver of its own time, not one
++      // built in another window (a closed test page's, in one bun test process)
++      if (--observedElements === 0 && globalResizeObserver === observer) {
++        observer.disconnect();
++        globalResizeObserver = null;
++      }
+     }
+   };
+ }
+@@ -5668,7 +5761,10 @@ function sortDOMElements(container, indexByElement) {
            break;
          }
        }
@@ -257,7 +287,7 @@ index 95465f2ab89ce41a10553f58af83618f7310e83c..cb92502393ab9dcfc6fc7522722b3008
          container.insertBefore(element, nextStableElement);
        } else {
          container.appendChild(element);
-@@ -5715,35 +5803,22 @@ function findLIS(arr) {
+@@ -5715,35 +5811,22 @@ function findLIS(arr) {
  // src/hooks/useDOMOrder.ts
  function useDOMOrder(ref) {
    const ctx = useStateContext();
@@ -307,7 +337,7 @@ index 95465f2ab89ce41a10553f58af83618f7310e83c..cb92502393ab9dcfc6fc7522722b3008
  }
  function useFreshDataTransitionVisibility(readyToRender, transitionEpoch) {
    const [completedTransitionEpoch, setCompletedTransitionEpoch] = useState(transitionEpoch);
-@@ -6074,7 +6149,7 @@ var ListComponentScrollView = forwardRef(function ListComponentScrollView2({
+@@ -6074,7 +6157,7 @@ var ListComponentScrollView = forwardRef(function ListComponentScrollView2({
      return horizontal ? scrollElement.scrollLeft : scrollElement.scrollTop;
    }, [getMaxScrollOffset, horizontal, isWindowScroll]);
    const scrollToLocalOffset = useCallback(
@@ -316,7 +346,7 @@ index 95465f2ab89ce41a10553f58af83618f7310e83c..cb92502393ab9dcfc6fc7522722b3008
        const scrollElement = scrollRef.current;
        const target = getScrollTarget();
        if (!target || typeof target.scrollTo !== "function") {
-@@ -6100,7 +6175,8 @@ var ListComponentScrollView = forwardRef(function ListComponentScrollView2({
+@@ -6100,7 +6183,8 @@ var ListComponentScrollView = forwardRef(function ListComponentScrollView2({
        } else {
          options.top = clampedOffset;
        }
@@ -326,7 +356,7 @@ index 95465f2ab89ce41a10553f58af83618f7310e83c..cb92502393ab9dcfc6fc7522722b3008
      },
      [getMaxScrollOffset, getScrollTarget, horizontal, isWindowScroll]
    );
-@@ -6123,13 +6199,13 @@ var ListComponentScrollView = forwardRef(function ListComponentScrollView2({
+@@ -6123,13 +6207,13 @@ var ListComponentScrollView = forwardRef(function ListComponentScrollView2({
          target.scrollBy({ behavior: "auto", left: x, top: y });
        },
        scrollTo: (options) => {
@@ -344,7 +374,7 @@ index 95465f2ab89ce41a10553f58af83618f7310e83c..cb92502393ab9dcfc6fc7522722b3008
        },
        scrollToOffset: (params) => {
          const { offset, animated = true } = params;
-@@ -6219,7 +6295,7 @@ var ListComponentScrollView = forwardRef(function ListComponentScrollView2({
+@@ -6219,7 +6303,7 @@ var ListComponentScrollView = forwardRef(function ListComponentScrollView2({
    useEffect(() => {
      const doScroll = () => {
        if (contentOffset) {
@@ -353,7 +383,7 @@ index 95465f2ab89ce41a10553f58af83618f7310e83c..cb92502393ab9dcfc6fc7522722b3008
        }
      };
      doScroll();
-@@ -6384,7 +6460,7 @@ function getScrollAdjustTarget(ctx, contentNode) {
+@@ -6384,7 +6468,7 @@ function getScrollAdjustTarget(ctx, contentNode) {
    return scrollElement ? { contentNode: resolvedContentNode, scrollElement } : null;
  }
  function scrollAdjustBy(el, left, top) {
@@ -362,7 +392,7 @@ index 95465f2ab89ce41a10553f58af83618f7310e83c..cb92502393ab9dcfc6fc7522722b3008
  }
  function ScrollAdjust() {
    const ctx = useStateContext();
-@@ -6425,8 +6501,11 @@ function ScrollAdjust() {
+@@ -6425,8 +6509,11 @@ function ScrollAdjust() {
                window.getComputedStyle(contentNode)[axis.paddingEndProp]
              );
              const temporaryPaddingEnd = `${(currentPaddingEnd || 0) + pad}px`;
@@ -375,7 +405,7 @@ index 95465f2ab89ce41a10553f58af83618f7310e83c..cb92502393ab9dcfc6fc7522722b3008
              void contentNode.offsetHeight;
              scrollBy();
              if (resetPaddingRafRef.current !== void 0) {
-@@ -7194,10 +7273,14 @@ function scrollToEnd(ctx, options) {
+@@ -7194,12 +7281,16 @@ function scrollToEnd(ctx, options) {
    }
    const paddingBottom = state.props.stylePaddingBottom || 0;
    const footerSize = peek$(ctx, "footerSize") || 0;
@@ -391,7 +421,9 @@ index 95465f2ab89ce41a10553f58af83618f7310e83c..cb92502393ab9dcfc6fc7522722b3008
 +  // the scroll started here is one to the end, whatever rows come after it (endScrollToEnd)
 +  if (state.scrollingTo) state.scrollingTo.toEnd = true;
    return true;
-@@ -7286,6 +7369,7 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
+ }
+ 
+@@ -7286,6 +7377,7 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
      }
    };
    const startImperativeScroll = (resolve) => {
@@ -399,7 +431,7 @@ index 95465f2ab89ce41a10553f58af83618f7310e83c..cb92502393ab9dcfc6fc7522722b3008
      state.scheduledWork.cancel("imperativeScrollReady");
      const token = ++imperativeScrollToken;
      settlePendingImperativeScroll(state);
-@@ -7436,15 +7520,40 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
+@@ -7436,15 +7528,40 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
          params.index >= 0 ? () => isScrollToIndexReady(params.index) : void 0
        );
      },

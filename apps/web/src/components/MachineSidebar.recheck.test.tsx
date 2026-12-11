@@ -27,6 +27,9 @@ let page: Page;
 let htmlElement: PropertyDescriptor | undefined;
 const dimensions = { offsetWidth: 200, offsetHeight: 100 };
 const savedDimensions = new Map<string, PropertyDescriptor | undefined>();
+// restored here, before the page goes: a spy left live is put back by a later file's mock.restore() as an own
+// getBoundingClientRect on the prototype every page shares, hiding what those pages stub on Element
+let boxes: ReturnType<typeof spyOn> | null = null;
 
 beforeEach(() => {
   page = openPage();
@@ -46,6 +49,8 @@ beforeEach(() => {
 
 afterEach(async () => {
   jest.useRealTimers();
+  boxes?.mockRestore();
+  boxes = null;
   await page.close();
   for (const [key, descriptor] of savedDimensions) {
     if (descriptor) Object.defineProperty(page.window.HTMLElement.prototype, key, descriptor);
@@ -70,7 +75,7 @@ const laidOut = () => {
   for (const [key, value] of Object.entries({ clientWidth: 200, clientHeight: 800 })) Object.defineProperty(page.window.HTMLElement.prototype, key, { configurable: true, value });
   // and it samples the row every frame: a frame that ran at once would sample forever
   Object.defineProperty(page.window, "requestAnimationFrame", { configurable: true, value: () => 1 });
-  spyOn(page.window.HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new page.window.DOMRect(0, 0, 200, 24));
+  boxes = spyOn(page.window.HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new page.window.DOMRect(0, 0, 200, 24));
 };
 
 it("asks the server to try an off PC now on Check again, once per hold however often it is pressed or drawn again", async () => {
