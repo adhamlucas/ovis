@@ -301,9 +301,9 @@ export function accountPcFailure(error: unknown, { shown, aborted }: { shown: bo
   if (error instanceof RelayPcOutdated) return new AccountPcError("outdated", error.message, { cause: error });
   if (shown) {
     for (let at: unknown = error; at instanceof Error; at = at.cause) {
-      if (at instanceof MuxProtocolError && at.code === "timeout") return new AccountPcError("unanswered", "Nobody approved that PC in time. Nothing was added.", { cause: error });
+      if (at instanceof MuxProtocolError && at.code === "timeout") return new AccountPcError("unanswered", "That PC did not finish adding this one in time. Nothing was added.", { cause: error });
     }
-    return new AccountPcError("declined", "That PC was not approved. Nothing was added.", { cause: error });
+    return new AccountPcError("declined", "That PC did not let this one in. Nothing was added.", { cause: error });
   }
   // most often a PC of the account that no device of the account was paired at: nobody there may approve another PC
   // (apps/host/relay/session.ts accountJoin), however often it is asked

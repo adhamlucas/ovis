@@ -747,12 +747,6 @@ async function askToJoin(f: Fixture, admitKey?: (key: string) => Promise<unknown
   return { p, proof, digits };
 }
 
-function remotePrompt(f: Fixture): Promise<RemotePairingRequest> {
-  const found = deferred<RemotePairingRequest>();
-  const stop = f.app.context.services.relay.approvals.subscribeRemote((list) => { if (list[0]) found.resolve(list[0]); });
-  return bounded(found.promise).finally(stop);
-}
-
 test("an account join outside the pairing window is refused without an admission, before any prompt and uncounted", async () => {
   const { f } = await joinFixture();
   expect((await askToJoin(f)).refused).toBe("auth_failed");
@@ -796,7 +790,7 @@ test("refused requests do not spend the PC's account joins", async () => {
 });
 
 // Another PC of the account vouched for (`pair-intent-pc-vouched`, docs/relay.md, "Who gets in"): the account join's gates,
-// window or not, shown to members as "pair this PC", a plain row once approved, and its own failure count.
+// window or not, then a watch row with nothing to approve, once the account still lists this PC.
 
 const vouched = (f: Fixture, admitKey?: (key: string) => Promise<unknown>) => askToJoin(f, admitKey, PAIR_INTENT_VOUCHED, { keys: generateKeyPair() });
 
@@ -808,11 +802,10 @@ test("a legacy vouched PC without server proof is not given the intent, so it re
   expect(f.app.context.services.relay.approvals.remoteList()).toEqual([]);
 });
 
-test("a second vouched session cannot open while the first waits", async () => {
+test("a second vouched session cannot open while the first has yet to confirm", async () => {
   const { f, admit } = await joinFixture(Date.now, true);
-  const pending = remotePrompt(f);
   const first = await vouched(f, key => admit(key));
-  await pending;
+  expect(first.refused).toBeUndefined();
   // Both sessions have an invitation; a missing admission must not stand in for the concurrency gate.
   const second = await vouched(f, async key => { await admit(key); await f.app.context.services.accountMailbox.pull(); });
   expect(second.refused).toBe("auth_failed");
@@ -835,10 +828,8 @@ test("a vouched request whose admission is still being checked holds no slot: a 
   // a stranger with no admission asks first, and its check is still out
   const stranger = vouched(f);
   await bounded(reached.promise);
-  const pending = remotePrompt(f);
   const member = await vouched(f, async (key) => { await admit(key); await mailbox.pull(); });
   expect(member.refused).toBeUndefined();
-  await pending;
   held.resolve(false);
   expect((await stranger).refused).toBe("auth_failed");
   member.p.channel.close();
@@ -847,9 +838,8 @@ test("a vouched request whose admission is still being checked holds no slot: a 
 test("a server proof accepted in one vouched session cannot be replayed in another", async () => {
   const { f, admit } = await joinFixture(Date.now, true);
   const keys = generateKeyPair();
-  const pending = remotePrompt(f);
   const first = await askToJoin(f, key => admit(key), PAIR_INTENT_VOUCHED, { keys });
-  await pending;
+  expect(first.refused).toBeUndefined();
   expect(typeof first.proof).toBe("string");
   if (!first.proof) throw new Error("Missing first server proof");
   first.p.channel.close();
@@ -871,18 +861,82 @@ test("a PC vouched for is selected only alongside pair-sas, and alone among the 
   expect(await sessionError(p)).toBe("protocol_error");
 });
 
-test("a PC vouched for is refused without a fresh admission for its own key, before any prompt and uncounted, even inside the pairing window", async () => {
+test.each(["none", "other key", "other account"] as const)("a PC vouched for is refused with %s admitted, before any prompt and uncounted, even inside the pairing window", async (kind) => {
+  // a fresh PC for each case, so its mailbox reads the account for this request and no earlier miss stands in for it
   const { f, admit } = await joinFixture(Date.now, true);
   const otherKey = toBase64Url(new Uint8Array(await crypto.subtle.exportKey("spki", (await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"])).publicKey)));
   // the owner's own pairing window invites phones, not another PC: it still needs its admission
   f.app.context.services.relay.approvals.openWindow();
-  expect((await vouched(f)).refused).toBe("auth_failed");
-  expect((await vouched(f, () => admit(otherKey))).refused).toBe("auth_failed");
-  expect((await vouched(f, (key) => admit(key, "acct_2"))).refused).toBe("auth_failed");
+  const admitted = kind === "none" ? undefined : kind === "other key" ? () => admit(otherKey) : (key: string) => admit(key, "acct_2");
+  expect((await vouched(f, admitted)).refused).toBe("auth_failed");
   expect(f.app.context.services.relay.approvals.list()).toEqual([]);
   expect(f.app.context.services.relay.approvals.remoteList()).toEqual([]);
   for (let index = 0; index < 19; index++) f.app.context.services.devices.noteRelayFailure("vouched");
   expect(() => f.app.context.services.devices.assertRelayPairing("vouched")).not.toThrow();
+});
+
+/** Resolves once B has taken a place for a vouched comparison: its reveal held, so a later end of it is B's to count. */
+function placeTaken(f: Fixture): Promise<void> {
+  const approvals = f.app.context.services.relay.approvals;
+  const taken = deferred<void>();
+  const hold = approvals.hold.bind(approvals);
+  approvals.hold = () => { const place = hold(); if (place !== null) taken.resolve(); return place; };
+  return bounded(taken.promise);
+}
+
+test("a PC vouched for takes one of the places waiting approvals take, shown to nobody: with all of them taken its reveal is refused", async () => {
+  const { f, admit } = await joinFixture(Date.now, true);
+  const approvals = f.app.context.services.relay.approvals;
+  for (let index = 0; index < 3; index++) expect(approvals.ask("Phone", "123456", Date.now() + 90_000, { intent: "pc", key: `k${index}`, deviceId: `d${index}` })).not.toBeNull();
+  const { p, refused } = await vouched(f, (key) => admit(key));
+  expect(refused).toBeUndefined();
+  expect(await bounded(sessionError(p))).toBe("auth_failed");
+  expect(f.app.context.services.devices.hasKey(p.publicKey)).toBe(false);
+  // refused for want of a place, before anything was taken: nothing counted
+  for (let index = 0; index < 19; index++) f.app.context.services.devices.noteRelayFailure("vouched");
+  expect(() => f.app.context.services.devices.assertRelayPairing("vouched")).not.toThrow();
+});
+
+test("a PC vouched for holds its place until it is let in: meanwhile only two approvals more may wait", async () => {
+  const { f, admit } = await joinFixture(Date.now, true);
+  const approvals = f.app.context.services.relay.approvals;
+  const mailbox = f.app.context.services.accountMailbox;
+  const reached = deferred<void>();
+  const answer = deferred<"confirmed">();
+  mailbox.listingFresh = () => false;
+  mailbox.confirmsListing = () => { reached.resolve(); return answer.promise; };
+  const { p, refused } = await vouched(f, (key) => admit(key));
+  expect(refused).toBeUndefined();
+  await confirm(p);
+  // the listing is being checked: the comparison was revealed and confirmed, and holds its place
+  await bounded(reached.promise);
+  const ask = (index: number) => approvals.ask("Phone", "123456", Date.now() + 90_000, { intent: "pc", key: `k${index}`, deviceId: `d${index}` });
+  expect(ask(0)).not.toBeNull();
+  expect(ask(1)).not.toBeNull();
+  expect(ask(2)).toBeNull();
+  answer.resolve("confirmed");
+  expect((await bounded(p.inbox.next())).type).toBe(FrameType.AUTH_OK);
+  expect(ask(3)).not.toBeNull();
+});
+
+test("a PC vouched for that leaves after a valid reveal, before it confirms, counts one failed vouched pairing: the twentieth pauses them", async () => {
+  const { f, admit } = await joinFixture(Date.now, true);
+  const devices = f.app.context.services.devices;
+  for (let index = 0; index < 19; index++) devices.noteRelayFailure("vouched");
+  expect(() => devices.assertRelayPairing("vouched")).not.toThrow();
+  const counted = deferred<void>();
+  const note = devices.noteRelayFailure.bind(devices);
+  devices.noteRelayFailure = (path, ...rest) => { note(path, ...rest); if (path === "vouched") counted.resolve(); };
+  const taken = placeTaken(f);
+  const { p, refused } = await vouched(f, (key) => admit(key));
+  expect(refused).toBeUndefined();
+  await taken;
+  p.channel.close();
+  await bounded(counted.promise);
+  expect(() => devices.assertRelayPairing("vouched")).toThrow();
+  expect(() => devices.assertRelayPairing("account")).not.toThrow();
+  expect(() => devices.assertRelayPairing("code")).not.toThrow();
+  expect(devices.hasKey(p.publicKey)).toBe(false);
 });
 
 test("a PC vouched for with an admission older than ten minutes is refused", async () => {
@@ -896,40 +950,46 @@ test("a PC vouched for is refused by a PC with no drive account member to approv
   expect((await vouched(f, (key) => admit(key))).refused).toBe("auth_failed");
 });
 
-test("a PC vouched for waits for a member as 'pair this PC', and an approval makes a watch row the approver added, no member", async () => {
-  const { f, member, admit } = await joinFixture(Date.now, true);
-  const link = await signedIn(f, member);
-  const prompt = remotePrompt(f);
-  const { p } = await vouched(f, (key) => admit(key));
-  const request = await prompt;
-  // the approver's app is asked to pair this PC only, so it signs no add and introduces nothing
-  expect(request).toMatchObject({ label: request.proven_server_id, intent: "pc", vouched: true, key: p.publicKey });
-  expect(f.app.context.services.relay.approvals.list()).toEqual([]);
-  expect(f.app.context.services.relay.approvals.decide(request.id, true)).toBe(false);
-  expect((await post(link, "/api/relay/pairing", { id: request.id, decision: "approve", proven_server_id: request.proven_server_id, pc_label: "Verified PC" })).status).toBe(200);
-  await confirm(p);
-  expect((await p.inbox.next()).type).toBe(FrameType.AUTH_OK);
-  const registry = readDeviceRegistry(join(f.stateDir, "devices.json"));
-  const row = registry.kind === "ok" ? registry.devices.find((device) => device.relay_public_key === p.publicKey) : undefined;
-  expect(row).toMatchObject({ label: "Verified PC", role: "watch", added_by: member.id });
-  expect(row).not.toHaveProperty("account");
-  expect(row).not.toHaveProperty("account_add");
+test("a PC vouched for is let in once it confirms, with nothing to approve: a watch row nobody added, shown to nobody", async () => {
+  const { f, admit } = await joinFixture(Date.now, true);
+  const approvals = f.app.context.services.relay.approvals;
+  let shown = false;
+  const stopRemote = approvals.subscribeRemote((list) => { if (list.length > 0) shown = true; });
+  const stopOwn = approvals.subscribe((list) => { if (list.length > 0) shown = true; });
+  try {
+    const { p, refused } = await vouched(f, (key) => admit(key));
+    expect(refused).toBeUndefined();
+    await confirm(p);
+    expect((await bounded(p.inbox.next())).type).toBe(FrameType.AUTH_OK);
+    expect(shown).toBe(false);
+    expect(approvals.ownJoins()).toEqual([]);
+    const registry = readDeviceRegistry(join(f.stateDir, "devices.json"));
+    const row = registry.kind === "ok" ? registry.devices.find((device) => device.relay_public_key === p.publicKey) : undefined;
+    expect(row).toMatchObject({ label: "Mac app", role: "watch" });
+    expect(row).not.toHaveProperty("added_by");
+    expect(row).not.toHaveProperty("account");
+    expect(row).not.toHaveProperty("account_add");
+  } finally { stopRemote(); stopOwn(); }
 });
 
-test("a legacy digit answer for a proven PC counts on its own path only", async () => {
-  const { f, member, admit } = await joinFixture(Date.now, true);
-  const link = await signedIn(f, member);
-  for (let failure = 0; failure < 19; failure++) f.app.context.services.devices.noteRelayFailure("vouched");
-  const prompt = remotePrompt(f);
-  const { p, digits } = await vouched(f, (key) => admit(key));
-  const request = await prompt;
-  expect(request.choices).toEqual([]);
-  expect((await post(link, "/api/relay/pairing", { id: request.id, decision: "approve", digits })).body.error?.code).toBe("wrong_digits");
-  expect(await sessionError(p)).toBe("auth_failed");
+test("a PC vouched for whose server proof does not hold is refused, and nothing is written", async () => {
+  const { f, admit } = await joinFixture(Date.now, true);
+  const { p, refused } = await askToJoin(f, (key) => admit(key), PAIR_INTENT_VOUCHED, { keys: generateKeyPair(), replay: toBase64Url(randomBytes(64)) });
+  expect(refused).toBeUndefined();
+  expect(await bounded(sessionError(p))).toBe("auth_failed");
   expect(f.app.context.services.devices.hasKey(p.publicKey)).toBe(false);
-  expect(() => f.app.context.services.devices.assertRelayPairing("vouched")).toThrow();
-  expect(() => f.app.context.services.devices.assertRelayPairing("account")).not.toThrow();
-  expect(() => f.app.context.services.devices.assertRelayPairing("code")).not.toThrow();
+});
+
+test("a PC vouched for is refused once the account no longer confirms this PC's listing, and nothing is written", async () => {
+  const { f, admit } = await joinFixture(Date.now, true);
+  const mailbox = f.app.context.services.accountMailbox;
+  mailbox.listingFresh = () => false;
+  mailbox.confirmsListing = async () => "refused";
+  const { p, refused } = await vouched(f, (key) => admit(key));
+  expect(refused).toBeUndefined();
+  await confirm(p);
+  expect(await bounded(sessionError(p))).toBe("auth_failed");
+  expect(f.app.context.services.devices.hasKey(p.publicKey)).toBe(false);
 });
 
 test("PCs vouched for share the account joins' five a minute", async () => {

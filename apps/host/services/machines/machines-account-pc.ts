@@ -315,7 +315,8 @@ export class MachineAccountPcs {
 
   /**
    * After the page posts its admission, prove this server’s identity over the pinned relay channel.
-   * Tell the page when a member can allow this join; add the PC only after the member allows it. `signal` ends the comparison,
+   * Tell the page once that PC took the request; add the PC once it lets this one in, which it does on the account's admission
+   * alone, with nothing to approve. `signal` ends the comparison,
    * and nothing is written: no key, no PC (the key stays in memory for the next Add of that PC).
    */
   async pairAccountPc(ticket: unknown, onWaiting: () => void, signal: AbortSignal): Promise<Machine> {

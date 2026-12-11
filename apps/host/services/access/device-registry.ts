@@ -181,11 +181,21 @@ export function parseTombstones(value: unknown): AccountTombstone[] | null {
 
 /**
  * Whether the row is a pairing of its current key made on this PC (a code, or a comparison approved here): not a
- * row an account record or a remote approval made (`added_by`), and not one a `link` moved onto the key from the
- * key it was paired with, which never paired this key here. A link that kept the paired key changes nothing.
+ * row an account record or a remote approval made (`added_by`), not another PC of the account let in on its
+ * admission (accountVouched), and not one a `link` moved onto the key from the key it was paired with, which never
+ * paired this key here. A link that kept the paired key changes nothing.
  */
 export function pairedHere(device: StoredDevice): boolean {
-  return device.added_by === undefined && device.link_moved_key !== true;
+  return device.added_by === undefined && !accountVouched(device) && device.link_moved_key !== true;
+}
+
+/**
+ * Another PC of the account let in on the account's admission with nothing to approve (session.ts, a vouched join):
+ * the account it joined in (`member_approved_in`), its comparison (`digits`), and no member named, since nobody was
+ * asked. It is the account's, as a member's approval is: it goes when this PC leaves that account.
+ */
+export function accountVouched(device: StoredDevice): boolean {
+  return device.added_by === undefined && device.member_approved_in !== undefined && device.origin?.from === "remote" && device.origin.how === "digits";
 }
 
 /**

@@ -51,7 +51,10 @@ export class RelaySession implements ResumeHost {
   private welcomed = false;
   private sas: {
     label: string; kind?: DeviceKind; publicKey: string; commitment: Uint8Array; pcNonce: Uint8Array; expiresAt: number;
-    phoneConfirmed: boolean; approved: boolean; approvedBy?: RemoteApprover | undefined; ended: boolean; membersOnly: boolean; localOnly: boolean; firstJoin: boolean; closes: number; withdraw?: () => void; cancelDeadline?: () => void; stopRevokeAll?: () => void; stopKey?: () => void; stopApprover?: () => void;
+    phoneConfirmed: boolean; approved: boolean; approvedBy?: RemoteApprover | undefined;
+    /** a PC vouched for: the account whose admission let it in, and the binding that put this PC in it, as they were at its request */
+    vouchedIn?: { readonly account: string; readonly binding: string };
+    ended: boolean; membersOnly: boolean; localOnly: boolean; firstJoin: boolean; closes: number; withdraw?: () => void; cancelDeadline?: () => void; stopRevokeAll?: () => void; stopKey?: () => void; stopApprover?: () => void;
   } | undefined;
   private device: DeviceMatch | undefined;
   private closingReason: SessionError | undefined;
@@ -500,6 +503,7 @@ export class RelaySession implements ResumeHost {
         }
         let membersOnly = false;
         let firstJoin = false;
+        let vouchedIn: { account: string; binding: string } | undefined;
         // taken under the PC's own add-me screen: this comparison stays the PC's to decide, whenever its digits show
         const localOnly = this.options.services.relay.approvals.localOnlyOpen();
         if (this.intent === "vouched" || !this.options.services.relay.approvals.windowOpen()) {
@@ -512,6 +516,13 @@ export class RelaySession implements ResumeHost {
           // the one vouched join at a time is taken only once its admission held: a request the account never saw holds no
           // slot, so nobody can make a real PC's join fail by asking first
           if (this.intent === "vouched" && !this.options.services.relay.approvals.reserveVouched(this.sessionId)) { this.close("auth_failed"); return; }
+          if (this.intent === "vouched") {
+            // what the admission was checked under, which the join keeps to its end and the row it makes names
+            const { devices } = this.options.services;
+            const account = devices.account(), binding = devices.serviceBinding() ?? devices.linkBinding();
+            if (account === null || binding === null) { this.close("auth_failed"); return; }
+            vouchedIn = { account, binding };
+          }
           membersOnly = true;
           firstJoin = joined === "first";
         }
@@ -522,6 +533,7 @@ export class RelaySession implements ResumeHost {
         this.sas = {
           label: frame.payload.label, ...(sasKind === undefined ? {} : { kind: sasKind }), publicKey: frame.payload.public_key, commitment: fromBase64Url(frame.payload.commitment),
           pcNonce: randomPairNonce(), expiresAt: Date.now() + PAIR_APPROVAL_MS, phoneConfirmed: false, approved: false, ended: false, membersOnly, localOnly, firstJoin, closes: this.options.services.relay.approvals.closes,
+          ...(vouchedIn === undefined ? {} : { vouchedIn }),
         };
         this.sas.cancelDeadline = this.clock.setTimeout(() => { if (this.pairing) this.close("timeout"); }, PAIR_APPROVAL_MS);
         // revoking every device also ends a comparison under way, even one the owner already approved
@@ -549,11 +561,23 @@ export class RelaySession implements ResumeHost {
         // a pause that began while this phone held its reveal still keeps its prompt off the owner's screen
         this.options.services.devices.assertRelayPairing(this.path);
         if (proof && (!this.vouchedEligible(sas.publicKey) || !this.options.services.relay.approvals.takeAccountJoin())) { this.close("auth_failed"); return; }
-        const asked = this.options.services.relay.approvals.ask(proof?.id ?? sas.label,
+        if (proof) {
+          // another PC of the account, its server proven and its key admitted by the account: let in on the account's word
+          // alone, as an account device is, with nobody asked (docs/account.md, "Adding a PC"). It joins
+          // this PC alone, once it confirms and the account still lists this PC (finishPairing). It still takes one of the
+          // places a waiting approval takes, shown nowhere, and from here on its end without a device counts as a failed
+          // vouched pairing, as one a member was asked about did (endPairing)
+          const withdraw = this.options.services.relay.approvals.hold();
+          if (!withdraw) { this.close("auth_failed"); return; }
+          sas.withdraw = withdraw;
+          this.state = "pair-wait";
+          sas.approved = true;
+          this.finishPairing();
+          return;
+        }
+        const asked = this.options.services.relay.approvals.ask(sas.label,
           pairDigits(this.sasBinding, sas.publicKey, phoneNonce, sas.pcNonce), sas.expiresAt,
-          // a PC vouched for is asked as "pair this PC": it joins this PC alone, and the approver's app signs nothing for it;
-          // marked vouched, so that app shows who is asking and checks the admission, as for an account join
-          { intent: this.intent === "account" ? "account" : "pc", key: sas.publicKey, deviceId: accountDeviceId(this.options.serverId, sas.publicKey), membersOnly: sas.membersOnly, localOnly: sas.localOnly, vouched: this.intent === "vouched", ...(proof ? { provenServerId: proof.id } : {}), firstJoin: sas.firstJoin });
+          { intent: this.intent === "account" ? "account" : "pc", key: sas.publicKey, deviceId: accountDeviceId(this.options.serverId, sas.publicKey), membersOnly: sas.membersOnly, localOnly: sas.localOnly, firstJoin: sas.firstJoin });
         if (!asked) { this.close("auth_failed"); return; }
         this.state = "pair-wait";
         sas.withdraw = asked.withdraw;
@@ -561,7 +585,6 @@ export class RelaySession implements ResumeHost {
           if (this.sas !== sas || this.state !== "pair-wait") return;
           if (!decision.approved) { this.close("auth_failed"); return; }
           sas.approved = true;
-          if (decision.pcLabel) sas.label = decision.pcLabel;
           sas.approvedBy = decision.by;
           // an approver revoked or given another role before the phone confirms takes the approval with it, for good
           if (decision.by) sas.stopApprover = this.options.services.devices.onRevoke(decision.by.id, () => { if (this.pairing) this.close("auth_failed"); });
@@ -591,15 +614,21 @@ export class RelaySession implements ResumeHost {
   private finishPairing(): void {
     const sas = this.sas;
     if (!sas || !sas.phoneConfirmed || !sas.approved || this.state !== "pair-wait") return;
-    // a member's approval from afar lets a device in on the account's word: asked about first, as a sign-in's is, and
-    // nothing is written until the account service confirms this PC's listing
-    const binding = sas.approvedBy?.scope === "account" ? this.options.services.devices.serviceBinding() : null;
+    // a member's approval from afar, or a PC of the account vouched for, lets a device in on the account's word: asked
+    // about first, as a sign-in's is, and nothing is written until the account service confirms this PC's listing
+    // a PC vouched for is checked against whichever binding put this PC in the account, as a sign-in is
+    const { devices } = this.options.services;
+    const bindingNow = (): string | null => this.intent === "vouched" ? devices.serviceBinding() ?? devices.linkBinding()
+      : sas.approvedBy?.scope === "account" ? devices.serviceBinding() : null;
+    const binding = bindingNow();
+    // a PC vouched for is let in only under the binding its admission was checked under, whose listing the account confirms
+    if (this.intent === "vouched" && (binding === null || binding !== sas.vouchedIn?.binding)) { this.close("auth_failed"); return; }
     if (binding !== null && !this.options.services.accountMailbox.listingFresh(binding)) {
       this.state = "verifying";
       void this.listingVerdict(binding).then((verdict) => {
         if (!this.mux.active || this.sas !== sas || sas.ended) return;
         // no word of the account service is no failed pairing of this device's: it counts against nobody
-        if (verdict !== "confirmed" || this.options.services.devices.serviceBinding() !== binding) { this.endPairing(true); this.refuseListing(verdict); return; }
+        if (verdict !== "confirmed" || bindingNow() !== binding) { this.endPairing(true); this.refuseListing(verdict); return; }
         this.state = "pair-wait";
         this.admitCompared(sas);
       });
@@ -626,7 +655,7 @@ export class RelaySession implements ResumeHost {
     const { devices } = this.options.services;
     // The PC may have joined an account after the pick. A PC-only approval is never a member's word.
     if (sas.approvedBy?.scope === "pc" && devices.account() !== null) { this.close("auth_failed"); return; }
-    if (this.intent === "vouched" && (!sas.approvedBy || !this.vouchedEligible(sas.publicKey))) { this.close("auth_failed"); return; }
+    if (this.intent === "vouched" && !this.vouchedEligible(sas.publicKey)) { this.close("auth_failed"); return; }
     const verdict = joinVerdict(this.options.services, sas.publicKey, sas.approvedBy === undefined ? undefined : { by: sas.approvedBy.id, id });
     if (verdict.lets === "out") {
       // an account join the account service admitted with that key (membersOnly) hears why. A
@@ -637,7 +666,7 @@ export class RelaySession implements ResumeHost {
       if (cause !== null) { this.endPairing(true); this.failPairing(cause); return; }
     }
     let device: DeviceMatch | undefined;
-    try { device = devices.pairRelayApproved(sas.label, sas.publicKey, { path: this.path, id, ...(sas.approvedBy === undefined ? {} : { addedBy: sas.approvedBy.id }), ...(sas.kind === undefined ? {} : { kind: sas.kind }) }, undefined, this.admitNewDevice)?.device; }
+    try { device = devices.pairRelayApproved(sas.label, sas.publicKey, { path: this.path, id, ...(sas.approvedBy === undefined ? {} : { addedBy: sas.approvedBy.id }), ...(sas.vouchedIn === undefined ? {} : { vouchedIn: sas.vouchedIn.account }), ...(sas.kind === undefined ? {} : { kind: sas.kind }) }, undefined, this.admitNewDevice)?.device; }
     catch (error) {
       if (error instanceof PairingRateLimitedError) { this.close("auth_failed"); return; }
       throw error;
@@ -660,6 +689,7 @@ export class RelaySession implements ResumeHost {
     sas.stopKey?.();
     sas.stopApprover?.();
     sas.withdraw?.();
+    // a PC vouched for counts only once it took a place at its reveal (withdraw): one refused before counts against nobody
     if (!counted && (this.intent !== "vouched" || sas.withdraw)) this.options.services.devices.noteRelayFailure(this.path);
   }
 

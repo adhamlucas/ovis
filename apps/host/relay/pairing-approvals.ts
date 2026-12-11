@@ -14,7 +14,7 @@ export const pairingWindowFs = { rmSync, truncateSync };
 export interface RemoteApprover { readonly id: string; readonly scope: "pc" | "account" }
 
 /** How a waiting comparison ended: approved (by this PC when `by` is absent, else by that remote device) or not. */
-export type PairingDecision = { approved: true; by?: RemoteApprover; pcLabel?: string } | { approved: false };
+export type PairingDecision = { approved: true; by?: RemoteApprover } | { approved: false };
 
 /** What a remote approval came to: done, nothing waiting under that id, or the wrong digits picked (which ends it). */
 export type RemoteDecision = { outcome: "decided"; device_id: string } | { outcome: "gone" | "wrong_digits" };
@@ -35,9 +35,6 @@ interface Waiting {
   membersOnly: boolean;
   /** asked while this PC's own screen waited to be added to an account: decided on this PC only, never by a member */
   localOnly: boolean;
-  /** another PC of the account vouched for by an admission: members are told, so their app checks it (RemotePairingRequest) */
-  vouched: boolean;
-  provenServerId?: string;
   /**
    * an account join asked while this PC had no member to approve it (a PC added in one press, its owner's first phone):
    * this PC's own window alone lists it with its digits and decides it by a tap (`decideOwn`), never a member
@@ -47,11 +44,11 @@ interface Waiting {
   finish: (decision: PairingDecision) => void;
 }
 
-/** An account device's join no pairing window invited: what this PC's own window may list and decide, never a vouched PC. */
-const ownJoin = (entry: Waiting): boolean => entry.membersOnly && entry.request.intent === "account" && !entry.vouched;
+/** An account device's join no pairing window invited: what this PC's own window may list and decide. */
+const ownJoin = (entry: Waiting): boolean => entry.membersOnly && entry.request.intent === "account";
 
 const remotelyVisible = (entry: Waiting, scope: "account" | "pc"): boolean =>
-  !entry.localOnly && (scope === "account" || (!entry.membersOnly && !entry.vouched && entry.request.intent === "pc"));
+  !entry.localOnly && (scope === "account" || (!entry.membersOnly && entry.request.intent === "pc"));
 
 function decoys(digits: string): [string, string, string] {
   const picked = new Set([digits]);
@@ -276,9 +273,8 @@ export class RelayPairingApprovals {
   }
 
   remoteList(scope: "account" | "pc" = "account"): RemotePairingRequest[] {
-    return [...this.waiting.values()].filter(entry => remotelyVisible(entry, scope)).map(({ request, choices, key, vouched, provenServerId }) => ({
-      id: request.id, label: request.label, intent: request.intent, choices: vouched ? [] : choices, expires_at: request.expires_at, key,
-      ...(vouched ? { vouched: true as const, ...(provenServerId ? { proven_server_id: provenServerId } : {}) } : {}),
+    return [...this.waiting.values()].filter(entry => remotelyVisible(entry, scope)).map(({ request, choices, key }) => ({
+      id: request.id, label: request.label, intent: request.intent, choices, expires_at: request.expires_at, key,
     }));
   }
 
@@ -333,8 +329,8 @@ export class RelayPairingApprovals {
   }
 
   /** Null when MAX_PENDING_APPROVALS are already waiting. `withdraw` ends it unapproved (the phone left, or time ran out). */
-  ask(label: string, digits: string, expiresAt: number, device: { intent: PairingIntent; key: string; deviceId: string; membersOnly?: boolean; localOnly?: boolean; vouched?: boolean; provenServerId?: string; firstJoin?: boolean } = { intent: "pc", key: "", deviceId: "" }): { decision: Promise<PairingDecision>; withdraw: () => void } | null {
-    if (this.waiting.size >= MAX_PENDING_APPROVALS) return null;
+  ask(label: string, digits: string, expiresAt: number, device: { intent: PairingIntent; key: string; deviceId: string; membersOnly?: boolean; localOnly?: boolean; firstJoin?: boolean } = { intent: "pc", key: "", deviceId: "" }): { decision: Promise<PairingDecision>; withdraw: () => void } | null {
+    if (this.waiting.size + this.held >= MAX_PENDING_APPROVALS) return null;
     const id = randomBytes(8).toString("hex");
     const decided = Promise.withResolvers<PairingDecision>();
     const finish = (decision: PairingDecision) => {
@@ -349,9 +345,23 @@ export class RelayPairingApprovals {
     const ownOnly = !(device.membersOnly ?? false) && ownScreen;
     const localOnly = firstJoin || ownOnly;
     this.waiting.set(id, { request: { id, label, digits, expires_at: new Date(expiresAt).toISOString(), intent: device.intent, ...(localOnly ? { local_only: true as const } : {}) },
-      askedAt: this.now(), expiresAt, key: device.key, deviceId: device.deviceId, membersOnly: device.membersOnly ?? false, localOnly, vouched: device.vouched ?? false, ...(device.provenServerId ? { provenServerId: device.provenServerId } : {}), firstJoin, choices: decoys(digits), finish });
+      askedAt: this.now(), expiresAt, key: device.key, deviceId: device.deviceId, membersOnly: device.membersOnly ?? false, localOnly, firstJoin, choices: decoys(digits), finish });
     this.changed();
     return { decision: decided.promise, withdraw: () => finish({ approved: false }) };
+  }
+
+  private held = 0;
+
+  /**
+   * One of the MAX_PENDING_APPROVALS places for a comparison nobody is asked about (another PC of the account, session.ts):
+   * it takes a place as a waiting approval does, and is shown nowhere. The function given back frees the place; null when
+   * every place is taken.
+   */
+  hold(): (() => void) | null {
+    if (this.waiting.size + this.held >= MAX_PENDING_APPROVALS) return null;
+    this.held += 1;
+    let holding = true;
+    return () => { if (holding) { holding = false; this.held -= 1; } };
   }
 
   /** On this PC. False for an id that is not waiting: never asked, already decided, withdrawn or expired. */
@@ -367,12 +377,12 @@ export class RelayPairingApprovals {
    * From a trusted device through the relay, which must name the new device's digits. A wrong pick
    * declines it, so guessing among the three costs the comparison and counts as a failed pairing.
    */
-  decideRemote(id: string, approved: boolean, digits: string, by: DeviceMatch, pc?: { id: string; label: string }, scope: "account" | "pc" = "account"): RemoteDecision {
+  decideRemote(id: string, approved: boolean, digits: string, by: DeviceMatch, scope: "account" | "pc" = "account"): RemoteDecision {
     const entry = this.waiting.get(id);
     if (!entry || !remotelyVisible(entry, scope)) return { outcome: "gone" };
     if (!approved) { entry.finish({ approved: false }); return { outcome: "decided", device_id: entry.deviceId }; }
-    if (entry.vouched ? !entry.provenServerId || pc?.id !== entry.provenServerId || digits !== "" : digits !== entry.request.digits || pc !== undefined) { entry.finish({ approved: false }); return { outcome: "wrong_digits" }; }
-    entry.finish({ approved: true, by: { id: by.id, scope }, ...(pc ? { pcLabel: pc.label } : {}) });
+    if (digits !== entry.request.digits) { entry.finish({ approved: false }); return { outcome: "wrong_digits" }; }
+    entry.finish({ approved: true, by: { id: by.id, scope } });
     return { outcome: "decided", device_id: entry.deviceId };
   }
 

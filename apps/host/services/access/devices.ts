@@ -28,7 +28,7 @@ import type { TailnetNodes } from "./tailnet-nodes.ts";
 import { DeviceRevocations, type RevocationPorts } from "./device-revocations.ts";
 import { type AccountRowsPorts, DeviceAccountRows } from "./device-account-rows.ts";
 import { DevicePairing, same, type PairingPorts } from "./device-pairing.ts";
-import { readDeviceRegistry, type AccountTombstone, type StoredDevice, isRelayPublicKey, keepsPairingOnUnlist, pairedHere } from "./device-registry.ts";
+import { readDeviceRegistry, type AccountTombstone, type StoredDevice, isRelayPublicKey, keepsPairingOnUnlist, pairedHere, accountVouched } from "./device-registry.ts";
 import { DeviceRemovals, describe, type RemovalPorts } from "./device-removals.ts";
 import { DeviceMatching, type MatchingPorts } from "./device-matching.ts";
 import { DeviceEnrollment, type EnrollmentPorts } from "./device-enrollment.ts";
@@ -275,8 +275,10 @@ export class DeviceStore {
   /** Whether the row `id` was let in by digits approved on this PC's own screen, by no member, after its account stopped listing it. */
   approvedAtPcSinceClear(id: string): boolean {
     const since = this.pc?.addAtPcSince();
-    const origin = this.state.devices.find(row => row.id === id)?.origin;
-    return since != null && origin !== undefined && origin.admit_no >= since && origin.by === null && (origin.from === "pc" || (origin.from === "remote" && origin.how === "digits"));
+    const row = this.state.devices.find(device => device.id === id);
+    const origin = row?.origin;
+    // a PC the account vouched for came in on the account's word, never on digits this PC's screen approved
+    return since != null && origin !== undefined && !accountVouched(row!) && origin.admit_no >= since && origin.by === null && (origin.from === "pc" || (origin.from === "remote" && origin.how === "digits"));
   }
 
   /** Whether the code `pinned` (pinnedCode) was started at this PC itself, by its own window or command, and is still the code pending. */
@@ -531,7 +533,7 @@ export class DeviceStore {
 
   noteRelayFailure(path: PairingFailurePath = "code", now = Date.now()): void { this.pairing.noteRelayFailure(path, now); }
 
-  pairRelayApproved(label: string, publicKey: string, approval: { path: PairingPath; addedBy?: string; id?: string; kind?: DeviceKind }, now = Date.now(), admit?: () => boolean): { device: DeviceMatch } | null {
+  pairRelayApproved(label: string, publicKey: string, approval: { path: PairingPath; addedBy?: string; vouchedIn?: string; id?: string; kind?: DeviceKind }, now = Date.now(), admit?: () => boolean): { device: DeviceMatch } | null {
     return this.enrolling.pairRelayApproved(label, publicKey, approval, now, admit);
   }
 

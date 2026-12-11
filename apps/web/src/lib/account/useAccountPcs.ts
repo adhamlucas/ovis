@@ -204,13 +204,13 @@ function clearDeferredTimer(round: Round): void {
   }
 }
 
-/** an Add under way: `waiting` once that PC took the request and waits for a member's approval on another device */
+/** an Add under way: `waiting` once that PC took the request and checks this PC's admission with the account */
 export type Pairing = { server_id: string; waiting: boolean; abort: AbortController };
 
 /** A PC's answer and when it arrived (Date.now()): each answer, the same word as before or not, has its own time. */
 export interface AccountPcAnswer { readonly state: AccountPcState; readonly at: number }
 
-/** The account's other PCs as the sidebar uses them: which would pair, and Add, which pairs one once a member approves it. */
+/** The account's other PCs as the sidebar uses them: which would pair, and Add, which pairs one with nothing to approve. */
 export interface AccountPcs {
   /** the account's PCs but this one; null until read, when not signed in, or when this PC will not check them */
   pcs: readonly AccountPcRow[] | null;
