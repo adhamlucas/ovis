@@ -13,7 +13,7 @@
 import { randomBytes } from "node:crypto";
 import { rmSync } from "node:fs";
 import { join } from "node:path";
-import { compareAdmission, legacyOrigin, type RowOrigin } from "../../account/admission-order.ts";
+import { legacyOrigin, type RowOrigin } from "../../account/admission-order.ts";
 import type { AccountBinding, AccountClear, PcAccountState } from "../../account/pc-binding.ts";
 import { saveLocalRevokes } from "../../account/legacy-state.ts";
 import { RevokeAllIntent } from "../../account/revoke-all-intent.ts";
@@ -23,7 +23,7 @@ import type { ClearReason } from "../../platform/connection-diagnostics.ts";
 import type { DeviceKind } from "../../../../packages/protocol/access.ts";
 import type { AccountPairing, AccountPairingEnd, AccountPairingState, DevicePairedEvent, DeviceRemovedEvent, DeviceRole, PairedDevice } from "../../../../packages/protocol/protocol.ts";
 import type { MuxClock } from "../../../../packages/mux/relay-mux-engine.ts";
-import { ownerAccess, type Access } from "./access.ts";
+import type { Access } from "./access.ts";
 import { writePrivateState } from "../../platform/private-state.ts";
 import type { TailnetNodes } from "./tailnet-nodes.ts";
 import { DeviceRevocations, type RevocationPorts } from "./device-revocations.ts";
@@ -33,6 +33,7 @@ import { readDeviceRegistry, type AccountTombstone, type StoredDevice, isRelayPu
 import { DeviceRemovals, describe, type RemovalPorts } from "./device-removals.ts";
 import { DeviceMatching, type MatchingPorts } from "./device-matching.ts";
 import { DeviceEnrollment, type EnrollmentPorts } from "./device-enrollment.ts";
+import { type AdmissionPorts, DeviceAdmission } from "./device-admission.ts";
 import { DeviceLinking, type LinkingPorts } from "./device-linking.ts";
 import { type ConfirmProof, type DeviceMatch, type DeviceStoreState, futureLegacyPairing, type KeptOut, type KeyRemovedCause, type LinkArrival, MONOTONIC, type PairingCode, type PairingFailurePath, type PairingPath, type ProvisionalRow, readTombstones, tailnetNodesOf, tombstoneApplies, unnumberedPairing, VOUCHED } from "./device-store-parts.ts";
 
@@ -62,7 +63,9 @@ export class DeviceStore {
   private readonly matching = new DeviceMatching(this.state, this.matchingPorts());
   /** The enrollment group (device-enrollment.ts), made with the state like the five above. */
   private readonly enrolling = new DeviceEnrollment(this.state, this.enrollmentPorts());
-  /** The linking group (device-linking.ts), made with the state like the six above. */
+  /** The admission and sign-in checks (device-admission.ts), made with the state like the six above. */
+  private readonly admission = new DeviceAdmission(this.state, this.admissionPorts());
+  /** The linking group (device-linking.ts), made with the state like the seven above. */
   private readonly linking = new DeviceLinking(this.state, this.linkingPorts());
   private readonly path: string;
   private readonly gateListeners = new Set<() => void>();
@@ -308,34 +311,9 @@ export class DeviceStore {
     return true;
   }
 
-  /**
-   * Recheck the PC's current state in the admission turn. A local Revoke ends only when the
-   * key is paired again on this PC, never because the service lists that key.
-   */
-  admits(key: string | undefined, confirm?: ConfirmProof, options?: { pairingHere?: boolean; retainId?: string }): boolean {
-    if (options?.retainId !== undefined) {
-      const row = this.state.devices.find(device => device.id === options.retainId);
-      return row !== undefined && row.relay_public_key === key && this.admissionVerdict(key, confirm) === null;
-    }
-    return this.admissionVerdict(key, confirm, options) === null;
-  }
-
-  /**
-   * Why admits() would refuse a pairing of `key` with no key confirm, read and nothing written; null when it would let it
-   * in (server/relay/join-verdict.ts). `pairingHere`: approved on this PC itself, which a Revoke here does not keep out.
-   */
-  keptOut(key: string, options?: { pairingHere?: boolean }): KeptOut | null {
-    return this.admissionVerdict(key, undefined, options);
-  }
-
-  /** The admission guard itself: what keeps `key` out, in the order it is asked, or null when nothing does. */
-  private admissionVerdict(key: string | undefined, proof: ConfirmProof | "list" | "legacy_credential" | undefined, options?: { pairingHere?: boolean }): KeptOut | null {
-    if (this.failsClosed || (this.opensAll() && proof !== "legacy_credential" && this.accountError !== null)) return "closed";
-    if (!this.pc || key === undefined || options?.pairingHere) return null;
-    if (this.isTombstoned(key)) return "revoked";
-    return proof === undefined && this.state.devices.some(row => row.relay_public_key === key && row.untrusted_created_at === row.created_at)
-      ? "untrusted" : null;
-  }
+  /** The admission group's members (device-admission.ts). */
+  admits(key: string | undefined, confirm?: ConfirmProof, options?: { pairingHere?: boolean; retainId?: string }): boolean { return this.admission.admits(key, confirm, options); }
+  keptOut(key: string, options?: { pairingHere?: boolean }): KeptOut | null { return this.admission.keptOut(key, options); }
 
   /** The pairing-code group's members (device-pairing.ts). */
   onPairingEnded(listener: (codeId: string) => void): () => void { return this.pairing.onPairingEnded(listener); }
@@ -343,10 +321,7 @@ export class DeviceStore {
   /** P14: this PC's denial counter, 0 while the release flag is off; the admission guard compares it (records.ts). */
   gen(): number { return this.pc?.gen() ?? 0; }
 
-  /** A list read is not local pairing: it cannot supersede any standing removal. */
-  admitsFromList(key: string): boolean {
-    return this.admissionVerdict(key, "list") === null && !this.isTombstoned(key);
-  }
+  admitsFromList(key: string): boolean { return this.admission.admitsFromList(key); }
 
   /** Hears every key a deny takes, in the deny turn, rows or not (Revoke, account remove, block, Revoke all). */
   onKeyRemoved(listener: (key: string, cause: KeyRemovedCause) => void): () => void { return this.removing.onKeyRemoved(listener); }
@@ -358,53 +333,10 @@ export class DeviceStore {
   /** The enrollment group's members (device-enrollment.ts). */
   admitConfirmed(confirm: { codeId: string; key: string; label: string; kind?: DeviceKind; source: "screen" | "recover" }, now = Date.now()): DeviceMatch | null { return this.enrolling.admitConfirmed(confirm, now); }
 
-  /** A join hold permits only the row's own leave; a catch-up wait permits no signature. */
-  private canSpeak(id: string, ownLeave = false): boolean {
-    if (this.accountError !== null) return false;
-    const member = this.state.devices.find(row => row.id === id);
-    if (member?.account && !ownLeave && this.joinedRows && this.pc) {
-      if (this.joinedRows.account?.() !== member.account) return false;
-      if (this.serviceBinding() !== null && this.serviceListing() === undefined) return false;
-    }
-    if (member) return (this.pc === null || member.untrusted_created_at !== member.created_at)
-      && this.memberAdmitted(member, Date.now(), ownLeave);
-    const row = this.joinedRows?.row(id);
-    const access = row ? this.listedAccess(row) : null;
-    return access !== null && ("ok" in access || (ownLeave && access.refused === "join_hold"));
-  }
-
-  private memberAdmitted(row: StoredDevice, _now: number, ownLeave = false): boolean {
-    if (ownLeave) return true;
-    if (row.held !== undefined && !this.listedKey(row.relay_public_key)) return false;
-    if (!this.snapshotOnlyMember(row)) return true;
-    // Old Ovis releases cached admitted members in devices.json. A complete read supersedes that cache.
-    if (!this.joinedRows?.account?.()) return row.held === undefined && row.carried_notice === undefined && !row.invalid_origin
-      && (!row.imported || this.siblingLegacyCredential?.(row) === true);
-    return this.listedKey(row.relay_public_key);
-  }
-
-  canRevokeAsPc(access: Access): boolean {
-    if (access.level !== "full" || !ownerAccess(access)) return false;
-    return access.via === "local" ||
-      ((access.via === "tailscale" || access.via === "token") && this.accountError === null);
-  }
-
-  /** Revoke is key-wide. Rows marked with this PC's account use membership, irrespective of how they were linked. */
-  remoteRevoke(callerId: string | null, targetId: string): "allowed" | "older" | "unorderable" {
-    if (this.accountError !== null) return "unorderable";
-    const caller = callerId === null ? undefined : this.anyRow(callerId);
-    const target = this.anyRow(targetId);
-    if (caller === undefined || target === undefined || caller.untrusted_created_at === caller.created_at) return "unorderable";
-    const rows = target.relay_public_key === undefined ? [target] : this.rowsOfKey(target.relay_public_key);
-    if (rows.some((row) => row.id === caller.id)) return rows.length === 1 ? "allowed" : "unorderable";
-    const account = this.account();
-    if (account !== null && caller.account === account && rows.every(row => row.account === account)) return "allowed";
-    // Ordinary pairings still have the older app's Revoke rules, not account authority.
-    const callers = caller.relay_public_key === undefined ? [caller] : this.rowsOfKey(caller.relay_public_key);
-    const verdicts = rows.flatMap((row) => callers.map((from) => compareAdmission(from, row)));
-    if (verdicts.every((verdict) => verdict === "older")) return "allowed";
-    return verdicts.includes("newer") ? "older" : "unorderable";
-  }
+  private canSpeak(id: string, ownLeave = false): boolean { return this.admission.canSpeak(id, ownLeave); }
+  private memberAdmitted(row: StoredDevice, now: number): boolean { return this.admission.memberAdmitted(row, now); }
+  canRevokeAsPc(access: Access): boolean { return this.admission.canRevokeAsPc(access); }
+  remoteRevoke(callerId: string | null, targetId: string): "allowed" | "older" | "unorderable" { return this.admission.remoteRevoke(callerId, targetId); }
 
   /** The removal group's members (device-removals.ts). */
   removeRefusal(signer: string, key: string, account: string): "record_invalid" | "older_device" | null { return this.removing.removeRefusal(signer, key, account); }
@@ -451,36 +383,14 @@ export class DeviceStore {
 
   provedFormerAccountKey(deviceId: string, proof: { nonce: Uint8Array; signature: string; serverId: string }): Promise<boolean> { return this.accountGroup.provedFormerAccountKey(deviceId, proof); }
 
-  /** Legacy member-approved rows have no independent local pairing. A cached snapshot must still name their key. */
-  private snapshotOnlyMember(row: StoredDevice): boolean {
-    // A vouched PC is a proved server identity, not a device credential in the snapshot.
-    const peerPc = row.role === "watch" && row.member_approved_in !== undefined && row.origin?.how === "digits" && row.account_add === undefined;
-    // The local pairing that first linked this PC can use a legacy account key distinct from the service's
-    // registered sign-in key. Its AUTH still checks the PC listing; explicit removal still revokes it.
-    const firstLink = !row.imported && row.linked_at !== undefined && row.account === this.account()
-      && row.relay_public_key !== undefined && this.pc?.first()?.key === row.relay_public_key;
-    return this.pc !== null && !peerPc && !firstLink && (row.account !== undefined || row.member_approved_in !== undefined) && !keepsPairingOnUnlist(row);
-  }
+  private snapshotOnlyMember(row: StoredDevice): boolean { return this.admission.snapshotOnlyMember(row); }
 
   holdsLocalKey(key: string): boolean {
     return this.state.devices.some(row => row.relay_public_key === key && !this.snapshotOnlyMember(row) && !this.stale(row));
   }
 
-  private listedKey(key: string | undefined): boolean {
-    return key !== undefined && this.joinedRows?.account?.() === this.account()
-      && this.joinedRows?.rowsByKey(key).some(row => row.state === "live") === true && !this.isTombstoned(key);
-  }
-
-  reconcileSnapshotMembers(list: ListCommit): void {
-    if (list.account !== this.account()) return;
-    this.dropListedRemoved(list);
-    const eligible = new Set(list.devices.filter(row => row.eligible).map(row => row.key));
-    const gone = this.state.devices.filter(row => row.relay_public_key !== undefined && this.snapshotOnlyMember(row)
-      && (row.account === list.account || row.member_approved_in === list.account) && !eligible.has(row.relay_public_key));
-    if (!gone.length) return;
-    const joined = gone.flatMap(row => row.relay_public_key ? this.joinedRows?.rowsByKey(row.relay_public_key).map(item => item.id) ?? [] : []);
-    this.revoking.dropBeforeWrite(gone, "pc", { ids: joined, reason: "list" });
-  }
+  private listedKey(key: string | undefined): boolean { return this.admission.listedKey(key); }
+  reconcileSnapshotMembers(list: ListCommit): void { this.admission.reconcileSnapshotMembers(list); }
 
   dropListedRemoved(list: ListCommit): void { this.removing.dropListedRemoved(list); }
 
@@ -494,20 +404,7 @@ export class DeviceStore {
   clearAccountBinding(reason: ClearReason, by: string): boolean { return this.accountGroup.clearAccountBinding(reason, by); }
   settleMovedRows(moved: { readonly from: string; readonly at: string }): void { this.accountGroup.settleMovedRows(moved); }
 
-  /** The origin a row admitted now carries; none while the release flag is off. Every path is `remote` until a key confirm on this PC's screen exists (P22). */
-  private admitted(device: StoredDevice, now: number, path: { startedBy?: string | null; digits?: boolean } = {}): StoredDevice {
-    if (this.pc === null || device.origin !== undefined) return device;
-    // `by` is the account member who approved it, by its account key, and only a member (P22): the member named on the
-    // row, or the one that started the code this pairing redeemed; a link approves nothing
-    // a link that moves the key admits a key nobody approved (P22)
-    const approverId = device.linked_at !== undefined ? undefined : device.added_by ?? path.startedBy ?? undefined;
-    const approver = approverId !== undefined && this.isAccountApprover(approverId) ? this.state.devices.find((d) => d.id === approverId) : undefined;
-    const how = device.linked_at !== undefined ? "link" : device.account_add !== undefined ? "add" : approver !== undefined ? "member" : path.digits === true ? "digits" : "code";
-    const by = approver?.relay_public_key ?? null;
-    // a key this folder numbers is its own here, whatever copy the row came in as (P21)
-    const { imported: _copied, ...own } = device;
-    return { ...own, origin: this.pc.admit("remote", how, by, now) };
-  }
+  private admitted(device: StoredDevice, now: number, path: { startedBy?: string | null; digits?: boolean } = {}): StoredDevice { return this.admission.admitted(device, now, path); }
 
   /**
    * Whether the gate is closed to strangers: it is from the first pairing on, and stays so when
@@ -766,22 +663,7 @@ export class DeviceStore {
 
   isAccountRow(id: string): boolean { return this.accountGroup.isAccountRow(id); }
 
-  /**
-   * Whether `id` is a vouched peer PC AND the current relay session proved that row's registered key
-   * (non-empty `sessionKey` matching `row.relay_public_key`); an unproved generic digit comparison
-   * reusing an existing vouched row never inherits publish rights.
-   */
-  isVouchedPeerPcSession(id: string, sessionKey: string): boolean {
-    if (sessionKey === "") return false;
-    const row = this.state.devices.find((d) => d.id === id);
-    return row !== undefined
-      && row.role === "watch"
-      && row.relay_public_key === sessionKey
-      && row.member_approved_in !== undefined
-      && row.origin?.how === "digits"
-      && row.account_add === undefined
-      && row.account === undefined;
-  }
+  isVouchedPeerPcSession(id: string, sessionKey: string): boolean { return this.admission.isVouchedPeerPcSession(id, sessionKey); }
 
   closeAccountSessions(id: string): void { this.accountGroup.closeAccountSessions(id); }
 
@@ -821,10 +703,7 @@ export class DeviceStore {
     return this.state.devices.some((d) => (d.id === id || (key !== undefined && d.relay_public_key === key)) && d.account === account && d.relay_public_key !== undefined);
   }
 
-  /** A drive account member whose session signed in with the row's current key: a session left from an older key acts as no member. */
-  isAccountApproverSession(id: string, sessionKey: string): boolean {
-    return sessionKey !== "" && this.relayKeyOf(id) === sessionKey && this.isAccountApprover(id);
-  }
+  isAccountApproverSession(id: string, sessionKey: string): boolean { return this.admission.isAccountApproverSession(id, sessionKey); }
 
   /** On a PC without an account, reuse the paired device's right to hold a pairing code, for this PC only. */
   private isPcPairingApprover(id: string): boolean {
@@ -840,18 +719,9 @@ export class DeviceStore {
     return this.isPcPairingApprover(id) ? "pc" : null;
   }
 
-  hasAccountApprover(): boolean { return this.state.devices.some((d) => this.isAccountApprover(d.id)); }
-
-  /** A drive account member: the only device that may approve a pairing or start a code through the relay on an account PC. */
-  isAccountApprover(id: string): boolean {
-    const device = this.state.devices.find((d) => d.id === id);
-    return device !== undefined && device.role === "drive" && device.account !== undefined && device.account === this.account() && device.relay_public_key !== undefined && !this.stale(device) && this.canSpeak(id);
-  }
-
-  /** The account `id` may approve a pairing for (isAccountApprover), or null. */
-  private approverAccount(id: string): string | null {
-    return this.isAccountApprover(id) ? this.state.devices.find((d) => d.id === id)?.account ?? null : null;
-  }
+  hasAccountApprover(): boolean { return this.admission.hasAccountApprover(); }
+  isAccountApprover(id: string): boolean { return this.admission.isAccountApprover(id); }
+  private approverAccount(id: string): string | null { return this.admission.approverAccount(id); }
 
   matchRelay(deviceId: string, nonce: Uint8Array, signature: string, serverId: string, now = Date.now()): Promise<DeviceMatch | null> {
     return this.matching.matchRelay(deviceId, nonce, signature, serverId, now);
@@ -1024,6 +894,16 @@ export class DeviceStore {
       voidPending: () => this.pairing.voidPending(), endNoAccountCode: () => this.pairing.endNoAccountCode(),
       assertRelayPairing: (path, now) => this.assertRelayPairing(path, now), noteRelayFailure: (path, now) => this.noteRelayFailure(path, now),
       dropProvisional: (waiting, row, why) => this.removing.dropProvisional(waiting, row, why),
+    };
+  }
+
+  private admissionPorts(): AdmissionPorts {
+    return {
+      pc: () => this.pc, joinedRows: () => this.joinedRows, accountError: () => this.accountError, failsClosed: () => this.failsClosed, opensAll: () => this.opensAll(),
+      account: () => this.account(), serviceBinding: () => this.serviceBinding(), serviceListing: () => this.serviceListing(), listedAccess: row => this.listedAccess(row),
+      isTombstoned: key => this.isTombstoned(key), siblingLegacyCredential: row => this.siblingLegacyCredential?.(row) === true, stale: device => this.stale(device),
+      relayKeyOf: id => this.relayKeyOf(id), anyRow: id => this.anyRow(id), rowsOfKey: key => this.rowsOfKey(key), dropListedRemoved: list => this.dropListedRemoved(list),
+      dropBeforeWrite: (gone, by, joined) => this.revoking.dropBeforeWrite(gone, by, joined),
     };
   }
 
