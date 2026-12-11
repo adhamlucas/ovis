@@ -109,7 +109,7 @@ export interface SocketInfo {
   pass_no_new?: true;
   pass_state?: PassState;
   generation?: string;
-  server_id?: string;
+  server_id?: string | undefined;
   usage?: Usage;
   /**
    * the room closed it: a peer that vanished never answers that close, and the runtime keeps
@@ -283,7 +283,7 @@ export interface RoomHost<S extends object> {
   wake?(at: number): void;
   now(): number;
   /** the relay pass policy and this room's authorization; without it every PC is let in, as before */
-  pass?: RoomPass;
+  pass?: RoomPass | undefined;
   /** optional monthly per-PC byte quota and control-channel bucket (relay/meter.ts) */
   meter?: RoomMeter;
 }

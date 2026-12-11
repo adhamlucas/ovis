@@ -26,10 +26,10 @@ export type PassState = "ok" | "missing" | "invalid" | "expired";
 export interface PassResult { readonly state: PassState; readonly reason?: string; readonly exp?: number; readonly kid?: string; readonly noNew?: true }
 
 export interface PassSettings {
-  readonly RELAY_PASS_MODE?: string;
-  readonly RELAY_PASS_ENFORCE_AT?: string;
-  readonly RELAY_PASS_KEYS?: string;
-  readonly RELAY_PASS_REVOKED?: string;
+  readonly RELAY_PASS_MODE?: string | undefined;
+  readonly RELAY_PASS_ENFORCE_AT?: string | undefined;
+  readonly RELAY_PASS_KEYS?: string | undefined;
+  readonly RELAY_PASS_REVOKED?: string | undefined;
 }
 
 export const PASS_OFF: PassPolicy = { mode: "off", enforceAt: null, keys: new Map(), revoked: new Set() };

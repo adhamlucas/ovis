@@ -18,9 +18,12 @@ const run = async (args: string[]): Promise<void> => {
 // project per environment it runs in, <package>/tsconfig.web.json and tsconfig.bun.json (packages/hc runs on Bun alone,
 // packages/account in the browser alone), and an app reaches a package only through its environment's project. A file
 // that cannot run in the browser stays out of its package's web project (protocol's four Node-only files), so a browser
-// import of it is refused (TS6307). A Cloudflare Worker (apps/telemetry, apps/push-relay) runs in neither: its project has the WebWorker
-// library and no Bun or Node types, so it can use neither Bun nor document, and reaches packages through their web
-// projects.
+// import of it is refused (TS6307). A Cloudflare Worker (apps/telemetry, apps/push-relay, the relay's worker.ts) runs
+// in neither: its project has the WebWorker library and no Bun or Node types, so it can use neither Bun nor document,
+// and reaches packages through their web projects. The relay's self-hosted server (apps/relay/tsconfig.bun.json) runs
+// on Bun over the same room files as its Worker (apps/relay/tsconfig.worker.json). Neither is named tsconfig.json: the
+// deploy wrapper (scripts/with-relay-build-layout.ts) copies apps/relay one directory down, where a tsconfig.json's
+// relative paths would point outside the checkout, and scripts/relay-deploy-fingerprint.ts hashes that file.
 // The build starts with the vendor boundary, so importing it does not recheck upstream sources with the application's
 // noUncheckedIndexedAccess policy. Declarations only: the vendor's own config emits JavaScript, and the build cache
 // (scripts/build-cache.ts) accepts nothing but declarations in its dist/.

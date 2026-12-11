@@ -112,12 +112,12 @@ export interface PairRoomHost<S extends object> {
   setInfo(socket: S, info: PairInfo): void;
   send(socket: S, frame: Frame): void;
   close(socket: S, code: number, reason: string): void;
-  wake?(at: number): void;
+  wake?: ((at: number) => void) | undefined;
   /** when the platform last answered this socket's keepalive by itself, if it does (Cloudflare) */
-  keepaliveAt?(socket: S): number | null;
+  keepaliveAt?: ((socket: S) => number | null) | undefined;
   now(): number;
   /** the relay pass policy; without it every host is let in, as before */
-  readonly pass?: PassPolicy;
+  readonly pass?: PassPolicy | undefined;
 }
 
 const toHex = (bytes: Uint8Array) => Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
