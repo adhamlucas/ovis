@@ -18,9 +18,7 @@ const run = async (args: string[]): Promise<void> => {
 // packages/tsconfig.web.json and Bun's packages/tsconfig.bun.json hold the same files, less those that cannot run there,
 // and an app reaches a package only through its environment's project (a browser import of a Bun-only file fails).
 // A package moved to projects of its own has one per environment, <package>/tsconfig.web.json and tsconfig.bun.json
-// (packages/ghostty-wasm), which the shared two leave out and the apps of each environment reference.
-// A leaf package that already has a compiler flag the rest still lacks (scripts/guards/tsconfig-flags.json) is a
-// project of its own as well, packages/fap-link/tsconfig.bun.json with exactOptionalPropertyTypes, checked again beside its environments.
+// (packages/ghostty-wasm, packages/fap-link), which the shared two leave out and the apps of each environment reference.
 // The build starts with the vendor boundary, so importing it does not recheck upstream sources with the application's
 // noUncheckedIndexedAccess policy. Declarations only: the vendor's own config emits JavaScript, and the build cache
 // (scripts/build-cache.ts) accepts nothing but declarations in its dist/.

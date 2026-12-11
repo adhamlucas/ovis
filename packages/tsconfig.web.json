@@ -35,6 +35,7 @@
     "crypto/vendor/**",
     "crypto/fixtures/**",
     "**/package.json",
+    "fap-link/**",
     "ghostty-wasm/**",
     "hc/**",
     "protocol/desktop-command-listener.ts",

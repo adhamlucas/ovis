@@ -13,8 +13,8 @@
     "declaration": true,
     "emitDeclarationOnly": true,
     "rootDir": ".",
-    "outDir": "../../.tsbuild/fap-link",
-    "tsBuildInfoFile": "../../.tsbuild/fap-link.tsbuildinfo"
+    "outDir": "../../.tsbuild/fap-link-bun",
+    "tsBuildInfoFile": "../../.tsbuild/fap-link-bun.tsbuildinfo"
   },
   "include": [
     "**/*.ts"

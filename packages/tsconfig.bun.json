@@ -34,6 +34,7 @@
     "crypto/vendor/**",
     "crypto/fixtures/**",
     "**/package.json",
+    "fap-link/**",
     "ghostty-wasm/**",
     "mux/account-service-fake.ts",
     "account/**"

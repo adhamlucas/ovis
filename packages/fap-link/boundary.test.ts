@@ -20,9 +20,10 @@ function tracked(folder: string): string[] {
  * rest of the web reaches the link only through lib/fap, so it has no reason to name either.
  */
 function reachesLink(sources: readonly { file: string; code: string }[]): string[] {
-  // the app's manifest lists the package as its dependency: that is how the web may import it at all
-  const manifest = `${dirname(WEB)}/package.json`;
-  return sources.filter(({ file, code }) => !file.startsWith(LIB_FAP) && file !== manifest && /\/ws\/fap\b|fap-link/.test(code)).map(({ file }) => file);
+  // the app's manifest lists the package as its dependency, and its browser project references the package's: that is
+  // how the web may import it at all, and have the import checked
+  const allowed = [`${dirname(WEB)}/package.json`, `${dirname(WEB)}/tsconfig.web.json`];
+  return sources.filter(({ file, code }) => !file.startsWith(LIB_FAP) && !allowed.includes(file) && /\/ws\/fap\b|fap-link/.test(code)).map(({ file }) => file);
 }
 
 describe("the web's way to the agent link", () => {

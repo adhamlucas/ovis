@@ -1636,8 +1636,9 @@ describe("the server typecheck", () => {
     expect([options["lib"], options["types"], Object.keys(options).filter((name) => !["lib", "types", ...BUILD_OPTIONS].includes(name))], "Server code runs on Bun: tsconfig.server.json names ES2022 and Bun's types alone, so a server file that uses document or window fails. Without a lib of its own it takes tsconfig.json's DOM.")
       .toEqual([["ES2022"], ["bun"], []]);
     builds("tsconfig.server.json", options);
-    expect(referencesOf("tsconfig.server.json", config), `The vendor sources load the DOM library themselves: tsconfig.server.json reads their built declarations through the project reference, never the sources, and reaches the packages only through ${FLAVOR.bun}, built without the DOM.`)
-      .toEqual([VENDOR, FLAVOR.bun]);
+    const references = referencesOf("tsconfig.server.json", config);
+    expect([references.includes(VENDOR), references.includes(FLAVOR.bun), references.filter((reference) => reference !== VENDOR && !PACKAGE_PROJECTS.bun.includes(reference))], `The vendor sources load the DOM library themselves: tsconfig.server.json reads their built declarations through the project reference, never the sources, and reaches the packages only through their Bun projects (${FLAVOR.bun} and each package's own tsconfig.bun.json), built without the DOM.`)
+      .toEqual([true, true, []]);
   });
 
   it("reaches no file that loads the DOM library itself", () => {
