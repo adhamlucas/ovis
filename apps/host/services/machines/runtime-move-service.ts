@@ -9,7 +9,7 @@ import { agentLaunch } from "../../panes/agent-launch.ts";
 import { beginPersonResume, storedSessionOfLaunch } from "../../panes/session-resume.ts";
 import { freeAgentName } from "../../panes/agent-name.ts";
 import { agentPrompt, agentStart, HerdrError, layoutSetSplitRatio, paneGet, paneProcessInfo, paneRename, paneSendKeys, paneSplitForMove, sessionSnapshot, tabCreate, tabRename, workspaceCreate } from "../../herdr/client.ts";
-import { MOVE_LABEL, startCoreWire } from "../../herdr-core/core-wire.ts";
+import { startCoreWire } from "../../herdr-core/core-wire.ts";
 import { HcConnection } from "../../../../packages/hc/connection.ts";
 import { spawnHcConnect } from "../../herdr-core/hc-connect.ts";
 import { coreStartEnv, terminalEnvFor, userTerminalEnv } from "../../herdr-core/terminal-env.ts";
@@ -20,6 +20,7 @@ import { moveUnavailable, planMove, storeResume, type MoveFacts } from "./runtim
 import { MoveLockUnsafe, takeMoveLock, type MoveLockHandle } from "./runtime-move-lock.ts";
 import { journalStatus, runMove, setAsideJournal, settleJournal, switchedMove, type MoveDestination, type MoveSource } from "./runtime-move-run.ts";
 import type { SessionHistoryOptions } from "../../panes/session-history.ts";
+import { MOVE_LABEL } from "../../herdr-core/core-wire-parts.ts";
 
 const WAIT_LOOK_MS = 2_000;
 const FORCE_AFTER_MS = 3_000;

@@ -7,7 +7,7 @@ import { HerdrError, herdrRpc, paneGet, paneProcessInfo, paneRead, paneSendKeys,
 import { wireAt } from "../herdr/wire.ts";
 import { AGENT_INPUT_DRAFT_MESSAGE } from "../../../packages/protocol/submit-outcome.ts";
 import { claudeInputDraft, viewportShowsLive } from "../agents/claude/claude-input.ts";
-import { type AdapterOptions, DRAFT_HOLD_MS, paintedScreen, type SeenObserver, sessionLabeler, startCoreWire } from "./core-wire.ts";
+import { type AdapterOptions, type SeenObserver, sessionLabeler, startCoreWire } from "./core-wire.ts";
 import { SeenMarker } from "../../../packages/hc/seen-label.ts";
 import { AUTOMATIC_INPUT_FEATURE, encodeFrame, FRAME_AUTOMATIC_INPUT, FRAME_CLOSE, FRAME_DATA, HcConnection, HcError, type HcTransport, makeFrameReader } from "../../../packages/hc/connection.ts";
 import { MachineScopedConnection } from "./machine-scope.ts";
@@ -20,6 +20,7 @@ import { type HcTerminal, LAYOUT_DOC } from "../../../packages/hc/snapshot.ts";
 import { hermesLauncherArgv } from "../fixtures/hermes-installed-launcher.ts";
 import { opencodeRootSessions, opencodeSessionsTitled } from "../agents/opencode/opencode.ts";
 import { OPENCODE_LAST_SEEN_SOURCE } from "../../../packages/protocol/opencode-session.ts";
+import { DRAFT_HOLD_MS, paintedScreen } from "./core-wire-parts.ts";
 
 type Handler = (params: Record<string, unknown>) => unknown;
 

@@ -223,7 +223,7 @@ async function pasteImage(request: Request, hc: MachineHc): Promise<Response> {
   }
   const image = pastedImage({ contentType: contentType ?? "", dataBase64: dataBase64 ?? "", name }, HC_BYTES);
   const missing = { code: "pane_not_found", message: `pane ${paneId} not found` };
-  // another machine's terminal is no pane here (adapter.ts paneIdOf): nothing is sent to it
+  // another machine's terminal is no pane here (core-wire-parts.ts paneIdOf): nothing is sent to it
   if (onOtherMachine(paneId)) throw refusal(404, missing.code, missing.message);
   await offered(hc, "terminal.put");
   const put = await calling(() => hc.call("terminal.put", { terminal: paneId, name: image.name, data: image.data.toString("base64") }, CALL_MS), missing);
