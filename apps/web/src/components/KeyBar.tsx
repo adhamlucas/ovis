@@ -103,23 +103,23 @@ function holdKeyboardForTap(): void {
 }
 
 interface KeyProps {
-  disabled?: boolean;
+  disabled?: boolean | undefined;
   /**
    * live, so a press still keeps the focus where it is, but doing nothing (aria-disabled): a
    * disabled button would let the press move the focus, and end the composition it was guarding
    */
-  refused?: boolean;
+  refused?: boolean | undefined;
   command?: boolean;
   holdsKeyboard?: boolean;
   dataKey: string;
-  label?: string;
+  label?: string | undefined;
   pressed?: boolean;
-  latch?: "once" | "locked";
+  latch?: "once" | "locked" | undefined;
   expanded?: boolean;
   onPress: (repeat: boolean) => void;
-  onHoldEnd?: () => void;
+  onHoldEnd?: (() => void) | undefined;
   repeatable?: boolean;
-  holdScope?: string;
+  holdScope?: string | undefined;
   children: ReactNode;
 }
 
@@ -310,7 +310,7 @@ function swallowRestOfPress(): void {
  * and would clip it. A press anywhere outside it or its key, or Escape, closes it; its own keys keep
  * the focus where it is, as the bar's do, so the keyboard stays as it was.
  */
-function KeyPanel({ bar, anchorKey, label, className, dock, onTop, onClose, children }: { bar: HTMLElement; anchorKey: string; label: string; className: string; dock?: "right"; onTop?: (top: number | null) => void; onClose: () => void; children: ReactNode }) {
+function KeyPanel({ bar, anchorKey, label, className, dock, onTop, onClose, children }: { bar: HTMLElement; anchorKey: string; label: string; className: string; dock?: "right"; onTop?: ((top: number | null) => void) | undefined; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement | null>(null);
   const [place, setPlace] = useState<{ left: number; top: number } | null>(null);
   const anchor = useCallback(() => bar.querySelector<HTMLElement>(`[data-key="${anchorKey}"]`), [bar, anchorKey]);

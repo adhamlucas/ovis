@@ -47,7 +47,7 @@ const NODE_ICONS: Record<OmoRunNode["state"], ComponentType<LucideProps>> = {
  * keeps (Claude Code's task list, Codex's checklist: `plan`, read again while open) and its
  * background tasks. A Claude Code, OpenCode, pi or agy pane's tasks are its subagents or background tasks (`subagents`).
  */
-export function BackgroundTasks({ paneId, count, omo, subagents = false, plan = null, agentStatus, backgroundWait = false }: { paneId: string; count: number; omo: boolean; subagents?: boolean; plan?: PlanSummary | null; agentStatus?: AgentStatus; backgroundWait?: boolean }) {
+export function BackgroundTasks({ paneId, count, omo, subagents = false, plan = null, agentStatus, backgroundWait = false }: { paneId: string; count: number; omo: boolean; subagents?: boolean; plan?: PlanSummary | null; agentStatus?: AgentStatus | undefined; backgroundWait?: boolean }) {
   const t = useT();
   const { fetchPaneOmoActivity, fetchPanePlan } = useMachineApi();
   const machineId = useMachineId();

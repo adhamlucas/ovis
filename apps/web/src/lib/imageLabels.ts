@@ -15,7 +15,7 @@ export function labelsUpload(machineId: string, path: string): boolean {
 }
 
 /** How the box went from one text to the next: the edit it made, read from its selection, or an undo or redo. */
-export interface BoxEdit { readonly edit?: TextEdit; readonly history?: "undo" | "redo" }
+export interface BoxEdit { readonly edit?: TextEdit | undefined; readonly history?: "undo" | "redo" | undefined }
 
 /** Whether `edit` turns `before` into `after`. */
 function turns(before: string, after: string, { start, removed, inserted }: TextEdit): boolean {

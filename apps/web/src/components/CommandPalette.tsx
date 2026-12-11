@@ -67,7 +67,7 @@ interface PaletteAction {
   label: string;
   icon: ComponentType;
   shortcut?: ShortcutId;
-  detail?: string;
+  detail?: string | undefined;
   keepOpen?: boolean;
   run: () => void;
 }
@@ -84,7 +84,7 @@ interface FolderBrowse { directory: string; listing: DirectoryListing | null; er
 interface PaletteSectionView {
   id: string;
   heading: string;
-  machineName?: string;
+  machineName?: string | undefined;
   workspaceId?: string;
   machineId?: string;
   branch: string | null;
@@ -145,7 +145,7 @@ function PaletteFilters({ label, onKeyDown, children }: { label: string; onKeyDo
   return <div ref={row} className="palette-filters" role="radiogroup" aria-label={label} onKeyDown={onKeyDown}>{children}</div>;
 }
 
-function ShortcutHint({ shortcutId }: { shortcutId?: ShortcutId }) {
+function ShortcutHint({ shortcutId }: { shortcutId?: ShortcutId | undefined }) {
   const { settings } = useSettings();
   if (!shortcutId) return null;
   const keys = formatKeys(shortcutDisplayKeys(shortcutId, settings.shortcutOverrides));

@@ -30,7 +30,7 @@ export function indicatorGlyph(status: KnownStatus, style: HerdrIndicators): str
   return INDICATOR_GLYPH[style][status];
 }
 
-export function paneStatus(pane: { agent_status?: AgentStatus; background_wait?: true; turn_failed?: true }): KnownStatus {
+export function paneStatus(pane: { agent_status?: AgentStatus | undefined; background_wait?: true; turn_failed?: true }): KnownStatus {
   const known = knownStatus(pane.agent_status);
   if (pane.background_wait && known !== "working" && known !== "blocked") return "waiting";
   return pane.turn_failed && known === "idle" ? "failed" : known;

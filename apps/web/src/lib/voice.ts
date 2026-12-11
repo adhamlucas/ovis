@@ -333,7 +333,7 @@ export interface VoiceInputOptions {
   mode: VoiceMode;
   enabled: boolean;
   polish: boolean;
-  keywords?: () => string[];
+  keywords?: (() => string[]) | undefined;
   onText: (result: VoiceText) => void;
   onPartial?: (text: string) => void;
 }
