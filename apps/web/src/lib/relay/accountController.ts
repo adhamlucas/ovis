@@ -1,6 +1,6 @@
 import { importPublicKey } from "../../../../../packages/mux/relay-e2ee.ts";
 import type { RelayOffer } from "../../../../../packages/mux/relay-offer.ts";
-import { dropKnownPcs, keepKnownPcs, knownPcs } from "../account/knownPcs.ts";
+import { dropKnownPcs, keepKnownPcs } from "../account/knownPcs.ts";
 import { myPcs } from "../account/myPcs.ts";
 import { trySignInKey } from "../account/signInKey.ts";
 import { desktopAccount, desktopSignIn, DesktopSignInNotWanted } from "../account/desktop.ts";
@@ -27,14 +27,12 @@ import type { RelayShellMount } from "./shell.tsx";
 import { openRelayTransport, type RelayTransport } from "./transport.ts";
 import { accountMethods } from "./accountMethods.ts";
 import { ADMISSION_WAIT_MS, enrollOwned, type EnrollPorts } from "./enrollOwned.ts";
+import { FRESH_KEY_WAIT_MS, refreshAccount, type FreshRegistration, type ListedFor, type Reading, type Registering, type RefreshPorts } from "./accountRefresh.ts";
 
 export { ADMISSION_WAIT_MS, LINK_RETRY_MAX_MS } from "./enrollOwned.ts";
+export { FRESH_KEY_WAIT_MS } from "./accountRefresh.ts";
 
 const DIRECTORY_REFRESH_MS = 60_000;
-/** Bounded registration retries on later directory refreshes when fresh in-place sign-in hit a transient key-storage failure. */
-const FRESH_REGISTRATION_MAX_RETRIES = 3;
-/** How long freshSignIn waits at most for optional device-key registration before letting authorized PC removal proceed. */
-export const FRESH_KEY_WAIT_MS = 2_000;
 /**
  * `consent`: whose account the pairing was confirmed for. `signal`: the pairing in front of the person was cancelled.
  * From then on the enrollment sends nothing more to the PC or the account service and writes nothing: every step
@@ -109,14 +107,14 @@ export function createAccountController(mount: RelayShellMount, view: {
   let accountView: AccountView | null = accountService === null ? null : { kind: "signed-out", error: null };
   let directory: readonly DirectoryPc[] = [];
   /** `at`: when the account last answered; the rows of a failed read are aged to then, never past what it confirmed */
-  let listedFor: { readonly epoch: number; readonly projection: { readonly accountKey: string; readonly account: string; readonly registered: boolean }; readonly at: number; readonly openKey: SignInKey | null } | undefined;
+  let listedFor: ListedFor | undefined;
   let shownFor: AccountSession | undefined;
   let generation = 0;
   /** Bumped on local pairing changes (Forget / redraw) so an overlapping refresh re-reads pairings instead of publishing stale `paired: true`. */
   let deviceGeneration = 0;
-  let pendingFreshRegistration: { readonly session: AccountSession; attempts: number } | null = null;
+  let pendingFreshRegistration: FreshRegistration | null = null;
   /** Single in-flight sign-in key registration, coalesced per sign-in and bounded by an abortable deadline. */
-  let registering: { readonly session: AccountSession; readonly abort: AbortController; readonly run: Promise<SignInKey | null> } | null = null;
+  let registering: Registering | null = null;
   const cancelRegistration = (): void => {
     if (registering !== null) {
       registering.abort.abort(new DOMException("Sign-in registration cancelled", "AbortError"));
@@ -140,179 +138,30 @@ export function createAccountController(mount: RelayShellMount, view: {
    * drawn) goes on only while it is still this one.
    */
   let deletion: object | undefined;
-  let reading: { readonly epoch: number; readonly read: Promise<void> } | undefined;
+  let reading: Reading | undefined;
   let refreshTimer: ReturnType<typeof setInterval> | undefined;
   const changed = async (): Promise<void> => { await view.changed(); armRefresh(); };
-  const refresh = async (initial = false, forced = false, registrationJustTried?: AccountSession | "skip"): Promise<void> => {
-    if (reading?.epoch === generation || leaving || (deletion !== undefined && !initial && !forced) || accountService === null || (!initial && !forced && (!view.active() || accountView?.kind !== "signed-in"))) return;
-    const epoch = generation;
-    let current = accountView;
-    const live = (): boolean => epoch === generation;
-    let replaced = false;
-    // another sign-in took this read's place: the rows kept from the earlier one are not its to draw, not even
-    // when its own read then fails, so it starts from its heading alone, drawn now, and is read again
-    const replacedBy = async (next: AccountSession): Promise<void> => {
-      if (pendingFreshRegistration !== null && !sameSignIn(pendingFreshRegistration.session, next)) pendingFreshRegistration = null;
-      if (registering !== null && !sameSignIn(registering.session, next)) cancelRegistration();
-      directory = [];
-      listedFor = undefined;
-      accountView = { kind: "signed-in", provider: next.provider, pcs: null, error: null };
-      shownFor = undefined;
-      replaced = true;
-      await changed();
-    };
-    // the sign-in this read is for, once it is known: a read that fails lists the account's PCs it listed last (knownPcs)
-    let readFor: AccountSession | undefined;
-    const read = (async () => {
-      try {
-        const session = await account.session();
-        if (!live()) return;
-        if (session === undefined) { if (initial) { await changed(); return; } throw new SignedOutError(); }
-        // the rows on screen are another sign-in's (another tab signed in since they were read): they go before this
-        // read, a read of the front page's too, so its failure cannot draw them again under this one
-        const another = shownFor !== undefined && !sameSignIn(shownFor, session);
-        if (another) { directory = []; listedFor = undefined; }
-        // named before it is drawn: a confirm drawn from this view records whose account it speaks of
-        if (initial || another) {
-          accountView = { kind: "signed-in", provider: session.provider, pcs: null, error: null };
-          if (another) current = accountView;
-          shownFor = session;
-          await changed();
-          if (!live()) return;
-        }
-        shownFor = session;
-        readFor = session;
-        const listed = await account.forSignIn(session).listPcs();
-        const kept = await accountStore.get("signin_key");
-        // Never clear pendingFreshRegistration for another session here: an older refresh paused across freshSignIn
-        // must not erase the new session's pending retry before checking `still = await account.session()` below.
-        const matchesPending = pendingFreshRegistration !== null && sameSignIn(pendingFreshRegistration.session, session);
-        const keptMatches = kept !== undefined && kept.account === session.account && kept.sign_in_id === session.sign_in_id;
-        const canRegister = live() && registrationJustTried !== "skip" && (registrationJustTried === undefined || !sameSignIn(registrationJustTried, session));
-        let openKey: SignInKey | null = null;
-        if (keptMatches && kept.no !== null) {
-          openKey = kept;
-          if (matchesPending) pendingFreshRegistration = null;
-        } else if (canRegister && (matchesPending || keptMatches)) {
-          if (registering !== null && sameSignIn(registering.session, session)) {
-            // A registration for this sign-in is already in flight (e.g. from freshSignIn): publish the fetched
-            // directory now instead of starting a duplicate challenge or stalling behind it; applyRegisteredKey
-            // will upgrade account-open eligibility if that attempt succeeds for this sign-in.
-            openKey = null;
-          } else {
-            if (registering !== null && !sameSignIn(registering.session, session)) {
-              // Confirm `session` is still current before cancelling another sign-in's in-flight registration.
-              const active = await account.session();
-              if (!live()) return;
-              if (active === undefined) throw new SignedOutError();
-              if (!sameSignIn(active, session)) { await replacedBy(active); return; }
-            }
-            let started: Promise<SignInKey | null> | null = null;
-            if (matchesPending) {
-              // Cap retries for BOTH pre-pending and post-pending failures of a freshSignIn session.
-              const retry = pendingFreshRegistration!;
-              if (retry.attempts < FRESH_REGISTRATION_MAX_RETRIES) {
-                retry.attempts += 1;
-                started = startRegistration(session, retry).promise;
-              }
-            } else {
-              started = startRegistration(session).promise;
-            }
-            if (started !== null) {
-              let waitTimer: ReturnType<typeof setTimeout> | undefined;
-              openKey = await Promise.race([
-                started,
-                new Promise<null>((resolve) => { waitTimer = setTimeout(() => resolve(null), FRESH_KEY_WAIT_MS); }),
-              ]);
-              clearTimeout(waitTimer);
-            }
-          }
-        }
-        let devGen = deviceGeneration;
-        let devices = await store.list();
-        const key = await accountStore.key();
-        if (!live()) return;
-        // the answer was on its way while another tab stored another sign-in, or none: it is not drawn
-        let still = await account.session();
-        if (!live()) return;
-        if (still === undefined) throw new SignedOutError();
-        if (!sameSignIn(still, session)) { await replacedBy(still); return; }
-        // local pairings changed (e.g. Forget) while awaiting key/session/list: re-read before publishing
-        while (live() && deviceGeneration !== devGen) {
-          devGen = deviceGeneration;
-          devices = await store.list();
-          if (!live()) return;
-          still = await account.session();
-          if (!live()) return;
-          if (still === undefined) throw new SignedOutError();
-          if (!sameSignIn(still, session)) { await replacedBy(still); return; }
-        }
-        if (!live()) return;
-        // Now verified that `session` is still the current stored session: any stale retry for an older session can go.
-        if (pendingFreshRegistration !== null && !sameSignIn(pendingFreshRegistration.session, still)) pendingFreshRegistration = null;
-        directory = listed;
-        const at = accountNow();
-        const projection = { accountKey: key.public_spki, account: session.account, registered: openKey !== null };
-        listedFor = { epoch, projection, at, openKey };
-        accountView = { kind: "signed-in", provider: session.provider, error: null, pcs: myPcs(listed, devices, { now: at, ...projection, outdated: view.outdated() }) };
-        keepKnownPcs(session.account, accountView.pcs ?? []);
-        sendQueuedAdds({ service: account, store: accountStore, account: session.account }).catch((error: unknown) => console.warn("Ovis: kept adds could not be sent", error instanceof Error ? error.name : error));
-      } catch (error) {
-        if (!live()) return;
-        if (error instanceof SignedOutError) {
-          let readOk = true;
-          const next = await account.session().catch(() => { readOk = false; return undefined; });
-          if (!live()) return;
-          if (next !== undefined) { await replacedBy(next); return; }
-          if (readOk) {
-            pendingFreshRegistration = null;
-            cancelRegistration();
-            directory = [];
-            dropKnownPcs();
-            accountView = { kind: "signed-out", error: t("Your sign-in ended. Sign in again to see every PC of your account.") };
-          } else {
-            // Storage read failed while checking whether another session replaced this one: preserve any pending
-            // fresh-sign-in retry and keep the signed-in view so the next refresh can recover once storage answers.
-            console.warn("Ovis: could not confirm whether the sign-in ended because session storage could not be read");
-            if (accountView?.kind === "signed-in") {
-              accountView = { ...accountView, error: t("The account service could not be reached. The PCs this device is paired with still work.") };
-            }
-          }
-        } else {
-          console.warn("Ovis: the account's PCs could not be read", error instanceof Error ? error.name : error);
-          let devGen = deviceGeneration;
-          let devices = await store.list();
-          // another tab may have stored another sign-in after the service's own check of this one: its heading, not these rows
-          let now = readFor === undefined ? undefined : await account.session().catch(() => undefined);
-          if (!live()) return;
-          if (now !== undefined && readFor !== undefined && !sameSignIn(now, readFor)) { await replacedBy(now); return; }
-          while (live() && deviceGeneration !== devGen) {
-            devGen = deviceGeneration;
-            devices = await store.list();
-            now = readFor === undefined ? undefined : await account.session().catch(() => undefined);
-            if (!live()) return;
-            if (now !== undefined && readFor !== undefined && !sameSignIn(now, readFor)) { await replacedBy(now); return; }
-          }
-          if (!live()) return;
-          const kept = current?.kind === "signed-in" && current.pcs !== null && listedFor?.epoch === epoch
-            ? myPcs(directory, devices, { now: listedFor.at, ...listedFor.projection, outdated: view.outdated() })
-            : current?.kind === "signed-in" && current.pcs !== null ? current.pcs : myPcs([], devices, { now: Date.now(), outdated: view.outdated() });
-          const known = readFor === undefined ? [] : knownPcs(readFor.account);
-          // what is kept now replaces what an earlier failed read had, even none (another tab's read may have emptied it)
-          if (accountView?.kind === "signed-in") {
-            const { known: _earlier, ...view } = accountView;
-            accountView = { ...view, pcs: kept, ...(known.length > 0 ? { known } : {}), error: t("The account service could not be reached. The PCs this device is paired with still work.") };
-          }
-        }
-      }
-      if (live()) await changed();
-    })().finally(() => { if (reading?.read === read) reading = undefined; });
-    reading = { epoch, read };
-    await read;
-    // read whatever screen is up: a confirm drawn meanwhile waits for this sign-in's directory, and a Pair press that
-    // found another sign-in reads that one's before anything is paired
-    if (replaced) await refresh(initial, true, registrationJustTried === "skip" ? "skip" : undefined);
+  // what a read of the account (accountRefresh.ts) reads and writes of this controller, whose state it stays: each
+  // property of `state` reads or writes the variable here at the moment the read uses it
+  const refreshPorts: RefreshPorts = {
+    store: { list: () => store.list() }, enabled: accountService !== null,
+    session: () => account.session(), listPcs: (session) => account.forSignIn(session).listPcs(),
+    signInKey: () => accountStore.get("signin_key"), accountKey: () => accountStore.key(),
+    sendQueuedAdds: (signedIn) => sendQueuedAdds({ service: account, store: accountStore, account: signedIn }),
+    view: { active: () => view.active(), outdated: () => view.outdated() }, changed, cancelRegistration,
+    startRegistration: (session, retry) => startRegistration(session, retry),
+    state: {
+      get accountView() { return accountView; }, set accountView(next) { accountView = next; },
+      get directory() { return directory; }, set directory(next) { directory = next; },
+      get listedFor() { return listedFor; }, set listedFor(next) { listedFor = next; },
+      get shownFor() { return shownFor; }, set shownFor(next) { shownFor = next; },
+      get pendingFreshRegistration() { return pendingFreshRegistration; }, set pendingFreshRegistration(next) { pendingFreshRegistration = next; },
+      get reading() { return reading; }, set reading(next) { reading = next; },
+      get generation() { return generation; }, get deviceGeneration() { return deviceGeneration; }, get registeringFor() { return registering === null ? null : registering.session; },
+      get leaving() { return leaving; }, get deleting() { return deletion !== undefined; },
+    },
   };
+  const refresh = (initial = false, forced = false, registrationJustTried?: AccountSession | "skip"): Promise<void> => refreshAccount(refreshPorts, initial, forced, registrationJustTried);
   /** The rows drawn again from the directory last read and the PCs stored now, with nothing sent to the account service. */
   const redraw = async (): Promise<void> => {
     deviceGeneration += 1;
