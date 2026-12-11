@@ -1,7 +1,7 @@
 import { AgentNews } from "./agent-news.ts";
 import { authenticatedWebSocket } from "../../platform/remote-websocket.ts";
 import { randomBytes, randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, unlinkSync } from "node:fs";
 import { hostname } from "node:os";
 import { basename, join } from "node:path";
 import { accountAddRelay, LOCAL_MACHINE, pcServerId, WINDOW_PC_GRACE_MS, windowPcId, type AccountAddRelay, type AccountAddTarget, type HerdrIdentity, type RemoteOvis, type Machine, type SetupStepCode, type MachineEvent, type MachineSettings, type PcInstallJob, type PcInstallRequest, type PcUpdateAll, type PcUpdateOffer, type SetupAction, type SetupJob, type SetupProgress, type SetupRequest, type SshTarget } from "../../../../packages/protocol/machines.ts";
@@ -27,9 +27,8 @@ import { decodeOffer, SERVER_ID_PATTERN, isWssOrigin, type RelayOffer } from "..
 import { offerFromCode, TypedCodeError } from "../../../../packages/mux/relay-code-offer.ts";
 import { TailnetPcError, TailnetPcs, type TailnetPcsOptions } from "./tailnet-pcs.ts";
 import { sshCandidates, type SshCandidatesOptions } from "./ssh-candidates.ts";
-import { followOwnUpdate, offerFromStatus, readOwnStatus, OwnUpdateCancelled } from "./pc-update.ts";
-import { appRelease, INSTALLER, PcInstaller, type InstallConnect } from "./pc-install.ts";
-import { CHANGED_OFFER, MachineActionRequired, setupStepWords } from "./machine-setup.ts";
+import { PcInstaller, type InstallConnect } from "./pc-install.ts";
+import { MachineActionRequired, setupStepWords } from "./machine-setup.ts";
 import { type PrepareManager, prepareRun } from "./prepare-run.ts";
 import { type OwnUpdateManager, ownUpdateOffer, runOwnUpdate } from "./own-update.ts";
 import { MachineSetups, type SetupOptions, type SetupPorts } from "./machines-setup.ts";
@@ -37,6 +36,7 @@ import { freePort, openWebForward } from "./port-forward.ts";
 import { AccountPcError, accountPcOffer } from "./account-pc-offer.ts";
 import { warmSshAddresses } from "./ssh-address.ts";
 import { readMoveOffer } from "./remote-move.ts";
+import { MachineUpdates, type UpdateState } from "./machines-updates.ts";
 
 import { TargetAccountPcError, WINDOW_SIGN_MS, type RelaySocket } from "../../../../packages/mux/relay-channel.ts";
 import { verifyRelayProof } from "../../relay/auth-proof.ts";
@@ -48,7 +48,7 @@ import { relayClock } from "../../relay/clock.ts";
 import type { HcMachine, MachineBridge } from "../../herdr-core/machine-bridge.ts";
 import { AccountAddChannel } from "./account-add-channel.ts";
 import { addressBootId, addressOrigin, AddressPcError, AddressPcRefused, checkAddressTarget, loadAddressPcToken, openAddressPcForward, pairAddressPc, removeAddressPcToken, saveAddressPcToken } from "./address-pc.ts";
-import { ACCOUNT_ADD_OLD_OVIS, ACCOUNT_PC_CHECK_CACHE_MAX, ACCOUNT_PC_CHECK_WINDOW_MS, ACCOUNT_PC_CHECKS_PER_WINDOW, ACCOUNT_PC_MS, ACCOUNT_PC_NEGATIVE_CACHE_MS, AccountAddError, accountAddTarget, accountPcFailure, ADDRESS_PC_UPDATES, DEFAULT_SESSION_ONLY, DEFAULT_SETTINGS, DEMANDED_RETRY_INTERVAL_MS, forAlerts, HC_MACHINE_MANAGED, type HeldAccountPc, INSTALL_FROM_CARD, type JobState, MOVE_OFFER_MS, NOT_BRIDGE_APPROVED, NOT_CONNECT_APPROVED, olderOrderRead, OWN_CHECK_WAIT_MS, OWN_UPDATE_POLL_MS, OWN_UPDATE_START_MS, OWN_UPDATES_AT_ONCE, pastThisApp, PcUpdateRefused, RELAY_FOUND_MS, RELAY_PC_UPDATES, type Runtime, savedOrigin, SETUP_JOBS_AT_ONCE, snapshotAfterStatus, SOURCE_CHECK_INTERVAL_MS, type SourceCheck, type SourceProof, type StoredMachine, TERMINAL, viewOnlyFrom, waitsOnApproval, type WindowChallenge, WindowPcError, WindowSignatureTimeout, type WindowSigner } from "./machines-parts.ts";
+import { ACCOUNT_ADD_OLD_OVIS, ACCOUNT_PC_CHECK_CACHE_MAX, ACCOUNT_PC_CHECK_WINDOW_MS, ACCOUNT_PC_CHECKS_PER_WINDOW, ACCOUNT_PC_MS, ACCOUNT_PC_NEGATIVE_CACHE_MS, AccountAddError, accountAddTarget, accountPcFailure, DEFAULT_SETTINGS, DEMANDED_RETRY_INTERVAL_MS, forAlerts, HC_MACHINE_MANAGED, type HeldAccountPc, type JobState, MOVE_OFFER_MS, olderOrderRead, OWN_CHECK_WAIT_MS, OWN_UPDATE_POLL_MS, OWN_UPDATE_START_MS, OWN_UPDATES_AT_ONCE, RELAY_FOUND_MS, type Runtime, savedOrigin, SETUP_JOBS_AT_ONCE, snapshotAfterStatus, SOURCE_CHECK_INTERVAL_MS, type SourceCheck, type SourceProof, type StoredMachine, TERMINAL, viewOnlyFrom, waitsOnApproval, type WindowChallenge, WindowPcError, WindowSignatureTimeout, type WindowSigner } from "./machines-parts.ts";
 
 export { ACCOUNT_PC_CHECK_WINDOW_MS, ACCOUNT_PC_CHECKS_PER_WINDOW, AccountAddError, accountAddTarget, accountPcFailure, actionStep, DEMANDED_RETRY_INTERVAL_MS, type JobState, olderOrderRead, OWN_UPDATE_START_MS, OWN_UPDATES_AT_ONCE, paneAfterStatus, PcUpdateRefused, type Runtime, SOURCE_CHECK_INTERVAL_MS, type SourceProof, WindowPcError } from "./machines-parts.ts";
 export { AgentNews, bridgeAgentNews } from "./agent-news.ts";
@@ -89,6 +89,15 @@ export class MachineManager {
   private preferences: MachineSettings = { ...DEFAULT_SETTINGS };
   private autoChain: Promise<void> = Promise.resolve();
   private autoQueued = new Set<string>();
+  /** The updates group (machines-updates.ts): it reads this manager's state and members at the moment it needs each. */
+  private readonly updates = new MachineUpdates(this.updatesState, {
+    stopped: () => this.stopped, emit: () => this.emit(), settings: () => this.settings(), stateDir: () => this.stateDir, settingsPath: () => this.settingsPath, installer: () => this.installer,
+    ownOfferMs: () => this.ownOfferMs, ownUpdatePollMs: () => this.ownUpdatePollMs, ownUpdateStartMs: () => this.ownUpdateStartMs, ownUpdateCheckMs: () => this.ownUpdateCheckMs,
+    mayConnect: (runtime) => this.mayConnect(runtime), mayManageBridge: (runtime) => this.mayManageBridge(runtime), updateRunning: (runtime) => this.updateRunning(runtime),
+    mayStartOwn: (runtime) => this.mayStartOwn(runtime), ownRunning: () => this.ownRunning(), queueOwn: (...args) => this.queueOwn(...args),
+    setup: (...args) => this.setup(...args), install: (...args) => this.install(...args), cancelJob: (...args) => this.cancelJob(...args),
+    updateOffer: (runtime) => this.updateOffer(runtime), updateOwn: (...args) => this.updateOwn(...args), updateBridge: (...args) => this.updateBridge(...args), nextOwn: () => this.nextOwn(),
+  });
   private emitTimer?: ReturnType<typeof setTimeout>;
   private bootId?: string;
   private localFinishEpoch?: () => string;
@@ -401,67 +410,16 @@ export class MachineManager {
       return snapshot === machine.snapshot ? machine : { ...machine, snapshot };
     });
   }
-  private updateOffer(runtime: Runtime): PcUpdateOffer | null {
-    const machine = runtime.machine;
-    // a disabled PC is not this app's to touch: updating it would connect it again (setup enables what it connects)
-    if (machine.kind === "hc" || !machine.enabled) return null;
-    if (machine.state === "connected") {
-      if (!runtime.ownOffer) return null;
-      const offer = { ...runtime.ownOffer, revision: runtime.offerRevision ?? null };
-      // an SSH PC on a release newer than this app is refused by it (a newer bridge): updating it would cut it off from here
-      const past = machine.kind === "ssh" ? pastThisApp(offer) : null;
-      return past ? { ...offer, updatable: false, reason: past } : offer;
-    }
-    const own = machine.remote_ovis;
-    const fix = runtime.installFix;
-    if (machine.kind === "ssh" && own && !own.updatable && fix && machine.target && sameSshSession(fix.target, machine.target)) {
-      const release = appRelease();
-      // it ends with this app's setup there, which needs the same approvals as an update
-      // a restart then updates it to the release its own Ovis offers: never one newer than this app
-      const unapproved = (machine.target.session ? DEFAULT_SESSION_ONLY : null) ?? (fix.mode === "restart" ? pastThisApp({ updatable: true, latest_version: own.latest_version }) : null) ?? (!this.mayConnect(runtime) ? NOT_CONNECT_APPROVED : !this.mayManageBridge(runtime) ? NOT_BRIDGE_APPROVED : null);
-      return { how: "install", current_version: own.version, latest_version: fix.mode === "replace" ? release.slice(1) : own.latest_version, updatable: !unapproved, reason: unapproved,
-        ...(fix.mode === "restart" ? { revision: runtime.remoteRevision ?? null } : {}),
-        steps: fix.mode === "replace"
-          ? [`Stop the Ovis server started by hand on that PC (process ${fix.pid}); its settings and data stay.`, `Install Ovis ${release} there with its official installer (install.sh at ${release}, as ${INSTALLER} gives it), as a herdr plugin that updates itself; an Ovis already installed there is started and updated instead.`, "As when it is run by hand, the installer adds what is missing for this account only (herdr, Bun 1.4 or newer, which may add itself to the shell's startup file), and serves Ovis to the tailnet when Tailscale runs there. Where herdr is not running, it starts it and has a user service start it again (ovis-herdr on Linux, only where this account's lingering is on or it can turn it on without a password; a LaunchAgent on a Mac).", "Start it and connect to it. herdr and its sessions keep running."]
-          : [`Restart that PC's Ovis (process ${fix.pid}) through its own launcher (its herdr plugin or user service), so it runs the supervisor that installs updates.`, `Then have it install its update${own.latest_version ? ` v${own.latest_version}` : ""}. herdr and its sessions keep running.`] };
-    }
-    if (machine.kind === "ssh" && own) {
-      // its own update runs through this app's setup there, which needs the same approvals as a bridge update
-      const unapproved = !own.updatable ? null : pastThisApp(own) ?? (!this.mayConnect(runtime) ? NOT_CONNECT_APPROVED : !this.mayManageBridge(runtime) ? NOT_BRIDGE_APPROVED : null);
-      return { how: "own", current_version: own.version, latest_version: own.latest_version, updatable: own.updatable && !unapproved, reason: unapproved ?? own.reason, revision: runtime.remoteRevision ?? null };
-    }
-    if (machine.kind === "ssh" && machine.action_required === "update_bridge") {
-      if (!this.mayConnect(runtime)) return { how: "bridge", current_version: null, latest_version: null, updatable: false, reason: NOT_CONNECT_APPROVED };
-      const approved = this.mayManageBridge(runtime);
-      return { how: "bridge", current_version: null, latest_version: null, updatable: approved, reason: approved ? null : NOT_BRIDGE_APPROVED };
-    }
-    return null;
+  /** The fields the updates group (machines-updates.ts) shares with the rest of the manager, each read from its field at every use. */
+  private get updatesState(): UpdateState {
+    return Object.defineProperties({}, {
+      machines: { get: () => this.machines }, jobs: { get: () => this.jobs }, updateQueued: { get: () => this.updateQueued }, autoQueued: { get: () => this.autoQueued },
+      ownViaSetup: { get: () => this.ownViaSetup }, ownWaiting: { get: () => this.ownWaiting }, preferences: { get: () => this.preferences },
+      autoChain: { get: () => this.autoChain, set: (chain: Promise<void>) => { this.autoChain = chain; } },
+    }) as UpdateState;
   }
-  private watchOwnOffer(runtime: Runtime, generation: number): void {
-    const target = runtime.machine.target;
-    const own = runtime.machine.kind === "relay" || runtime.machine.kind === "address" || runtime.machine.kind === "ssh" && !!target && !!runtime.ownOvisAt && sameSshSession(runtime.ownOvisAt, target);
-    if (!own) return;
-    const read = async () => {
-      const endpoint = runtime.endpoint;
-      if (runtime.offerReading === generation || !endpoint || generation !== runtime.generation || this.stopped) return;
-      runtime.offerReading = generation;
-      let offer: PcUpdateOffer | null = null;
-      let revision: string | undefined;
-      // a server too old to answer the bridge token here offers nothing
-      try {
-        const status = await readOwnStatus(endpoint);
-        offer = offerFromStatus(status);
-        if (offer && typeof status?.latest_revision === "string") revision = status.latest_revision;
-      } catch { }
-      finally { if (runtime.offerReading === generation) runtime.offerReading = undefined; }
-      if (generation !== runtime.generation || this.stopped) return;
-      runtime.offerRevision = revision;
-      if (JSON.stringify(offer) !== JSON.stringify(runtime.ownOffer ?? null)) { runtime.ownOffer = offer; this.emit(); }
-    };
-    void read();
-    runtime.offerTimer = setInterval(() => void read(), this.ownOfferMs);
-    runtime.offerTimer.unref();
-  }
+  private updateOffer(runtime: Runtime): PcUpdateOffer | null { return this.updates.updateOffer(runtime); }
+  private watchOwnOffer(runtime: Runtime, generation: number): void { this.updates.watchOwnOffer(runtime, generation); }
   finishEnded(pc: string, epoch: string): boolean {
     if (pc === LOCAL_MACHINE) {
       const current = this.localFinishEpoch?.() ?? this.local.snapshot?.finish_epoch;
@@ -598,93 +556,17 @@ export class MachineManager {
   }
   job(id: string): SetupJob | undefined { return this.jobs.get(id)?.public; }
   settings(): MachineSettings { return { ...this.preferences, ...(this.setAside.length > 0 ? { set_aside: [...this.setAside] } : {}) }; }
-  updateSettings(patch: Record<string, unknown>): MachineSettings {
-    if (patch["auto_update_bridges"] !== undefined) {
-      if (typeof patch["auto_update_bridges"] !== "boolean") throw new Error("auto_update_bridges must be boolean");
-      this.preferences.auto_update_bridges = patch["auto_update_bridges"];
-    }
-    mkdirSync(this.stateDir, { recursive: true, mode: 0o700 });
-    const tmp = this.settingsPath + ".tmp";
-    writeFileSync(tmp, JSON.stringify(this.preferences), { mode: 0o600 });
-    renameSync(tmp, this.settingsPath);
-    return this.settings();
-  }
-  /**
-   * Update a PC's bridge now, without a dialog: the tap (or the app update) is the approval,
-   * and SSH uses the PC's saved key only. A PC that needs a password fails with the reason,
-   * and its dialog stays the way in.
-   */
-  updateBridge(id: string, scheduled = false, expectedRevision?: string): SetupJob {
-    const runtime = this.machines.get(id);
-    if (!runtime) throw new Error("PC not found");
-    if (runtime.machine.kind === "relay") throw new Error(RELAY_PC_UPDATES);
-    if (runtime.machine.kind === "address") throw new Error(ADDRESS_PC_UPDATES);
-    if (runtime.machine.kind === "hc") throw new Error(HC_MACHINE_MANAGED);
-    // its own Ovis updating itself: a bridge update would disconnect it and take over its progress
-    if (runtime.ownJob) throw new PcUpdateRefused("This PC is already updating.");
-    if (!this.mayConnect(runtime)) throw new MachineActionRequired("Connect this machine first", "connect");
-    // A saved herdr machine connected without bridge approval reviews the update in its dialog;
-    // an unattended update would also record that approval for later automatic updates.
-    if (!this.mayManageBridge(runtime)) throw new MachineActionRequired("Review the bridge update for this machine", "update_bridge");
-    if (!scheduled) runtime.updateCancelled = false;
-    const past = pastThisApp(runtime.machine.remote_ovis);
-    if (past) throw new PcUpdateRefused(past);
-    const revision = expectedRevision ?? runtime.remoteRevision;
-    return this.setup({ ...runtime.machine.target!, machine_id: id, update_remote: true }, { auto: true, ...(revision ? { expectedRevision: revision } : {}) });
-  }
-  update(id: string, shown?: string): { job_id: string } {
-    const runtime = this.machines.get(id);
-    if (!runtime) throw new Error("PC not found");
-    if (this.updateRunning(runtime)) throw new PcUpdateRefused("This PC is already updating.");
-    const offer = this.updateOffer(runtime);
-    if (!offer) throw new PcUpdateRefused(runtime.machine.state === "connected" ? "This PC's Ovis is up to date." : "This PC is not connected; its update is offered once it is.");
-    if (!offer.updatable) throw new PcUpdateRefused(offer.reason ?? "This PC cannot take its update from here.");
-    // the release the person saw: one the PC offers instead since is shown first, never installed unseen
-    if (shown !== undefined && typeof offer.revision === "string" && shown !== offer.revision) throw new PcUpdateRefused("That PC offers another release now than the one shown. Look at it again, then update.");
-    if (offer.how === "install") return { job_id: this.install({ machine_id: id }, shown ?? offer.revision ?? undefined).id };
-    if (runtime.machine.state === "connected") return { job_id: this.updateOwn(runtime, shown ?? offer.revision ?? undefined) };
-    return { job_id: this.updateBridge(id, false, shown ?? offer.revision ?? undefined).id };
-  }
+  updateSettings(patch: Record<string, unknown>): MachineSettings { return this.updates.updateSettings(patch); }
+  updateBridge(id: string, scheduled = false, expectedRevision?: string): SetupJob { return this.updates.updateBridge(id, scheduled, expectedRevision); }
+  update(id: string, shown?: string): { job_id: string } { return this.updates.update(id, shown); }
   install(request: PcInstallRequest, shown?: string): PcInstallJob { return this.setups.install(request, shown); }
   installJob(id: string): PcInstallJob | undefined { return this.installer.job(id); }
   cancelInstall(id: string): void { this.installer.cancel(id); }
   resolveFor(body: unknown): Promise<void> { return this.setups.resolveFor(body); }
   private installConnect: InstallConnect = (request) => this.setups.installConnect(request);
   private showInstall(job: PcInstallJob): void { this.setups.showInstall(job); }
-  updateAll(ownWindow = false): PcUpdateAll {
-    const result: PcUpdateAll = { started: [], queued: [], skipped: [] };
-    for (const runtime of this.machines.values()) {
-      if (!ownWindow && runtime.windowKey) continue;
-      const id = runtime.machine.id;
-      const offer = this.updateOffer(runtime);
-      if (!offer) continue;
-      if (this.updateRunning(runtime)) { result.skipped.push({ machine_id: id, reason: "This PC is already updating." }); continue; }
-      if (!offer.updatable) { result.skipped.push({ machine_id: id, reason: offer.reason ?? "This PC cannot take its update from here." }); continue; }
-      // an install over SSH changes more on that PC than an update (its steps say what): its card starts it, once read
-      if (offer.how === "install") { result.skipped.push({ machine_id: id, reason: INSTALL_FROM_CARD }); continue; }
-      const own = runtime.machine.state === "connected" || offer.how === "own";
-      const shown = offer.revision ?? undefined;
-      try {
-        if (own && this.mayStartOwn(runtime)) { result.started.push({ machine_id: id, job_id: this.startOwn(runtime, shown) }); continue; }
-        if (own) this.queueOwn(runtime, shown); else this.queueUpdate(runtime);
-        result.queued.push(id);
-      } catch (error) { result.skipped.push({ machine_id: id, reason: error instanceof Error ? error.message : String(error) }); }
-    }
-    this.emit();
-    return result;
-  }
-  cancelUpdate(id: string): boolean {
-    const runtime = this.machines.get(id);
-    if (!runtime) throw new Error("PC not found");
-    if (runtime.ownJob) { runtime.ownJob.asked = true; runtime.ownJob.abort.abort(); return true; }
-    const install = this.installer.runningFor(id);
-    if (install) { this.installer.cancel(install.id); return true; }
-    if (this.updateQueued.delete(id)) { runtime.machine.updating = null; this.emit(); return true; }
-    const job = [...this.jobs.values()].find((j) => j.runtime === runtime && j.update && !TERMINAL.has(j.public.phase));
-    if (job) { this.cancelJob(job.public.id, false, true); return true; }
-    if (this.autoQueued.has(id)) { runtime.updateCancelled = true; return true; }
-    return false;
-  }
+  updateAll(ownWindow = false): PcUpdateAll { return this.updates.updateAll(ownWindow); }
+  cancelUpdate(id: string): boolean { return this.updates.cancelUpdate(id); }
   private dropUpdate(runtime: Runtime): void {
     runtime.ownJob?.abort.abort();
     const install = this.installer.runningFor(runtime.machine.id);
@@ -698,93 +580,14 @@ export class MachineManager {
     return this.ownRunning() < OWN_UPDATES_AT_ONCE && (runtime.machine.state === "connected" || this.ownViaSetup.size < SETUP_JOBS_AT_ONCE - 1);
   }
   private ownRunning(): number { let running = this.ownViaSetup.size; for (const runtime of this.machines.values()) if (runtime.ownJob || this.installer.runningFor(runtime.machine.id)) running++; return running; }
-  private startOwn(runtime: Runtime, shown?: string): string {
-    if (runtime.machine.state === "connected") return this.updateOwn(runtime, shown);
-    const id = runtime.machine.id;
-    this.ownViaSetup.add(id);
-    const release = () => { this.ownViaSetup.delete(id); this.nextOwn(); };
-    try {
-      const job = this.updateBridge(id, false, shown);
-      void (this.jobs.get(job.id)?.finished ?? Promise.resolve()).finally(release);
-      return job.id;
-    } catch (error) { release(); throw error; }
-  }
   private queueOwn(runtime: Runtime, shown?: string): void {
     const token = Symbol(runtime.machine.id);
     this.updateQueued.set(runtime.machine.id, token);
     this.ownWaiting.push({ id: runtime.machine.id, shown, token });
     runtime.machine.updating = { job_id: "", step: "Waiting for the PCs before it to finish updating…", progress: null, queued: true };
   }
-  private nextOwn(): void {
-    for (let i = 0; !this.stopped && this.ownRunning() < OWN_UPDATES_AT_ONCE && i < this.ownWaiting.length;) {
-      const { id, shown, token } = this.ownWaiting[i]!;
-      const runtime = this.machines.get(id);
-      if (runtime && this.updateQueued.get(id) === token && !this.mayStartOwn(runtime)) { i++; continue; }
-      this.ownWaiting.splice(i, 1);
-      if (this.updateQueued.get(id) !== token || !runtime) continue;
-      this.updateQueued.delete(id);
-      runtime.machine.updating = null;
-      const offer = this.updateOffer(runtime);
-      if (!offer?.updatable || this.updateRunning(runtime) || offer.how === "install" || !(runtime.machine.state === "connected" || offer.how === "own")) continue;
-      // the release it was queued for: another one on offer by its turn is told, never installed unseen
-      if (shown !== undefined && typeof offer.revision === "string" && offer.revision !== shown) { runtime.machine.update_error = CHANGED_OFFER; continue; }
-      try { this.startOwn(runtime, shown); } catch (error) { runtime.machine.update_error = error instanceof Error ? error.message : String(error); }
-    }
-    this.emit();
-  }
-  private queueUpdate(runtime: Runtime): void {
-    const id = runtime.machine.id;
-    const shown = this.updateOffer(runtime)?.revision ?? undefined;
-    const token = Symbol(id);
-    this.updateQueued.set(id, token);
-    runtime.machine.updating = { job_id: "", step: "Waiting for the PCs before it to finish updating…", progress: null, queued: true };
-    this.autoChain = this.autoChain.then(async () => {
-      if (this.updateQueued.get(id) !== token || this.stopped || this.machines.get(id) !== runtime) return;
-      this.updateQueued.delete(id);
-      runtime.machine.updating = null;
-      const offer = this.updateOffer(runtime);
-      if (!offer?.updatable || runtime.machine.state === "connected" || this.updateRunning(runtime)) { this.emit(); return; }
-      if (shown !== undefined && typeof offer.revision === "string" && offer.revision !== shown) { runtime.machine.update_error = CHANGED_OFFER; this.emit(); return; }
-      try { const job = this.updateBridge(id, false, shown); await this.jobs.get(job.id)?.finished; }
-      catch (error) { runtime.machine.update_error = error instanceof Error ? error.message : String(error); this.emit(); }
-    });
-  }
-  private updateOwn(runtime: Runtime, shown?: string): string {
-    const id = randomUUID();
-    const abort = new AbortController();
-    runtime.ownJob = { id, abort };
-    runtime.machine.update_error = null;
-    // only this PC, at the address it had when asked: a PC removed, replaced or moved meanwhile is not asked
-    const target = runtime.machine.target;
-    const same = () => this.machines.get(runtime.machine.id) === runtime && (!target || !!runtime.machine.target && sameSshSession(target, runtime.machine.target));
-    const revision = shown ?? runtime.offerRevision;
-    const show = (step: string) => {
-      if (runtime.ownJob?.id !== id) return;
-      runtime.machine.updating = { job_id: id, step, progress: null, ovis: true };
-      this.emit();
-    };
-    show("Asking this PC's own Ovis to update itself…");
-    const finished = followOwnUpdate({
-      cancelled: () => !this.stopped && runtime.ownJob?.asked === true,
-      endpoint: () => same() && runtime.machine.enabled && runtime.machine.state === "connected" ? runtime.endpoint : undefined,
-      revision,
-      refused: () => !same() ? "This PC was removed or moved to another address, so its update is no longer followed." : runtime.machine.state === "error" ? runtime.machine.error ?? "This PC stopped reconnecting." : null,
-      signal: abort.signal, onStep: show,
-      pollMs: this.ownUpdatePollMs, startMs: this.ownUpdateStartMs, checkMs: this.ownUpdateCheckMs,
-    }).then(() => {
-      if (runtime.offerRevision === revision) { runtime.ownOffer = null; runtime.offerRevision = undefined; }
-    }, (error: unknown) => {
-      if (!this.stopped && (!abort.signal.aborted || (error instanceof OwnUpdateCancelled && error.there !== "none"))) runtime.machine.update_error = error instanceof Error ? error.message : String(error);
-    }).finally(() => {
-      if (runtime.ownJob?.id !== id) return;
-      runtime.ownJob = undefined;
-      runtime.machine.updating = null;
-      this.emit();
-      this.nextOwn();
-    });
-    runtime.ownJob.finished = finished;
-    return id;
-  }
+  private nextOwn(): void { this.updates.nextOwn(); }
+  private updateOwn(runtime: Runtime, shown?: string): string { return this.updates.updateOwn(runtime, shown); }
   setup(request: SetupRequest, options: SetupOptions = {}): SetupJob { return this.setups.setup(request, options); }
   /** What the setup and install group reads and calls of this manager, each when its code reads or calls it (machines-setup.ts). */
   private setupPorts(): SetupPorts {
@@ -1255,18 +1058,7 @@ export class MachineManager {
       await this.observe(runtime); this.emit();
     } catch (e) { this.lost(runtime, generation, e); }
   }
-  private queueAutoUpdate(id: string): void {
-    if (this.autoQueued.has(id)) return;
-    this.autoQueued.add(id);
-    this.autoChain = this.autoChain.then(async () => {
-      const runtime = this.machines.get(id);
-      if (this.stopped || !runtime?.machine.enabled || runtime.machine.action_required !== "update_bridge" || runtime.updateCancelled || !this.mayManageBridge(runtime) || !this.preferences.auto_update_bridges) return;
-      if ([...this.jobs.values()].some((j) => j.public.machine_id === id && !["connected", "failed", "cancelled"].includes(j.public.phase))) return;
-      const job = this.updateBridge(id, true);
-      await this.jobs.get(job.id)?.finished;
-    }).catch((e) => { console.error("Automatic bridge update failed:", e instanceof Error ? e.message : String(e)); })
-      .finally(() => { this.autoQueued.delete(id); });
-  }
+  private queueAutoUpdate(id: string): void { this.updates.queueAutoUpdate(id); }
   private trackBridgeWork(id: string, work: Promise<void>): Promise<void> {
     const tracked = work.finally(() => {
       if (this.bridgeWork.get(id) === tracked) this.bridgeWork.delete(id);
