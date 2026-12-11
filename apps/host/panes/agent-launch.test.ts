@@ -11,7 +11,7 @@ import * as shellAgent from "../agents/shell-agents.ts";
 import { agentLaunch, dshEffortArgs, readAgentAliases, useApprovalHub } from "./agent-launch.ts";
 import { ApprovalHub, type ApprovalAdapter } from "../approvals/hub.ts";
 import { cmdApprovals } from "../approvals/cmd.ts";
-import type { CodexServers } from "../approvals/codex.ts";
+import type { CodexServers } from "../approvals/codex-servers.ts";
 import { launchedAgents } from "./launched-agents.ts";
 import { requestIdContext } from "../platform/http.ts";
 import { wordHerdrFailures } from "../herdr/worded-errors.ts";

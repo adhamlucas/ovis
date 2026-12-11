@@ -8,7 +8,7 @@ import { agentStart, HerdrError, paneGet, sessionSnapshot } from "../herdr/clien
 import { requestFault } from "../herdr/worded-errors.ts";
 import { agentStartArgs } from "../agents/claude/claude-settings-file.ts";
 import type { ApprovalHub } from "../approvals/hub.ts";
-import type { CodexServers } from "../approvals/codex.ts";
+import type { CodexServers } from "../approvals/codex-servers.ts";
 import { DSH_EFFORTS, launchArgsFault } from "../../../packages/protocol/launch-rules.ts";
 import { hcMachine } from "../herdr-core/runtime.ts";
 import { capabilities } from "../runtime/capabilities.ts";

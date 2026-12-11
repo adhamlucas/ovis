@@ -9,17 +9,17 @@ mkdir -p "$scratch/old" "$scratch/home"
 git -C "$repo" archive "$base" | tar -x -C "$scratch/old"
 ln -s "$repo/node_modules" "$scratch/old/node_modules"
 for side in old new; do
-  if [ "$side" = old ]; then src=$scratch/old/server; else src=$repo/apps/host; fi
+  if [ "$side" = old ]; then src=$scratch/old/server; wire=codex.ts; else src=$repo/apps/host; wire=codex-server-wire.ts; fi
   mkdir -p "$scratch/$side-output/settings"
   HOME="$scratch/home" bun -e '
     import { readFileSync, writeFileSync } from "node:fs";
-    const [src, out] = process.argv.slice(1);
-    const { launcherScript } = await import(`${src}/approvals/codex.ts`);
+    const [src, out, wire] = process.argv.slice(1);
+    const { launcherScript } = await import(`${src}/approvals/${wire}`);
     const { extensionArgs } = await import(`${src}/approvals/extension.ts`);
     writeFileSync(`${out}/launcher`, launcherScript("/fixture path", ["--fixture"], [], []));
     const [, path] = extensionArgs([], { command: "fixture", args: ["--fixture"] }, `${out}/settings`, "// fixture");
     writeFileSync(`${out}/extension`, readFileSync(path));
-  ' "$src" "$scratch/$side-output"
+  ' "$src" "$scratch/$side-output" "$wire"
 done
 rc=0
 for output in launcher extension; do

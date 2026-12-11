@@ -8,7 +8,7 @@ const exec = promisify(execFile);
 /**
  * The kernel's one established stream from the TUI to this listener, or no proof. A kernel built without
  * CONFIG_UNIX_DIAG names no socket's peer (`ss` prints 0 for each), so there the listener's one stream is taken as the
- * TUI's only when `launched`: Ovis's launcher started this server for that one TUI (approvals/codex.ts launchFolder),
+ * TUI's only when `launched`: Ovis's launcher started this server for that one TUI (approvals/codex-server-wire.ts launchFolder),
  * and the TUI holds a connected stream of its own, which the kernel cannot say is this one (#5517).
  */
 export async function codexUnixPeer({ path, server, tui, launched }: {

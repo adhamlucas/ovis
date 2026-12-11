@@ -29,7 +29,7 @@ import { useTerminalCommandDeps } from "./pane-models/type-command.ts";
 import { endLeftoverAcpKeepers } from "./services/acp-leftovers.ts";
 
 import { APPROVAL_ADAPTERS } from "./approvals/adapters.ts";
-import { CodexServers } from "./approvals/codex.ts";
+import { CodexServers } from "./approvals/codex-servers.ts";
 import { SeenStore } from "./services/notify/seen.ts";
 import type { SeenFinish } from "../../packages/protocol/seen.ts";
 import { TailnetIdentitySource } from "./services/access/tailscale.ts";

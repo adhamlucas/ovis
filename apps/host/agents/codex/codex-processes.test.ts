@@ -1452,7 +1452,7 @@ describe("a Codex TUI on the app server its own launcher started (codex --remote
   };
   /** an `ss` that names no unix peer, as on a kernel built without CONFIG_UNIX_DIAG */
   const kernelWithoutUnixDiag = () => ssThrough(`$1 == "u_str" { $NF = 0 } { print }`);
-  /** A folder as Ovis writes one for a Codex launch (approvals/codex.ts launch), which outlives an Ovis restart. */
+  /** A folder as Ovis writes one for a Codex launch (approvals/codex-servers.ts launch), which outlives an Ovis restart. */
   const launchFolder = () => {
     const dir = join(root, "ovis-codex-a1b2c3");
     mkdirSync(dir, { mode: 0o700 });

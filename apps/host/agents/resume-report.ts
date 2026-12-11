@@ -19,7 +19,7 @@ import { meetsMinVersion } from "../../../packages/protocol/agent-catalog.ts";
 import { claudeResumeArgv } from "./claude/claude-argv.ts";
 import { claudeForegroundSession, isClaudeProcess } from "./claude/claude-sessions.ts";
 import { codexShownRollout, rolloutThread } from "./codex/codex.ts";
-import { codexResumeArgv } from "../approvals/codex.ts";
+import { codexResumeArgv } from "../approvals/codex-server-wire.ts";
 import { isCodexExecutable } from "./codex/codex-executable.ts";
 import { darwinProcess, darwinTerminal } from "../platform/darwin-process.ts";
 import { envEntry, readLinuxEnviron } from "../platform/process-env.ts";

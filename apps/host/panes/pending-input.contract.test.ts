@@ -16,7 +16,7 @@ import * as claudeSessions from "../agents/claude/claude-sessions.ts";
 import * as agentLaunchModule from "./agent-launch.ts";
 import * as piModule from "../agents/pi/pi.ts";
 import * as codexModule from "../agents/codex/codex.ts";
-import { CodexServers } from "../approvals/codex.ts";
+import { CodexServers } from "../approvals/codex-servers.ts";
 import * as codexServer from "../approvals/codex.ts";
 import { MachineManager } from "../services/machines/machines.ts";
 import { DeviceStore } from "../services/access/devices.ts";

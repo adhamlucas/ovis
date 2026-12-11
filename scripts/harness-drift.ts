@@ -12,7 +12,7 @@
  * latest release Ovis does not read as data, or whose version could not be read. Exits 1 when the table has a row.
  */
 import { APPROVAL_ADAPTERS } from "../apps/host/approvals/adapters.ts";
-import { supportsCodexServer } from "../apps/host/approvals/codex.ts";
+import { supportsCodexServer } from "../apps/host/approvals/codex-server-wire.ts";
 import { parseVersion } from "../packages/protocol/agent-catalog.ts";
 
 export interface Harness {
