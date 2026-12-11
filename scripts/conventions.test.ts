@@ -4,12 +4,13 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import { join, posix, relative } from "node:path";
 import ts from "typescript-api";
-import { demoLaunchCounts, demoLaunches, directContextCounts, directContextKeys, directContexts, directContextScopeOf } from "./direct-contexts.ts";
-import { fixedSleepCounts, fixedSleepKeys, fixedSleeps, isTurnWaitFile, markedWaitCounts, markedWaitKeys, markedWaits, sleepScopeOf, turnWaitCounts, turnWaitFiles, turnWaits } from "./fixed-sleeps.ts";
+import { demoLaunchCounts, demoLaunches, directContextKeys, directContexts, directContextScopeOf } from "./direct-contexts.ts";
+import { fixedSleeps, isTurnWaitFile, markedWaits, turnWaitCounts, turnWaitFiles, turnWaits } from "./fixed-sleeps.ts";
 import { INSTEAD, pendingTable, say, scanImports, serverCode, unplaced, wrongWay } from "./layer-scan.ts";
 import { pcRowOffenders, pcSurfaces } from "./pc-row-convention.ts";
-import { type CountChanges, type MovedInto, atBase, changedSince, fileText, gitIn, movesInto, raisedAbove, renamesSince } from "./ratchets/count-moves.ts";
-import { AGENT_FOLDERS, AGENTS, CYCLES, LONG_FILES, type LongFiles, SUPPRESSIONS, VIOLATIONS, agentFolderCrossings, agentFolderImports, countByFile, cycleGraph, fileLengths, importCycles, specifiersIn, suppressionCounts, suppressionFiles, suppressionScope, suppressionScopeOf, suppressions, valueImports } from "./ratchets/measure.ts";
+import { type MovedInto, type MoveRule, atBase, claimedTwice, gitIn, raisedAbove, ratchetBase, renamesSince } from "./ratchets/count-moves.ts";
+import { AGENT_FOLDERS, AGENTS, CYCLES, LONG_FILES, type LongFiles, VIOLATIONS, agentFolderCrossings, agentFolderImports, countByFile, cycleGraph, fileLengths, importCycles, specifiersIn, suppressionFiles, suppressions, valueImports } from "./ratchets/measure.ts";
+import { DIRECT_CONTEXTS, FIXED_SLEEPS, FIXED_WAITS, type MovedCount, SUPPRESSION_COUNTS, countMoves } from "./ratchets/moves.ts";
 import { FOLDERS, HOME, fail, files, folderOf, folders, importClosure, isTestCode, lineOf, named, read, repo, roleOf, staleEntries, stripComments, under, within } from "./source-scan.ts";
 
 // The top-level folders, by role, each named by its home (ratchets/roots.json gives a role one folder or a list, its
@@ -217,18 +218,6 @@ describe("what the browser loads", () => {
   });
 });
 
-function ratchetBase(env: Record<string, string | undefined> = process.env, cwd: string = repo): string | null {
-  const named = env["RATCHET_BASE"];
-  if (named) {
-    if (gitIn(cwd, "cat-file", "-e", `${named}^{commit}`).status !== 0) throw new Error(`RATCHET_BASE ${named} is not in this checkout: fetch it first, as ci.yml's Fast checks does.`);
-    return named;
-  }
-  const base = gitIn(cwd, "merge-base", "HEAD", "origin/main");
-  if (base.status === 0) return base.stdout.trim();
-  if (env["CI"]) console.log("No base for the ratchets here (no RATCHET_BASE, no origin/main): they compare with nothing.");
-  return null;
-}
-
 describe("the ratchets' base", () => {
   it("follows a file renamed, or moved with a stub left at its old path that loads it, and nothing copied", () => {
     const root = mkdtempSync(join(tmpdir(), "ovis-ratchet-moves-"));
@@ -306,32 +295,21 @@ describe("the ratchets' base", () => {
 });
 
 /**
- * How a count ratchet tells a move of what it counts: `keys`, the move key of each item it counts in a file's text, and
- * `scopeOf`, the files it reads in a tree whose files `text` gives (a checkout, or a commit; null for a file that is
- * missing), or null when that tree cannot say.
- */
-type MoveRule = {
-  keys: (code: string, file: string) => string[];
-  scopeOf: (text: (file: string) => string | null) => ((file: string) => boolean) | null;
-  /** the files it reads in the checkout at `cwd`, checked as the count itself checks them; `scopeOf` the checkout's files when absent */
-  checkout?: (cwd: string) => (file: string) => boolean;
-};
-
-/**
  * Holds every file to its ceiling in `json`, which may not rise above the one at the ratchets' base.
  * `instead` says what to do in place of raising it. `moved`, given, lets the record raise a file's entry by what moved
- * into it from other files since `base`, as `movesInto` tells it by the rule's keys and scope; the file's count is still
- * held to the record, so a move takes its entry along.
+ * into it from other files since `base`, as `countMoves` tells it by the rule's keys and scope (and as
+ * ratchets/moves.ts writes it); the file's count is still held to the record, so a move takes its entry along.
  */
-function countRatchet({ json, what, counts, list, instead, moved }: {
-  json: string; what: string; counts: () => Record<string, number>; list: (file: string) => string[]; instead: string; moved?: MoveRule;
+function countRatchet({ json, what, counts, list, instead, moved, oneTaker }: {
+  json: string; what: string; counts: (root: string) => Record<string, number>; list: (file: string) => string[]; instead: string; moved?: MoveRule; oneTaker?: boolean;
 }): void {
   const baseline = JSON.parse(read(json)) as Record<string, number>;
+  if (oneTaker) noCopiedEntries(json);
 
   const movedSince = (base: string, before: Readonly<Record<string, number>>): MovedInto | undefined => {
     if (moved === undefined) return undefined;
-    const rule = moved;
-    return (files) => movesInto(files, countChanges(base, rule), baseline, before);
+    const into = countMoves(base, moved, before);
+    return (files) => into(files, baseline);
   };
 
   const committed = (): { base: string; counts: Record<string, number>; renames: Map<string, string> } | null => {
@@ -348,7 +326,7 @@ function countRatchet({ json, what, counts, list, instead, moved }: {
   });
 
   it(`allows no file to exceed its ${what} baseline`, () => {
-    fail(overCeiling(counts(), baseline).flatMap(([file, count]) => [`${file}: ${count} ${what}s, baseline ${baseline[file] ?? 0}`, ...list(file).map((line) => `  ${line}`)]),
+    fail(overCeiling(counts(repo), baseline).flatMap(([file, count]) => [`${file}: ${count} ${what}s, baseline ${baseline[file] ?? 0}`, ...list(file).map((line) => `  ${line}`)]),
       `${instead} Never raise ${json}; when a file was renamed, move its entry to the new path with the same count.`);
   });
 }
@@ -356,16 +334,6 @@ function countRatchet({ json, what, counts, list, instead, moved }: {
 /** The files of `now` above their ceiling in `baseline` (none for a file it leaves out), with their counts. */
 function overCeiling(now: Readonly<Record<string, number>>, baseline: Readonly<Record<string, number>>): [string, number][] {
   return Object.entries(now).filter(([file, count]) => count > (baseline[file] ?? 0));
-}
-
-/** The base entries two entries of `now` both take, a renamed file's under its old path: a rename moves an entry, it never copies one. */
-function claimedTwice(now: Readonly<Record<string, number>>, before: Readonly<Record<string, number>>, renames: ReadonlyMap<string, string>): string[] {
-  const takers = new Map<string, string[]>();
-  for (const file of Object.keys(now)) {
-    const from = renames.get(file) ?? file;
-    if (from in before) takers.set(from, [...takers.get(from) ?? [], file]);
-  }
-  return [...takers].filter(([, files]) => files.length > 1).map(([from, files]) => `${files.join(" and ")}: both take the base's entry for ${from}`);
 }
 
 /** Fails when two entries of `json` both take one entry of the base's: a ceiling no exact check holds may not be copied by a rename. */
@@ -381,18 +349,17 @@ function noCopiedEntries(json: string): void {
 
 const WAIT_FOR_THE_CONDITION = "Wait for the condition, not for a set time: poll in a loop bounded by a deadline (`const deadline = Date.now() + 10_000; while (!done()) { if (Date.now() > deadline) throw new Error(\"…\"); await Bun.sleep(25); }`), or race a timeout against the event (`Promise.race`).";
 
-/** How the counts of fixed sleeps and of marked waits tell a move: by each wait's line, with its marker's line above it. */
-const SLEEP_MOVES: MoveRule = { keys: fixedSleepKeys, scopeOf: sleepScopeOf };
-const WAIT_MOVES: MoveRule = { keys: markedWaitKeys, scopeOf: sleepScopeOf };
+/** The command that writes into a count record the items moved byte for byte since the ratchets' base. */
+const WRITE_MOVES = `\`bun ${scripts}/ratchets/moves.ts\` writes that, never an edit by hand.`;
 
-/** The two ratchets as registered: the move tests judge with these same values, so a registration that loses its rule fails there too. */
+/** The two ratchets as registered (ratchets/moves.ts): the move tests judge with these same values, so a registration that loses its rule fails there too. */
 const SLEEP_RATCHET = {
-  json: `${scripts}/fixed-sleeps.json`, what: "fixed sleep", counts: fixedSleepCounts, list: fixedSleeps, moved: SLEEP_MOVES,
-  instead: `${WAIT_FOR_THE_CONDITION} A wait that must be fixed (proving that nothing arrives, a settle gap herdr needs) says so with \`// fixed wait: <why>\` on its line or the line above, and counts in ${scripts}/fixed-waits.json instead. A sleep that moves byte for byte, with its whole call and the line above it, from a file that drops it in the same change moves its entry along.`,
+  ...FIXED_SLEEPS, what: "fixed sleep", list: fixedSleeps,
+  instead: `${WAIT_FOR_THE_CONDITION} A wait that must be fixed (proving that nothing arrives, a settle gap herdr needs) says so with \`// fixed wait: <why>\` on its line or the line above, and counts in ${scripts}/fixed-waits.json instead. A sleep that moves byte for byte, with its whole call and the line above it, from a file that drops it in the same change moves its entry along: ${WRITE_MOVES}`,
 };
 const WAIT_RATCHET = {
-  json: `${scripts}/fixed-waits.json`, what: "marked fixed wait", counts: markedWaitCounts, list: markedWaits, moved: WAIT_MOVES,
-  instead: `A \`// fixed wait:\` takes a wait out of ${scripts}/fixed-sleeps.json, not out of this count. ${WAIT_FOR_THE_CONDITION} To keep a new wait that must be fixed, take out one that no longer has to be. A wait that moves byte for byte, with its whole call and the line above it (its marker's), from a file that drops it in the same change moves its entry along: the old file's entry falls and the new file's takes the moved count.`,
+  ...FIXED_WAITS, what: "marked fixed wait", list: markedWaits,
+  instead: `A \`// fixed wait:\` takes a wait out of ${scripts}/fixed-sleeps.json, not out of this count. ${WAIT_FOR_THE_CONDITION} To keep a new wait that must be fixed, take out one that no longer has to be. A wait that moves byte for byte, with its whole call and the line above it (its marker's), from a file that drops it in the same change moves its entry along: the old file's entry falls and the new file's takes the moved count. ${WRITE_MOVES}`,
 };
 
 describe("fixed sleeps", () => {
@@ -625,12 +592,10 @@ describe("turn waits", () => {
   });
 });
 
-const CONTEXT_MOVES: MoveRule = { keys: directContextKeys, scopeOf: directContextScopeOf };
-
 describe("browser contexts", () => {
   countRatchet({
-    json: `${scripts}/direct-contexts.json`, what: "direct context", counts: directContextCounts, list: directContexts, moved: CONTEXT_MOVES,
-    instead: `Open a context through the shared factory, not with Playwright's own call: \`newContext(overrides)\` of withDemoBrowser's session (${scripts}/demo-browser.ts), taken from the session by name, or \`appContext(browser, overrides)\` from ${scripts}/app-context.ts, and a page with that context's newPage(), not the browser's. Both start from the same context (no service worker, English); what a script needs different goes in \`overrides\`.`,
+    ...DIRECT_CONTEXTS, what: "direct context", list: directContexts,
+    instead: `Open a context through the shared factory, not with Playwright's own call: \`newContext(overrides)\` of withDemoBrowser's session (${scripts}/demo-browser.ts), taken from the session by name, or \`appContext(browser, overrides)\` from ${scripts}/app-context.ts, and a page with that context's newPage(), not the browser's. Both start from the same context (no service worker, English); what a script needs different goes in \`overrides\`. A context that moves byte for byte, with its whole call, from a file that drops it in the same change moves its entry along: ${WRITE_MOVES}`,
   });
   const found = (text: string) => directContexts(`${scripts}/x-regression.ts`, text).length;
 
@@ -900,47 +865,6 @@ describe("server layers", () => {
   });
 });
 
-/**
- * The move keys of `code`'s suppressions: each comment's whole physical span, every line it touches with the code and
- * indentation on them, so a block comment matches only when all of it does.
- */
-function suppressionKeys(code: string, file: string): string[] {
-  const lines = code.split("\n");
-  return suppressions(code, file).map(({ line, end }) => lines.slice(line - 1, end).join("\n"));
-}
-
-/**
- * Each file the count `rule` tells reads, at the base or now, that changed from `base` to the checkout at `cwd` (one not
- * yet committed included), by its path now or, when it is gone, at the base. A file renamed since the base, or moved out
- * leaving a stub that loads it, comes from its old path: its keys at the base are the old path's, and a stub's own are
- * none. A path that is no file now (a folder) is gone. A base path may give lines only when the count read it at the
- * base, under the base's own scope.
- */
-function countChanges(base: string, rule: MoveRule, cwd: string = repo): CountChanges {
-  const renames = renamesSince(base, cwd);
-  const renamedFrom = new Set(renames.values());
-  const keys = (code: string | null, file: string): string[] => code === null ? [] : rule.keys(code, file);
-  const now = (file: string): string | null => fileText(join(cwd, file));
-  const readNow = rule.checkout?.(cwd) ?? rule.scopeOf(now) ?? (() => false);
-  const readAtBase = rule.scopeOf((file) => atBase(base, file, cwd)) ?? (() => false);
-  const changed = changedSince(base, cwd, renames);
-  const baseKeys = new Map<string, string[]>();
-  const keysAtBase = (source: string): string[] => baseKeys.get(source) ?? baseKeys.set(source, keys(atBase(base, source, cwd), source)).get(source)!;
-  const files = new Map<string, { before: string[]; after: string[]; source: string }>();
-  const sources = new Map<string, string[]>();
-  for (const file of [...changed].sort()) {
-    const source = renames.get(file) ?? file;
-    const sourceRead = readAtBase(source);
-    if (!sourceRead && !readNow(file)) continue;
-    files.set(file, { before: renamedFrom.has(file) && !renames.has(file) ? [] : keysAtBase(source), after: keys(now(file), file), source });
-    if (sourceRead) sources.set(source, keysAtBase(source));
-  }
-  return { files, sources };
-}
-
-/** How the suppressions ratchet tells a move: by each comment's whole span, over the files oxlint and the roles read. */
-const SUPPRESSION_MOVES: MoveRule = { keys: suppressionKeys, scopeOf: (text) => suppressionScopeOf(text)?.reads ?? null, checkout: (cwd) => suppressionScope(cwd).reads };
-
 /** A tree of files by path, each its lines; null takes the path out. */
 type Tree = Record<string, string[] | null>;
 
@@ -950,7 +874,7 @@ type Tree = Record<string, string[] | null>;
  * `moves` with git mv, then `change` and `record` as `json`, committed unless `commit` is false. It returns what
  * exceeds its ceiling, and what the record raises above the base's.
  */
-function moveJudge({ json, counts, moved: rule }: { json: string; counts: (root: string) => Record<string, number>; moved: MoveRule }, scope: Tree) {
+function moveJudge({ json, counts, moved: rule }: MovedCount, scope: Tree) {
   return ({ start, before, change, record, moves = [], commit = true }: {
     start: Tree; before: Record<string, number>; change: Tree; record: Record<string, number>; moves?: [string, string][]; commit?: boolean;
   }) => {
@@ -983,7 +907,7 @@ function moveJudge({ json, counts, moved: rule }: { json: string; counts: (root:
       }
       return {
         grown: overCeiling(counts(root), record),
-        raised: raisedAbove(record, before, renamesSince(base, root), (files) => movesInto(files, countChanges(base, rule, root), record, before)),
+        raised: raisedAbove(record, before, renamesSince(base, root), (files) => countMoves(base, rule, before, root)(files, record)),
       };
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -993,12 +917,10 @@ function moveJudge({ json, counts, moved: rule }: { json: string; counts: (root:
 
 describe("suppression comments", () => {
   countRatchet({
-    json: SUPPRESSIONS, what: "suppression comment", counts: suppressionCounts,
+    ...SUPPRESSION_COUNTS, what: "suppression comment",
     list: (file) => suppressions(read(file), file).map(({ line, kind }) => `${file}:${line} ${kind}`),
-    instead: "Fix what the comment silences instead of turning the check off: type the value, narrow it, or handle the case the rule names. A suppression that must stay takes the place of one taken out of the same file, or moves byte for byte, with the code on its line, from a file that drops it in the same change: the old file's entry falls and the new file's takes the moved count.",
-    moved: SUPPRESSION_MOVES,
+    instead: `Fix what the comment silences instead of turning the check off: type the value, narrow it, or handle the case the rule names. A suppression that must stay takes the place of one taken out of the same file, or moves byte for byte, with the code on its line, from a file that drops it in the same change: the old file's entry falls and the new file's takes the moved count. ${WRITE_MOVES}`,
   });
-  noCopiedEntries(SUPPRESSIONS);
 
   it("counts the comments that turn a lint or type check off, whatever follows them", () => {
     const kinds = (code: string, file = "example.tsx") => suppressions(code, file).map(({ line, kind }) => `${line} ${kind}`);
@@ -1056,7 +978,7 @@ describe("suppression comments", () => {
     const lint = (folders: string) => [JSON.stringify({ scripts: { lint: `oxlint ${folders}` } })];
     const scope: Tree = { "package.json": lint("src"), ".oxlintrc.json": ["{}"], [`${scripts}/ratchets/roots.json`]: [JSON.stringify({ tools: "tools" })] };
     const ten = { start: { "src/a.ts": kept }, before: { "src/a.ts": 10 } };
-    const judge = moveJudge({ json: SUPPRESSIONS, counts: suppressionCounts, moved: SUPPRESSION_MOVES }, scope);
+    const judge = moveJudge(SUPPRESSION_COUNTS, scope);
 
     it("passes a split: six lines move byte for byte to a new file, the old one drops six and the record moves six", () => {
       expect(judge({ ...ten, change: { "src/a.ts": kept.slice(0, 4), "src/b.ts": kept.slice(4) }, record: { "src/a.ts": 4, "src/b.ts": 6 } }))

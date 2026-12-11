@@ -160,6 +160,15 @@ export function suppressions(code: string, file: string): { line: number; end: n
   return [...seen.values()].sort((a, b) => a.line - b.line);
 }
 
+/**
+ * The move keys of `code`'s suppressions: each comment's whole physical span, every line it touches with the code and
+ * indentation on them, so a block comment matches only when all of it does.
+ */
+export function suppressionKeys(code: string, file: string): string[] {
+  const lines = code.split("\n");
+  return suppressions(code, file).map(({ line, end }) => lines.slice(line - 1, end).join("\n"));
+}
+
 type SuppressionScope = { lintFolders: string[]; folders: string[]; reads: (file: string) => boolean };
 
 /**

@@ -20,9 +20,10 @@
  *
  * `bun scripts/direct-contexts.ts` prints the current counts of direct contexts, `--launches` those of demo launches.
  */
-import { posix } from "node:path";
+import { readFileSync } from "node:fs";
+import { join, posix } from "node:path";
 import ts from "typescript-api";
-import { HOME, read, under } from "./source-scan.ts";
+import { HOME, read, repo, under } from "./source-scan.ts";
 
 // The scripts by their role (ratchets/roots.json), so a move of one of its folders changes roots.json and nothing here.
 const { scripts } = HOME;
@@ -30,7 +31,7 @@ const { scripts } = HOME;
 /** The factory and the harness make the one call of each kind the scripts share. */
 const SHARED = [`${scripts}/app-context.ts`, `${scripts}/demo-browser.ts`];
 
-export const browserScriptFiles = (): string[] => under([scripts], "**/*.{ts,tsx,mjs,js}").filter((file) => !SHARED.includes(file));
+export const browserScriptFiles = (root: string = repo): string[] => under([scripts], "**/*.{ts,tsx,mjs,js}", undefined, root).filter((file) => !SHARED.includes(file));
 
 /** `node` without the parentheses, `!`, `as` and `await` around it. */
 function inner(node: ts.Expression): ts.Expression {
@@ -181,17 +182,18 @@ export function directContextScopeOf(text: (file: string) => string | null): ((f
 
 export const demoLaunches = (file: string, text = read(file)): string[] => scan(file, text).launches;
 
-function countsOf(find: (file: string) => string[]): Record<string, number> {
+/** Each browser script's count of what `find` finds in it, in the checkout at `root`, a script with none left out. */
+function countsOf(find: (file: string, text: string) => string[], root: string): Record<string, number> {
   const counts: Record<string, number> = {};
-  for (const file of browserScriptFiles()) {
-    const count = find(file).length;
+  for (const file of browserScriptFiles(root)) {
+    const count = find(file, readFileSync(join(root, file), "utf8")).length;
     if (count) counts[file] = count;
   }
   return counts;
 }
 
-export const directContextCounts = (): Record<string, number> => countsOf(directContexts);
+export const directContextCounts = (root: string = repo): Record<string, number> => countsOf(directContexts, root);
 
-export const demoLaunchCounts = (): Record<string, number> => countsOf(demoLaunches);
+export const demoLaunchCounts = (root: string = repo): Record<string, number> => countsOf(demoLaunches, root);
 
 if (import.meta.main) console.log(JSON.stringify(process.argv.includes("--launches") ? demoLaunchCounts() : directContextCounts(), null, 2));

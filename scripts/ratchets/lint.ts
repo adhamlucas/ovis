@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import { isAbsolute, join, posix, relative, sep } from "node:path";
 import { DECLARATION_BUILD, TSC, tscEnv } from "../declarations.ts";
 import { repo } from "../source-scan.ts";
-import { type CountChanges, GitError, atBase, changedSince, fileText, movesInto, raisedAbove } from "./count-moves.ts";
+import { type CountChanges, GitError, atBase, carried, changedSince, fileText, movesInto, raisedAbove } from "./count-moves.ts";
 import { LINT_CORRECTNESS, codeIn, lintArguments, lintFolderList } from "./measure.ts";
 
 export type Diagnostic = { code: string; filename: string; message: string; severity: string; labels?: { span: { line: number; column: number; offset?: number; length?: number } }[] };
@@ -474,22 +474,16 @@ export function withMoves(ceilings: readonly Held[], since: string, root: string
 }
 
 /**
- * Each record of `ceilings` (withMoves gave them the base's) with the moves since `since` written into it: an entry of a
- * changed file above its count comes down to it, and a file above its entry takes its entry at the base and what moved
- * into it, never above its count, so a second run writes the same record: a renamed file's entry moves only with its
- * violations. A record this change introduces, or one with no base, stays as it is.
+ * Each record of `ceilings` (withMoves gave them the base's) with the moves since `since` written into it, as count-moves.ts's
+ * `carried` writes every count record's, and sorted: a renamed file's entry moves only with its violations, since git's
+ * renames are not passed. A record this change introduces, or one with no base, stays as it is.
  */
 export function movedRecords(ceilings: readonly Held[], since: string, root: string, diagnostics: readonly Diagnostic[]): Map<string, Record<string, number>> {
   const records = new Map<string, Record<string, number>>();
   for (const { record, codes, counts, before, moved } of ceilings) {
     if (before === undefined) continue;
-    const now = countCodes(diagnostics, codes);
-    const next: Record<string, number> = { ...counts };
-    for (const file of changedSince(since, root, new Map())) if (file in next) next[file] = Math.min(next[file]!, now[file] ?? 0);
-    const over = Object.keys(now).filter((file) => now[file]! > (next[file] ?? 0));
-    const credit = over.length > 0 && moved ? moved(over, next) : new Map<string, number>();
-    for (const file of over) next[file] = Math.min(now[file]!, (before[file] ?? 0) + (credit.get(file) ?? 0));
-    records.set(record, Object.fromEntries(Object.entries(next).filter(([, count]) => count > 0).sort(([a], [b]) => a.localeCompare(b))));
+    const next = carried(counts, before, countCodes(diagnostics, codes), changedSince(since, root, new Map()), moved ?? (() => new Map()));
+    records.set(record, Object.fromEntries(Object.entries(next).sort(([a], [b]) => a.localeCompare(b))));
   }
   return records;
 }
