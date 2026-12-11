@@ -86,7 +86,7 @@ async function connectServer(room: RelayRoom, fake: ReturnType<typeof fakeState>
   const answer = challenge === undefined ? null : answerChallenge(challenge, offered, connectionId, answerWith.secretKey);
   if (answer) {
     socket.sent.shift();
-    room.webSocketMessage(socket, answer);
+    void room.webSocketMessage(socket, answer);
   }
   return socket;
 }
@@ -102,7 +102,7 @@ const generationOf = (control: FakeSocket) => (control.json(0) as { warm: string
 async function connectWarm(room: RelayRoom, fake: ReturnType<typeof fakeState>, generation: string, role: "warm" | "control" | "data" = "warm"): Promise<FakeSocket> {
   const socket = await connect(room, fake, `role=server&warm=${generation}&${proof()}`);
   const answer = answerServerChallenge(socket.sent.shift(), PC.secretKey, { server_id: SERVER, role, connection_id: role === "control" ? null : generation });
-  if (answer) room.webSocketMessage(socket, answer);
+  if (answer) void room.webSocketMessage(socket, answer);
   return socket;
 }
 
@@ -124,9 +124,9 @@ describe("relay warm sockets", () => {
     const { connection_id } = client.json(0) as { connection_id: string };
     expect(warm.json(0)).toEqual({ type: "bound", connection_id });
     expect(control.sent).toHaveLength(1);
-    room.webSocketMessage(client, "hello");
+    void room.webSocketMessage(client, "hello");
     room = new RelayRoom(fake.state);
-    room.webSocketMessage(warm, "ready");
+    void room.webSocketMessage(warm, "ready");
     expect(warm.sent.slice(1)).toEqual(["hello"]);
     expect(client.sent.slice(1)).toEqual(["ready"]);
     const next = await connect(room, fake, "role=client");
@@ -146,7 +146,7 @@ describe("relay warm sockets", () => {
     const kept = await connectWarm(room, fake, generation);
     // kept alive by its pings, the last one answered by the runtime itself, after an eviction
     setSystemTime(new Date(start.getTime() + 20_000));
-    room.webSocketMessage(kept, KEEPALIVE_PING);
+    void room.webSocketMessage(kept, KEEPALIVE_PING);
     room = new RelayRoom(fake.state);
     setSystemTime(new Date(start.getTime() + 40_000));
     fake.keepalive.set(kept, new Date(start.getTime() + 39_000));
@@ -192,7 +192,7 @@ describe("relay warm sockets", () => {
     expect(control.closedWith?.code).toBe(CLOSE.POLICY);
     expect(proven.closedWith?.code).toBe(CLOSE.GOING_AWAY);
     expect(proving.closedWith?.code).toBe(CLOSE.GOING_AWAY);
-    room.webSocketMessage(proving, late!);
+    void room.webSocketMessage(proving, late!);
     const stale = await connectWarm(room, fake, old);
     expect(stale.closedWith?.code).toBe(CLOSE.GOING_AWAY);
     const client = await connect(room, fake, "role=client");
@@ -361,7 +361,7 @@ describe("relay Durable Object hibernation", () => {
     expect(fake.state.autoResponse).toEqual({ request: '{"type":"ping"}', response: '{"type":"pong"}' });
     expect([KEEPALIVE_PING, KEEPALIVE_PONG]).toEqual(['{"type":"ping"}', '{"type":"pong"}']);
     const control = await connectServer(room, fake);
-    room.webSocketMessage(control, KEEPALIVE_PING);
+    void room.webSocketMessage(control, KEEPALIVE_PING);
     expect(control.sent.at(-1)).toBe(KEEPALIVE_PONG);
   });
 
@@ -430,10 +430,10 @@ describe("relay Durable Object", () => {
     // evicted: a new instance knows the sockets only from their attachments
     room = new RelayRoom(fake.state);
     const binary = crypto.getRandomValues(new Uint8Array(4096)).buffer;
-    room.webSocketMessage(client, binary);
+    void room.webSocketMessage(client, binary);
     expect(data.sent).toEqual([binary]);
     expect(data.sent[0]).toBe(binary);
-    room.webSocketMessage(data, "text back");
+    void room.webSocketMessage(data, "text back");
     expect(client.sent.at(-1)).toBe("text back");
     expect(control.sent).toHaveLength(2);
   });
@@ -444,7 +444,7 @@ describe("relay Durable Object", () => {
     await connectServer(before, fake);
     const client = await connect(before, fake, "role=client");
     const { connection_id } = client.json(0) as { connection_id: string };
-    before.webSocketMessage(client, "held");
+    void before.webSocketMessage(client, "held");
     const after = new RelayRoom(fake.state);
     const data = await connectServer(after, fake, connection_id);
     expect(client.closedWith?.code).toBe(CLOSE.RESTART);
@@ -461,7 +461,7 @@ describe("relay Durable Object", () => {
     for (let index = 0; index < MAX_CLIENTS; index++) {
       const client = await connect(room, fake, "role=client");
       const data = await connectServer(room, fake, (client.json(0) as { connection_id: string }).connection_id);
-      room.webSocketMessage(data, "handshake answer");
+      void room.webSocketMessage(data, "handshake answer");
     }
     const ninth = await connect(room, fake, "role=client");
     expect(ninth.closedWith?.code).toBe(CLOSE.TRY_AGAIN);
@@ -514,7 +514,7 @@ describe("relay Durable Object", () => {
       const pair = await connectPair(room, fake);
       const other = await connectPair(room, fake);
       pair[target].send = () => { throw new Error("transport unavailable"); };
-      room.webSocketMessage(pair[target === "client" ? "data" : "client"], "ciphertext");
+      void room.webSocketMessage(pair[target === "client" ? "data" : "client"], "ciphertext");
       await Promise.resolve();
       expect(pair[target].closedWith?.code).toBe(CLOSE.RESTART);
       expect(pair[target === "client" ? "data" : "client"].closedWith?.code)
@@ -524,7 +524,7 @@ describe("relay Durable Object", () => {
       room.webSocketClose(pair.client);
       room.webSocketError(pair.data);
       expect(control.sent).toHaveLength(notifications);
-      room.webSocketMessage(other.client, "still connected");
+      void room.webSocketMessage(other.client, "still connected");
       expect(other.data.sent.at(-1)).toBe("still connected");
       expect(control.closedWith).toBeNull();
     });
@@ -538,7 +538,7 @@ describe("relay Durable Object", () => {
     const control = await connectServer(room, fake);
     expect(fake.state.alarm).toBe(start.getTime() + SERVER_PROOF_MS);
     const { client, data } = await connectPair(room, fake);
-    room.webSocketMessage(data, "handshake answer");
+    void room.webSocketMessage(data, "handshake answer");
 
     setSystemTime(new Date(start.getTime() + IDLE_MS - 1000));
     fake.keepalive.set(control, new Date());
@@ -562,7 +562,7 @@ describe("relay Durable Object", () => {
     let room = new RelayRoom(fake.state, usage);
     const control = await connectServer(room, fake);
     const pair = await connectPair(room, fake);
-    room.webSocketMessage(pair.data, "handshake answer");
+    void room.webSocketMessage(pair.data, "handshake answer");
     pair.client.peerGone = true;
     const disconnected = () => control.sent.filter((frame) => frame === JSON.stringify({ type: "disconnected", connection_id: pair.connection_id })).length;
 
@@ -584,8 +584,8 @@ describe("relay Durable Object", () => {
     expect(control.closedWith).toBeNull();
     expect(fake.state.alarm).toBe(start + 3 * IDLE_MS);
     const passed = pair.data.sent.length;
-    room.webSocketMessage(pair.client, "late");
-    room.webSocketMessage(pair.client, "x".repeat(MAX_MESSAGE_BYTES + 1));
+    void room.webSocketMessage(pair.client, "late");
+    void room.webSocketMessage(pair.client, "x".repeat(MAX_MESSAGE_BYTES + 1));
     expect(pair.data.sent).toHaveLength(passed);
     expect(pair.client.closes).toBe(1);
     expect(disconnected()).toBe(1);
@@ -606,8 +606,8 @@ describe("relay Durable Object", () => {
     const data = await connectServer(room, fake, connection_id);
     // traffic both ways 29 s in: under the 30 s write interval, so the saved last-seen stays at 1000000
     at(1_029_000);
-    room.webSocketMessage(client, new Uint8Array([1, 2, 3]).buffer);
-    room.webSocketMessage(data, new Uint8Array([4, 5, 6]).buffer);
+    void room.webSocketMessage(client, new Uint8Array([1, 2, 3]).buffer);
+    void room.webSocketMessage(data, new Uint8Array([4, 5, 6]).buffer);
     expect(data.sent).toHaveLength(1);
 
     room = new RelayRoom(fake.state);
@@ -632,7 +632,7 @@ describe("relay admission", () => {
     const control = await connectServer(room, fake);
     const client = await connect(room, fake, "role=client");
     const { connection_id } = client.json(0) as { connection_id: string };
-    room.webSocketMessage(client, "held ciphertext");
+    void room.webSocketMessage(client, "held ciphertext");
     const other = newServer();
     const attempts = [
       await connect(room, fake, "role=server"),
@@ -659,15 +659,15 @@ describe("relay admission", () => {
     const room = new RelayRoom(fake.state);
     const first = await connect(room, fake, `role=server&${proof()}`);
     const answer = answerChallenge(first.sent.shift()!, PC, null)!;
-    room.webSocketMessage(first, answer);
+    void room.webSocketMessage(first, answer);
     expect(first.json(0)).toEqual({ type: "sync", connection_ids: [], warm: expect.stringMatching(/^[0-9a-f]{32}$/) });
     const replay = await connect(room, fake, `role=server&${proof()}`);
-    room.webSocketMessage(replay, answer);
+    void room.webSocketMessage(replay, answer);
     expect(replay.closedWith?.code).toBe(SERVER_PROOF_CLOSE);
     const client = await connect(room, fake, "role=client");
     const { connection_id } = client.json(0) as { connection_id: string };
     const data = await connect(room, fake, `role=server&connection_id=${connection_id}&${proof()}`);
-    room.webSocketMessage(data, answerChallenge(data.sent[0]!, PC, null)!);
+    void room.webSocketMessage(data, answerChallenge(data.sent[0]!, PC, null)!);
     expect(data.closedWith?.code).toBe(SERVER_PROOF_CLOSE);
     expect(first.closedWith).toBeNull();
   });
@@ -678,7 +678,7 @@ describe("relay admission", () => {
     const first = await connectServer(room, fake);
     const second = await connect(room, fake, `role=server&${proof()}`);
     expect(first.closedWith).toBeNull();
-    room.webSocketMessage(second, answerChallenge(second.sent[0]!, PC, null)!);
+    void room.webSocketMessage(second, answerChallenge(second.sent[0]!, PC, null)!);
     expect(first.closedWith?.code).toBe(CLOSE.POLICY);
     expect(second.closedWith).toBeNull();
     expect(second.json(1)).toEqual({ type: "sync", connection_ids: [], warm: expect.stringMatching(/^[0-9a-f]{32}$/) });
@@ -722,7 +722,7 @@ describe("relay admission", () => {
     }
 
     const phone = await connectPair(room, fake);
-    room.webSocketMessage(phone.data, "handshake answer");
+    void room.webSocketMessage(phone.data, "handshake answer");
     expect(phone.client.sent.at(-1)).toBe("handshake answer");
     setSystemTime(new Date(1_000_000 + 3 * HANDSHAKE_MS));
     await room.alarm();
@@ -792,7 +792,7 @@ describe("relay admission", () => {
     const waiting = await connect(room, fake, "role=client");
     expect(fake.state.alarm).toBe(1_000_000 + OFFLINE_WAIT_MS);
     setSystemTime(new Date(1_000_000 + OFFLINE_WAIT_MS - 1));
-    room.webSocketMessage(waiting, KEEPALIVE_PING);
+    void room.webSocketMessage(waiting, KEEPALIVE_PING);
     fake.keepalive.set(waiting, new Date());
     room = new RelayRoom(fake.state);
     await room.alarm();
@@ -812,7 +812,7 @@ describe("relay admission", () => {
     const pc = await connect(room, fake, `role=server&${proof()}`);
     expect(silent[0]!.closedWith?.code).toBe(CLOSE.TRY_AGAIN);
     expect(live.closedWith).toBeNull();
-    room.webSocketMessage(pc, answerChallenge(pc.sent[0]!, PC, null)!);
+    void room.webSocketMessage(pc, answerChallenge(pc.sent[0]!, PC, null)!);
     expect(pc.closedWith).toBeNull();
     expect(live.closedWith?.code).toBe(CLOSE.POLICY);
   });
@@ -840,9 +840,9 @@ describe("relay admission", () => {
     await connectServer(before, fake);
     const client = await connect(before, fake, "role=client");
     const { connection_id } = client.json(0) as { connection_id: string };
-    before.webSocketMessage(client, "first");
+    void before.webSocketMessage(client, "first");
     const after = new RelayRoom(fake.state);
-    after.webSocketMessage(client, "second");
+    void after.webSocketMessage(client, "second");
     expect(client.closedWith?.code).toBe(CLOSE.RESTART);
     expect(after.heldFramesLost).toBe(1);
     const data = await connectServer(after, fake, connection_id);
@@ -928,11 +928,11 @@ describe("relay Worker pairing rendezvous", () => {
     const guest = await openPair(room, fake, "guest");
     const { attempt } = host.json(1) as { attempt: string };
     room = new RelayRoom(fake.state);
-    room.webSocketMessage(guest, new Uint8Array([7]).buffer);
+    void room.webSocketMessage(guest, new Uint8Array([7]).buffer);
     const up = host.sent[2] as Uint8Array;
     expect(Array.from(up.slice(16))).toEqual([7]);
     expect(Array.from(up.slice(0, 16), (byte) => byte.toString(16).padStart(2, "0")).join("")).toBe(attempt);
-    room.webSocketMessage(host, up.buffer.slice(0) as ArrayBuffer);
+    void room.webSocketMessage(host, up.buffer.slice(0) as ArrayBuffer);
     expect(Array.from(guest.sent[0] as Uint8Array)).toEqual([7]);
     closeFromFar(room, host);
     expect(guest.closedWith?.code).toBe(1001);
@@ -946,7 +946,7 @@ describe("relay Worker pairing rendezvous", () => {
     const guest = await openPair(room, fake, "guest");
     const before = host.sent.length;
     setSystemTime(new Date(1_000_000 + PAIR_GUEST_MS));
-    room.webSocketMessage(guest, new Uint8Array([1]).buffer);
+    void room.webSocketMessage(guest, new Uint8Array([1]).buffer);
     expect(host.sent.length).toBe(before + 1);
     expect(host.json(before)).toMatchObject({ type: "gone" });
     expect(guest.closedWith?.code).toBe(1001);
@@ -991,13 +991,13 @@ describe("relay usage counters", () => {
     const control = await connectServer(room, fake);
     const client = await connect(room, fake, "role=client");
     const { connection_id } = client.json(0) as { connection_id: string };
-    room.webSocketMessage(client, "hello");
+    void room.webSocketMessage(client, "hello");
     const data = await connectServer(room, fake, connection_id);
-    room.webSocketMessage(data, "x".repeat(100));
+    void room.webSocketMessage(data, "x".repeat(100));
     room = new RelayRoom(fake.state, usage);
-    room.webSocketMessage(client, new Uint8Array(40).buffer);
-    room.webSocketMessage(client, KEEPALIVE_PING);
-    room.webSocketMessage(data, "é");
+    void room.webSocketMessage(client, new Uint8Array(40).buffer);
+    void room.webSocketMessage(client, KEEPALIVE_PING);
+    void room.webSocketMessage(data, "é");
     setSystemTime(new Date(1_000_000 + 90_000));
     closeFromFar(room, client);
     expect(usage.points).toEqual([{ indexes: [usageKey(SERVER)], blobs: ["device"], doubles: [45, 102, 90, 1] }]);
@@ -1030,7 +1030,7 @@ describe("relay usage counters", () => {
     const fake = fakeState();
     const room = new RelayRoom(fake.state, usage);
     const client = await connect(room, fake, "role=client");
-    room.webSocketMessage(client, "held");
+    void room.webSocketMessage(client, "held");
     closeFromFar(room, client);
     expect(usage.points).toEqual([]);
   });
@@ -1066,7 +1066,7 @@ describe("relay pass", () => {
     const openPair = (query: string, pass?: string) => openAt(`https://relay.test/v1/pair?nameplate=AB1&v=1&${query}`, pass);
     const prove = (socket: FakeSocket, connectionId: string | null = null) => {
       const answer = answerChallenge(socket.sent.shift(), PC, connectionId);
-      if (answer) box.room.webSocketMessage(socket, answer);
+      if (answer) void box.room.webSocketMessage(socket, answer);
       return socket;
     };
     const control = async (pass?: string) => prove(await open(`role=server&${proof()}`, pass));
@@ -1082,7 +1082,7 @@ describe("relay pass", () => {
     const host = await w.openPair(keyed, await passFor());
     const challenge = host.sent.shift();
     await w.evict();
-    w.box.room.webSocketMessage(host, answerServerChallenge(challenge, PC.secretKey, { server_id: SERVER, role: "pair-host", connection_id: "AB1" })!);
+    void w.box.room.webSocketMessage(host, answerServerChallenge(challenge, PC.secretKey, { server_id: SERVER, role: "pair-host", connection_id: "AB1" })!);
     expect(host.json(0)).toEqual({ type: "waiting" });
     expect((await w.openPair("role=guest")).closedWith).toBeNull();
     expect(host.json(1)).toMatchObject({ type: "guest" });
@@ -1167,7 +1167,7 @@ describe("relay pass", () => {
     const answer = (frame: Frame | undefined) => answerServerChallenge(frame, PC.secretKey, { server_id: SERVER, role: "pair-host", connection_id: "AB1" })!;
     const w = await world("enforce");
     const host = await w.openPair(keyed, await passFor(SERVER, T0 - RELAY_PASS_LIFETIME_S * 1000 + 60_000));
-    w.box.room.webSocketMessage(host, answer(host.sent.shift()));
+    void w.box.room.webSocketMessage(host, answer(host.sent.shift()));
     expect(host.json(0)).toEqual({ type: "waiting" });
     const lapse = T0 + 60_000 + RELAY_PASS_SKEW_S * 1000;
     setSystemTime(new Date(lapse));
@@ -1177,7 +1177,7 @@ describe("relay pass", () => {
     const g = await world("grace", new Date(T0 + 1000).toISOString());
     const proving = await g.openPair(keyed);
     setSystemTime(new Date(T0 + 1000));
-    g.box.room.webSocketMessage(proving, answer(proving.sent.shift()));
+    void g.box.room.webSocketMessage(proving, answer(proving.sent.shift()));
     expect(proving.closedWith).toEqual({ code: 4402, reason: "relay pass required" });
   });
 
@@ -1187,7 +1187,7 @@ describe("relay pass", () => {
       const fake = fakeState();
       const first = await world("enforce", undefined, fake);
       const host = await first.openPair(keyed, await passFor());
-      first.box.room.webSocketMessage(host, answerServerChallenge(host.sent.shift(), PC.secretKey, { server_id: SERVER, role: "pair-host", connection_id: "AB1" })!);
+      void first.box.room.webSocketMessage(host, answerServerChallenge(host.sent.shift(), PC.secretKey, { server_id: SERVER, role: "pair-host", connection_id: "AB1" })!);
       expect(host.json(0)).toEqual({ type: "waiting" });
       const w = await world("enforce", undefined, fake, extra);
       const guest = await w.openPair("role=guest");
@@ -1202,12 +1202,12 @@ describe("relay pass", () => {
       const fake = fakeState();
       const first = await world("enforce", undefined, fake);
       const host = await first.openPair(keyed, await passFor());
-      first.box.room.webSocketMessage(host, answerServerChallenge(host.sent.shift(), PC.secretKey, { server_id: SERVER, role: "pair-host", connection_id: "AB1" })!);
+      void first.box.room.webSocketMessage(host, answerServerChallenge(host.sent.shift(), PC.secretKey, { server_id: SERVER, role: "pair-host", connection_id: "AB1" })!);
       const guest = await first.openPair("role=guest");
       expect(host.json(1)).toMatchObject({ type: "guest" });
       const w = await world("enforce", undefined, fake, { RELAY_PASS_REVOKED: SERVER });
       const sent = host.sent.length;
-      if (by === "frame") w.box.room.webSocketMessage(guest, new Uint8Array([1, 2, 3]).buffer);
+      if (by === "frame") void w.box.room.webSocketMessage(guest, new Uint8Array([1, 2, 3]).buffer);
       else await w.box.room.alarm();
       expect(host.closedWith).toEqual({ code: 4402, reason: "relay pass invalid" });
       expect(guest.closedWith?.code).toBe(1001);
@@ -1220,7 +1220,7 @@ describe("relay pass", () => {
     const fake = fakeState();
     const first = await world("enforce", undefined, fake);
     const host = await first.openPair(keyed, await passFor());
-    first.box.room.webSocketMessage(host, answerServerChallenge(host.sent.shift(), PC.secretKey, { server_id: SERVER, role: "pair-host", connection_id: "AB1" })!);
+    void first.box.room.webSocketMessage(host, answerServerChallenge(host.sent.shift(), PC.secretKey, { server_id: SERVER, role: "pair-host", connection_id: "AB1" })!);
     const { pass_kid: _kid, server_id: _id, ...legacy } = host.deserializeAttachment() as Record<string, unknown>;
     host.serializeAttachment(legacy);
     await first.evict();
@@ -1235,7 +1235,7 @@ describe("relay pass", () => {
       const fake = fakeState();
       const first = await world("enforce", undefined, fake);
       const host = await first.openPair(keyed, await passFor());
-      first.box.room.webSocketMessage(host, answerServerChallenge(host.sent.shift(), PC.secretKey, { server_id: SERVER, role: "pair-host", connection_id: "AB1" })!);
+      void first.box.room.webSocketMessage(host, answerServerChallenge(host.sent.shift(), PC.secretKey, { server_id: SERVER, role: "pair-host", connection_id: "AB1" })!);
       expect(host.json(0)).toEqual({ type: "waiting" });
       const { pass_kid: _kid, server_id: _id, ...legacy } = host.deserializeAttachment() as Record<string, unknown>;
       host.serializeAttachment(legacy);
@@ -1243,7 +1243,7 @@ describe("relay pass", () => {
       // a deploy that revokes the PC: nothing on the attachment names it, so any revocation may
       const w = await world("enforce", undefined, fake, { RELAY_PASS_REVOKED: SERVER });
       if (by === "arrival") expect([by, (await w.openPair("role=guest")).closedWith?.code]).toEqual([by, 4404]);
-      else if (by === "frame") w.box.room.webSocketMessage(host, new Uint8Array([1, 2, 3]).buffer);
+      else if (by === "frame") void w.box.room.webSocketMessage(host, new Uint8Array([1, 2, 3]).buffer);
       else await w.box.room.alarm();
       expect([by, host.closedWith]).toEqual([by, { code: 4402, reason: "relay pass invalid" }]);
     }
@@ -1254,7 +1254,7 @@ describe("relay pass", () => {
     const w = await world("grace", new Date(enforceAt).toISOString());
     const host = await w.openPair(`role=host&server_id=${SERVER}&public_key=${PC.publicKey}`, await passFor());
     expect(w.fake.state.alarm).toBe(enforceAt);
-    w.box.room.webSocketMessage(host, answerServerChallenge(host.sent.shift(), PC.secretKey, { server_id: SERVER, role: "pair-host", connection_id: "AB1" })!);
+    void w.box.room.webSocketMessage(host, answerServerChallenge(host.sent.shift(), PC.secretKey, { server_id: SERVER, role: "pair-host", connection_id: "AB1" })!);
     setSystemTime(new Date(enforceAt));
     w.fake.keepalive.set(host, new Date(enforceAt));
     await w.box.room.alarm();
@@ -1265,7 +1265,7 @@ describe("relay pass", () => {
   test("in grace a pairing host whose pass ran out does not wake the room every second", async () => {
     const w = await world("grace", new Date(T0 + 24 * 3_600_000).toISOString());
     const host = await w.openPair(`role=host&server_id=${SERVER}&public_key=${PC.publicKey}`, await passFor(SERVER, T0 - RELAY_PASS_LIFETIME_S * 1000 + 60_000));
-    w.box.room.webSocketMessage(host, answerServerChallenge(host.sent.shift(), PC.secretKey, { server_id: SERVER, role: "pair-host", connection_id: "AB1" })!);
+    void w.box.room.webSocketMessage(host, answerServerChallenge(host.sent.shift(), PC.secretKey, { server_id: SERVER, role: "pair-host", connection_id: "AB1" })!);
     const lapse = T0 + 60_000 + RELAY_PASS_SKEW_S * 1000;
     setSystemTime(new Date(lapse));
     w.fake.keepalive.set(host, new Date(lapse));
@@ -1358,14 +1358,14 @@ describe("relay pass", () => {
     const own = await clientOf(w);
     expect(own.socket.closedWith).toBeNull();
     const data = await dataFor(w, own.id, await passSaying(false));
-    w.box.room.webSocketMessage(data, "welcome");
+    void w.box.room.webSocketMessage(data, "welcome");
     expect(own.socket.sent.at(-1)).toBe("welcome");
     closeFromFar(w.box.room, own.socket);
     const again = await clientOf(w);
     const dataAgain = await dataFor(w, again.id, await passSaying(false));
     // what a data socket sends is the client's, never a word to the relay
     const lookalike = JSON.stringify({ type: "new_session", connection_id: again.id });
-    w.box.room.webSocketMessage(dataAgain, lookalike);
+    void w.box.room.webSocketMessage(dataAgain, lookalike);
     expect(again.socket.sent.at(-1)).toBe(lookalike);
     expect(again.socket.closedWith).toBeNull();
     const stranger = await clientOf(w);
@@ -1382,7 +1382,7 @@ describe("relay pass", () => {
     const control = await w.control(await passSaying(false));
     expect(control.json(0)).toMatchObject({ type: "sync", connection_ids: [queued.id] });
     const data = await dataFor(w, queued.id, await passSaying(false));
-    w.box.room.webSocketMessage(data, "handshake");
+    void w.box.room.webSocketMessage(data, "handshake");
     await newSession(w, control, queued.id);
     expect(queued.socket.closedWith).toEqual(refused);
     expect(data.closedWith?.code).toBe(CLOSE.GOING_AWAY);
@@ -1417,7 +1417,7 @@ describe("relay pass", () => {
     const w = await world("grace");
     const socket = await w.open(`role=server&${proof()}`, await passFor());
     socket.sent.shift();
-    w.box.room.webSocketMessage(socket, JSON.stringify({ type: "server_proof", answer: "0".repeat(64) }));
+    void w.box.room.webSocketMessage(socket, JSON.stringify({ type: "server_proof", answer: "0".repeat(64) }));
     expect(socket.closedWith?.code).toBe(SERVER_PROOF_CLOSE);
     expect(w.fake.stored.has("pass_until")).toBe(false);
   });
@@ -1572,7 +1572,7 @@ describe("a client's assigned frame says whether the PC is connected", () => {
     // a PC socket still answering its challenge proves nothing yet
     const proving = await connect(room, fake, `role=server&${proof()}`);
     expect(await online()).toBe(false);
-    room.webSocketMessage(proving, answerChallenge(proving.sent[0]!, PC, null)!);
+    void room.webSocketMessage(proving, answerChallenge(proving.sent[0]!, PC, null)!);
     expect(proving.closedWith).toBeNull();
     expect(await online()).toBe(true);
     closeFromFar(room, proving);

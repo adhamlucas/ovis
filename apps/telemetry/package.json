@@ -5,6 +5,7 @@
   "type": "module",
   "license": "MIT",
   "description": "The telemetry Worker",
+  "purpose": "A Cloudflare Worker deployed on its own, with its own database schema.",
   "dependencies": {
     "@ovis/protocol": "workspace:*"
   }

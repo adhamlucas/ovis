@@ -5,6 +5,7 @@
   "type": "module",
   "license": "MIT",
   "description": "The Ovis server (the host each PC runs)",
+  "purpose": "The server each PC runs: it serves the clients and runs the sessions, agents and terminals they reach.",
   "dependencies": {
     "@ovis/protocol": "workspace:*",
     "@ovis/crypto": "workspace:*",

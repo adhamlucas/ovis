@@ -5,6 +5,7 @@
   "type": "module",
   "license": "MIT",
   "description": "The browser and phone client",
+  "purpose": "The browser and phone client, built into the files each PC serves.",
   "dependencies": {
     "@ovis/protocol": "workspace:*",
     "@ovis/crypto": "workspace:*",

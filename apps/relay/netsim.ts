@@ -281,7 +281,7 @@ export class SimRelay {
       entry.room.open(server, request);
     };
     server.onmessage = (event) => {
-      entry.room.message(server, event.data as Frame);
+      void entry.room.message(server, event.data as Frame);
     };
     server.onclose = () => {
       entry.room.closed(server);

@@ -5,6 +5,7 @@
   "type": "module",
   "license": "MIT",
   "description": "The relay (Cloudflare Worker and Bun)",
+  "purpose": "A Cloudflare Worker, and a Bun server for self-hosting, deployed on its own: it carries encrypted frames between PCs and apps.",
   "dependencies": {
     "@ovis/protocol": "workspace:*",
     "@ovis/mux": "workspace:*",

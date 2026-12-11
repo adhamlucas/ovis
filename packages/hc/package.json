@@ -5,6 +5,7 @@
   "type": "module",
   "license": "MIT",
   "description": "The herdr-core (hc) wire client",
+  "purpose": "The herdr-core wire client the host, the terminal screen and the CLI share.",
   "dependencies": {
     "@ovis/protocol": "workspace:*"
   }

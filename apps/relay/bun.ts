@@ -226,7 +226,7 @@ export function startBunRelay(options: BunRelayOptions = {}): BunRelay {
         openIn(entry.room, socket);
       },
       message(socket, message) {
-        rooms.get(keyOf(socket.data.request))?.room.message(socket, message);
+        void rooms.get(keyOf(socket.data.request))?.room.message(socket, message);
       },
       drain(socket) {
         if (socket.getBufferedAmount() === 0) clearBackpressured(socket);

@@ -5,6 +5,7 @@
   "type": "module",
   "license": "MIT",
   "description": "The Web Push relay (Cloudflare Worker)",
+  "purpose": "A Cloudflare Worker deployed on its own: it forwards Web Push notifications.",
   "dependencies": {
     "@ovis/protocol": "workspace:*"
   }

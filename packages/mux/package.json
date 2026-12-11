@@ -5,6 +5,7 @@
   "type": "module",
   "license": "MIT",
   "description": "Ovis Mux v1: relay channel, offers and multiplexing",
+  "purpose": "The relay channel and its multiplexing, shared by the host, the relay, the web client and the CLI.",
   "dependencies": {
     "@ovis/protocol": "workspace:*",
     "@ovis/crypto": "workspace:*"

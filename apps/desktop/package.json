@@ -5,6 +5,7 @@
   "private": true,
   "version": "0.0.0",
   "description": "Run your coding agents and follow them from this computer, a browser or your phone",
+  "purpose": "The Electron app, with its own build and installers per platform.",
   "author": "devswha",
   "license": "MIT",
   "homepage": "https://ovis.sh",
