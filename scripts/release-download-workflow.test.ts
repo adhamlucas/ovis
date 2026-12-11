@@ -97,6 +97,8 @@ const otherUses = [
   "desktop-rollout.yml/plan/Work out the release's share",
   "desktop-rollout.yml/attach/Replace the release's update feeds",
   "desktop.yml/attach/Attach the desktop app to the release",
+  "metrics.yml/report/Update the daily throughput issue",
+  "metrics.yml/report/Update the weekly CI report issue",
   "pages.yml/current/Check the built commit is main's head",
   "pages.yml/deploy/Verify deployment SHA is current",
   "pty-sidecar-attach.yml/attach/Attach the Rust PTY host to the release",
