@@ -12,10 +12,11 @@ import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { repo } from "../source-scan.ts";
-import { AGENT_FOLDERS, CYCLES, LONG_FILES, type LongFiles, SUPPRESSIONS, VIOLATIONS, agentFolderCrossings, countByFile, cycleGraph, fileLengths, importCycles, layerEdges, suppressionCounts } from "./measure.ts";
+import { lintCounts, lintReads, readCeilingRecord } from "./lint.ts";
+import { AGENT_FOLDERS, CYCLES, LINT_CORRECTNESS, LONG_FILES, type LongFiles, SUPPRESSIONS, VIOLATIONS, agentFolderCrossings, countByFile, cycleGraph, fileLengths, importCycles, layerEdges, suppressionCounts } from "./measure.ts";
 
-export type Records = { longFiles: LongFiles; violations: Record<string, number>; agentFolders: Record<string, number>; suppressions: Record<string, number>; cycles: string[][] };
-export type Measures = { lengths: ReadonlyMap<string, number>; violations: Record<string, number>; agentFolders: Record<string, number>; suppressions: Record<string, number>; cycles: readonly (readonly string[])[] };
+export type Records = { longFiles: LongFiles; violations: Record<string, number>; agentFolders: Record<string, number>; suppressions: Record<string, number>; lintCorrectness: Record<string, number>; cycles: string[][] };
+export type Measures = { lengths: ReadonlyMap<string, number>; violations: Record<string, number>; agentFolders: Record<string, number>; suppressions: Record<string, number>; lintCorrectness: Record<string, number>; cycles: readonly (readonly string[])[] };
 /** What each recorded entry measures: a long file's lines and a file's count by record and entry, and the cycles each recorded cycle holds. */
 export type Measured = { counts: Record<string, number>; cycles: Record<string, string[][]> };
 
@@ -59,6 +60,7 @@ export function measuredEntries(records: Records, now: Measures): Measured {
   for (const file of Object.keys(records.violations)) counts[`${VIOLATIONS} ${file}`] = now.violations[file] ?? 0;
   for (const file of Object.keys(records.agentFolders)) counts[`${AGENT_FOLDERS} ${file}`] = now.agentFolders[file] ?? 0;
   for (const file of Object.keys(records.suppressions)) counts[`${SUPPRESSIONS} ${file}`] = now.suppressions[file] ?? 0;
+  for (const file of Object.keys(records.lintCorrectness)) counts[`${LINT_CORRECTNESS} ${file}`] = now.lintCorrectness[file] ?? 0;
   const cycles: Record<string, string[][]> = {};
   records.cycles.forEach((known, at) => {
     cycles[`${CYCLES} ${known.join(" ")}`] = now.cycles.filter((cycle) => holderOf(records.cycles, cycle) === at).map((cycle) => [...cycle].sort());
@@ -120,6 +122,7 @@ export function heldMeasures(records: Records, now: Measures, keep: ReadonlySet<
     violations: counts(VIOLATIONS, records.violations, now.violations),
     agentFolders: counts(AGENT_FOLDERS, records.agentFolders, now.agentFolders),
     suppressions: counts(SUPPRESSIONS, records.suppressions, now.suppressions),
+    lintCorrectness: counts(LINT_CORRECTNESS, records.lintCorrectness, now.lintCorrectness),
     cycles: [...joinOverlapping(found), ...whole.map((group) => [...group])],
   };
 }
@@ -136,15 +139,17 @@ export function tighten(records: Records, now: Measures, previous?: Measured, ho
     violations: tightenCounts(records.violations, lowest.violations),
     agentFolders: tightenCounts(records.agentFolders, lowest.agentFolders),
     suppressions: tightenCounts(records.suppressions, lowest.suppressions),
+    lintCorrectness: tightenCounts(records.lintCorrectness, lowest.lintCorrectness),
     cycles: tightenCycles(records.cycles, lowest.cycles),
   };
-  const heldFiles = [...keep].filter((file) => file in records.longFiles.files || file in records.violations || file in records.agentFolders || file in records.suppressions || records.cycles.some((group) => group.includes(file))).sort();
+  const heldFiles = [...keep].filter((file) => file in records.longFiles.files || file in records.violations || file in records.agentFolders || file in records.suppressions || file in records.lintCorrectness || records.cycles.some((group) => group.includes(file))).sort();
   const kept = new Set(tight.cycles.map((cycle) => cycle.join(" ")));
   const changes = [
     ...lowered(LONG_FILES, records.longFiles.files, tight.longFiles.files),
     ...lowered(VIOLATIONS, records.violations, tight.violations),
     ...lowered(AGENT_FOLDERS, records.agentFolders, tight.agentFolders),
     ...lowered(SUPPRESSIONS, records.suppressions, tight.suppressions),
+    ...lowered(LINT_CORRECTNESS, records.lintCorrectness, tight.lintCorrectness),
     ...records.cycles.filter((cycle) => !kept.has(cycle.join(" "))).map((cycle) => `${CYCLES} ${cycle.join(" ")}: ${tight.cycles.filter((left) => within(left, [cycle])).map((left) => left.join(" ")).join("; ") || "cut"}`),
   ];
   const measured = measuredEntries(records, now);
@@ -203,9 +208,9 @@ export function runCli(argv: readonly string[], io: Io): string {
   const previous = earlier("--since", options.since);
   const floor = earlier("--floor", options.floor);
   const keep = new Set(options.keep === undefined ? [] : io.read(options.keep).split("\n").map((line) => line.trim()).filter(Boolean));
-  const records: Records = { longFiles: JSON.parse(io.read(LONG_FILES)), violations: JSON.parse(io.read(VIOLATIONS)), agentFolders: JSON.parse(io.read(AGENT_FOLDERS)), suppressions: JSON.parse(io.read(SUPPRESSIONS)), cycles: JSON.parse(io.read(CYCLES)) };
+  const records: Records = { longFiles: JSON.parse(io.read(LONG_FILES)), violations: JSON.parse(io.read(VIOLATIONS)), agentFolders: JSON.parse(io.read(AGENT_FOLDERS)), suppressions: JSON.parse(io.read(SUPPRESSIONS)), lintCorrectness: readCeilingRecord(io.read(LINT_CORRECTNESS), LINT_CORRECTNESS, lintReads(io.read("package.json"), io.read(".oxlintrc.json"))), cycles: JSON.parse(io.read(CYCLES)) };
   const result = tighten(records, io.measure(records), previous, { keep, floor });
-  for (const [path, value] of [[LONG_FILES, result.records.longFiles], [VIOLATIONS, result.records.violations], [AGENT_FOLDERS, result.records.agentFolders], [SUPPRESSIONS, result.records.suppressions], [CYCLES, result.records.cycles]] as const) {
+  for (const [path, value] of [[LONG_FILES, result.records.longFiles], [VIOLATIONS, result.records.violations], [AGENT_FOLDERS, result.records.agentFolders], [SUPPRESSIONS, result.records.suppressions], [LINT_CORRECTNESS, result.records.lintCorrectness], [CYCLES, result.records.cycles]] as const) {
     if (io.read(path) !== recordText(value)) io.write(path, recordText(value));
   }
   if (options.measured !== undefined) io.write(options.measured, `${JSON.stringify(result.measured, null, 2)}\n`);
@@ -241,7 +246,7 @@ if (import.meta.main) {
         throw error;
       }
     },
-    measure: (records) => ({ lengths: fileLengths(records.longFiles.roles), violations: countByFile(layerEdges()), agentFolders: countByFile(agentFolderCrossings()), suppressions: suppressionCounts(), cycles: importCycles(cycleGraph()) }),
+    measure: (records) => ({ lengths: fileLengths(records.longFiles.roles), violations: countByFile(layerEdges()), agentFolders: countByFile(agentFolderCrossings()), suppressions: suppressionCounts(), lintCorrectness: lintCounts("correctness"), cycles: importCycles(cycleGraph()) }),
     inRepo: (path) => contains(realRepo, real(at(path))),
   }));
 }

@@ -13,6 +13,9 @@ export const VIOLATIONS = `${scripts}/ratchets/layer-violations.json`;
 export const AGENT_FOLDERS = `${scripts}/ratchets/agent-folders.json`;
 export const CYCLES = `${scripts}/ratchets/import-cycles.json`;
 export const SUPPRESSIONS = `${scripts}/ratchets/suppressions.json`;
+export const LINT_CORRECTNESS = `${scripts}/ratchets/lint-correctness.json`;
+/** The lint script's command: oxlint, run through the ceiling records of ratchets/lint.ts. */
+export const LINT_COMMAND = `bun ${scripts}/ratchets/lint.ts`;
 export const AGENTS = `${host}/agents`;
 
 export type LongFiles = { limit: number; roles: string[]; files: Record<string, number> };
@@ -160,29 +163,43 @@ export function suppressions(code: string, file: string): { line: number; end: n
 type SuppressionScope = { lintFolders: string[]; folders: string[]; reads: (file: string) => boolean };
 
 /**
+ * The flags and folders the lint script in `manifest` (package.json's text) gives oxlint. The script is
+ * `bun scripts/ratchets/lint.ts <flags> <folders>`, or `oxlint <flags> <folders>` as it was before the ceiling records.
+ */
+export function lintArguments(manifest: string): string[] {
+  const lint = (JSON.parse(manifest) as { scripts: Record<string, string> }).scripts["lint"]!.trim();
+  const command = [LINT_COMMAND, "oxlint"].find((known) => lint === known || lint.startsWith(`${known} `));
+  if (command === undefined) throw new Error(`the lint script is not \`${LINT_COMMAND} <flags> <folders>\`: ${lint}`);
+  return lint.slice(command.length).split(/\s+/).filter(Boolean);
+}
+
+/**
  * Where the suppression count reads: every code file oxlint reads (the folders the lint script names) and every
  * role's folder from ratchets/roots.json (the typechecked relay, which lint skips), less the ignore patterns of
  * .oxlintrc.json, test code included. `text` gives those files' text, from a checkout or a commit; null when one is
  * missing. `reads` tells a path from the repository's root, there or since taken out. The lint script must stay
- * `oxlint <flags> <folders>`: a word that is no folder stops the count rather than widening or narrowing it unseen.
+ * as lintArguments reads it: a word that is no folder stops the count rather than widening or narrowing it unseen.
  */
 export function suppressionScopeOf(text: (file: string) => string | null): SuppressionScope | null {
   const [manifest, oxlintrc, roots] = [text("package.json"), text(".oxlintrc.json"), text(`${scripts}/ratchets/roots.json`)];
   if (manifest === null || oxlintrc === null || roots === null) return null;
-  const lint = (JSON.parse(manifest) as { scripts: Record<string, string> }).scripts["lint"]!;
-  const [command, ...words] = lint.trim().split(/\s+/);
-  if (command !== "oxlint") throw new Error(`the lint script is not \`oxlint <flags> <folders>\`: ${lint}`);
-  const lintFolders = words.filter((word) => !word.startsWith("-"));
-  const ignored = ((JSON.parse(oxlintrc) as { ignorePatterns?: string[] }).ignorePatterns ?? []).map((pattern) => new Bun.Glob(pattern));
-  const extensions = SOURCE_EXTENSIONS.map((ext) => ext.slice(1)).join(",");
+  const lintFolders = lintFolderList(manifest);
   const folders = [...new Set([...lintFolders, ...Object.values(JSON.parse(roots) as Record<string, string | string[]>).flat()])];
-  const code = new Bun.Glob(`**/*.{${extensions}}`);
-  return {
-    lintFolders,
-    folders,
-    reads: (file) => folders.some((folder) => file.startsWith(`${folder}/`)) && code.match(file)
-      && !file.split("/").includes("node_modules") && !ignored.some((glob) => glob.match(file)),
-  };
+  return { lintFolders, folders, reads: codeIn(folders, oxlintrc) };
+}
+
+/** The folders the lint script in `manifest` (package.json's text) names. */
+export const lintFolderList = (manifest: string): string[] => lintArguments(manifest).filter((word) => !word.startsWith("-"));
+
+/**
+ * Whether a path from the repository's root is a code file in one of `folders` that oxlint reads: not under
+ * node_modules, and matching none of the ignore patterns of `oxlintrc` (.oxlintrc.json's text).
+ */
+export function codeIn(folders: readonly string[], oxlintrc: string): (file: string) => boolean {
+  const ignored = ((JSON.parse(oxlintrc) as { ignorePatterns?: string[] }).ignorePatterns ?? []).map((pattern) => new Bun.Glob(pattern));
+  const code = new Bun.Glob(`**/*.{${SOURCE_EXTENSIONS.map((ext) => ext.slice(1)).join(",")}}`);
+  return (file) => folders.some((folder) => file.startsWith(`${folder}/`)) && code.match(file)
+    && !file.split("/").includes("node_modules") && !ignored.some((glob) => glob.match(file));
 }
 
 /** The suppression count's scope in the checkout at `root`, whose lint script must name folders that are there. */

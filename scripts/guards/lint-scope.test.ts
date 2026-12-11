@@ -1,18 +1,23 @@
 import { describe, expect, it } from "bun:test";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { lintFolderList } from "../ratchets/measure.ts";
 
 /**
  * `bun run lint` names its folders by hand, and the suppression ratchet reads the same list (scripts/ratchets/measure.ts
- * wants `oxlint <flags> <folders>`). A workspace left off it is never linted and its disable comments are never counted.
+ * reads `bun scripts/ratchets/lint.ts <flags> <folders>`, or `oxlint <flags> <folders>`). A workspace left off it is
+ * never linted and its disable comments are never counted.
  */
 const repo = join(import.meta.dir, "../..");
 type Manifest = { workspaces: string[]; scripts: Record<string, string> };
 
 function lintScopeProblems(manifest: Manifest, isFolder: (path: string) => boolean): string[] {
-  const [command, ...words] = manifest.scripts["lint"]!.trim().split(/\s+/);
-  if (command !== "oxlint") return [`the lint script is not \`oxlint <flags> <folders>\`. Fix: keep that shape, scripts/ratchets/measure.ts reads it`];
-  const folders = words.filter((word) => !word.startsWith("-"));
+  let folders: string[];
+  try {
+    folders = lintFolderList(JSON.stringify(manifest));
+  } catch (error) {
+    return [`${(error as Error).message}. Fix: keep that shape, scripts/ratchets/measure.ts reads it`];
+  }
   const covered = (path: string) => folders.some((folder) => path === folder || path.startsWith(`${folder}/`));
   return [
     ...folders.filter((folder) => !isFolder(folder)).map((folder) => `the lint script names ${folder}, which is no folder here. Fix: drop it from the lint script`),
@@ -33,7 +38,9 @@ describe("the lint script", () => {
       "the lint script names gone, which is no folder here. Fix: drop it from the lint script",
       "apps/b is not linted. Fix: add apps/b to the lint script in package.json",
     ]);
-    expect(lintScopeProblems({ ...manifest, scripts: { lint: "eslint ." } }, isFolder)[0]).toContain("is not `oxlint <flags> <folders>`");
+    expect(lintScopeProblems({ ...manifest, scripts: { lint: "eslint ." } }, isFolder)[0]).toContain("the lint script is not `bun scripts/ratchets/lint.ts <flags> <folders>`");
     expect(lintScopeProblems({ ...manifest, scripts: { lint: "oxlint apps packages scripts" } }, isFolder)).toEqual([]);
+    expect(lintScopeProblems({ ...manifest, scripts: { lint: "bun scripts/ratchets/lint.ts --type-aware apps packages scripts" } }, isFolder)).toEqual([]);
+    expect(lintScopeProblems({ ...manifest, scripts: { lint: "bun scripts/ratchets/lint.ts --type-aware apps/a packages scripts" } }, isFolder)).toEqual(["apps/b is not linted. Fix: add apps/b to the lint script in package.json"]);
   });
 });
