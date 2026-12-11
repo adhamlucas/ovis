@@ -1,8 +1,3 @@
 {
-  "apps/host/agents/claude/claude-store.ts": 2,
-  "apps/host/agents/codex/codex.ts": 1,
-  "apps/host/agents/common/resume-report.ts": 3,
-  "apps/host/agents/common/shell-agent.ts": 3,
-  "apps/host/agents/gjc/gjc-status.ts": 3,
-  "apps/host/agents/letta/letta-status.ts": 3
+  "apps/host/agents/codex/codex.ts": 1
 }
