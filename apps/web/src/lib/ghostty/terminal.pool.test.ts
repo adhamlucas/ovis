@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import type { GhosttyModule } from "../../../../../packages/ghostty-wasm/module.ts";
 import { openPage, type Page } from "../page.fixture.ts";
 import { GhosttyTerminal, TERMINAL_FAILED_EVENT, type TerminalFailure } from "./terminal.ts";
@@ -271,4 +271,16 @@ test("a culprit that traps again takes no other terminal down, and one that give
   expect(inside(culprit).vt).toBeNull();
   expect(enginePoolStats().filter((each) => each.alone)).toHaveLength(aloneBefore - 1);
   expect(enginePoolStats().some((each) => each.lost)).toBe(false);
+});
+
+test("a terminal disposed while it waits to start over leaves no timer behind", async () => {
+  await openTerminals(1);
+  const term = terms[0]!;
+  jest.useFakeTimers();
+  try {
+    term.failForTest();
+    expect(jest.getTimerCount()).toBe(1);
+    term.dispose();
+    expect(jest.getTimerCount()).toBe(0);
+  } finally { jest.useRealTimers(); }
 });

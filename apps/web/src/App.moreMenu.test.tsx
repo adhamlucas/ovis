@@ -7,6 +7,8 @@ import * as desktopPcs from "./lib/account/desktopPcs.ts";
 import { desktopSignedIn } from "./lib/account/desktopSignedIn.test-helpers.ts";
 import { indexedAccountStore, type AccountStore } from "./lib/account/store.ts";
 import { DeviceNoticeWire, NOTICE_SNAPSHOT } from "./lib/deviceNoticeWire.fixture.ts";
+import { TERMINAL_FAILED_EVENT, type TerminalFailure } from "./lib/ghostty/terminal.ts";
+import { GhosttyVt } from "./lib/ghostty/vt.ts";
 import { openPage, type Page } from "./lib/page.fixture.ts";
 import { CRAMPED_QUERY } from "./lib/paneCanvas.ts";
 import { NO_ROSTER_MS } from "./lib/relay/pcHub.ts";
@@ -25,7 +27,7 @@ let page: Page;
 beforeEach(() => { page = openPage("http://localhost:4880/"); });
 afterEach(async () => { await page.close(); });
 
-async function withNarrowHeader(check: (page: Page, dismissKeyboard: () => Promise<void>) => Promise<void>, accountStore?: AccountStore): Promise<void> {
+async function withNarrowHeader(check: (page: Page, dismissKeyboard: () => Promise<void>) => Promise<void>, { accountStore, session = snapshot }: { accountStore?: AccountStore; session?: SessionSnapshot } = {}): Promise<void> {
   const desktop = accountStore !== undefined;
   const originals = new Map<string, PropertyDescriptor | undefined>();
   const install = (key: string, value: unknown): void => {
@@ -51,6 +53,9 @@ async function withNarrowHeader(check: (page: Page, dismissKeyboard: () => Promi
   install("HTMLElement", window.HTMLElement);
   install("Element", window.Element);
   install("Node", window.Node);
+  // the app dispatches its CustomEvents on the page's window and nodes (the pane's terminal tells its mount it gave up
+  // on its host), which take the page's class only; Event stays Bun's, for what it dispatches on globalThis
+  install("CustomEvent", window.CustomEvent);
   install("requestAnimationFrame", window.requestAnimationFrame.bind(window));
   install("cancelAnimationFrame", window.cancelAnimationFrame.bind(window));
   install("MutationObserver", class { observe() {} disconnect() {} });
@@ -63,8 +68,8 @@ async function withNarrowHeader(check: (page: Page, dismissKeyboard: () => Promi
     const { pathname } = new URL(String(input), window.location.href);
     if (pathname === "/api/health") return Response.json({ auth: { required: false, authenticated: true, role: "drive", ...(desktop ? { via: "local" } : {}) }, herdr: { version: "0.9.5", protocol: 22 } });
     if (pathname === "/api/machines") return Response.json({ machines: [
-      { id: "local", name: "Test PC", kind: "local", enabled: true, state: "connected", error: null, snapshot },
-      ...(desktop ? [{ id: "work", name: "Work", kind: "ssh", enabled: true, state: "connected", error: null, snapshot }] : []),
+      { id: "local", name: "Test PC", kind: "local", enabled: true, state: "connected", error: null, snapshot: session },
+      ...(desktop ? [{ id: "work", name: "Work", kind: "ssh", enabled: true, state: "connected", error: null, snapshot: session }] : []),
     ] });
     if (desktop && pathname === "/api/machines/relay/account/signs") return new Response(new ReadableStream({
       start(controller) { controller.enqueue(new TextEncoder().encode('{"ready":true,"retained":[]}\n')); },
@@ -118,6 +123,31 @@ it.each([
   });
 });
 
+it("the narrow window's pane says so once its terminal gives up", async () => {
+  // every engine start is refused, whatever an earlier test in this process loaded: the terminal starts over a few times,
+  // then gives up and tells its mount, which says so in the pane. Fake timers from before the first render step that chain
+  // one timer at a time, and the test waits for the give-up itself.
+  const refused = new Error("the engine refused to start");
+  const create = spyOn(GhosttyVt, "create").mockRejectedValue(refused);
+  // a pane herdr brought back, so the pane shows its terminal's word rather than herdr's restore error
+  const session = { ...snapshot, panes: snapshot.panes.map((pane) => ({ ...pane, restore_error: null })) };
+  jest.useFakeTimers();
+  try {
+    await withNarrowHeader(async page => {
+      const told: TerminalFailure[] = [];
+      page.window.document.addEventListener(TERMINAL_FAILED_EVENT, (event) => { told.push((event as unknown as CustomEvent<TerminalFailure>).detail); }, { capture: true });
+      const gaveUp = () => told.some((detail) => !detail.restarting);
+      for (let step = 0; step < 50 && !gaveUp(); step++) await act(async () => { jest.advanceTimersToNextTimer(); });
+      expect(told.at(-1)?.restarting).toBe(false);
+      expect(told.at(-1)?.error).toBe(refused);
+      expect(page.container.textContent).toContain("This terminal could not be drawn. Reload the page to try again.");
+    }, { session });
+  } finally {
+    jest.useRealTimers();
+    create.mockRestore();
+  }
+});
+
 it("the narrow header PC switch shows the sidebar's failed word without opening the drawer", async () => {
   const pc = { server_id: "b".repeat(32), server_public_key: "test-key", name: "NoRoster", relay: "wss://relay.example" };
   const { deps, store } = await desktopSignedIn("narrow-window", "fresh");
@@ -149,6 +179,6 @@ it("the narrow header PC switch shows the sidebar's failed word without opening 
         expect(page.one(`a[href="/s/${pc.server_id}/"]`).closest("li")?.querySelector(".shell-pc-reason")?.textContent).toBe(word);
         expect(checks).toBe(1);
       } finally { jest.useRealTimers(); }
-    }, store);
+    }, { accountStore: store });
   } finally { source.mockRestore(); }
 });

@@ -483,12 +483,8 @@ export class GhosttyTerminal {
     const trap = this.vt?.trap ?? null;
     const neighbour = trap !== null ? !this.vt!.trappedHere : error instanceof EngineLostError;
     if (!neighbour && (trap !== null || error instanceof WebAssembly.RuntimeError)) this.alone = true;
-    const wait = this.restarts.next(neighbour);
     // the mount is told when there is something to do: attach again once the new engine is in (start), or say it gave up
-    if (wait !== null) {
-      setTimeout(() => this.restart(), wait);
-      return;
-    }
+    if (this.restarts.schedule(neighbour, () => this.restart())) return;
     // given up: a blank grid takes no typing, whatever the mount says about input later
     this.broken = true;
     if (this.inputLayer) this.inputLayer.disableStdin = true;
@@ -971,7 +967,7 @@ export class GhosttyTerminal {
     this.frames.dispose();
     this.glide.stop();
     this.redraw.dispose();
-    this.restarts.stopForgiving();
+    this.restarts.dispose();
     this.queue.dispose();
     for (const cleanup of this.cleanups.splice(0)) cleanup();
     holdScreenRows(this, null);

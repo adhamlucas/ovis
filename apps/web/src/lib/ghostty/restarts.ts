@@ -20,9 +20,21 @@ export class Restarts {
   private neighbours = 0;
   /** forgets the restarts once a restarted engine drew a while; cleared by a failure, so it holds no engine alive */
   private forgiveTimer: ReturnType<typeof setTimeout> | null = null;
+  /** the start-over a failure scheduled: dispose() cancels it, so a terminal that went keeps no timer behind */
+  private restartTimer: ReturnType<typeof setTimeout> | null = null;
 
-  /** a failure: how long before the terminal starts over (a neighbour's at once), or null once it gives up */
-  next(neighbour: boolean): number | null {
+  /** a failure: `restart` runs once the terminal may start over (a neighbour's at once), or false once it gives up */
+  schedule(neighbour: boolean, restart: () => void): boolean {
+    const wait = this.next(neighbour);
+    if (wait === null) return false;
+    this.restartTimer = setTimeout(() => {
+      this.restartTimer = null;
+      restart();
+    }, wait);
+    return true;
+  }
+
+  private next(neighbour: boolean): number | null {
     if (neighbour) {
       if (this.neighbours >= NEIGHBOUR_RESTARTS) return null;
       this.neighbours++;
@@ -46,5 +58,12 @@ export class Restarts {
   stopForgiving(): void {
     if (this.forgiveTimer !== null) clearTimeout(this.forgiveTimer);
     this.forgiveTimer = null;
+  }
+
+  /** the terminal went: neither a start-over nor a forgiving is left to run */
+  dispose(): void {
+    this.stopForgiving();
+    if (this.restartTimer !== null) clearTimeout(this.restartTimer);
+    this.restartTimer = null;
   }
 }
