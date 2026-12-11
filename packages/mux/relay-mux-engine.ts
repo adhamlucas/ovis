@@ -61,6 +61,11 @@ export interface MuxOptions {
    * cleanup and before the carrier's close: what the owner must erase before anything outside it runs goes here.
    */
   readonly onEnding?: () => void;
+  /**
+   * A PING's PONG deadline passed: true when the owner took that as its carrier's loss and holds the session for a
+   * resume (DESIGN 2.5), so the probe waits on, its deadline again from now; false or absent, the engine fails.
+   */
+  readonly onProbeExpired?: () => boolean;
   readonly requestTimeoutMs?: (request: HttpRequest) => number;
   /** Server adapters may drop untrusted identity headers, after syntax and size validation. */
   readonly filterRequestHeaders?: boolean;
@@ -1306,7 +1311,14 @@ export class MuxEngine {
     this.probe = (BigInt(random[0] ?? 0) << 32n) | BigInt(random[1] ?? 0);
     this.probeSentAt = this.options.clock.now();
     this.enqueueControl({ type: FrameType.PING, flags: 0, stream_id: 0, payload: this.probe });
-    this.probeTimer = this.timer(() => this.fail("timeout", "PONG timed out"), 60_000);
+    this.awaitPong();
+  }
+  /** The probe's PONG deadline: a carrier the owner holds for a resume is not a failed session. */
+  private awaitPong(): void {
+    this.probeTimer = this.timer(() => {
+      if (this.options.onProbeExpired?.() === true) this.awaitPong();
+      else this.fail("timeout", "PONG timed out");
+    }, 60_000);
   }
   measure(): Promise<number | undefined> {
     if (!this.active || this.hidden) return Promise.resolve(undefined);

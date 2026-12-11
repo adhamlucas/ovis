@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type Dispatch, type RefObject, type SetStateAction } from "react";
 import { HerdrSocket, markTyped } from "./ws.ts";
-import { sendInOrder } from "./sendInOrder.ts";
+import { PaneWaitList } from "./paneWaitList.ts";
 import { MachineSession, type MachineSessionRegistry } from "./machineSession.ts";
 import { clipboardKey, controlCode, hasModifiers, physicalKey, terminalChord, navigationSequence, keyFromData, altOtherKeySequence, ctrlEnterSequence, mirroredCtrlEnterKey, modifyOtherKeysLevel, NO_STICKY_MODIFIERS, type StickyModifiers } from "./keys.ts";
 import { EMPTY_DRAFT, applyToDraft, draftIsEmpty, holdBefore, type InputDraft } from "./draft.ts";
@@ -44,7 +44,7 @@ import type { PaneSubmitRetention } from "./paneSubmitRetention.ts";
 import type { ShortcutOverrides } from "./shortcutBindings.ts";
 import { takeTypeAhead, type CaughtKey } from "./typeAhead.ts";
 import { beforeCursor, echoed, noteTyped } from "./sentHistory.ts";
-import { RESIZE_SETTLE_MS, RELEASE_AFTER_MS, IDLE_RELEASE_MS, RESUME_INPUT_WAIT_MS, VIEW_BUFFER_MAX, afterSwitch, dropViewChange, holdViews, inUse, keepsCoreGrid as keptCoreGrid, takeKeptCoreGrid, connectedSockets, plainError, releaseViews, setTerminalTimeout, CONTROL_CHARACTER } from "./paneTerminalShared.ts";
+import { RESIZE_SETTLE_MS, RELEASE_AFTER_MS, IDLE_RELEASE_MS, VIEW_BUFFER_MAX, afterSwitch, dropViewChange, holdViews, inUse, keepsCoreGrid as keptCoreGrid, takeKeptCoreGrid, connectedSockets, plainError, releaseViews, setTerminalTimeout, CONTROL_CHARACTER } from "./paneTerminalShared.ts";
 import { copyOnSelect, herdrUiKnown, loadHerdrUi } from "./herdrUi.ts";
 import { GhosttyTerminal, TERMINAL_FAILED_EVENT, type GhosttyFit, type TerminalFailure } from "./ghostty/terminal.ts";
 import { webLinkProvider } from "./terminalSelection/webLinks.ts";
@@ -1278,40 +1278,22 @@ export function useTerminalMount(deps: TerminalMountDeps): void {
       // else ends it as typing offline ends (failResume, retainTyped): an error or the end of the pane, a dropped
       // connection, the wait running out, or the attach given up (cancelLeave: let go of again, cached, another
       // pane). Nothing of it goes by itself after that; a masked prompt on screen keeps it out of the draft too.
-      let resumeInput: { pane: string; items: Typed[]; since: number } | null = null;
       // A held pane taken back: until the new attach's own screen is read for a masked prompt (below), the one known may
       // be stale (drawn while the view was stopped, or still unparsed), so what is typed there is taken as a password
       let promptUnknownFor: string | null = null;
-      let resumeTimer: number | null = null;
-      const takeResume = (): { pane: string; items: Typed[]; since: number } | null => {
-        promptReads.now();
-        const resumed = resumeInput;
-        resumeInput = null;
-        if (resumeTimer !== null) window.clearTimeout(resumeTimer);
-        resumeTimer = null;
-        return resumed !== null && resumed.pane === paneRef.current ? resumed : null;
-      };
-      const failResume = (): void => {
-        const resumed = takeResume();
-        if (resumed === null) return;
-        promptReads.now();
-        const secretNow = secretRef.current !== null || watchedPrompt(resumed.pane);
-        for (const typed of resumed.items) retainTyped(resumed.pane, typed, secretNow);
-      };
-      const flushResume = (): void => {
-        const resumed = takeResume();
-        if (resumed === null) return;
-        promptReads.now();
-        const secretNow = secretRef.current !== null || watchedPrompt(resumed.pane);
-        const late = performance.now() - resumed.since > RESUME_INPUT_WAIT_MS;
-        sendInOrder(resumed.items, late || draftHeldForRef.current === resumed.pane, (typed) => sendTyped(resumed.pane, typed),
-          (typed) => retainTyped(resumed.pane, typed, secretNow));
-      };
-      const startResume = (pane: string, since = performance.now()): void => {
-        failResume();
-        resumeInput = { pane, items: [], since };
-        resumeTimer = window.setTimeout(() => { resumeTimer = null; failResume(); }, Math.max(0, RESUME_INPUT_WAIT_MS - (performance.now() - since)));
-      };
+      const waitList = new PaneWaitList<Typed>({
+        current: () => { promptReads.now(); return paneRef.current; },
+        secretNow: (pane) => { promptReads.now(); return secretRef.current !== null || watchedPrompt(pane); },
+        draftHeld: (pane) => draftHeldForRef.current === pane,
+        send: (pane, typed) => sendTyped(pane, typed),
+        retain: (pane, typed, secretNow) => retainTyped(pane, typed, secretNow),
+        gateOpen: (pane) => socket.canInput(pane),
+        now: () => performance.now(),
+        setTimer: (run, ms) => { const timer = window.setTimeout(run, ms); return () => window.clearTimeout(timer); },
+      });
+      const failResume = (): void => waitList.fail();
+      const flushResume = (): void => waitList.flush();
+      const startResume = (pane: string, since?: number): void => waitList.start(pane, since);
       // What was typed for a new tab before it existed (lib/typeAhead.ts) waits with the keys typed here after it, as
       // a pane taken back does, and goes ahead of them: taken before the attach and before any key reaches this pane.
       // It is held for review instead, never sent by itself, when it holds a paste, when the user went elsewhere
@@ -1333,7 +1315,7 @@ export function useTerminalMount(deps: TerminalMountDeps): void {
             const arrow = item.arrow !== undefined ? terminalChord(item.arrow, NO_STICKY_MODIFIERS) : null;
             const typed: Typed = { input: item.input, keys: arrow !== null ? [arrow] : null, chord: false, stop: false, secret, typedAt: item.typedAt, ...(arrow !== null ? { arrowModeEpoch: null } : {}) };
             if (held || draftHeldForRef.current === pane) retainTyped(pane, typed, secret);
-            else if (!secret && resumeInput !== null && resumeInput.pane === pane) resumeInput.items.push(typed);
+            else if (waitList.pane === pane && waitList.push(typed, secret)) continue;
             // a key held here holds every caught key after it, Enter included (lib/sendInOrder.ts)
             else if (paneRef.current === pane) held = !sendTyped(pane, typed);
           }
@@ -1366,7 +1348,7 @@ export function useTerminalMount(deps: TerminalMountDeps): void {
         const pane = paneRef.current;
         if (!pane) return;
         const ready = socket.canInput(pane);
-        const resuming = resumeInput !== null && resumeInput.pane === pane;
+        const resuming = waitList.pane === pane;
         if (ready && !inputWasReady && !resuming) {
           holdPendingTextRef.current = true;
           try { commitPendingText(); } finally { holdPendingTextRef.current = false; }
@@ -1424,8 +1406,8 @@ export function useTerminalMount(deps: TerminalMountDeps): void {
         noteInputReady();
         // the attach an idle pane started for typing will not take it (held, stalled, failed, ended): the typing is
         // held as typing offline is, and never goes by itself when a later attach takes input
-        if (resumeInput !== null && (message.type === "pty-exit" || message.type === "error")
-          && (message.pane_id === undefined || message.pane_id === resumeInput.pane)) failResume();
+        if (waitList.pane !== null && (message.type === "pty-exit" || message.type === "error")
+          && (message.pane_id === undefined || message.pane_id === waitList.pane)) failResume();
         if (message.type === "input-ready" || message.type === "output-recovering") {
           if (message.type === "output-recovering" || message.ready === false) {
             invalidateArrowModes();
@@ -1664,6 +1646,8 @@ export function useTerminalMount(deps: TerminalMountDeps): void {
         setConnected(socket.connected);
         setConversationPushes(socket.conversationPushes());
       });
+      // a resume's carrier (DESIGN 2.5): back up with no frame of its own, or provisional, proven or given up for the wait list
+      const offCarrier = socket.onCarrier((notice) => { setConnected(socket.connected); if (notice.state !== "up") waitList.carrier(notice); });
       const offDisconnect = session.onDisconnect(() => {
         // the screen still shows what was parsed: its prompt decides what is kept of the typing the connection lost and
         // of what is typed while it is down. A watched prompt is asked for before retireOutput forgets which watched
@@ -1844,7 +1828,7 @@ export function useTerminalMount(deps: TerminalMountDeps): void {
         if (typed.chord) {
           // Shortcuts are never retained as offline text: a chord the terminal cannot take now
           // (not ready, disconnected) is told, not dropped in silence. Only one typed while an idle
-          // pane is taken back waits, with the keys around it, for that attach (resumeInput)
+          // pane is taken back waits, with the keys around it, for that attach (waitList)
           const t = tRef.current; // the language of now, not of the attach
           setInputError(t("Not sent: the terminal is not ready for keys."));
           return;
@@ -1978,12 +1962,11 @@ export function useTerminalMount(deps: TerminalMountDeps): void {
         adoptTypeAhead(current);
         const genuineTypedInput = !automatic && !mouse && !touchWheelDispatching && (pasting || !isNonTypingControlSequence(input));
         // typed into a tab taking its pane back from idleness: it waits for the new attach (never a password)
-        if (resumeInput !== null && resumeInput.pane !== current) takeResume();
+        if (waitList.pane !== null && waitList.pane !== current) waitList.take();
         // a mouse report is for the grid it was pressed on: the attach redraws the pane at another, so it is not kept
-        if (resumeInput !== null && /^\x1b\[(<|M)/.test(input)) return;
-        if (resumeInput !== null && !secret) {
+        if (waitList.pane !== null && /^\x1b\[(<|M)/.test(input)) return;
+        if (waitList.push(typed, secret)) {
           if (genuineTypedInput) followTypedCursor();
-          resumeInput.items.push(typed);
           return;
         }
         if (sendTyped(current, typed) && genuineTypedInput) followTypedCursor();
@@ -3061,7 +3044,7 @@ export function useTerminalMount(deps: TerminalMountDeps): void {
         selectionChange.dispose();
         if (releaseTimer !== null) window.clearTimeout(releaseTimer);
         if (idleTimer !== null) window.clearTimeout(idleTimer);
-        if (resumeTimer !== null) window.clearTimeout(resumeTimer);
+        waitList.dispose();
         for (const type of USER_EVENTS) window.removeEventListener(type, onUserEvent, { capture: true });
         promptReads.cancel();
         dropViewChange(reconcileView);
@@ -3114,6 +3097,7 @@ export function useTerminalMount(deps: TerminalMountDeps): void {
         host.removeEventListener("dragover", onDragOver);
         host.removeEventListener("drop", onDrop);
         offDisconnect();
+        offCarrier();
         editor?.removeEventListener("input", noteRefusedText, true);
         outputFrames.length = 0;
         outputHead = 0;

@@ -94,7 +94,11 @@ async function pcFixture(extraCarriers: readonly string[] = [], screen?: ReturnT
   const channels: RelayChannel[] = [];
   const next: ((channel: RelayChannel) => void)[] = [];
   const openChannel = async (channelOffer: RelayOffer, options?: RelayChannelOptions): Promise<RelayChannel> => {
-    const channel = await openRelayChannel(channelOffer, { ...options, ...(options?.direct === undefined ? { socket: toRelay } : {}) });
+    // a session that does not resume, as with a PC from before resume: its switch is make before break (PR 11). A
+    // resumable session switches by resume (Q5), in transport.resume.test.ts. Its engine keeps the page's clock: these
+    // tests move the transport's clock by minutes at once, which an engine on it reads as a carrier whose PONG never came
+    const { clock: _transportClock, ...rest } = options ?? {};
+    const channel = await openRelayChannel(channelOffer, { ...rest, resumable: false, ...(options?.direct === undefined ? { socket: toRelay } : {}) });
     channels.push(channel);
     next.shift()?.(channel);
     return channel;
@@ -109,6 +113,13 @@ function routeBecomes(transport: RelayTransport, route: RelayTransport["route"])
     if (transport.route === route) { stop(); resolve(); }
   }));
 }
+
+/** Settles once `transport`'s switch to a carrier admitted beside its relay is `pending` (true) or called off (false). */
+const switchPending = (transport: RelayTransport, pending: boolean): Promise<void> => bounded(new Promise<void>((resolve) => {
+  const check = (): void => { if (((transport as unknown as { adopted?: unknown }).adopted !== undefined) === pending) { stop(); resolve(); } };
+  const stop = transport.onRouteChange(check);
+  check();
+}));
 
 /** Keeps `done` in `probing` until it settles. */
 function awaited(probing: Set<Promise<void>>, done: Promise<void>): void {
@@ -1016,21 +1027,19 @@ describe("a planned switch", () => {
     const moved = pc.opened();
     globalThis.dispatchEvent(new Event("online"));
     await bounded(probed.promise);
-    for (let turn = 0; turn < 10; turn++) await Promise.resolve();
-    expect(pc.channels.length).toBe(before);
-    clock.advance(5_000);
+    // the carrier admitted beside the relay; the terminal sent within three seconds, so the relay still carries it
     expect((await moved).direct).toBeDefined();
+    expect(pc.channels.length).toBe(before + 1);
+    // adopted, and the quiet check made at once on adoption kept the relay: no switch has started
+    await switchPending(transport, true);
+    expect((transport as unknown as { switching?: unknown }).switching).toBeUndefined();
+    expect(transport.route).toBe("relay");
+    clock.advance(5_000);
+    await routeBecomes(transport, "direct");
   });
 });
 
 describe("a carrier admitted beside the relay", () => {
-  /** Settles once `transport`'s switch to a carrier admitted beside its relay is `pending` (true) or called off (false). */
-  const switchPending = (transport: RelayTransport, pending: boolean): Promise<void> => bounded(new Promise<void>((resolve) => {
-    const check = (): void => { if (((transport as unknown as { adopted?: unknown }).adopted !== undefined) === pending) { stop(); resolve(); } };
-    const stop = transport.onRouteChange(check);
-    check();
-  }));
-
   // Sol, PR 11 final check 5: a carrier that passed admission dies while the switch waits for the relay to be quiet
   it("keeps the relay and its session when the carrier admitted beside it closes while the switch waits, and starts no race", async () => {
     const pc = await pcFixture();

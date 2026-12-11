@@ -1424,8 +1424,8 @@ it("probes an open carrier on wake and probeCarrier, keeping a live one and repl
   // 2. Half-open carrier never answers: concurrent probeCarrier() calls deduplicate, then tear down at the probe's floor
   // (a loopback round trip is far under a quarter of it) and redial at 0 ms.
   hangMeasure = true;
-  transport.probeCarrier();
-  transport.probeCarrier();
+  void transport.probeCarrier();
+  void transport.probeCarrier();
   expect(measures).toBe(3);
   clock.advance(CARRIER_PROBE_MIN_MS - 1);
   expect(opens).toBe(1);
@@ -1478,7 +1478,7 @@ it("waits four of the carrier's round trips for a probe's PONG, at least CARRIER
   const redialed = async (wait: number): Promise<void> => {
     const opened = opens;
     const next = new Promise<void>((ready) => waiting.push({ opened, ready }));
-    transport.probeCarrier();
+    void transport.probeCarrier();
     clock.advance(wait - 1);
     expect(opens).toBe(opened);
     clock.advance(1);
@@ -1536,7 +1536,7 @@ it("keeps a probed carrier whose frames still arrive past the deadline, as its P
   });
   cleanups.push(() => transport.close());
 
-  transport.probeCarrier();
+  void transport.probeCarrier();
   // frames keep coming through two deadlines: the carrier is kept
   for (let window = 0; window < 2; window++) {
     clock.advance(CARRIER_PROBE_MIN_MS - 1);

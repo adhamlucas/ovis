@@ -8,6 +8,10 @@ import { MACHINE_ACTIONS } from "../../../../packages/protocol/machines.ts";
 import { ConnectionTrace } from "./connectionTrace.ts";
 import { snapshotTimeoutMs } from "./snapshot.ts";
 import { abandonNativeReads, getTransport, type Transport, type WebSocketLike } from "./transport.ts";
+import { backoffDelay, type CarrierNotice, type ConnectionState } from "./connectionState.ts";
+import { defaultUrl, deviceLocal } from "./socketUrl.ts";
+
+export { backoffDelay, type CarrierNotice, type ConnectionState } from "./connectionState.ts";
 
 type Handler = (message: ServerMessage) => void;
 
@@ -77,47 +81,9 @@ export function markTyped(): number {
   return ++keyClock;
 }
 
-/** A server on this device, reached directly, for this device's own panes: its path never crosses the network. */
-function deviceLocal(url: string): boolean {
-  if (getTransport().kind !== "native") return false;
-  try {
-    const target = new URL(url);
-    const host = target.hostname;
-    return (host === "localhost" || host === "[::1]" || host.startsWith("127.")) && (target.searchParams.get("machine_id") ?? "local") === "local";
-  } catch {
-    return false;
-  }
-}
 const DISCONNECTED: SubmitResult = { ok: false, code: "disconnected", message: "the connection dropped before the pane confirmed this message" };
 const NOT_TRANSMITTED: SubmitResult = { ok: false, code: "not_transmitted", message: "the connection dropped before this message was sent" };
 const CAPABILITIES_UNKNOWN: SubmitResult = { ok: false, code: "capabilities_unknown", message: "this PC has not said yet what it supports; nothing was sent" };
-
-/**
- * Reconnect delay for the browser's WebSocket. `step` is `min(5000, 250 * 2 ** retries)`. The first four
- * steps (0.25, 0.5, 1, 2 s) stay fixed: the pane hides a drop for RECONNECT_GRACE_MS (reconnectGrace.ts),
- * sized to them so that a server restart of up to 3.75 s is never shown, and stretching them would show it.
- * From the 4 s step on the delay is `step * (0.5 + random)`: centred on the step, it keeps the number of
- * attempts while spreading them, so tabs no longer retry in lockstep while the server stays down.
- */
-export function backoffDelay(retries: number): number {
-  const step = Math.min(5000, 250 * 2 ** retries);
-  return retries < 4 ? step : step * (0.5 + Math.random());
-}
-
-/**
- * Where the connection stands. `connected` and the input checks still read the socket itself:
- * a frozen page's socket can turn CLOSED before any event updates this.
- * - idle: connect() was never called
- * - connecting: an attempt has not opened yet
- * - open: open, and no liveness probe in flight
- * - probing: open, a ping sent and its pong not back yet; terminal input is refused (it goes to the
- *   held draft) and submits, pending actions and secrets wait for the answer before they are sent
- * - waiting: no socket, a reconnect waits out its backoff
- * - stopped: output stopped (4008); only an attach reconnects (PaneTerminal attaches again on its
- *   own once when the stop came while the page was hidden, see stoppedWhileHidden)
- * - closed: close() was called
- */
-export type ConnectionState = "idle" | "connecting" | "open" | "probing" | "waiting" | "stopped" | "closed";
 
 interface AttachState {
   cols: number;
@@ -129,11 +95,6 @@ interface AttachState {
   pendingKeptFit?: boolean;
   /** an attach that leaves the size alone (keep_size, or as an observer): the server announces the grid in a pane-geometry frame first */
   announcementOwed: boolean;
-}
-
-function defaultUrl(): string {
-  const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-  return `${protocol}//${window.location.host}/ws`;
 }
 
 /**
@@ -150,6 +111,7 @@ export class HerdrSocket {
   private readonly url: string;
   private readonly handlers = new Set<Handler>();
   private readonly disconnectHandlers = new Set<() => void>();
+  private readonly carrierHandlers = new Set<(notice: CarrierNotice) => void>();
   private readonly beforeReplayHandlers = new Set<() => void>();
   private readonly resizeSentHandlers = new Set<(paneId: string, cols: number, rows: number) => void>();
   private featuresKnown = false;
@@ -189,6 +151,8 @@ export class HerdrSocket {
   private readonly unconfirmedSecrets = new Map<string, { fence: number; id?: number }[]>();
   /** per pane, how many of those connections ended with, until the pane's terminal says one may not have arrived, with the herdr that pane belonged to (as lostInput) */
   private readonly lostSecrets = new Map<string, { lifetime: string | undefined | null; count: number }>();
+  /** Each accepted action the lists above do not hold, from acceptance until confirmed or abandoned (DESIGN 2.5): a submit, pending action or insert until its outcome, its waits included; named keys until a pong after them (`fence`) */
+  private readonly actions = new Set<{ readonly fence?: number }>();
   private nextInput = 1;
   private inputFence: number | null = null;
   /**
@@ -282,6 +246,8 @@ export class HerdrSocket {
     this.connectionState = "waiting";
   };
   private mode: ClientRole = "interact";
+  /** the role the PC last had from this connection, sent or acknowledged: a resume sends the role only when it differs */
+  private hostMode: ClientRole | null = null;
   private presence: boolean | null = null;
   private stopped = false;
   private stoppedHidden = false;
@@ -384,11 +350,11 @@ export class HerdrSocket {
     // a backoff retry still waiting would only open a second attempt later, past whatever ends this one
     if (this.reconnectTimer !== null) window.clearTimeout(this.reconnectTimer);
     this.reconnectTimer = null;
-    const transport = getTransport();
-    this.watchRoute(transport);
+    const page = getTransport();
     const target = new URL(this.url);
     target.searchParams.set("receipt_resume_id", receiptResumeId());
-    const socket = transport.openSocket(target.href);
+    this.watchRoute(page.carrierFor?.(target.href) ?? page);
+    const socket = page.openSocket(target.href);
     const epoch = ++this.connectionEpoch;
     const started = Date.now();
     this.socket = socket;
@@ -434,7 +400,7 @@ export class HerdrSocket {
       // while disconnected (setMode stores it without sending), so without this frame
       // the reconnect would leave the server on the stale role and no ack would ever
       // arrive - the UI would stay stuck in the old role while the header pill lies
-      this.rawSend({ type: "role", mode: this.mode });
+      this.sendRole();
       this.superseded.clear();
       if (this.presence !== null) this.rawSend({ type: "presence", active: this.presence });
       for (const handler of this.beforeReplayHandlers) handler();
@@ -516,7 +482,7 @@ export class HerdrSocket {
         }
       }
       if (message.type === "role-ack") {
-        this.mode = message.mode; this.roleChanges += 1;
+        this.mode = message.mode; this.hostMode = message.mode; this.roleChanges += 1;
         if (message.mode === "observe") for (const state of this.attached.values()) if (state.fitOffered) state.keepSize = true;
       }
       const readyPane = "pane_id" in message && typeof message.pane_id === "string" ? message.pane_id : null;
@@ -549,7 +515,7 @@ export class HerdrSocket {
         if (!this.pingKnown && this.probing) this.endProbe();
         if (!this.features.has("input-receipt")) for (const typed of [...this.unconfirmed.values(), ...this.unconfirmedSecrets.values()]) for (const entry of typed) if (entry.id !== undefined) { delete entry.id; entry.fence = this.nextPing; }
         if (this.features.has("ping")) this.fenceInput();
-        else { this.unconfirmed.clear(); this.unconfirmedSecrets.clear(); this.inputFence = null; }
+        else { this.unconfirmed.clear(); this.unconfirmedSecrets.clear(); this.settleKeys(Infinity); this.inputFence = null; }
         if (!this.features.has("input-ready")) for (const pane of this.outputSeen) if (this.attached.has(pane)) this.inputReady.add(pane);
         // Capabilities arrive after open's role/attach replay. Restore only current interest,
         // never send an unknown frame to an older bridge or replay a hidden/detached chat.
@@ -704,6 +670,7 @@ export class HerdrSocket {
       this.lostSecrets.set(paneId, { lifetime: this.lifetime, count: kept + fences.length });
     }
     this.unconfirmedSecrets.clear();
+    this.settleKeys(Infinity);
     this.inputFence = null;
     for (const handler of this.disconnectHandlers) handler();
     this.markFeatures();
@@ -834,6 +801,18 @@ export class HerdrSocket {
    * and a new socket connects now and replays the role and attaches.
    */
   private drop(socket: WebSocketLike): void {
+    const transport = this.carrier;
+    // a transport that resumes is asked first and the stream is kept: a dead carrier is resumed under it, and the
+    // probe's pong comes after the resume (DESIGN 2.5, drop)
+    if (transport.resumable === true) {
+      this.probePaused = true;
+      void Promise.resolve(transport.probeCarrier?.()).then((found) => { if (found === "alive" && this.socket === socket) this.dropNow(socket); });
+      return;
+    }
+    this.dropNow(socket);
+  }
+
+  private dropNow(socket: WebSocketLike): void {
     this.trace.record("probe_drop", { pending: this.submits.size }, true);
     this.probeDrops += 1;
     this.pathLost = true;
@@ -842,7 +821,7 @@ export class HerdrSocket {
     socket.close();
     // on a relay transport, the muxed socket closed above shares one carrier: probe that carrier so a
     // half-open TCP drop tears down the carrier instead of re-opening WS_OPEN onto the same dead mux
-    getTransport().probeCarrier?.();
+    void this.carrier.probeCarrier?.();
     if (this.reconnectTimer !== null) window.clearTimeout(this.reconnectTimer);
     this.reconnectTimer = null;
     // this attempt is the immediate first retry: one that fails waits the backoff's first step
@@ -932,12 +911,26 @@ export class HerdrSocket {
   private watchRoute(transport: Transport): void {
     if (this.routeWatch?.transport === transport) return;
     this.routeWatch?.stop();
-    this.routeWatch = transport.onRouteChange ? {
-      transport,
-      stop: transport.onRouteChange(() => {
-        if (transport.route !== undefined && !this.left && this.socket?.readyState !== SOCKET_OPEN) this.wake();
-      }),
-    } : null;
+    const stops = [transport.onRouteChange?.(() => {
+      if (transport.route !== undefined && !this.left && this.socket?.readyState !== SOCKET_OPEN) this.wake();
+      // a resumed carrier: the stream never closed and reads OPEN again, which no socket event says (DESIGN 2.5)
+      // a role set while the carrier was down (setMode sent nothing) goes first, before the proof's notice offers what waited
+      else if (transport.route !== undefined && this.connected) { if (this.hostMode !== this.mode) this.sendRole(); this.tellCarrier({ state: "up" }); }
+    }), transport.onResumeNotice?.((notice) => this.tellCarrier(notice)),
+    // what a resume after LATE_INPUT_MS would deliver late: typing, a password's keys, a submit or an action unconfirmed
+    transport.onResumeCheck?.(() => this.unconfirmed.size + this.unconfirmedSecrets.size + this.actions.size === 0)];
+    this.routeWatch = { transport, stop: () => { for (const stop of stops) stop?.(); } };
+  }
+
+  /** The transport that carries this connection's socket (Transport.carrierFor): its resume and probes are this stream's. */
+  private get carrier(): Transport { return this.routeWatch?.transport ?? getTransport(); }
+
+  private tellCarrier(notice: CarrierNotice): void { for (const handler of [...this.carrierHandlers]) handler(notice); }
+
+  /** The relay carrier under this connection: back up after a resume (`up`), or a resume's notice (Q23). */
+  onCarrier(handler: (notice: CarrierNotice) => void): () => void {
+    this.carrierHandlers.add(handler);
+    return () => { this.carrierHandlers.delete(handler); };
   }
 
   private scheduleReconnect(): void {
@@ -958,6 +951,8 @@ export class HerdrSocket {
   private rawSend(message: ClientMessage): void {
     this.socket?.send(JSON.stringify(message));
   }
+
+  private sendRole(): void { this.hostMode = this.mode; this.rawSend({ type: "role", mode: this.mode }); }
 
   private send(message: ClientMessage): void {
     if (this.connected) this.rawSend(message);
@@ -1248,7 +1243,7 @@ export class HerdrSocket {
     // an observer's attach promoted before the server finished it is no longer announced to
     if (mode === "interact") for (const state of this.attached.values()) if (!state.keepSize) state.announcementOwed = false;
     this.roleChanges += 1;
-    if (this.connected) this.rawSend({ type: "role", mode });
+    if (this.connected) this.sendRole();
   }
 
   canInput(paneId: string): boolean {
@@ -1317,8 +1312,14 @@ export class HerdrSocket {
 
   private needsFence(): boolean {
     for (const typed of [...this.unconfirmed.values(), ...this.unconfirmedSecrets.values()]) if (typed.some((entry) => entry.id === undefined)) return true;
-    return false;
+    return [...this.actions].some((action) => action.fence !== undefined);
   }
+
+  /** Named keys a pong up to `pong` confirmed, or every one when the connection that sent them ends (Infinity): nothing of them is kept. */
+  private settleKeys(pong: number): void { for (const action of this.actions) if (action.fence !== undefined && action.fence <= pong) this.actions.delete(action); }
+
+  /** `work`, an accepted action, held in `actions` until its outcome. */
+  private owned<T>(work: () => Promise<T>): Promise<T> { const action = {}; this.actions.add(action); return work().finally(() => this.actions.delete(action)); }
 
   private fenceInput(): void {
     if (this.inputFence !== null || !this.needsFence()) return;
@@ -1327,6 +1328,7 @@ export class HerdrSocket {
   }
 
   private confirmInput(pong: number): void {
+    this.settleKeys(pong);
     for (const [paneId, typed] of this.unconfirmed) {
       const left = typed.filter((entry) => entry.id !== undefined || entry.fence > pong);
       if (left.length === 0) this.unconfirmed.delete(paneId);
@@ -1373,7 +1375,7 @@ export class HerdrSocket {
     const socket = this.socket;
     if (!this.connected || socket === null || this.mode === "observe") return null;
     if (resendId !== undefined && sendAnyway) return Promise.resolve({ ok: false, code: "invalid_delivery", message: "Use a held-copy resend id only for an immediate chat message" });
-    return (async (): Promise<SubmitResult> => {
+    return this.owned(async (): Promise<SubmitResult> => {
       await Promise.race([this.featuresSeen, new Promise((resolve) => window.setTimeout(resolve, FEATURES_WAIT_MS))]);
       // a liveness probe in flight is waited out: nothing is sent on a socket that may be dead
       if (!(await this.probeSettled(socket))) return NOT_TRANSMITTED;
@@ -1398,21 +1400,21 @@ export class HerdrSocket {
       return this.submitRequest({ type: "submit", id, pane_id: paneId, text, payload, ...(typed ? { typed: true } : {}), ...(delivery !== "immediate" ? { delivery } : {}),
         ...(commandKey !== undefined ? { command_key: commandKey } : {}),
         ...(clearDraft !== undefined ? { clear_draft: clearDraft } : {}), ...(sendAnyway ? { send_anyway: true as const } : {}), ...(resendId !== undefined ? { resend_id: resendId, resend_generation: generation ?? 0 } : {}), ...(agentOnly ? { agent_only: true as const } : {}) }, onSent);
-    })();
+    });
   }
 
   /** Explicitly steer or discard one server-owned pending item. Never queued or replayed. */
   pendingAction(paneId: string, pendingId: string, action: "steer" | "discard", generation?: number, withdrawalOnly = false, onSent?: () => void): Promise<SubmitResult> | null {
     const socket = this.socket;
     if (!this.connected || socket === null || this.mode === "observe") return null;
-    return (async (): Promise<SubmitResult> => {
+    return this.owned(async (): Promise<SubmitResult> => {
       await Promise.race([this.featuresSeen, new Promise((resolve) => window.setTimeout(resolve, FEATURES_WAIT_MS))]);
       if (!(await this.probeSettled(socket))) return NOT_TRANSMITTED;
       if (this.mode === "observe") return { ok: false, code: "read_only", message: "Observe connections cannot change pending messages." };
       if (!this.canQueueMessages()) return { ok: false, code: "pending_input_unsupported", message: "Update this PC to manage pending messages." };
       return this.submitRequest({ type: "pending-action", id: this.nextSubmit++, pane_id: paneId, pending_id: pendingId, action,
         ...(generation !== undefined ? { resend_generation: generation } : {}), launch_ended: true, ...(withdrawalOnly ? { withdrawal_only: true as const } : {}) }, onSent);
-    })();
+    });
   }
 
   /**
@@ -1428,7 +1430,7 @@ export class HerdrSocket {
     // the pane's input as it was when the user tapped Insert: a detach and reattach (or a role change and
     // back) during the waits below would carry this draft into an attachment it was not meant for
     const lease = this.inputLease(paneId);
-    return (async (): Promise<SubmitResult> => {
+    return this.owned(async (): Promise<SubmitResult> => {
       await Promise.race([this.featuresSeen, new Promise((resolve) => window.setTimeout(resolve, FEATURES_WAIT_MS))]);
       if (!(await this.probeSettled(socket))) return NOT_TRANSMITTED;
       if (this.mode === "observe") return { ok: false, code: "read_only", message: "Observe connections cannot type into the pane." };
@@ -1437,7 +1439,7 @@ export class HerdrSocket {
       if (!this.features.has("terminal-insert")) return { ok: false, code: "unsupported", message: "Update this PC to insert text without Enter. Nothing was sent." };
       if (!this.inputReady.has(paneId)) return { ok: false, code: "input_not_ready", message: "Terminal input is not ready. Nothing was sent." };
       return this.submitRequest({ type: "insert", id: this.nextSubmit++, pane_id: paneId, text });
-    })();
+    });
   }
 
   /** Only an acknowledgement callback is retained, never a frame to resend. */
@@ -1507,7 +1509,8 @@ export class HerdrSocket {
     if (!this.connected || socket === null || this.mode === "observe") return null;
     // the pane's input as it was when the field was sent, as insert reads it
     const lease = this.inputLease(paneId);
-    return (async (): Promise<SubmitResult> => {
+    // owned from acceptance to its outcome as every action is (the action holds no part of the value)
+    return this.owned(async (): Promise<SubmitResult> => {
       // right after a reconnect the terminal's output can arrive before the frame that says
       // whether the server takes masked input: wait for it, as a submit does
       await Promise.race([this.featuresSeen, new Promise((resolve) => window.setTimeout(resolve, FEATURES_WAIT_MS))]);
@@ -1545,7 +1548,7 @@ export class HerdrSocket {
         this.requests.delete(id);
       } finally { secret = ""; }
       return result;
-    })();
+    });
   }
 
   private matchesRequest(id: number, type: "submit" | "pending-action" | "secret" | "insert", paneId: string, pendingId?: string): boolean {
@@ -1576,7 +1579,10 @@ export class HerdrSocket {
   /** `typedAt`: when the keys were captured (markTyped), for keys that waited; see takesKey */
   sendKeys(paneId: string, keys: string[], typedAt?: number): boolean {
     if (!this.takesKey(paneId, typedAt)) { this.traceProbeRefusal(); return false; }
-    try { this.rawSend({ type: "keys", pane_id: paneId, keys }); return true; } catch { return false; }
+    try { this.rawSend({ type: "keys", pane_id: paneId, keys }); } catch { return false; }
+    // named keys have no receipt: a pong after them confirms them; a bridge without ping is trusted
+    if (!this.featuresKnown || this.features.has("ping")) { this.actions.add({ fence: this.nextPing }); if (this.featuresKnown) this.fenceInput(); }
+    return true;
   }
 
   close(): void {

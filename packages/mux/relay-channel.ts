@@ -10,6 +10,7 @@ import { parseResumeRefusal, ResumeClient } from "../crypto/resume-keys.ts";
 import type { ResumeAnswer, ResumeRefusalCode } from "../crypto/resume-keys.ts";
 import { ClientResume, isReceipt, ResumeAdapter } from "./relay-resume.ts";
 import type { ClientResumeAttempt } from "./relay-resume.ts";
+import { elapsedClock } from "./relay-wake.ts";
 import type { SuiteNotice } from "../crypto/suite-record.ts";
 import { admissionStamp, enqueue, keyHistory, logRecordChange, SUITE_PENDING_MAX, suiteHistory, writeObservations } from "./relay-channel/suite-history.ts";
 import type { SuiteHistory } from "./relay-channel/suite-history.ts";
@@ -272,6 +273,11 @@ export interface RelayChannelOptions {
   readonly resume?: ClientResumeAttempt;
   /** The clock of the channel's engine and of its resume attempts; the page's monotonic clock by default. */
   readonly clock?: MuxClock;
+  /**
+   * The wall clock: Date.now by default, none with a `clock` of the caller's. A resumable session's clock counts time
+   * it moved and `clock` did not (relay-wake.ts elapsedClock), so its deadlines and window hold across a sleep.
+   */
+  readonly now?: () => number;
   /**
    * Leave suite 2 (hybrid X25519 + ML-KEM-768) out of the hello: only the classical suite 1 is offered. A PC that would
    * run suite 2 then connects on suite 1 with no refusal, and nothing is shown for a weaker suite this client chose.
@@ -691,7 +697,8 @@ export async function openRelayChannel(offer: RelayOffer, options: RelayChannelO
       clearTimeout(deadline);
       // resumable: selected with its window, signed in by AUTH, and the engine saw every frame that decrypted; else RS and RID go now
       if (resumeKeys && adapter.resumable && resumeWindow !== undefined && server.features?.includes(E2EE_RESUME) && countAtAuthOk === mux.stats.receivedFrames) {
-        core = new ClientResume(resumeKeys, adapter, baseClock, resumeWindow);
+        const wallNow = options.now ?? (options.clock === undefined ? Date.now : undefined);
+        core = new ClientResume(resumeKeys, adapter, wallNow ? elapsedClock(baseClock, wallNow) : baseClock, resumeWindow);
       } else {
         if (offerResume && server.features?.includes(E2EE_RESUME)) console.warn("Ovis: this relay channel is not resumable: the engine did not see every frame of its setup");
         resumeKeys?.end();
@@ -725,7 +732,7 @@ export async function openRelayChannel(offer: RelayOffer, options: RelayChannelO
           void engine.flush().then(() => stop(closed));
         } };
       if (core) laneHosts.set(core, {
-        channel, adapter, clock: baseClock, rekeyEvery: rekeyInterval,
+        channel, adapter, rekeyEvery: rekeyInterval,
         record: (data) => carried(data),
         adopt: (next, carrier, peer, proof) => {
           // the proof and the PC's replay, which its counts name, before either reaches the engine
@@ -743,7 +750,7 @@ export async function openRelayChannel(offer: RelayOffer, options: RelayChannelO
     /** A record of the live carrier: counted as it decrypted, then handed on in order. */
     const carried = (data: string | ArrayBuffer): void => {
       adapter.inbound(data);
-      if (core) core.lastRecordAt = baseClock.now();
+      if (core) core.lastRecordAt = core.clock.now();
       incoming = incoming.then(() => receive(data)).catch(failed);
     };
     // the negotiated suite is set at AUTH_OK; nothing reads this before the channel is handed over
@@ -923,6 +930,14 @@ export async function openRelayChannel(offer: RelayOffer, options: RelayChannelO
             wipeResume();
             if (!adapter.live) adapter.end();
           },
+          // a missed PONG on a live resumable session is its carrier's loss, as a close is: held for a resume, whatever
+          // order a wake's check and this deadline ran in, and its probe waits on (DESIGN 2.5, the clock answer)
+          onProbeExpired: () => {
+            const held = core;
+            if (closing || phase !== "ready" || held?.state !== "live" || !held.adapter.resumable) return false;
+            stop(new MuxProtocolError("timeout", "PONG timed out"), 4000, socket);
+            return core?.state === "suspended";
+          },
           onClose: (error) => stop(error),
         });
         adapter.bind(mux, { send: (data) => carrier.send(data) });
@@ -949,7 +964,6 @@ const pageClock: MuxClock = {
 interface LaneHost {
   readonly channel: RelayChannel;
   readonly adapter: ResumeAdapter;
-  readonly clock: MuxClock;
   /** The session's rekey interval, for each resumed carrier from its first record. */
   readonly rekeyEvery: number | undefined;
   /** A record of the live carrier, once a lane's carrier is adopted. */
@@ -1095,7 +1109,7 @@ function openResumeLane(offer: RelayOffer, options: RelayChannelOptions, attempt
       const race = new AbortController();
       attempt.onOver(() => race.abort());
       lane.bind({ readyState: 0, close: () => race.abort() });
-      const left = Math.max(0, Math.min(ASSIGNMENT_MS, attempt.deadline - host.clock.now()));
+      const left = Math.max(0, Math.min(ASSIGNMENT_MS, attempt.deadline - attempt.session.clock.now()));
       void raceRelays(offer.server_id, candidates, socketFor, left, race.signal, options.raceHeadStartMs, options.channel)
         .then((raced) => {
           if (lane.role === "ended") { raced.socket.close(4000, "relay race done"); done(new RelayResumeMissedError()); return; }

@@ -111,6 +111,9 @@ class DirectSocket implements RelaySocket {
   /** `unqueue` takes it out of the factory's wait for a place, true when it was still waiting there. */
   constructor(private readonly bridge: DirectBridge, private readonly unqueue: () => boolean) {}
 
+  /** The plugin answered `open` with an id (RelaySocket.named): the app made the socket. The connection has not begun. */
+  get named(): boolean { return this.id !== undefined; }
+
   opened(id: string): void {
     this.id = id;
     if (this.readyState === CONNECTING) this.readyState = OPEN;

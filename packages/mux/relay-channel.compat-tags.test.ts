@@ -83,6 +83,7 @@ for (const [tag, commit] of RELAY_COMPAT_TAGS) {
     cleanups.push(() => warn.mockRestore());
     const signedIn = await connect(offer);
     expect(signedIn.device.device_id).toBe(paired.device.device_id);
+    await wait(signedIn.historySaved!, "the suite history's write");
     // the old PC ignored the offer of resume: the channel ends with its carrier, as it always did
     expect(signedIn.server.features).not.toContain(E2EE_RESUME);
     expect(signedIn.resumable).toBe(false);

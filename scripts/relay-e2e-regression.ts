@@ -343,7 +343,10 @@ async function main(): Promise<void> {
     // name that opens #4909's words and Retry, never a card over the list that names no PC
     const lostMark = page.locator(".machine-group header .machine-lost");
     const listCard = page.locator("#workspace-drawer > .error-state");
-    await frames(page, "the lost carrier told once its grace ran out", async () => await lostMark.count() + await listCard.count() > 0, 15_000);
+    // the session is held for a resume (DESIGN 2.5), so the roster's event stream outlives the carrier and says nothing:
+    // the first read to fail is the roster's next backstop read (STREAM_BACKSTOP_MS, 30 s, lib/useMachineRoster.ts), and
+    // the row tells CARRIER_GRACE_MS (10 s) after it, well inside the 60 s resume window
+    await frames(page, "the lost carrier told once its grace ran out", async () => await lostMark.count() + await listCard.count() > 0, 45_000);
     if (evidence) await phoneDrawerShots(page, "task-23-carrier-lost");
     assert.equal(await listCard.count(), 0, "no card over the list for a lost carrier");
     assert.equal(await lostMark.getAttribute("aria-label"), "Could not reach this machine");

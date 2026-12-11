@@ -26,10 +26,34 @@ export interface WakeDetectorOptions {
    */
   readonly timersThrottled?: () => boolean;
   readonly onWake: () => void;
+  /** Every tick, after onWake when it found a sleep: a wait on time that is not this detector's can read its clock again here. */
+  readonly onTick?: () => void;
 }
 
 export interface WakeDetector {
   stop(): void;
+}
+
+/**
+ * Time as long as it really took: between any two readings, the more of what `base` and `wallNow` moved by. A sleep the
+ * monotonic clock did not count is counted at the next reading, however short it was, and a wall clock set back counts
+ * for nothing. Its timers are `base`'s: a decision a timer starts reads `now()` where it is made.
+ */
+export function elapsedClock(base: MuxClock, wallNow: () => number): MuxClock {
+  let lastBase = base.now();
+  let lastWall = wallNow();
+  let ahead = 0;
+  return {
+    now() {
+      const at = base.now();
+      const wall = wallNow();
+      ahead += Math.max(0, (wall - lastWall) - (at - lastBase));
+      lastBase = at;
+      lastWall = wall;
+      return at + ahead;
+    },
+    setTimeout: (callback, ms) => base.setTimeout(callback, ms),
+  };
 }
 
 export function startWakeDetector(options: WakeDetectorOptions): WakeDetector {
@@ -47,9 +71,7 @@ export function startWakeDetector(options: WakeDetectorOptions): WakeDetector {
     cancel = clock.setTimeout(tick, checkMs);
   };
 
-  const tick = (): void => {
-    cancel = undefined;
-    if (stopped) return;
+  const compare = (): boolean => {
     const mono = clock.now();
     const wall = wallNow();
     const monoDelta = mono - lastMono;
@@ -58,8 +80,16 @@ export function startWakeDetector(options: WakeDetectorOptions): WakeDetector {
     lastWall = wall;
     const wallAhead = wallDelta > 0 && (wallDelta - monoDelta) > jumpMs;
     const timerOverslept = monoDelta > checkMs + jumpMs && options.timersThrottled?.() !== true;
+    return wallAhead || timerOverslept;
+  };
+
+  const tick = (): void => {
+    cancel = undefined;
+    if (stopped) return;
+    const woke = compare();
     arm();
-    if (wallAhead || timerOverslept) onWake();
+    if (woke) onWake();
+    options.onTick?.();
   };
 
   arm();

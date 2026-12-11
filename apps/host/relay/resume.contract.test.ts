@@ -7,7 +7,7 @@ import type { RelayDevice, RelayDeviceStore } from "../../../packages/mux/relay-
 import { exportPublicKey, generateKeyPair, importPublicKey, MAX_CARRIER_BINARY_BYTES, openDaemonCarrier } from "../../../packages/mux/relay-e2ee.ts";
 import type { SecureChannel, Transport } from "../../../packages/mux/relay-e2ee.ts";
 import type { WsStream } from "../../../packages/mux/relay-mux-engine.ts";
-import { decodeFrame, E2EE_RESUME, FrameType } from "../../../packages/mux/relay-mux.ts";
+import { decodeFrame, E2EE_RESUME, FrameType, PC_CODE_ACCOUNT_ONLY } from "../../../packages/mux/relay-mux.ts";
 import { createHash } from "node:crypto";
 import { appendFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -25,7 +25,7 @@ import { SEOUL_RELAY } from "../../../packages/protocol/relay-regions.ts";
 import { encodeFrame } from "../../../packages/mux/relay-mux.ts";
 import type { ResumeEvent } from "./resume.ts";
 import { RelaySession } from "./session.ts";
-import { bounded, deferred, relayDevice, relayFixture, TestClock } from "./test-helpers.ts";
+import { bounded, deferred, relayConnection, relayDevice, relayFixture, TestClock } from "./test-helpers.ts";
 
 const cleanup: (() => unknown)[] = [];
 afterEach(async () => { for (const step of cleanup.splice(0).reverse()) await step(); });
@@ -2665,6 +2665,26 @@ for (const suite of [1, 2] as const) describe(`E-02 resume: the final review fol
     // the ordinary transport keys still carried the sign-in: the stream opened
     expect(h.wsOpens).toBe(1);
     expect(atMatch).toEqual({ made: true, ended: true });
+  });
+
+  it("D, a HELLO that did not offer resume: the PC's resume candidates are ended before it consults the device store's account policy (Astra 7)", async () => {
+    const fixture = relayFixture();
+    cleanup.push(() => fixture.close());
+    const clock = new TestClock();
+    const link = await relayConnection(fixture, { clock, resumeTable: new ResumeTable({ clock }), resumeKey: new Uint8Array(32).fill(7) });
+    const candidates = (link.session as unknown as { candidates?: ResumeCandidates }).candidates;
+    const held = (): { made: boolean; ended: boolean } => ({ made: candidates !== undefined, ended: candidates?.ended === true });
+    expect(held()).toEqual({ made: true, ended: false });
+    const devices = fixture.app.context.services.devices;
+    let atPolicy: { made: boolean; ended: boolean } | undefined;
+    const policy = devices.accountPolicyActive.bind(devices);
+    const spy = spyOn(devices, "accountPolicyActive").mockImplementation(() => { atPolicy ??= held(); return policy(); });
+    cleanup.push(() => spy.mockRestore());
+    // a device adding this PC by its code offers PC_CODE_ACCOUNT_ONLY, and never resume
+    await link.hello([PC_CODE_ACCOUNT_ONLY]);
+    // the PC may have welcomed before this HELLO: its answer to it is in once both senders are idle
+    await link.flush();
+    expect(atPolicy).toEqual({ made: true, ended: true });
   });
 
   it("E, a proof the PC's carrier drops in its send: that carrier is never installed, the suspension the drop started stands, and the next attempt resumes", async () => {

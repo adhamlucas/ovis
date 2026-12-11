@@ -836,6 +836,10 @@ export function routedTransport(base: Transport, pcs: Pick<OtherPcs, "transportO
       const { transport, target } = socketTarget(url);
       return transport.openSocket(target);
     },
+    carrierFor(url): Transport {
+      const { transport, target } = socketTarget(url);
+      return transport.carrierFor?.(target) ?? transport;
+    },
     openEventSource(url): EventSourceLike {
       const { transport, target } = resolve(url);
       return transport.openEventSource(target);
