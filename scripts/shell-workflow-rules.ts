@@ -71,6 +71,26 @@ export function workflowFileProblems(base = root): string[] {
 
 /** The GitHub-hosted runner labels the workflows may name for a job that must never reach a self-hosted runner. */
 export const GITHUB_HOSTED_LABELS = ["ubuntu-24.04", "ubuntu-24.04-arm", "windows-latest", "windows-2025", "macos-15", "macos-15-intel"];
+/**
+ * A trigger filter as GitHub reads it, which is not a shell glob: `*` is a run without `/`, `**` any run (and before a
+ * `/` also no folder at all), `?` and `+` make the character before them optional or repeatable, and `[...]` is a class.
+ */
+export function triggerFilter(pattern: string): RegExp {
+  let source = "";
+  for (let i = 0; i < pattern.length; i++) {
+    const c = pattern[i]!;
+    const end = c === "[" ? pattern.indexOf("]", i + 1) : -1;
+    if (c === "*" && pattern.startsWith("**/", i)) { source += "(?:.*/)?"; i += 2; }
+    else if (c === "*" && pattern[i + 1] === "*") { source += ".*"; i++; }
+    else if (c === "*") source += "[^/]*";
+    else if (c === "?" || c === "+") source += c;
+    else if (end > i) { source += pattern.slice(i, end + 1); i = end; }
+    else if (c === "\\" && i + 1 < pattern.length) source += `\\${pattern[++i]}`;
+    else source += c.replace(/[.^$|(){}[\]\\]/g, "\\$&");
+  }
+  return new RegExp(`^${source}$`);
+}
+
 export const parseWorkflow = (path: string): Workflow => Bun.YAML.parse(readFileSync(path, "utf8")) as Workflow;
 
 /** The only actions a job holding the Cloudflare token may use, each at its full commit SHA. */

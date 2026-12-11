@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join, posix } from "node:path";
-import { root, workflowAndActionFiles, type Step } from "./shell-workflow-rules.ts";
+import { root, triggerFilter, workflowAndActionFiles, type Step } from "./shell-workflow-rules.ts";
 
 /**
  * `bun test` takes its arguments as filters: a path among others that matches no file is passed over without a word,
@@ -52,26 +52,6 @@ function* hashEntries(value: unknown, location: string, implicit = false): Gener
       yield* hashEntries(child, `${location}.${key}`, key === "if" && /^workflow\.jobs\.[\w-]+(?:\.steps\.\d+)?$/.test(location));
     }
   }
-}
-
-/**
- * A trigger filter as GitHub reads it, which is not a shell glob: `*` is a run without `/`, `**` any run (and before a
- * `/` also no folder at all), `?` and `+` make the character before them optional or repeatable, and `[...]` is a class.
- */
-function triggerFilter(pattern: string): RegExp {
-  let source = "";
-  for (let i = 0; i < pattern.length; i++) {
-    const c = pattern[i]!;
-    const end = c === "[" ? pattern.indexOf("]", i + 1) : -1;
-    if (c === "*" && pattern.startsWith("**/", i)) { source += "(?:.*/)?"; i += 2; }
-    else if (c === "*" && pattern[i + 1] === "*") { source += ".*"; i++; }
-    else if (c === "*") source += "[^/]*";
-    else if (c === "?" || c === "+") source += c;
-    else if (end > i) { source += pattern.slice(i, end + 1); i = end; }
-    else if (c === "\\" && i + 1 < pattern.length) source += `\\${pattern[++i]}`;
-    else source += c.replace(/[.^$|(){}[\]\\]/g, "\\$&");
-  }
-  return new RegExp(`^${source}$`);
 }
 
 function missingWorkflowPaths(file: string, workflow: PathWorkflow, tracked: string[]): string[] {
