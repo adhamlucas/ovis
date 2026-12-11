@@ -117,7 +117,7 @@ describe.skipIf(process.platform === "win32")("CI verdict", () => {
     }
   });
 
-  it("checks the pull request's current title from the API whenever the run has a pull request, the merge queue's included", () => {
+  it("checks the title whenever the run has a pull request: a pull request's from its payload, the merge queue's from the API", () => {
     expect(titleStep.if).toBe("needs.changes.outputs.pull != ''");
     expect(titleStep.run).toBe('node scripts/pr-title-check.mjs --pull "$PULL"');
     expect(titleStep.env).toEqual({ PULL: "${{ needs.changes.outputs.pull }}", GH_TOKEN: "${{ github.token }}" });
@@ -147,27 +147,117 @@ describe.skipIf(process.platform === "win32")("CI verdict", () => {
     for (const caller of callers) expect(caller).toEqual([caller[0], caller[1], "read"]);
   });
 
+  // a fake GraphQL endpoint: `answer` gives each request's response, in order (the last one repeats)
+  const graphql = (answers: Array<() => Response>) => {
+    let calls = 0;
+    const server = Bun.serve({ port: 0, fetch: async (request) => {
+      if (new URL(request.url).pathname !== "/graphql" || request.method !== "POST") return new Response("no", { status: 404 });
+      const { variables } = (await request.json()) as { variables: { owner: string; name: string; number: number } };
+      if (variables.owner !== "ovis-sh" || variables.name !== "ovis") return new Response("wrong repository", { status: 400 });
+      return answers[Math.min(calls++, answers.length - 1)]!();
+    } });
+    const run = (number = "7") => Bun.spawn(["node", `${root}scripts/pr-title-check.mjs`, "--pull", number], {
+      env: { PATH: process.env.PATH ?? "", GITHUB_GRAPHQL_URL: `http://127.0.0.1:${server.port}/graphql`, GITHUB_REPOSITORY: "ovis-sh/ovis", PR_TITLE_RETRY_MS: "1" },
+      stdout: "pipe", stderr: "pipe",
+    });
+    return { server, run, calls: () => calls };
+  };
+  const pull = (title: string, state = "OPEN", number = 7) => () => Response.json({ data: { repository: { pullRequest: { title, body: "Opened by Dori lane test.", state, number } } } });
+  const limited = () => new Response("rate limited", { status: 403, headers: { "x-ratelimit-remaining": "0", "x-ratelimit-limit": "1000", "x-ratelimit-resource": "graphql" } });
+
   it("fails a title edited after the pull request's CI when the run decides, and passes a good one", async () => {
     let title = "fix(chat): keep the finished turn finished after Send";
-    let state = "open";
-    const server = Bun.serve({ port: 0, fetch: (request) => new URL(request.url).pathname === "/repos/ovis-sh/ovis/pulls/7" ? Response.json({ title, body: "Opened by Dori lane test.", state, number: 7 }) : new Response("no", { status: 404 }) });
+    let state = "OPEN";
+    const { server, run } = graphql([() => pull(title, state)()]);
     try {
-      const run = () => Bun.spawn(["node", `${root}scripts/pr-title-check.mjs`, "--pull", "7"], { env: { PATH: process.env.PATH ?? "", GITHUB_API_URL: `http://127.0.0.1:${server.port}`, GITHUB_REPOSITORY: "ovis-sh/ovis" }, stdout: "pipe", stderr: "pipe" }).exited;
-      expect(await run()).toBe(0);
+      expect(await run().exited).toBe(0);
       title = "Fix the chat";
-      expect(await run()).toBe(1);
+      expect(await run().exited).toBe(1);
       title = "fix(chat): 끝난 턴 유지";
-      expect(await run()).toBe(1);
+      expect(await run().exited).toBe(1);
       // a good title on a closed pull request is no title of a queued run
       title = "fix(chat): keep the finished turn finished after Send";
-      state = "closed";
-      expect(await run()).toBe(1);
-      state = "open";
-      expect(await run()).toBe(0);
-      const missing = await Bun.spawn(["node", `${root}scripts/pr-title-check.mjs`, "--pull", "8"], { env: { PATH: process.env.PATH ?? "", GITHUB_API_URL: `http://127.0.0.1:${server.port}`, GITHUB_REPOSITORY: "ovis-sh/ovis" }, stdout: "pipe", stderr: "pipe" }).exited;
-      expect(missing).toBe(1);
+      state = "CLOSED";
+      expect(await run().exited).toBe(1);
+      state = "OPEN";
+      expect(await run().exited).toBe(0);
     } finally {
       await server.stop(true);
     }
+    // a pull request GitHub does not know, or another number answered, is no title either
+    const missing = graphql([() => Response.json({ data: { repository: { pullRequest: null } }, errors: [{ type: "NOT_FOUND", message: "no pull request" }] })]);
+    try { expect(await missing.run("8").exited).toBe(1); } finally { await missing.server.stop(true); }
+    const other = graphql([pull("fix(chat): keep the finished turn finished after Send", "OPEN", 9)]);
+    try { expect(await other.run().exited).toBe(1); } finally { await other.server.stop(true); }
   });
+
+  it("asks again after a rate limit, a server error or a GraphQL rate limit, logs the limit, and fails closed when it never clears", async () => {
+    const good = pull("fix(chat): keep the finished turn finished after Send");
+    const recovers = graphql([limited, () => new Response("busy", { status: 502 }), () => Response.json({ errors: [{ type: "RATE_LIMITED", message: "slow down" }] }), good]);
+    try {
+      const child = recovers.run();
+      expect(await child.exited).toBe(0);
+      expect(recovers.calls()).toBe(4);
+      const out = await new Response(child.stdout).text();
+      expect(out).toContain("try 1: HTTP 403, rate limit limit=1000 remaining=0");
+      expect(out).toContain("resource=graphql");
+    } finally {
+      await recovers.server.stop(true);
+    }
+    // four tries, then the check fails rather than passing unchecked
+    const never = graphql([limited]);
+    try {
+      const child = never.run();
+      expect(await child.exited).toBe(1);
+      expect(never.calls()).toBe(4);
+      expect(await new Response(child.stdout).text()).toContain("could not be read (HTTP 403)");
+    } finally {
+      await never.server.stop(true);
+    }
+    // a server that sends its headers and part of a body, then nothing: each try ends at its bound and is asked again, then the check fails
+    let hung = 0;
+    const silent = Bun.serve({ port: 0, fetch: () => { hung++; return new Response(new ReadableStream({ start: (stream) => stream.enqueue(new TextEncoder().encode('{"data":')) }), { headers: { "content-type": "application/json" } }); } });
+    try {
+      const child = Bun.spawn(["node", `${root}scripts/pr-title-check.mjs`, "--pull", "7"], {
+        env: { PATH: process.env.PATH ?? "", GITHUB_GRAPHQL_URL: `http://127.0.0.1:${silent.port}/graphql`, GITHUB_REPOSITORY: "ovis-sh/ovis", PR_TITLE_RETRY_MS: "1", PR_TITLE_TRY_MS: "200" },
+        stdout: "pipe", stderr: "pipe",
+      });
+      expect(await child.exited).toBe(1);
+      expect(hung).toBe(4);
+      expect(await new Response(child.stdout).text()).toContain("could not be read (no whole answer)");
+    } finally {
+      await silent.stop(true);
+    }
+    // a refusal that is no rate limit is not asked again
+    const refused = graphql([() => new Response("bad credentials", { status: 401 })]);
+    try {
+      expect(await refused.run().exited).toBe(1);
+      expect(refused.calls()).toBe(1);
+    } finally {
+      await refused.server.stop(true);
+    }
+  });
+
+  it("checks a pull request run's title from its event payload, asking no API", () => {
+    const dir = mkdtempSync(`${process.env.TMPDIR ?? "/tmp"}/verdict-title-`);
+    try {
+      const event = `${dir}/event.json`;
+      const check = (title: string, number = 7, eventName = "pull_request") => {
+        writeFileSync(event, JSON.stringify({ pull_request: { number, title, body: "Opened by Dori lane test." } }));
+        // the GraphQL endpoint points nowhere: an API call would fail the check
+        return spawnSync("node", [`${root}scripts/pr-title-check.mjs`, "--pull", "7"], { encoding: "utf8", env: { PATH: process.env.PATH ?? "", GITHUB_EVENT_NAME: eventName, GITHUB_EVENT_PATH: event, GITHUB_REPOSITORY: "ovis-sh/ovis", GITHUB_GRAPHQL_URL: "http://127.0.0.1:9/graphql", PR_TITLE_RETRY_MS: "1", PR_TITLE_TRY_MS: "200" } });
+      };
+      expect(check("fix(chat): keep the finished turn finished after Send").status).toBe(0);
+      expect(check("Fix the chat").status).toBe(1);
+      // another pull request's payload, or a merge queue run, asks the API, which here cannot answer: closed
+      const other = check("fix(chat): keep the finished turn finished after Send", 8);
+      expect([other.status, other.stdout.includes("could not be read")]).toEqual([1, true]);
+      const queued = check("fix(chat): keep the finished turn finished after Send", 7, "merge_group");
+      expect([queued.status, queued.stdout.includes("could not be read")]).toEqual([1, true]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+
 });

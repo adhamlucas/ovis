@@ -3,8 +3,12 @@
 // from the API when the run decides (a title edited after the pull request's CI still counts in the merge queue run).
 // node scripts/pr-title-check.mjs [file]: the file holds {"pull_request": {"title", "body"}}; without one the event's
 // payload (GITHUB_EVENT_PATH) is read, and an event other than a pull request has no title to check.
-// node scripts/pr-title-check.mjs --pull N reads pull request N's current title and description from the API
-// (GITHUB_API_URL, GITHUB_REPOSITORY, with GH_TOKEN or GITHUB_TOKEN when set) instead.
+// node scripts/pr-title-check.mjs --pull N checks pull request N: from the event's payload when this is that pull request's own
+// run (GITHUB_EVENT_NAME pull_request, payload number N; no API call), else its current title and description with one GraphQL
+// query (GITHUB_GRAPHQL_URL, else GITHUB_API_URL's /graphql; GITHUB_REPOSITORY; GH_TOKEN or GITHUB_TOKEN when set). A rate
+// limit, a server error or no answer is asked again after a pause (Retry-After when given, else 10, 20 then 40 s;
+// PR_TITLE_RETRY_MS scales them; each try is bounded by PR_TITLE_TRY_MS, 20 s), each try logging the answer's rate-limit headers; still no answer after the last try
+// fails the check (closed, never open).
 import fs from "node:fs";
 const pullArg = process.argv[2] === "--pull" ? process.argv[3] : undefined;
 const file = pullArg === undefined ? process.argv[2] : undefined;
@@ -14,17 +18,54 @@ if (pullArg !== undefined) {
     console.log("::error title=Pull request title::--pull takes a pull request number.");
     process.exit(1);
   }
-  const response = await fetch(`${process.env.GITHUB_API_URL ?? "https://api.github.com"}/repos/${process.env.GITHUB_REPOSITORY}/pulls/${pullArg}`, {
-    headers: { accept: "application/vnd.github+json", ...((process.env.GH_TOKEN ?? process.env.GITHUB_TOKEN) ? { authorization: `Bearer ${process.env.GH_TOKEN ?? process.env.GITHUB_TOKEN}` } : {}) },
-  }).catch(() => null);
-  if (!response?.ok) {
-    console.log(`::error title=Pull request title::Pull request ${pullArg}'s current title could not be read (${response ? `HTTP ${response.status}` : "no answer"}).`);
+  // a pull request's own run: its event's payload is that pull request, read without asking the API
+  let payload;
+  try { payload = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH ?? "", "utf8")).pull_request; } catch { payload = undefined; }
+  if (process.env.GITHUB_EVENT_NAME === "pull_request" && String(payload?.number) === pullArg) {
+    current = { title: payload.title, body: payload.body };
+  }
+}
+if (pullArg !== undefined && current === undefined) {
+  const [owner, name] = (process.env.GITHUB_REPOSITORY ?? "").split("/");
+  const endpoint = process.env.GITHUB_GRAPHQL_URL ?? `${process.env.GITHUB_API_URL ?? "https://api.github.com"}/graphql`;
+  const token = process.env.GH_TOKEN ?? process.env.GITHUB_TOKEN;
+  const query = "query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { pullRequest(number: $number) { title body state number } } }";
+  const scale = Number(process.env.PR_TITLE_RETRY_MS ?? 1000) / 1000;
+  const pauses = [10, 20, 40];
+  const TRIES = pauses.length + 1;
+  const tryMs = Number(process.env.PR_TITLE_TRY_MS ?? 20000);
+  let pull, why = "no answer";
+  for (let attempt = 0; attempt < TRIES; attempt++) {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify({ query, variables: { owner, name, number: Number(pullArg) } }),
+      // one bound for the headers and the body together: a server that stops answering is no answer, asked again
+      signal: AbortSignal.timeout(tryMs),
+    }).catch(() => null);
+    const limit = response ? ["limit", "remaining", "used", "reset", "resource"].map((key) => `${key}=${response.headers.get(`x-ratelimit-${key}`) ?? "-"}`).join(" ") : "no answer";
+    console.log(`Pull request ${pullArg}'s title, try ${attempt + 1}: ${response ? `HTTP ${response.status}` : "no answer"}, rate limit ${limit}`);
+    const answer = response?.ok ? await response.json().catch(() => null) : null;
+    const errors = Array.isArray(answer?.errors) ? answer.errors : [];
+    // no answer, or a 200 whose body never came whole, counts as no answer
+    const limited = !response || (response.ok && answer === null) || response.status === 429 || response.status >= 500 || (response.status === 403 && response.headers.get("x-ratelimit-remaining") === "0")
+      || errors.some((entry) => entry?.type === "RATE_LIMITED");
+    if (response?.ok && answer && errors.length === 0) { pull = answer.data?.repository?.pullRequest; break; }
+    why = response?.ok && answer === null ? "no whole answer" : response ? (errors.length ? `GraphQL: ${errors.map((entry) => entry?.type ?? entry?.message).join(", ")}` : `HTTP ${response.status}`) : "no answer";
+    if (!limited || attempt + 1 >= TRIES) break;
+    const after = Number(response?.headers.get("retry-after"));
+    const seconds = Number.isFinite(after) && after > 0 ? Math.min(after, 60) : pauses[attempt];
+    console.log(`Asking again in ${seconds} s`);
+    await new Promise((resolve) => setTimeout(resolve, seconds * scale * 1000));
+  }
+  if (pull === undefined) {
+    console.log(`::error title=Pull request title::Pull request ${pullArg}'s current title could not be read (${why}).`);
     process.exit(1);
   }
-  const { title, body, state, number } = await response.json();
+  const { title, body, state, number } = pull ?? {};
   // a queued pull request is open; a closed one, or another number, is no title of this run's
-  if (state !== "open" || String(number) !== pullArg) {
-    console.log(`::error title=Pull request title::Pull request ${pullArg} is not an open pull request (state: ${typeof state === "string" ? state : "unknown"}).`);
+  if (state !== "OPEN" || String(number) !== pullArg) {
+    console.log(`::error title=Pull request title::Pull request ${pullArg} is not an open pull request (state: ${typeof state === "string" ? state.toLowerCase() : "unknown"}).`);
     process.exit(1);
   }
   current = { title, body };
