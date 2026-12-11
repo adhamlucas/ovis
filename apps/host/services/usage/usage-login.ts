@@ -18,8 +18,9 @@ import { newOwnerRecord, ownerGone, parseBirth, type ProcessBirth } from "../../
 import { processAlive } from "../../platform/process-start.ts";
 import { paneShell } from "../../agents/common/shell-agent.ts";
 import { shellCommandLine, type PaneShell } from "../../platform/shell-quote.ts";
-import { localSignInPlace, systemUsageContext, USAGE_PROVIDERS } from "./usage.ts";
+import { localSignInPlace, USAGE_PROVIDERS } from "./usage.ts";
 import type { UsageContext } from "./usage-read.ts";
+import { systemUsageContext } from "./usage-system.ts";
 
 const LOGIN = {
   claude: { cli: "claude", binaries: ["claude"], args: ["auth", "login"] },

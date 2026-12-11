@@ -1,5 +1,6 @@
 /** What every usage provider reads with: the context it is given, the sign-in and reading shapes, capped reads and the JSON request. */
-import { closeSync, openSync, readSync } from "node:fs";
+import { closeSync, openSync, readdirSync, readSync } from "node:fs";
+import { join } from "node:path";
 import type { UsageCredits, UsageFailure, UsageProviderId, UsageResets, UsageWindow } from "../../../../packages/protocol/protocol.ts";
 import type { RecordedSource } from "./usage-recorded.ts";
 
@@ -188,4 +189,71 @@ export async function requestJson(ctx: UsageContext, url: string, init: RequestI
   try { body = await readCapped(response.body); } catch (error) { throw unreachable(error); }
   if (body === null) throw new UsageFailed("bad_response", `${host} answered more than ${MAX_READ_BYTES} bytes`);
   try { return record(JSON.parse(body)); } catch { throw new UsageFailed("bad_response", `${host} answered something other than JSON`); }
+}
+
+export const FRESH_MS = 5 * 60_000;
+export const USER_AGENT = "ovis";
+
+export function siblingDirs(home: string, prefix: string): string[] {
+  try {
+    return readdirSync(home, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && entry.name.startsWith(prefix))
+      .map((entry) => join(home, entry.name))
+      .sort();
+  } catch {
+    return [];
+  }
+}
+
+export function keychainFound(result: SignIn | "locked" | null, source: string, account: Account | null = null): Found[] {
+  if (result === null) return [];
+  return [result === "locked" ? { source, locked: true, account } : { ...result, account: result.account ?? account, source }];
+}
+
+/**
+ * A keychain item and a credentials file for the same sign-in. A CLI refreshes the file alone when it
+ * cannot write the keychain (started outside the desktop session), so the item can hold a token that
+ * expired hours ago: the later one wins. An item that names no expiry is not known to be older, and stays.
+ */
+export function keychainOrFile(keychain: SignIn | "locked" | null, file: SignIn | null, source: string, account: Account | null = null): Found[] {
+  const item = keychain && keychain !== "locked" ? keychain : null;
+  const fileIsLater = file != null && item != null && file.expiresAt != null && item.expiresAt != null && file.expiresAt > item.expiresAt;
+  if (item && !fileIsLater) return keychainFound(item, source, account);
+  return file ? [{ ...file, account: file.account ?? account, source }] : keychainFound(keychain, source, account);
+}
+
+export function jwtClaims(token: string): Json {
+  const payload = token.split(".")[1];
+  if (!payload) return {};
+  try { return record(JSON.parse(Buffer.from(payload, "base64url").toString("utf8"))); } catch { return {}; }
+}
+
+export function jwtExpiry(token: string): number | null {
+  const exp = number(jwtClaims(token)["exp"]);
+  return exp === null ? null : exp * 1000;
+}
+
+export function kindOf(seconds: number | null, fallback: UsageWindow["kind"]): UsageWindow["kind"] {
+  if (seconds === null || seconds <= 0) return fallback;
+  if (seconds <= 6 * 3600) return "session";
+  if (seconds <= 36 * 3600) return "day";
+  if (seconds <= 8 * 86400) return "week";
+  return "month";
+}
+
+export function startOf(resetsAt: string | null, seconds: number | null): string | null {
+  return resetsAt === null || seconds === null || seconds <= 0 ? null : new Date(Date.parse(resetsAt) - seconds * 1000).toISOString();
+}
+
+export async function fromKeychain(ctx: UsageContext, service: string, accounts: Array<string | undefined>, parse: (value: string) => SignIn | null): Promise<SignIn | "locked" | null> {
+  if (ctx.platform !== "darwin") return null;
+  for (const account of accounts) {
+    const found = await ctx.keychain(service, account);
+    if (found.status === "locked") return "locked";
+    if (found.status === "found") {
+      const signIn = parse(found.value);
+      if (signIn) return signIn;
+    }
+  }
+  return null;
 }

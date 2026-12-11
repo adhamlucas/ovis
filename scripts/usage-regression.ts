@@ -782,7 +782,8 @@ if (import.meta.main) {
   const { chromium } = await import("playwright-core");
   const { chromePath } = await import("./chrome-path.ts");
   const { createServer } = await import("../apps/host/index.ts");
-  const { systemUsageContext, UsageService } = await import("../apps/host/services/usage/usage.ts");
+  const { UsageService } = await import("../apps/host/services/usage/usage.ts");
+  const { systemUsageContext } = await import("../apps/host/services/usage/usage-system.ts");
   const root = mkdtempSync(join(tmpdir(), "herdr-usage-meters-"));
   let server: ReturnType<typeof createServer> | undefined;
   let browser: Browser | undefined;

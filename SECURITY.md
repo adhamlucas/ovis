@@ -48,7 +48,7 @@ In scope, for example:
   `apps/host/services/machines/remote-bundle.ts`, `apps/host/routes/machine-api.ts`, `apps/host/services/machines/machine-relay.ts`);
 - updates installing anything other than a published release (`apps/host/services/updates/updater.ts`,
   `apps/host/supervisor.ts`, `install.sh`);
-- sign-ins the subscription usage strip reads (`apps/host/services/usage/usage.ts`) leaving the server's PC other than
+- sign-ins the subscription usage strip reads (`apps/host/services/usage/usage*.ts`) leaving the server's PC other than
   to their own provider;
 - push keys and subscriptions (`apps/host/services/notify/push.ts`);
 - the Ovis relay path: anything that lets the relay, whoever runs it or anyone else read, change,

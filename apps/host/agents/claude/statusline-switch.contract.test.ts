@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DeviceStore } from "../../services/access/devices.ts";
 import { createServer } from "../../index.ts";
-import { systemUsageContext, UsageService } from "../../services/usage/usage.ts";
+import { UsageService } from "../../services/usage/usage.ts";
+import { systemUsageContext } from "../../services/usage/usage-system.ts";
 
 const guard = { "x-herdr-machine": "1", "content-type": "application/json" };
 

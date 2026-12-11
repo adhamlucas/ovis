@@ -5,8 +5,9 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writ
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import type { UsageReport } from "../../../../packages/protocol/protocol.ts";
-import { FRESH_MS, handleStatuslineRequest, handleUsageRequest, MIN_REFRESH_MS, RETRY_MS, runCommand, USAGE_PROVIDERS, UsageService } from "./usage.ts";
-import { MAX_READ_BYTES, UsageHttpError, type KeychainRead, type UsageContext, type UsageProvider } from "./usage-read.ts";
+import { handleStatuslineRequest, handleUsageRequest, MIN_REFRESH_MS, RETRY_MS, USAGE_PROVIDERS, UsageService } from "./usage.ts";
+import { runCommand } from "./usage-system.ts";
+import { FRESH_MS, MAX_READ_BYTES, UsageHttpError, type KeychainRead, type UsageContext, type UsageProvider } from "./usage-read.ts";
 import { installStatusline } from "../../agents/claude/statusline-install.ts";
 import { STALE_MS } from "../../agents/claude/statusline.ts";
 import { UsageLoginService } from "./usage-login.ts";
@@ -1782,7 +1783,7 @@ trap '' TERM
 /bin/sleep 0.4
 echo past-deadline`);
   const child = Bun.spawn([process.execPath, "-e", `
-    import { systemUsageContext } from ${JSON.stringify(join(import.meta.dir, "usage.ts"))};
+    import { systemUsageContext } from ${JSON.stringify(join(import.meta.dir, "usage-system.ts"))};
     const ctx = systemUsageContext();
     const answer = await ctx.run(["agy", "--print", "/usage"]);
     const late = await ctx.run(["agy", "--print", "/usage-test-timeout"], 100);
@@ -1801,7 +1802,7 @@ it.skipIf(process.platform === "win32")("runs Antigravity usage from the catalog
   write(executable, '#!/bin/sh\n[ "$1" = "--print" ] && [ "$2" = "/usage" ] && echo "installed outside PATH"\n');
   chmodSync(executable, 0o700);
   const child = Bun.spawn([process.execPath, "-e", `
-    import { systemUsageContext } from ${JSON.stringify(join(import.meta.dir, "usage.ts"))};
+    import { systemUsageContext } from ${JSON.stringify(join(import.meta.dir, "usage-system.ts"))};
     console.log(JSON.stringify(await systemUsageContext().run(["agy", "--print", "/usage"])));
   `], {
     cwd: home, env: { PATH: join(home, "empty-path"), HOME: home, SHELL: "/bin/false" },
@@ -1824,7 +1825,8 @@ esac
 `);
   chmodSync(executable, 0o700);
   const child = Bun.spawn([process.execPath, "-e", `
-    import { systemUsageContext, UsageService, USAGE_PROVIDERS } from ${JSON.stringify(join(import.meta.dir, "usage.ts"))};
+    import { UsageService, USAGE_PROVIDERS } from ${JSON.stringify(join(import.meta.dir, "usage.ts"))};
+    import { systemUsageContext } from ${JSON.stringify(join(import.meta.dir, "usage-system.ts"))};
     const service = new UsageService(systemUsageContext(), USAGE_PROVIDERS.filter((provider) => provider.id === "antigravity"));
     console.log(JSON.stringify((await service.report()).providers));
   `], {
