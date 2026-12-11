@@ -4,8 +4,11 @@ import * as fsPromises from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, win32 } from "node:path";
 import { darwinProcess, procArgsEnvironment } from "../../platform/darwin-process.ts";
-import { AmbiguousClaudeStore, claudeAttachArgs, claudeAttachedJob, claudeAttachSession, claudeForegroundSession, claudeJobSession, claudeProcessSession, claudeRestoredPaste, claudeSessionTempDir, claudeStoreKey, claudeStoreOf, claudeProjectDir, claudeTranscriptFile, claudeRecordOnlyIn, configDirInPsLine, forgetClaudeSessions, herdrLaunchSource, hintedClaudeSource, isClaudeProcess, paneClaudeSource, processClaudeConfigDir, processClaudeSource, processLaunchSource, windowsShellClaude } from "./claude-store.ts";
+import { claudeRestoredPaste, claudeSessionTempDir, claudeStoreOf, claudeProjectDir, claudeTranscriptFile, claudeRecordOnlyIn, forgetClaudeSessions, herdrLaunchSource, hintedClaudeSource, paneClaudeSource, processClaudeSource, processLaunchSource, windowsShellClaude } from "./claude-store.ts";
 import * as claudeStore from "./claude-store.ts";
+import { claudeAttachArgs } from "./claude-argv.ts";
+import { AmbiguousClaudeStore, claudeAttachedJob, claudeAttachSession, claudeForegroundSession, claudeJobSession, claudeProcessSession, claudeStoreKey, configDirInPsLine, isClaudeProcess, processClaudeConfigDir } from "./claude-sessions.ts";
+import * as claudeSessions from "./claude-sessions.ts";
 import { procStartTime } from "../../platform/darwin-process.ts";
 import type { ProcessRow } from "../../platform/windows-processes.ts";
 
@@ -532,18 +535,18 @@ describe("claudeProjectDirName", () => {
   const CONFIG = "CLAUDE_CONFIG_DIR=/home/u/.claude";
   it("takes the name Claude Code 2.1.336 takes: 1 to 64 of A-Z, a-z, 0-9, _ and -, no Windows device name", () => {
     for (const name of ["my-project", "a", "A_b-9", "x".repeat(64), "console", "com", "lpt"]) {
-      expect(claudeStore.claudeProjectDirName([CONFIG, `CLAUDE_CODE_PROJECT_DIR_NAME=${name}`])).toBe(name);
+      expect(claudeSessions.claudeProjectDirName([CONFIG, `CLAUDE_CODE_PROJECT_DIR_NAME=${name}`])).toBe(name);
     }
     for (const name of ["", "../x", "a b", "a/b", "a.b", " board", "board ", "x".repeat(65), "con", "PRN", "aux", "Nul", "com1", "LPT1", "lpt9", "문서"]) {
-      expect(claudeStore.claudeProjectDirName([CONFIG, `CLAUDE_CODE_PROJECT_DIR_NAME=${name}`])).toBeNull();
+      expect(claudeSessions.claudeProjectDirName([CONFIG, `CLAUDE_CODE_PROJECT_DIR_NAME=${name}`])).toBeNull();
     }
   });
 
   it("takes none without a CLAUDE_CONFIG_DIR of the process's own, or without the variable", () => {
-    expect(claudeStore.claudeProjectDirName(["CLAUDE_CODE_PROJECT_DIR_NAME=my-project"])).toBeNull();
-    expect(claudeStore.claudeProjectDirName(["CLAUDE_CONFIG_DIR=", "CLAUDE_CODE_PROJECT_DIR_NAME=my-project"])).toBeNull();
-    expect(claudeStore.claudeProjectDirName([CONFIG])).toBeNull();
-    expect(claudeStore.claudeProjectDirName([CONFIG, "NOTE=CLAUDE_CODE_PROJECT_DIR_NAME=my-project"])).toBeNull();
+    expect(claudeSessions.claudeProjectDirName(["CLAUDE_CODE_PROJECT_DIR_NAME=my-project"])).toBeNull();
+    expect(claudeSessions.claudeProjectDirName(["CLAUDE_CONFIG_DIR=", "CLAUDE_CODE_PROJECT_DIR_NAME=my-project"])).toBeNull();
+    expect(claudeSessions.claudeProjectDirName([CONFIG])).toBeNull();
+    expect(claudeSessions.claudeProjectDirName([CONFIG, "NOTE=CLAUDE_CODE_PROJECT_DIR_NAME=my-project"])).toBeNull();
   });
 });
 

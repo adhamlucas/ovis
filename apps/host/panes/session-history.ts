@@ -67,7 +67,7 @@ export function isSessionHistoryAgent(value: string): value is SessionHistoryAge
 export interface SessionHistoryOptions {
   home?: string;
   env?: Record<string, string | undefined>;
-  /** The folder under Claude's `projects/` the pane's Claude names (CLAUDE_CODE_PROJECT_DIR_NAME, claude-store.ts claudeProjectDirName), listed beside its cwd's. */
+  /** The folder under Claude's `projects/` the pane's Claude names (CLAUDE_CODE_PROJECT_DIR_NAME, claude-sessions.ts claudeProjectDirName), listed beside its cwd's. */
   claudeProjectName?: string | null;
   codexHome?: string;
   opencodeDb?: string;

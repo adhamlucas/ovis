@@ -25,7 +25,7 @@ import { ATTACH_HELD_MESSAGE } from "./terminal-process.ts";
 import type { AttachmentView, TerminalSighting } from "./terminals.ts";
 import type { AgentStatus, ClientMessage, HerdrPane, PendingMessage, PendingRemoval, SessionSnapshot } from "../../../packages/protocol/protocol.ts";
 import { typingGuards } from "../terminal/input-guard.ts";
-import { claudeForegroundSession, isClaudeProcess } from "../agents/claude/claude-store.ts";
+import { claudeForegroundSession, isClaudeProcess } from "../agents/claude/claude-sessions.ts";
 import { HerdrError, type HerdrFailureView, paneGet, paneProcessInfo, paneRead, paneSendKeys, paneSendText, type ProcessInfo } from "../herdr/client.ts";
 import { bindCommandProcess, claudeHeldIsGrey, codexQuestionsCollapsed, isClaudeHeld, heldCandidate, noteSubmitted, parseInteractivePrompt, piRunsCommand, piListsTemplate, prepareCommandSend, shownInputBox, waitingKindOf } from "../panes/prompt.ts";
 import { capabilities } from "../runtime/capabilities.ts";
@@ -124,7 +124,7 @@ function runsAgentProgram(entry: { name?: string | null; argv0?: string | null; 
   if (agent === null) return false;
   if (agentProcesses([entry], agent).length > 0) return true;
   if (isShellAgentKind(agent) && SHELL_AGENTS[agent]!(entry.argv ?? [])) return true;
-  // Claude's native build titles itself `Claude`, or by its version on macOS (claude-store.ts)
+  // Claude's native build titles itself `Claude`, or by its version on macOS (claude-sessions.ts)
   if (agent === "claude") return isClaudeProcess({ name: entry.name ?? undefined, argv0: entry.argv0 ?? undefined, argv: entry.argv ?? undefined });
   return agent === "pi" && isPiProcess(entry.argv ?? []);
 }

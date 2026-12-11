@@ -1,5 +1,6 @@
 import { afterEach, expect, it, mock, spyOn } from "bun:test";
 import * as claudeStore from "../agents/claude/claude-store.ts";
+import * as claudeSessions from "../agents/claude/claude-sessions.ts";
 import * as codexAgent from "../agents/codex/codex.ts";
 import * as herdr from "../herdr/client.ts";
 import * as prompt from "../panes/prompt.ts";
@@ -44,7 +45,7 @@ function pane(knobs: Knobs) {
   const now = { status: knobs.status, member: true, held: knobs.held ?? false, card: knobs.card ?? false };
   spyOn(processStart, "processStartedAtAsync").mockImplementation(async () => 1000);
   // what the host would read of a real process with this PID: no Claude session record, no dialog, no Codex home of its own
-  spyOn(claudeStore, "claudeForegroundSession").mockResolvedValue(null);
+  spyOn(claudeSessions, "claudeForegroundSession").mockResolvedValue(null);
   spyOn(claudeStore, "claudeForegroundWaiting").mockResolvedValue(null);
   spyOn(codexAgent, "paneCodexHomePlaced").mockResolvedValue({ home: "/nonexistent", placed: false });
   spyOn(prompt, "noteSubmitted").mockImplementation(() => {});

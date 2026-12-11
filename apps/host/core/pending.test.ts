@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import type { ServerMessage, SessionSnapshot } from "../../../packages/protocol/protocol.ts";
-import * as claudeStore from "../agents/claude/claude-store.ts";
+import * as claudeSessions from "../agents/claude/claude-sessions.ts";
 import * as herdr from "../herdr/client.ts";
 import * as pi from "../agents/pi/pi.ts";
 import type { SightingFacts } from "../terminal/input-guard.ts";
@@ -1137,9 +1137,9 @@ it.skipIf(Boolean(process.env["CLAUDE_CONFIG_DIR"]))("holds a message queued for
   const state = join(home, ".claude", "jobs", JOB, "state.json");
   mkdirSync(join(home, ".claude", "jobs", JOB), { recursive: true });
   writeFileSync(state, JSON.stringify({ sessionId: `${JOB}-6228-4376-a66c-ad9820b26f37`, resumeSessionId: SESSION_A }));
-  const real = claudeStore.claudeForegroundSession;
+  const real = claudeSessions.claudeForegroundSession;
   let missed = 0;
-  const session = spyOn(claudeStore, "claudeForegroundSession").mockImplementation(async (found) => {
+  const session = spyOn(claudeSessions, "claudeForegroundSession").mockImplementation(async (found) => {
     if (missed === 0) return real(found, home);
     missed--;
     return null;

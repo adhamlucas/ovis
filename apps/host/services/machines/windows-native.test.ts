@@ -11,7 +11,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { rm } from "node:fs/promises";
 
-import { claudeProcessSession, forgetClaudeSessions, processClaudeConfigDir } from "../../agents/claude/claude-store.ts";
+import { forgetClaudeSessions } from "../../agents/claude/claude-store.ts";
+import { claudeProcessSession, processClaudeConfigDir } from "../../agents/claude/claude-sessions.ts";
 import { agentStartArgs } from "../../agents/claude/claude-settings-file.ts";
 import { Database } from "bun:sqlite";
 

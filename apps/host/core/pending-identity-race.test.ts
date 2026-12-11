@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import type { HerdrPane, ServerMessage, SessionSnapshot } from "../../../packages/protocol/protocol.ts";
-import * as claudeStore from "../agents/claude/claude-store.ts";
+import * as claudeSessions from "../agents/claude/claude-sessions.ts";
 import * as client from "../herdr/client.ts";
 import * as opencode from "../panes/opencode-native.ts";
 import * as pi from "../agents/pi/pi.ts";
@@ -106,7 +106,7 @@ it.each([
   const settled = Promise.withResolvers<PendingFrame>();
   let session: string | null = "A";
   let misses = 0;
-  const sessionReads = spyOn(claudeStore, "claudeForegroundSession").mockImplementation(async () => {
+  const sessionReads = spyOn(claudeSessions, "claudeForegroundSession").mockImplementation(async () => {
     if (boxReads >= 3 && !pasted) checked = true;
     const closing = when === "replaced before paste" ? boxReads >= 3 && !pasted && ++lookups === 1
       : when === "replaced before Enter" && pasted && ++lookups === 2;

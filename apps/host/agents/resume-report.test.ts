@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { createHash } from "node:crypto";
 import { codexResumeArgv } from "../approvals/codex.ts";
-import { claudeResumeArgv } from "./claude/claude-store.ts";
+import { claudeResumeArgv } from "./claude/claude-argv.ts";
 import type { Terminal } from "../../../packages/hc/hc-api.generated.ts";
 import { agentResume, type FrontedTerminal, type ResumeProcesses, resumeReport, ResumeReports } from "./resume-report.ts";
 

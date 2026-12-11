@@ -15,7 +15,8 @@
  * the environment a new tab inherits exports none either (claude-store.ts herdrLaunchSource).
  */
 import type { SessionHistoryResponse, SessionResumeResponse, SessionSnapshot } from "../../../packages/protocol/protocol.ts";
-import { AmbiguousClaudeStore, claudeRecordOnlyIn, claudeStoreOf, herdrLaunchSource, hintedClaudeSource, isClaudeProcess, paneClaudeSource, processLaunchSource, windowsShellClaude, type ClaudeSource, type PaneProcess } from "../agents/claude/claude-store.ts";
+import { claudeRecordOnlyIn, claudeStoreOf, herdrLaunchSource, hintedClaudeSource, paneClaudeSource, processLaunchSource, windowsShellClaude, type PaneProcess } from "../agents/claude/claude-store.ts";
+import { AmbiguousClaudeStore, isClaudeProcess, type ClaudeSource } from "../agents/claude/claude-sessions.ts";
 import { coreConnection } from "../herdr-core/runtime.ts";
 import { capabilities } from "../runtime/capabilities.ts";
 import { agentLaunch } from "../panes/agent-launch.ts";

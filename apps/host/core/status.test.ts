@@ -4,7 +4,7 @@ import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { WINDOWS_CTRL_ENTER } from "../../../packages/protocol/herdr-input.ts";
 import type { HerdrPane } from "../../../packages/protocol/protocol.ts";
-import * as claudeStore from "../agents/claude/claude-store.ts";
+import * as claudeSessions from "../agents/claude/claude-sessions.ts";
 import * as conversation from "../panes/conversation.ts";
 import { CopilotActivity } from "../panes/copilot-activity.ts";
 import * as copilot from "../agents/copilot/copilot-foreground.ts";
@@ -2300,7 +2300,7 @@ describe("a /loop wakeup that fires at a Claude pane herdr reads at rest (#3494)
 
     const claudeInFront = (d: Awaited<ReturnType<typeof delivering>>) => {
       d.on.front = { pid: 41001, name: "claude", argv: ["claude"] };
-      spies.push(spyOn(processStart, "processStartedAtAsync").mockResolvedValue(1000), spyOn(claudeStore, "claudeForegroundSession").mockResolvedValue(null));
+      spies.push(spyOn(processStart, "processStartedAtAsync").mockResolvedValue(1000), spyOn(claudeSessions, "claudeForegroundSession").mockResolvedValue(null));
     };
 
     it.each((["queued behind a turn", "typed at once"] as const).flatMap((sent) => HERDR.flatMap((word) => ([

@@ -12,7 +12,7 @@ import type { PendingMessage, ServerMessage } from "../../../packages/protocol/p
 import * as processStart from "../platform/process-start.ts";
 import * as pendingInput from "./pending-input.ts";
 import { OmoStatus } from "../agents/common/line-status.ts";
-import * as claudeStore from "../agents/claude/claude-store.ts";
+import * as claudeSessions from "../agents/claude/claude-sessions.ts";
 import * as agentLaunchModule from "./agent-launch.ts";
 import * as piModule from "../agents/pi/pi.ts";
 import * as codexModule from "../agents/codex/codex.ts";
@@ -1011,7 +1011,7 @@ describe("connection-owned pending input", () => {
     const f = await setup(`claude-session-${cleared ? "cleared" : "kept"}`);
     expect((await herdrClient.paneGet(f.pane)).agent_session ?? null).toBeNull();
     let sessionId = "11111111-1111-4111-8111-111111111111";
-    const session = spyOn(claudeStore, "claudeForegroundSession").mockImplementation(async (processes) =>
+    const session = spyOn(claudeSessions, "claudeForegroundSession").mockImplementation(async (processes) =>
       processes.some((entry) => entry.name === "claude") ? sessionId : null);
     try {
       const message = await f.queue(545, "for the session before clear");
@@ -1035,7 +1035,7 @@ describe("connection-owned pending input", () => {
 
   it("leaves a message uncertain, without its Enter, when its hookless Claude session cannot be read after its own paste (#2279)", async () => {
     const f = await setup("claude-session-unread-after-paste");
-    const session = spyOn(claudeStore, "claudeForegroundSession").mockImplementation(async (processes) =>
+    const session = spyOn(claudeSessions, "claudeForegroundSession").mockImplementation(async (processes) =>
       processes.some((entry) => entry.name === "claude") && !herdrWrites.includes(`text ${f.pane}`) ? "11111111-1111-4111-8111-111111111111" : null);
     try {
       const message = await f.queue(2125, "for the session read before the paste");
@@ -2189,7 +2189,7 @@ describe("a create request's first message", () => {
   it("is bound to the agent session it was queued under: a /resume in the same process before its page attaches gets it held with pending_target_changed, never typed", async () => {
     const f = await setup("first-resumed");
     let sessionId = "11111111-1111-4111-8111-111111111111";
-    const session = spyOn(claudeStore, "claudeForegroundSession").mockImplementation(async (processes) =>
+    const session = spyOn(claudeSessions, "claudeForegroundSession").mockImplementation(async (processes) =>
       processes.some((entry) => entry.name === "claude") ? sessionId : null);
     try {
       const page = await f.another(false);

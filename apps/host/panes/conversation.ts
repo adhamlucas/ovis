@@ -48,7 +48,8 @@ import { awaited, CODEX_IMAGE_REF, CODEX_TOOL_IMAGE_REF, codexOutputPicture, cod
 import { type Held, heldOpenPlatform, openHeldDirectory } from "../platform/held-open.ts";
 import { darwinProcess } from "../platform/darwin-process.ts";
 import { processEnviron } from "../platform/process-env.ts";
-import { AmbiguousClaudeStore, claudeAttachSession, claudeProcessSession, claudeTranscriptFile, defaultClaudeConfigDir, forgetClaudeSessionFile, forgetClaudeSessions, hintedClaudeSource, isClaudeProcess, jobClaude, processClaudeConfigDir, processClaudeProjectName, windowsShellClaude } from "../agents/claude/claude-store.ts";
+import { claudeTranscriptFile, forgetClaudeSessionFile, forgetClaudeSessions, hintedClaudeSource, jobClaude, processClaudeProjectName, windowsShellClaude } from "../agents/claude/claude-store.ts";
+import { AmbiguousClaudeStore, claudeAttachSession, claudeProcessSession, defaultClaudeConfigDir, isClaudeProcess, processClaudeConfigDir } from "../agents/claude/claude-sessions.ts";
 import { coreSocket } from "../../../packages/hc/core-socket.ts";
 import { coreSocketPath } from "../herdr-core/runtime.ts";
 import { capabilities } from "../runtime/capabilities.ts";
