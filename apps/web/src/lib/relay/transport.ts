@@ -716,7 +716,8 @@ export class RelayTransport implements Transport {
     const byKind = [carriers.filter((carrier) => isTailnetCarrier(carrier)), carriers.filter((carrier) => !isTailnetCarrier(carrier))];
     const lanes = (proven && !isTailnetCarrier(carriers[0]!) ? byKind.reverse() : byKind).map((queue) => ({ queue, running: 0 }));
     let kept: string | undefined;
-    let settled = false;
+    const settled = new AbortController();
+    const over = AbortSignal.any([options.signal, ended, settled.signal]);
     const attempts = new Map<string, AbortController>();
     const endOthers = (than?: string): void => { for (const [carrier, attempt] of attempts) if (carrier !== than) attempt.abort(); };
     const offerTailnet = this.options.directTailnet?.() === true;
@@ -725,7 +726,7 @@ export class RelayTransport implements Transport {
       const slots = (): number => lanes.every((other) => other.queue.length + other.running > 0) ? 1 : DIRECT_SOCKETS;
       const next = (): void => {
         for (;;) {
-          if (settled || ended.aborted || this.stopped || running() >= DIRECT_SOCKETS) return;
+          if (settled.signal.aborted || ended.aborted || this.stopped || running() >= DIRECT_SOCKETS) return;
           const lane = lanes.find((candidate) => candidate.queue.length > 0 && candidate.running < slots());
           const left = ends - timers.now();
           if (!lane || left <= 0) return;
@@ -737,7 +738,7 @@ export class RelayTransport implements Transport {
           const cancelTimer = timers.setTimeout(() => attempt.abort(), left / rounds);
           const signal = AbortSignal.any([options.signal, attempt.signal, ended]);
           const onClose = (error: Error): void => { if (kept === direct) options.onClose?.(error); };
-          // the plugin counts a socket until its close is done (iOS: up to 5 s after asking): the lane's place frees only then
+          // the plugin counts a socket until its close is done (iOS: up to 5 s after asking): the lane's place frees only then, or the race is over
           const freed = deferred();
           let opened = false;
           const receipt = options.resume && this.receiptOf(options.resume, direct);
@@ -748,8 +749,8 @@ export class RelayTransport implements Transport {
           const keyProof = options.keyProof;
           const waiting = keyProof && ((fingerprint: string): void => { cancelTimer(); onPending?.(); keyProof(fingerprint); });
           (this.options.openChannel ?? openRelayChannel)(offer, { ...options, onClose, signal, direct, socket: counted, offerDirect: true, offerTailnet, ...(waiting ? { keyProof: waiting } : {}) }).then((channel) => {
-            if (settled || ended.aborted) { channel.close(); return; }
-            settled = true;
+            if (settled.signal.aborted || ended.aborted) { channel.close(); return; }
+            settled.abort();
             kept = direct;
             endOthers(direct);
             resolve(channel);
@@ -757,12 +758,12 @@ export class RelayTransport implements Transport {
             if (error instanceof SecurityOfferChangedError) refuseRoute(offer.server_id, direct);
             // only a refusal by the PC itself, after Noise proved it is the PC, is final: the relay's own refusal of a
             // new device is no word of a direct carrier's
-            if (!settled && (this.stopped || (isFatalRelayError(error, this.options) && !(error instanceof DirectCarrierUnusableError) && !(error instanceof RelayNewSessionsRefusedError)))) { settled = true; endOthers(); reject(error); }
+            if (!settled.signal.aborted && (this.stopped || (isFatalRelayError(error, this.options) && !(error instanceof DirectCarrierUnusableError) && !(error instanceof RelayNewSessionsRefusedError)))) { settled.abort(); endOthers(); reject(error); }
           }).finally(() => void (async () => {
             cancelTimer();
-            if (opened && !settled) {
+            if (opened && !over.aborted) {
               let cancelWait = (): void => {};
-              try { await Promise.race([freed.promise, new Promise<void>((done) => { cancelWait = timers.setTimeout(done, Math.max(0, ends - timers.now())); })]); }
+              try { await Promise.race([freed.promise, new Promise<void>((done) => { cancelWait = timers.setTimeout(done, Math.max(0, ends - timers.now())); }), new Promise<void>((done) => over.addEventListener("abort", () => done(), { once: true }))]); }
               finally { cancelWait(); }
             }
             lane.running--;
