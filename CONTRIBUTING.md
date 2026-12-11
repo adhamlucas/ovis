@@ -63,7 +63,7 @@ step of **Fast checks** alone:
 bun run generate:types --check
 bun run generate:themes --check
 bun run typecheck
-bun run lint                    # after typecheck, which builds the declarations it reads
+bun run lint                    # builds the declarations it reads itself
 bun run build
 bun run test:unit
 ```
