@@ -98,7 +98,7 @@ export function coreModel({ firstTurn, host, observeSeen, noteSession }: CoreMod
    * `shownStatusOf`): its program's word, its turn and its labels, from hc's snapshot and then its
    * events, with the status last told. Until hc's snapshot is in, events wait in `early`.
    */
-  type Known = { status: HcStatus | null; time?: CoreStatusTime; front: HcForeground | null; cwd: string | undefined; argv: string[] | undefined; pid: number | null; title: string | null; turn: number; first: number; labels: Record<string, string>; shown: AgentStatus };
+  type Known = { status: HcStatus | null; time?: CoreStatusTime | undefined; front: HcForeground | null; cwd: string | undefined; argv: string[] | undefined; pid: number | null; title: string | null; turn: number; first: number; labels: Record<string, string>; shown: AgentStatus };
   const known = new Map<string, Known>();
   /** the agent a terminal runs, read as the snapshot reads it (snapshot.ts `agentOf`) */
   const agentNow = (status: HcStatus | null, entry: Known | undefined) => agentOf({ status, foreground: entry?.front ?? null, cwd: entry?.cwd, argv: entry?.argv, pid: entry?.pid }, host);

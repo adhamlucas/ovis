@@ -1374,9 +1374,13 @@ describe("the tools typecheck", () => {
   });
 });
 
-/** The packages' two projects, one per environment, and the build that lists every project `bun run typecheck` builds. */
+/**
+ * The packages' environments, and the shared project of each that still holds a package's files: the browser's holds
+ * packages/account; Bun's went with the last of its packages (packages/hc), each package now a project of its own.
+ */
 const packages = posix.dirname(HOME.shared);
-const FLAVOR = { web: `${packages}/tsconfig.web.json`, bun: `${packages}/tsconfig.bun.json` };
+type Environment = "web" | "bun";
+const FLAVOR = { web: `${packages}/tsconfig.web.json` } satisfies Partial<Record<Environment, string>>;
 const VENDOR = within(shared, "vendor/paseo-e2ee");
 const build = JSON.parse(read("tsconfig.build.json")) as { files?: unknown; references?: { path: string }[] };
 /** The references of the project at `project`, as repository paths. */
@@ -1397,17 +1401,17 @@ const reachedProjects = (from: string, configOf: (project: string) => { referenc
   return [...seen].sort();
 };
 /**
- * The package projects among `projects`, by environment: the shared one (FLAVOR) and every package's own
- * (<package>/tsconfig.web.json, <package>/tsconfig.bun.json), which the shared one leaves out. A package project named
+ * The package projects among `projects`, by environment: the shared one (FLAVOR), if the environment still has one, and
+ * every package's own (<package>/tsconfig.web.json, <package>/tsconfig.bun.json), which the shared one leaves out. A package project named
  * for neither environment is `unnamed`: no environment's rules would read it. The vendor is the upstream boundary, not a
  * package environment.
  */
 const packageProjects = (projects: readonly string[]) => {
-  const byFlavor: Record<keyof typeof FLAVOR, string[]> = { web: [], bun: [] };
+  const byFlavor: Record<Environment, string[]> = { web: [], bun: [] };
   const unnamed: string[] = [];
   for (const project of projects) {
     if (!project.startsWith(`${packages}/`) || project === `${VENDOR}/tsconfig.json`) continue;
-    const name = /^tsconfig\.(web|bun)\.json$/.exec(posix.basename(project))?.[1] as keyof typeof FLAVOR | undefined;
+    const name = /^tsconfig\.(web|bun)\.json$/.exec(posix.basename(project))?.[1] as Environment | undefined;
     if (name === undefined) unnamed.push(project);
     else byFlavor[name].push(project);
   }
@@ -1457,7 +1461,7 @@ describe("the packages' projects", () => {
     fail(BUILT_PACKAGES.unnamed,
       `Name these package projects tsconfig.web.json (the browser's) or tsconfig.bun.json (Bun's), each with its environment's lib and types: a package project the build reaches under another name escapes both environments' rules.`);
     for (const [name, project] of Object.entries(FLAVOR)) {
-      expect(PACKAGE_PROJECTS[name as keyof typeof FLAVOR], `tsconfig.build.json lists ${project}.`).toContain(project);
+      expect(PACKAGE_PROJECTS[name as Environment], `tsconfig.build.json lists ${project}.`).toContain(project);
       expect(referencesOf(project, flavor(project)), `${project} reads the vendor through its built declarations.`).toContain(VENDOR);
     }
     for (const [name, projects] of Object.entries(PACKAGE_PROJECTS)) {
@@ -1481,7 +1485,7 @@ describe("the packages' projects", () => {
     const sources = gitIn(repo, "ls-files", packages).stdout.split("\n").filter((file) => /\.tsx?$/.test(file) && !file.startsWith(`${VENDOR}/`));
     expect(sources.length).toBeGreaterThan(100);
     fail(unchecked(sources, [...PACKAGE_PROJECTS.web, ...PACKAGE_PROJECTS.bun].map((project) => checked(project))),
-      `Check these in a package project of the browser or of Bun (${FLAVOR.web}, ${FLAVOR.bun}, or a package's own tsconfig.web.json or tsconfig.bun.json the build lists): a package file every one leaves out is checked in neither environment. Leave a file out only of the environment it cannot run in.`);
+      `Check these in a package project of the browser or of Bun (${FLAVOR.web}, or a package's own tsconfig.web.json or tsconfig.bun.json the build lists): a package file every one leaves out is checked in neither environment. Leave a file out only of the environment it cannot run in.`);
   });
 
   it("finds a package project named for neither environment, however deep in the references", () => {
@@ -1514,10 +1518,11 @@ describe("the packages' projects", () => {
     try {
       mkdirSync(join(root, packages, "p"), { recursive: true });
       for (const name of ["both.ts", "browser.ts", "left-out.ts", "left.test.ts"]) writeFileSync(join(root, packages, "p", name), "export {};\n");
-      writeFileSync(join(root, FLAVOR.web), JSON.stringify({ include: ["**/*.ts"], exclude: ["**/*.test.ts", "p/left-out.ts"] }));
-      writeFileSync(join(root, FLAVOR.bun), JSON.stringify({ include: ["**/*.ts"], exclude: ["**/*.test.ts", "p/left-out.ts", "p/browser.ts"] }));
+      const [web, bun] = [`${packages}/tsconfig.web.json`, `${packages}/tsconfig.bun.json`];
+      writeFileSync(join(root, web), JSON.stringify({ include: ["**/*.ts"], exclude: ["**/*.test.ts", "p/left-out.ts"] }));
+      writeFileSync(join(root, bun), JSON.stringify({ include: ["**/*.ts"], exclude: ["**/*.test.ts", "p/left-out.ts", "p/browser.ts"] }));
       const sources = ["both.ts", "browser.ts", "left-out.ts", "left.test.ts"].map((name) => `${packages}/p/${name}`);
-      expect(unchecked(sources, [checked(FLAVOR.web, root), checked(FLAVOR.bun, root)])).toEqual([`${packages}/p/left-out.ts`]);
+      expect(unchecked(sources, [checked(web, root), checked(bun, root)])).toEqual([`${packages}/p/left-out.ts`]);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -1560,8 +1565,8 @@ describe("the server typecheck", () => {
       .toEqual([["ES2022"], ["bun"], []]);
     builds("tsconfig.server.json", options);
     const references = referencesOf("tsconfig.server.json", config);
-    expect([references.includes(VENDOR), references.includes(FLAVOR.bun), references.filter((reference) => reference !== VENDOR && !PACKAGE_PROJECTS.bun.includes(reference))], `The vendor sources load the DOM library themselves: tsconfig.server.json reads their built declarations through the project reference, never the sources, and reaches the packages only through their Bun projects (${FLAVOR.bun} and each package's own tsconfig.bun.json), built without the DOM.`)
-      .toEqual([true, true, []]);
+    expect([references.includes(VENDOR), references.filter((reference) => reference !== VENDOR && !PACKAGE_PROJECTS.bun.includes(reference))], `The vendor sources load the DOM library themselves: tsconfig.server.json reads their built declarations through the project reference, never the sources, and reaches the packages only through their Bun projects (each package's own tsconfig.bun.json), built without the DOM.`)
+      .toEqual([true, []]);
   });
 
   it("reaches no file that loads the DOM library itself", () => {

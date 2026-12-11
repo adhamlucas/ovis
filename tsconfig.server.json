@@ -20,7 +20,7 @@
       "path": "./packages/crypto/vendor/paseo-e2ee"
     },
     {
-      "path": "./packages/tsconfig.bun.json"
+      "path": "./packages/hc/tsconfig.bun.json"
     },
     {
       "path": "./packages/fap-link/tsconfig.bun.json"

@@ -185,7 +185,7 @@ export const workspaceOrderEdit = (workspaceId: string, listed: readonly string[
 /** A new tab of a workspace: the workspace's id and name as shown, the tab's new id, and the worktree label its terminals carry. */
 export interface NewTab { space: string; tab: string; workspaceName: string; worktree: Record<string, string> }
 /** Where a new shell goes: a new workspace with its new ids, a new tab of a workspace, or a tab of its own in Other terminals; `name` as asked. */
-export type ShellPlace = ({ kind: "workspace"; space: string; tab: string } | ({ kind: "tab" } & NewTab) | { kind: "other" }) & { name?: string };
+export type ShellPlace = ({ kind: "workspace"; space: string; tab: string } | ({ kind: "tab" } & NewTab) | { kind: "other" }) & { name?: string | undefined };
 
 /**
  * The labels a new workspace's or tab's shell starts with, as the Herdr app labels its own: a new
@@ -384,7 +384,7 @@ export class LayoutStore {
   }
 
   /** A shell hc keeps (a lost program comes back as a shell), labeled `labels`: its terminal's address, as hc answered the start. */
-  private async runShell(labels: Record<string, string>, { cwd, env }: { cwd?: string; env?: Record<string, string> } = {}): Promise<string> {
+  private async runShell(labels: Record<string, string>, { cwd, env }: { cwd?: string | undefined; env?: Record<string, string> | undefined } = {}): Promise<string> {
     const given = { ...await this.options.terminalEnv?.(), ...env };
     const used = Object.keys(given).length > 0 ? given : undefined;
     // a terminal a client starts has had nothing finish yet (herdr-app docs/labels.md)
@@ -395,7 +395,7 @@ export class LayoutStore {
    * A shell started (`runShell`), answered as herdr answers a new one: the workspace, tab and pane it shows as in the
    * snapshot right after.
    */
-  async startShell(labels: Record<string, string>, start: { cwd?: string; env?: Record<string, string> } = {}) {
+  async startShell(labels: Record<string, string>, start: { cwd?: string | undefined; env?: Record<string, string> | undefined } = {}) {
     const address = await this.runShell(labels, start);
     const { shown } = await this.options.snapshot();
     const root_pane = shown.panes.find((pane) => pane.pane_id === address);

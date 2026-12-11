@@ -106,7 +106,7 @@ export function terminalPlatform(cwd: string | undefined, host: CoreHost): Progr
   return cwd.startsWith("/") ? "posix" : null;
 }
 
-export function agentOf(terminal: Pick<HcTerminal, "status" | "foreground"> & { cwd?: string | undefined; argv?: readonly string[] | undefined; pid?: number | null }, host: CoreHost): string | null {
+export function agentOf(terminal: Pick<HcTerminal, "status" | "foreground"> & { cwd?: string | undefined; argv?: readonly string[] | undefined; pid?: number | null | undefined }, host: CoreHost): string | null {
   const front = terminal.foreground;
   const platform = terminalPlatform(front?.cwd || terminal.cwd, host);
   return paneAgent({ reported: terminal.status?.app, foreground: front?.argv?.length ? front.argv : front?.name ? [front.name] : null, foregroundPid: front?.pid ?? null, launcher: terminal.argv?.length ? { argv: terminal.argv, pid: terminal.pid ?? null } : null }, platform);

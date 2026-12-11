@@ -35,7 +35,7 @@ export const SHELL_AGENT_KINDS = ["omo", "gjc", "dsh-tui", "cmd"] as const;
  */
 export interface PaneFacts {
   /** the app the program reported itself as (herdr-core's OSC 7501 `app`), in the runtime's words */
-  reported?: string | null;
+  reported?: string | null | undefined;
   /** the argv of the process in front of the pane; its name alone when the runtime gives no argv */
   foreground?: readonly string[] | null;
   /** the pid of the process in front, when the runtime tells it (hc's `Foreground.pid`) */

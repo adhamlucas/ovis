@@ -283,7 +283,7 @@ export class FakeHcCore {
   readonly docs = new Map<string, { value: unknown; version: number }>();
   /** called for every program the fake starts (`terminal.run`, a restart): the test scripts it here */
   onStart: ((program: FakeProgram) => void) | null = null;
-  private readonly exec?: (params: MachineExecParams) => ExecResult;
+  private readonly exec?: ((params: MachineExecParams) => ExecResult) | undefined;
   private readonly corePid: number | undefined;
   private readonly version: string;
   private readonly features: readonly string[];

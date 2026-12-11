@@ -3,7 +3,6 @@
     "apps/tui/tsconfig.json",
     "apps/web/tsconfig.web.json",
     "packages/crypto/vendor/paseo-e2ee/tsconfig.json",
-    "packages/tsconfig.bun.json",
     "packages/tsconfig.web.json",
     "tsconfig.json",
     "tsconfig.server.json",

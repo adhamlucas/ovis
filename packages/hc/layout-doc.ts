@@ -21,7 +21,7 @@ export type LayoutNode = { leaf: string } | { split: SplitDirection; ratio: numb
  * terminal screen's menu (herdr's "Send right-clicks to pane"); absent when none. The browser reads nothing of it. The
  * setting is the pane's: `reconcile` lists it under whichever tab holds the pane now.
  */
-export interface TabLayout { id: string; root: LayoutNode; zoomed: string | null; passthrough?: string[] }
+export interface TabLayout { id: string; root: LayoutNode; zoomed: string | null; passthrough?: string[] | undefined }
 /** `collapsed`: a repository's workspace whose worktree workspaces the terminal screen's sidebar folds; absent when not. */
 export interface WorkspaceLayout { id: string; tabs: TabLayout[]; collapsed?: true }
 export interface OvisLayout { schema: typeof OVIS_LAYOUT_SCHEMA; workspaces: WorkspaceLayout[] }

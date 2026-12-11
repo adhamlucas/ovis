@@ -15,8 +15,8 @@ const COPIED = /\.(?:[cm]?[jt]sx?|json)$/;
 type Plant = { what: string; file: string; code: string; fails: string; error: string };
 
 const PLANTS: Plant[] = [
-  { what: "a package file the server imports uses the DOM", file: "packages/hc/record.ts", code: "export const planted = () => document.title;",
-    fails: "packages/tsconfig.bun.json", error: "TS2584" },
+  { what: "a herdr-core client file the server imports uses the DOM", file: "packages/hc/record.ts", code: "export const planted = () => document.title;",
+    fails: "packages/hc/tsconfig.bun.json", error: "TS2584" },
   { what: "a package file the browser imports calls Bun", file: "packages/account/service-wire.ts", code: "export const planted = () => Bun.version;",
     fails: "packages/tsconfig.web.json", error: "TS2868" },
   { what: "a relay transport file the browser imports calls Bun", file: "packages/mux/relay-offer.ts", code: "export const planted = () => Bun.version;",
