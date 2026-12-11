@@ -26,6 +26,8 @@ const run = async (args: string[]): Promise<void> => {
 // must not use document or window. A package file is checked once per environment that imports it: the browser's
 // packages/tsconfig.web.json and Bun's packages/tsconfig.bun.json hold the same files, less those that cannot run there,
 // and an app reaches a package only through its environment's project (a browser import of a Bun-only file fails).
+// A leaf package that already has a compiler flag the rest still lacks (scripts/guards/tsconfig-flags.json) is a
+// project of its own as well, packages/fap-link with exactOptionalPropertyTypes, checked again beside its environments.
 // The build starts with the vendor boundary, so importing it does not recheck upstream sources with the application's
 // noUncheckedIndexedAccess policy. Declarations only: the vendor's own config emits JavaScript, and the build cache
 // (scripts/build-cache.ts) accepts nothing but declarations in its dist/.

@@ -1,0 +1,21 @@
+{
+  "withoutExactOptionalPropertyTypes": [
+    "apps/tui/tsconfig.json",
+    "apps/web/tsconfig.web.json",
+    "packages/crypto/vendor/paseo-e2ee/tsconfig.json",
+    "packages/tsconfig.bun.json",
+    "packages/tsconfig.web.json",
+    "tsconfig.json",
+    "tsconfig.server.json",
+    "tsconfig.tools.json"
+  ],
+  "withoutOtherFlags": {
+    "packages/crypto/vendor/paseo-e2ee/tsconfig.json": {
+      "flags": ["noUncheckedIndexedAccess", "verbatimModuleSyntax"],
+      "why": "A fork of upstream's own config (getpaseo/paseo packages/relay, NodeNext with esModuleInterop), built ahead of the rest so the application's noUncheckedIndexedAccess policy does not recheck upstream sources (scripts/typecheck.ts)."
+    }
+  },
+  "notRun": {
+    "apps/desktop/tsconfig.json": "The desktop app checks itself: apps/desktop's own `bun run typecheck` (tsc -p .) in .github/workflows/desktop-check.yml."
+  }
+}
