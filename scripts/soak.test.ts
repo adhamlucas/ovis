@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { recordOf } from "./flake-runs.ts";
 import { sightingsOf } from "./flake-ledger.ts";
 import { activeRuns, activity, ciJobs, decide, dispatchTick, toCancel, HEARTBEAT_AHEAD_S, HEARTBEAT_MAX_AGE_S, MIN_IDLE, MIN_IDLE_BUSY, parseHeartbeat, preempted, QUEUE_WAIT_S, queueWaiting, type Activity } from "./soak-dispatch.ts";
-import { PARTS, seedRecord, stepOf, TUI_SEEDED, uiSuites, ZOOM_COPIES, zoomDir, zoomLanes, ZOOM_SCRIPT } from "./soak-part.ts";
+import { PARTS, seedRecord, shardFrom, shardOf, stepOf, TUI_SEEDED, uiSuites, ZOOM_COPIES, zoomDir, zoomLanes, ZOOM_SCRIPT } from "./soak-part.ts";
 import { recordLines } from "./queue-flakes.ts";
 
 const repo = join(import.meta.dir, "..");
@@ -197,6 +197,26 @@ describe("the soak's parts", () => {
     expect(() => stepOf("browser 6/5", ui)).toThrow();
     expect(PARTS.filter((part) => part.startsWith("integration ")).map((part) => stepOf(part, ui).env["INTEGRATION_SHARD"])).toEqual(["1/3", "2/3", "3/3"]);
     expect(PARTS.filter((part) => /^browser \d/.test(part)).map((part) => stepOf(part, ui).env["BROWSER_SHARD"])).toEqual(["1/5", "2/5", "3/5", "4/5", "5/5"]);
+    expect(PARTS.filter((part) => part.startsWith("tui seeds ")).map((part) => stepOf(part, ui).env["SOAK_SHARD"])).toEqual(["1/2", "2/2"]);
+    expect(PARTS.filter((part) => part.startsWith("zoom card ")).map((part) => stepOf(part, ui).env["SOAK_SHARD"])).toEqual(["1/3", "2/3", "3/3"]);
+    for (const whole of ["tui seeds", "zoom card", "tui seeds 3/2", "zoom card 4/3"]) expect(() => stepOf(whole, ui)).toThrow();
+  });
+
+  it("split the seeded files and the zoom rounds so that every one is run by exactly one shard", () => {
+    const halves = [1, 2].map((k) => shardOf(TUI_SEEDED, k, 2));
+    expect(halves.flat().sort((a, b) => a.file.localeCompare(b.file))).toEqual([...TUI_SEEDED].sort((a, b) => a.file.localeCompare(b.file)));
+    // fewer items than shards: a shard left empty runs nothing, the others still hold each item once
+    expect([1, 2, 3].map((k) => shardOf(["only"], k, 3))).toEqual([["only"], [], []]);
+    const rounds = Array.from({ length: 10 }, (_, index) => index + 1);
+    const thirds = [1, 2, 3].map((k) => shardOf(rounds, k, 3));
+    expect(thirds).toEqual([[1, 4, 7, 10], [2, 5, 8], [3, 6, 9]]);
+  });
+
+  it("read the shard from SOAK_SHARD: the whole when it is unset, an error for one that names no shard", () => {
+    expect(shardFrom(undefined)).toEqual({ k: 1, n: 1 });
+    expect(shardFrom("")).toEqual({ k: 1, n: 1 });
+    expect(shardFrom("2/3")).toEqual({ k: 2, n: 3 });
+    for (const bad of ["0/2", "1/0", "3/2", "oops", "1/2/3", " 1/2", "10/12"]) expect(() => shardFrom(bad)).toThrow("names no shard");
   });
 
   it("take ci.yml's UI suites as its browser-main job lists them, and leave them out of the other browser shards", () => {
@@ -224,7 +244,7 @@ describe("the soak's parts", () => {
     const gate = new Promise<void>((resolve) => { open = resolve; });
     let allIn!: () => void;
     const fourIn = new Promise<void>((resolve) => { allIn = resolve; });
-    const lanes = zoomLanes(2, "/ci", async (dir) => {
+    const lanes = zoomLanes([1, 2], "/ci", async (dir) => {
       started.push(dir);
       if (started.length === ZOOM_COPIES) allIn();
       await gate;

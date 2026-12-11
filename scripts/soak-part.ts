@@ -1,14 +1,16 @@
 /**
  * One part of a soak run of main (.github/workflows/soak.yml), each run as CI runs it, under `bun run check` (OVIS_SOAK=1
  * makes every failure a record, scripts/queue-flakes.ts):
- *   bun scripts/soak-part.ts unit | "integration <k>/3" | "browser ui" | "browser <k>/5" | "tui seeds" | "zoom card"
+ *   bun scripts/soak-part.ts unit | "integration <k>/3" | "browser ui" | "browser <k>/5" | "tui seeds <k>/2" | "zoom card <k>/3"
  * The browser parts split the scripts as ci.yml does, its UI suites read from ci.yml itself. Two parts are the soak's own:
- * - "tui seeds" runs the TUI's property tests with SEEDS fresh seeds each (TUI_SEEDED lists each file with the
- *   variable its seed is read from); a failing seed is recorded at once, as a record of the file with the seed, so
- *   that the file's one issue gathers every seed that broke it and each can be replayed;
- * - "zoom card" runs scripts/composer-draft-demo-regression.ts, whose CSS zoom loop can park Chromium's renderer
- *   (about once in 600 to 1,600 runs on a VM), ZOOM_ROUNDS times in four copies at once, the load it was seen under,
- *   each round in a folder of its own so that a later round keeps an earlier one's logs.
+ * - "tui seeds <k>/2" runs the TUI's property tests with SEEDS fresh seeds each (TUI_SEEDED lists each file with the
+ *   variable its seed is read from), half the files each; a failing seed is recorded at once, as a record of the file
+ *   with the seed, so that the file's one issue gathers every seed that broke it and each can be replayed;
+ * - "zoom card <k>/3" runs scripts/composer-draft-demo-regression.ts, whose CSS zoom loop can park Chromium's renderer
+ *   (about once in 600 to 1,600 runs on a VM), in four copies at once, the load it was seen under, a third of the
+ *   ZOOM_ROUNDS rounds each, each round in a folder of its own so that a later round keeps an earlier one's logs.
+ * Those two are split so that each part takes about as long as a browser shard (5 minutes on a VM, where whole they took
+ * 10 and 15): a merge queue job that waits has the soak cancelled (scripts/soak-dispatch.ts), and short parts finish first.
  * Output goes straight through, so a record a step prints reaches the job's log even when a later step runs out of time.
  */
 import { join } from "node:path";
@@ -26,8 +28,11 @@ export const ZOOM_COPIES = 4;
 export const PARTS = [
   "unit", "integration 1/3", "integration 2/3", "integration 3/3",
   "browser ui", "browser 1/5", "browser 2/5", "browser 3/5", "browser 4/5", "browser 5/5",
-  "tui seeds", "zoom card",
+  "tui seeds 1/2", "tui seeds 2/2", "zoom card 1/3", "zoom card 2/3", "zoom card 3/3",
 ] as const;
+
+/** The items of `list` that shard `k` of `n` takes: every n-th, starting at the k-th. */
+export const shardOf = <T>(list: readonly T[], k: number, n: number): T[] => list.filter((_, index) => index % n === k - 1);
 const repo = join(import.meta.dir, "..");
 
 interface Step {
@@ -52,8 +57,10 @@ export function stepOf(part: string, ui: string): Step {
   if (part === "browser ui") return { command: check(...browser), env: { BROWSER_SCRIPTS: ui, BROWSER_WORKERS: "2" } };
   match = /^browser ([1-5])\/5$/.exec(part);
   if (match) return { command: check(...browser), env: { BROWSER_BUILD_SHELL: "1", BROWSER_EXCLUDE: ui, BROWSER_SHARD: `${match[1]}/5`, BROWSER_WORKERS: "3" } };
-  if (part === "tui seeds") return { command: check("run", "--", "bun", "scripts/soak-part.ts", "--seeds"), env: {} };
-  if (part === "zoom card") return { command: check("run", "--build", "--", "bun", "scripts/soak-part.ts", "--zoom"), env: {} };
+  match = /^tui seeds ([12])\/2$/.exec(part);
+  if (match) return { command: check("run", "--", "bun", "scripts/soak-part.ts", "--seeds"), env: { SOAK_SHARD: `${match[1]}/2` } };
+  match = /^zoom card ([1-3])\/3$/.exec(part);
+  if (match) return { command: check("run", "--build", "--", "bun", "scripts/soak-part.ts", "--zoom"), env: { SOAK_SHARD: `${match[1]}/3` } };
   throw new Error(`No soak part "${part}"`);
 }
 
@@ -64,6 +71,16 @@ const count = (value: string | undefined, fallback: number): number => {
   const parsed = Number(value);
   return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
 };
+
+/** A part's shard, SOAK_SHARD `<k>/<n>` (stepOf sets it): the whole when it is not set, an error when it names no shard. */
+export function shardFrom(value: string | undefined): { k: number; n: number } {
+  if (value === undefined || value === "") return { k: 1, n: 1 };
+  const match = /^([1-9])\/([1-9])$/.exec(value);
+  const [k, n] = match ? [Number(match[1]), Number(match[2])] : [0, 0];
+  if (!match || k > n) throw new Error(`SOAK_SHARD ${JSON.stringify(value)} names no shard: <k>/<n>, 1 <= k <= n <= 9`);
+  return { k, n };
+}
+const shard = (): { k: number; n: number } => shardFrom(process.env["SOAK_SHARD"]);
 
 /** A child's exit, its output passed straight through. */
 async function passThrough(command: readonly string[], env: Record<string, string | undefined>): Promise<number> {
@@ -80,7 +97,8 @@ export function seedRecord(file: string, variable: string, seed: string, output:
 async function seeds(): Promise<number> {
   const total = count(process.env["SEEDS"], 20);
   const records: FlakeRecord[] = [];
-  for (const { file, variable } of TUI_SEEDED) {
+  const { k, n } = shard();
+  for (const { file, variable } of shardOf(TUI_SEEDED, k, n)) {
     for (let index = 0; index < total; index++) {
       const seed = String(1 + Math.floor(Math.random() * 2 ** 31));
       const clock = resourceClock();
@@ -101,11 +119,11 @@ async function seeds(): Promise<number> {
   return records.length > 0 ? 1 : 0;
 }
 
-/** `rounds` rounds of the zoom card in ZOOM_COPIES lanes at once, each round through `run` with its folder; how many failed. */
-export async function zoomLanes(rounds: number, base: string, run: (checkDir: string) => Promise<number>): Promise<number> {
+/** The zoom card's `rounds` in ZOOM_COPIES lanes at once, each round through `run` with its folder; how many failed. */
+export async function zoomLanes(rounds: readonly number[], base: string, run: (checkDir: string) => Promise<number>): Promise<number> {
   const lane = async (copy: number): Promise<number> => {
     let failed = 0;
-    for (let round = 1; round <= rounds; round++) {
+    for (const round of rounds) {
       const code = await run(zoomDir(base, copy, round));
       console.log(`zoom card, copy ${copy}, round ${round}: ${code === 0 ? "passed" : "FAILED"}`);
       if (code !== 0) failed++;
@@ -116,10 +134,12 @@ export async function zoomLanes(rounds: number, base: string, run: (checkDir: st
 }
 
 async function zoom(): Promise<number> {
-  const rounds = count(process.env["ZOOM_ROUNDS"], 10);
+  const { k, n } = shard();
+  // this shard's rounds of ZOOM_ROUNDS, numbered as in the whole, so that each part's folders and lines name their round
+  const rounds = shardOf(Array.from({ length: count(process.env["ZOOM_ROUNDS"], 10) }, (_, index) => index + 1), k, n);
   const failed = await zoomLanes(rounds, process.env["CHECK_DIR"] || join(repo, ".ci"), (checkDir) =>
     passThrough(["bun", "scripts/ci-browser-parallel.ts"], { ...process.env, CHECK_DIR: checkDir, BROWSER_SCRIPTS: ZOOM_SCRIPT, BROWSER_WORKERS: "1" }));
-  console.log(`zoom card: ${failed} of ${rounds * ZOOM_COPIES} runs failed`);
+  console.log(`zoom card: ${failed} of ${rounds.length * ZOOM_COPIES} runs failed`);
   return failed > 0 ? 1 : 0;
 }
 
