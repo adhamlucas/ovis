@@ -102,8 +102,9 @@ fi
 # The Linux runners' common label (CI_LINUX_COMMON_LABELS, ["self-hosted","ovis-linux"] exactly, in any case or order, else
 # []): the CI-only VMs and every non-VM pool runner carry it, the shared VMs not (their lanes' reserve stays). With it a
 # same-repository pull request's or an opted-in merge queue run's jobs never go GitHub-hosted: what the preferred
-# runners cannot take now waits for whichever of those frees first, the browser jobs and herdr-core live contract on it,
-# Fast checks and Integration tests on the pool (their Codex app server cases need UNIX_DIAG, which the VMs lack).
+# runners cannot take now waits for whichever of those frees first: the browser jobs, herdr-core live contract, Fast checks
+# and Integration tests all on it (a VM kernel without UNIX_DIAG gives the Codex app server cases the scrollback they test
+# for there, tmux-terminal.contract.test.ts).
 if jq -se 'length == 1 and (.[0] | type == "array" and length == 2 and all(.[]; type == "string")
       and ([.[] | ascii_downcase] | sort) == ["ovis-linux","self-hosted"])' <<<"${LINUX_COMMON_LABELS:-}" >/dev/null 2>&1; then
   linux_labels='["self-hosted","ovis-linux"]'
@@ -351,9 +352,9 @@ route_pull_request() {
   if [[ "$queue_pool" == true ]]; then who="merge queue run"; fi
   if ! counts=$(pool_counts); then
     if [[ "$linux_labels" != '[]' ]]; then
-      echo "::warning::could not read the self-hosted runners' jobs; using CI_LINUX_COMMON_LABELS $linux_labels and the pool" >&2
+      echo "::warning::could not read the self-hosted runners' jobs; using CI_LINUX_COMMON_LABELS $linux_labels" >&2
       echo "linux=$linux_labels"
-      echo "pool=$default_labels"
+      echo "pool=$linux_labels"
       echo "hc=$linux_labels"
       return
     fi
@@ -367,8 +368,8 @@ route_pull_request() {
   if [[ "$overflow_labels" != '[]' ]]; then last_why="; last tier: $closed"; fi
   local pool
   if [[ "$linux_labels" != '[]' ]]; then
-    echo "Runner: self-hosted $default_labels (CI_LINUX_COMMON_LABELS: no hosted fallback; longest self-hosted wait ${waited}s, $running running, $who)" >&2
-    pool=$default_labels
+    echo "Runner: self-hosted $linux_labels (CI_LINUX_COMMON_LABELS: no hosted fallback; longest self-hosted wait ${waited}s, $running running, $who)" >&2
+    pool=$linux_labels
   elif (( waited > queue_limit )); then
     echo "Runner: ubuntu-24.04 (a self-hosted job has waited ${waited}s for a runner, $who)" >&2
     pool=$hosted
@@ -379,8 +380,8 @@ route_pull_request() {
     echo "Runner: self-hosted $default_labels (longest self-hosted wait ${waited}s, $running running, $who)" >&2
     pool=$default_labels
   fi
-  # The VMs' kernel has no UNIX_DIAG, so `ss` there names no Unix socket's peer, which Fast checks' and Integration
-  # tests' Codex app server cases read: only the browser jobs go there (pool= keeps the others' route).
+  # Without the common label only the browser jobs go to the VMs (pool= keeps Fast checks' and Integration tests' route);
+  # with it, pool= is the common label too.
   local vm_ready=false browser_vm="" free="" ci_free=0 shared_free=0 vm_free hc_vm="" hook_vm=false
   if [[ -z "$(vm_unready)" ]] && (( vm_wait <= vm_queue_limit )) && ! (( vm_live == 0 && vm_wait > offline_wait )); then vm_ready=true; fi
   if [[ "$vm_first" == true && -z "$(vm_unready)" ]] && vm_free=$(vm_free_runners "$vm_live" "$vm_queued" "$vm_started" "$vm_ci_queued" "$vm_ci_started" "$vm_own_ci" "$common_queued" "$common_started"); then

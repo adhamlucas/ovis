@@ -515,26 +515,26 @@ describe.skipIf(process.platform === "win32")("CI runner route", () => {
       const linuxLabels = ["self-hosted", "ovis-linux"];
       const common = { ...first, VM_CI_LABELS: JSON.stringify(ciLabels), LINUX_COMMON_LABELS: JSON.stringify(linuxLabels) };
       // two shared and no CI-only free, a pool job waiting 300 s: the browser jobs, the live contract and the pool's jobs
-      // would all go hosted; with the common label they wait for any Linux runner, the pool's on the pool
+      // would all go hosted; with the common label they all wait for any Linux runner
       const busy = actions({ queued: { 2: waiting(1, 300) } });
       expect(moved({ ...first, VM_CI_LABELS: JSON.stringify(ciLabels), VM_RUNNERS: `${runners(10, 2)} 0`, FAKE_GH: busy })).toEqual([hosted, hosted, hosted, hosted]);
-      expect(moved({ ...common, VM_RUNNERS: `${runners(10, 2)} 0`, FAKE_GH: busy })).toEqual([linuxLabels, ovis, ovis, linuxLabels]);
+      expect(moved({ ...common, VM_RUNNERS: `${runners(10, 2)} 0`, FAKE_GH: busy })).toEqual([linuxLabels, linuxLabels, linuxLabels, linuxLabels]);
       // the preferred runners still come first: a merge queue run's batch on the free CI-only VMs, a pull request's on the
       // shared ones under the reserve
-      expect(moved({ ...common, ...queueFirst, VM_RUNNERS: `${runners(10, 7)} 6`, FAKE_GH: actions({}) })).toEqual([ciLabels, ovis, ovis, linuxLabels]);
-      expect(moved({ ...common, VM_RUNNERS: `${runners(10, 10)} 2`, FAKE_GH: actions({}) })).toEqual([vmLabels, ovis, ovis, linuxLabels]);
+      expect(moved({ ...common, ...queueFirst, VM_RUNNERS: `${runners(10, 7)} 6`, FAKE_GH: actions({}) })).toEqual([ciLabels, linuxLabels, linuxLabels, linuxLabels]);
+      expect(moved({ ...common, VM_RUNNERS: `${runners(10, 10)} 2`, FAKE_GH: actions({}) })).toEqual([vmLabels, linuxLabels, linuxLabels, linuxLabels]);
       // nothing known about the VMs (no heartbeat): the common label all the same
       const noBeat = { ...common } as Record<string, string>;
       delete noBeat["VM_RUNNERS"];
-      expect(moved({ ...noBeat, FAKE_GH: actions({}) })).toEqual([linuxLabels, ovis, ovis, linuxLabels]);
+      expect(moved({ ...noBeat, FAKE_GH: actions({}) })).toEqual([linuxLabels, linuxLabels, linuxLabels, linuxLabels]);
     });
 
     it("routes the VMs first under their reserve with CI_LINUX_COMMON_LABELS, whatever CI_VM_FIRST says", () => {
       const linuxLabels = ["self-hosted", "ovis-linux"];
       const noFirst = { ...pr, VM_CI_LABELS: JSON.stringify(ciLabels), LINUX_COMMON_LABELS: JSON.stringify(linuxLabels) };
       // ten shared free: the browser jobs there, leaving the reserve; four free: the common label, not the busy-pool rule
-      expect(moved({ ...noFirst, VM_RUNNERS: `${runners(10, 10)} 0`, FAKE_GH: actions({}) })).toEqual([vmLabels, ovis, ovis, linuxLabels]);
-      expect(moved({ ...noFirst, VM_RUNNERS: `${runners(10, 4)} 0`, FAKE_GH: actions({ in_progress: { 1: running(6) } }) })).toEqual([linuxLabels, ovis, ovis, linuxLabels]);
+      expect(moved({ ...noFirst, VM_RUNNERS: `${runners(10, 10)} 0`, FAKE_GH: actions({}) })).toEqual([vmLabels, linuxLabels, linuxLabels, linuxLabels]);
+      expect(moved({ ...noFirst, VM_RUNNERS: `${runners(10, 4)} 0`, FAKE_GH: actions({ in_progress: { 1: running(6) } }) })).toEqual([linuxLabels, linuxLabels, linuxLabels, linuxLabels]);
     });
 
     it("counts jobs queued for, or started on, the common label against the CI-only runners", () => {
@@ -542,13 +542,13 @@ describe.skipIf(process.platform === "win32")("CI runner route", () => {
       const queue = { ...queueFirst, VM_CI_LABELS: JSON.stringify(ciLabels), LINUX_COMMON_LABELS: JSON.stringify(linuxLabels) };
       // six CI-only idle: a queue run's browser jobs take them; with one common job queued five are left, too few, so
       // they wait on the common label, where they may take those five too: the live contract's three wait there as well
-      expect(moved({ ...queue, VM_RUNNERS: `${runners(10, 7)} 6`, FAKE_GH: actions({}) })).toEqual([ciLabels, ovis, ovis, linuxLabels]);
-      expect(moved({ ...queue, VM_RUNNERS: `${runners(10, 7)} 6`, FAKE_GH: actions({ queued: { 2: waiting(1, 30, linuxLabels) } }) })).toEqual([linuxLabels, ovis, ovis, linuxLabels]);
+      expect(moved({ ...queue, VM_RUNNERS: `${runners(10, 7)} 6`, FAKE_GH: actions({}) })).toEqual([ciLabels, linuxLabels, linuxLabels, linuxLabels]);
+      expect(moved({ ...queue, VM_RUNNERS: `${runners(10, 7)} 6`, FAKE_GH: actions({ queued: { 2: waiting(1, 30, linuxLabels) } }) })).toEqual([linuxLabels, linuxLabels, linuxLabels, linuxLabels]);
       // one started on it since the heartbeat counts the same
-      expect(moved({ ...queue, VM_RUNNERS: `${runners(10, 7)} 6`, FAKE_GH: actions({ in_progress: { 1: running(1, linuxLabels, 10) } }) })).toEqual([linuxLabels, ovis, ovis, linuxLabels]);
+      expect(moved({ ...queue, VM_RUNNERS: `${runners(10, 7)} 6`, FAKE_GH: actions({ in_progress: { 1: running(1, linuxLabels, 10) } }) })).toEqual([linuxLabels, linuxLabels, linuxLabels, linuxLabels]);
       // twelve CI-only idle less one common queued: eleven, the browser jobs fit, and the live contract's three take the
       // five left
-      expect(moved({ ...queue, VM_RUNNERS: `${runners(14, 13)} 12`, FAKE_GH: actions({ queued: { 2: waiting(1, 30, linuxLabels) } }) })).toEqual([ciLabels, ovis, ovis, ciLabels]);
+      expect(moved({ ...queue, VM_RUNNERS: `${runners(14, 13)} 12`, FAKE_GH: actions({ queued: { 2: waiting(1, 30, linuxLabels) } }) })).toEqual([ciLabels, linuxLabels, linuxLabels, ciLabels]);
     });
 
     it("sends Hook kill tests to a CI-only VM with CI_HOOK_VM_LABELS while one is free, before the run's other jobs count, else hosted", () => {
@@ -584,21 +584,22 @@ describe.skipIf(process.platform === "win32")("CI runner route", () => {
       expect(hook({ EVENT_NAME: "pull_request", HEAD_REPO: "someone/fork", HOOK_LABELS: JSON.stringify(ciLabels), VM_RUNNERS: `${runners(14, 13)} 12` })).toBe("ubuntu-24.04");
     });
 
-    it("takes no preferred label set for Fast checks or Integration tests with the common label: they wait for the pool", () => {
+    it("takes no preferred label set for Fast checks or Integration tests with the common label: they wait on it", () => {
       const linuxLabels = '["self-hosted","ovis-linux"]';
-      // a pool job has waited 300 s: a preferred VM, reserved or common label would take them; the pool keeps them
+      // a pool job has waited 300 s: no preferred VM or reserved label set is taken; they wait on the common label, whose
+      // VMs give the Codex app server cases the scrollback they test for (tmux-terminal.contract.test.ts)
       const busy = actions({ queued: { 2: waiting(1, 300) } });
       for (const preferred of [linuxLabels, '["self-hosted","ovis-vm-ci"]', '["self-hosted","self-hosted-ovis-main"]', '["self-hosted","self-hosted-ovis-dedicated"]']) {
         const { fast, integration } = allOutputs({ ...first, LINUX_COMMON_LABELS: linuxLabels, FAST_LABELS: preferred, INTEGRATION_LABELS: preferred, FAKE_GH: busy });
-        expect([preferred, fast, integration]).toEqual([preferred, ovis, ovis]);
+        expect([preferred, fast, integration]).toEqual([preferred, JSON.parse(linuxLabels), JSON.parse(linuxLabels)]);
       }
     });
 
-    it("sends a run whose jobs cannot be read to CI_LINUX_COMMON_LABELS and the pool, not GitHub-hosted", () => {
+    it("sends a run whose jobs cannot be read to CI_LINUX_COMMON_LABELS, not GitHub-hosted", () => {
       const linuxLabels = ["self-hosted", "ovis-linux"];
       const refused = actions({ in_progress: { 1: running(1) } });
       writeFileSync(join(refused, "refuse-jobs-1"), "");
-      expect(moved({ ...first, LINUX_COMMON_LABELS: JSON.stringify(linuxLabels), FAKE_GH: refused })).toEqual([linuxLabels, ovis, ovis, linuxLabels]);
+      expect(moved({ ...first, LINUX_COMMON_LABELS: JSON.stringify(linuxLabels), FAKE_GH: refused })).toEqual([linuxLabels, linuxLabels, linuxLabels, linuxLabels]);
     });
 
     it("takes CI_LINUX_COMMON_LABELS only as exactly the two labels, and never for a fork, a push or a manual run", () => {
