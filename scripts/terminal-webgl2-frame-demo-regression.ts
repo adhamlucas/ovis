@@ -10,7 +10,7 @@ import { appContext } from "./app-context.ts";
 import { withDemoBrowser } from "./demo-browser.ts";
 import { installGhosttyFixture } from "./ghostty-demo-fixture.ts";
 
-declare global { interface Window { ovisRendererTest?: { lose(): Promise<void>; restore(): Promise<void> } } }
+declare global { interface Window { ovisRendererTest?: { lose(): Promise<void>; restore(): Promise<void>; stats(): { encoded: number; mirrorWrites: number }; clearAtlas(): void } } }
 
 const PANE = ".pane-frame.is-current .pane-terminal[data-renderer='ghostty']";
 
@@ -138,6 +138,61 @@ await withDemoBrowser({
     await print(page, "AFTER-DROP\r\n", "DROP-DONE");
     assert.equal(await kind(page), "dom", "lost for good: it stays DOM");
     console.log(`PASS WebGL2 context lost for good: the pane drops to DOM with ${rows.rows} rows and draws on`);
+    await page.context().close();
+  }
+  {
+    // a scroll keeps the rows already drawn: one new line costs a row or two encoded and mirror rows written, not the
+    // screen, and every row still shows, on the canvas and in the mirror, where the engine has it
+    const page = await open(browser, port, prefix, "webgl2");
+    assert.equal(await kind(page), "webgl2", "scroll: forced WebGL2");
+    const rows = await page.evaluate((pane) => {
+      const style = getComputedStyle(document.querySelector(`${pane} .ghostty-layer`)!);
+      return Math.round(parseFloat(style.height) / parseFloat(style.getPropertyValue("--ghostty-ch")));
+    }, PANE);
+    let fill = "\x1b[2J\x1b[H";
+    for (let i = 0; i < rows + 4; i++) fill += `line ${i} ${"x".repeat(20)}\r\n`;
+    await print(page, fill, "FILLED");
+    // a font face that loads late draws every row again: the counts are taken once every face is in
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    await print(page, "", "FONTS-IN");
+    const before = await page.evaluate(() => window.ovisRendererTest!.stats());
+    await print(page, "", "ONE-LINE");
+    const after = await page.evaluate(() => window.ovisRendererTest!.stats());
+    const encoded = after.encoded - before.encoded, mirrored = after.mirrorWrites - before.mirrorWrites;
+    assert.ok(encoded <= 3, `scroll by one line: ${encoded} rows encoded of ${rows}`);
+    assert.ok(mirrored <= 3, `scroll by one line: ${mirrored} mirror rows written of ${rows}`);
+    const markerRow = () => page.evaluate((pane) => [...document.querySelectorAll(`${pane} .ghostty-text > .ghostty-row`)].findIndex((row) => row.textContent?.includes("red-marker")), PANE);
+    await print(page, "\x1b[48;2;255;0;0m \x1b[0m red-marker\r\n", "MARKED");
+    const was = await markerRow();
+    assert.ok(was > 3, `scroll: the marked row is on screen (${was})`);
+    assert.ok(centre(await cellPixels(page, 0, was)).every((value, i) => Math.abs(value - [255, 0, 0][i]!) <= 2), "scroll: the marked cell is red");
+    // the glyph "r" of the marker: its pixels move with its row, ink and all
+    const glyphWas = await cellPixels(page, 2, was);
+    const sameGlyph = (a: number[][], b: number[][]): boolean => a.length === b.length && a.every((pixel, i) => pixel.every((value, j) => Math.abs(value - b[i]![j]!) <= 2));
+    // the sample holds ink: a blank cell of the same row differs from it
+    const blankCell = await cellPixels(page, 30, was);
+    assert.ok(glyphWas.filter((pixel, i) => differs(pixel, blankCell[i]!)).length >= 3, "scroll: the marker's glyph sample holds ink");
+    await print(page, "a\r\nb\r\n", "SCROLLED");
+    const now = await markerRow();
+    assert.equal(now, was - 3, "scroll: the mirror moved the marked row up three");
+    const order = await page.evaluate(([pane, from]) => [...document.querySelectorAll(`${pane} .ghostty-text > .ghostty-row`)].slice(from, from + 4).map((row) => (row.textContent ?? "").trim().slice(0, 12)), [PANE, now] as const);
+    assert.deepEqual(order.map((text) => text.split(" ")[0]), ["red-marker", "MARKED", "a", "b"], `scroll: the mirror rows are in screen order (${JSON.stringify(order)})`);
+    const moved = centre(await cellPixels(page, 0, now)), left = centre(await cellPixels(page, 0, was));
+    assert.ok(moved.every((value, i) => Math.abs(value - [255, 0, 0][i]!) <= 2), `scroll: the red cell is drawn three rows up (${moved.join(",")})`);
+    assert.ok(differs(left, [255, 0, 0]), `scroll: the row it left is not red (${left.join(",")})`);
+    assert.ok(sameGlyph(await cellPixels(page, 2, now), glyphWas), "scroll: the marker's glyph is drawn three rows up, ink and all");
+    assert.ok(!sameGlyph(await cellPixels(page, 2, was), glyphWas), "scroll: the marker's glyph is gone from the row it left");
+
+    // the atlas starts over (another pane's font, or a full atlas): rows already on the GPU point at its old glyphs, so
+    // the next frame encodes them again; a row that only moved still shows its own glyph, not the one drawn over it
+    await page.evaluate(() => window.ovisRendererTest!.clearAtlas());
+    // enough new glyphs to be written over the atlas places the marker's glyphs had: a stale place then shows another glyph
+    const fresh = Array.from({ length: 75 }, (_, i) => String.fromCharCode(48 + i)).join("");
+    await print(page, `${fresh}\r\n`, "ATLAS-NEW");
+    const after3 = await markerRow();
+    assert.equal(after3, now - 2, "atlas: the marked row moved up two more");
+    assert.ok(sameGlyph(await cellPixels(page, 2, after3), glyphWas), "atlas: after the atlas started over, the marker's glyph is still its own");
+    console.log(`PASS WebGL2 scroll: one line encoded ${encoded} and mirrored ${mirrored} of ${rows} rows; a red cell moved up three rows on the canvas and in the mirror`);
     await page.context().close();
   }
   {

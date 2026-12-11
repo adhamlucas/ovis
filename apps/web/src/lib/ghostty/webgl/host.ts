@@ -20,6 +20,8 @@ export interface PaneBuffers {
   readonly generation: number;
   readonly vaos: Readonly<Record<Pass, WebGLVertexArrayObject>>;
   readonly buffers: Readonly<Record<Pass, WebGLBuffer>>;
+  /** each slot's place on the canvas, top and height in device pixels (shaders.ts) */
+  readonly places: WebGLTexture;
 }
 
 /** a context lost this long without coming back drops the page to DOM for good */
@@ -35,6 +37,10 @@ interface Programs {
   /** the uniforms each frame sets, looked up once */
   rectSize: WebGLUniformLocation;
   glyphSize: WebGLUniformLocation;
+  rectPlaces: WebGLUniformLocation;
+  rectPerSlot: WebGLUniformLocation;
+  glyphPlaces: WebGLUniformLocation;
+  glyphPerSlot: WebGLUniformLocation;
   atlasSize: WebGLUniformLocation;
   atlasUnit: WebGLUniformLocation;
 }
@@ -88,6 +94,8 @@ function build(gl: WebGL2RenderingContext): Programs {
   return {
     rect, glyph, quad, atlas: new GlyphAtlas(gl, texture),
     rectSize: gl.getUniformLocation(rect, "size")!, glyphSize: gl.getUniformLocation(glyph, "size")!,
+    rectPlaces: gl.getUniformLocation(rect, "places")!, rectPerSlot: gl.getUniformLocation(rect, "perSlot")!,
+    glyphPlaces: gl.getUniformLocation(glyph, "places")!, glyphPerSlot: gl.getUniformLocation(glyph, "perSlot")!,
     atlasSize: gl.getUniformLocation(glyph, "atlasSize")!, atlasUnit: gl.getUniformLocation(glyph, "atlas")!,
   };
 }
@@ -100,6 +108,8 @@ function build(gl: WebGL2RenderingContext): Programs {
  */
 export class GlHost {
   dropped = false;
+  /** for browser scripts: rows encoded for the GPU and mirror rows written, over the page's life */
+  readonly counts = { encoded: 0, mirrorWrites: 0 };
   readonly gpu: GpuProbe;
   private programs: Programs | null;
   private readonly losses: number[] = [];
@@ -206,10 +216,27 @@ export class GlHost {
       buffers[pass] = buffer;
       vaos[pass] = instanced(gl, p.quad, buffer, ATTRIBUTES[pass]);
     }
-    return { rows, cols, generation: this.generation, vaos, buffers };
+    // one texel a slot: float texels are read with texelFetch, so they need no filtering extension
+    const places = gl.createTexture()!;
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, places);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RG32F, rows + 1, 1);
+    for (const param of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, param, gl.NEAREST);
+    gl.activeTexture(gl.TEXTURE0);
+    return { rows, cols, generation: this.generation, vaos, buffers, places };
   }
 
-  /** writes one row's slot of one pass (`slot` 0 is the row over the first, then the grid's rows), padded with zeros */
+  /** where each slot is drawn now: `places` holds a top and a height for each of the pane's rows + 1 slots */
+  placeRows(pane: PaneBuffers, places: Float32Array): void {
+    if (!this.programs || pane.generation !== this.generation) return;
+    const { gl } = this;
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, pane.places);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, pane.rows + 1, 1, gl.RG, gl.FLOAT, places);
+    gl.activeTexture(gl.TEXTURE0);
+  }
+
+  /** writes one row's slot of one pass (slots 0 to rows - 1 hold grid rows, slot `rows` the row over the first), padded with zeros */
   writeRow(pane: PaneBuffers, pass: Pass, slot: number, data: Float32Array): void {
     if (!this.programs || pane.generation !== this.generation) return;
     const { gl } = this;
@@ -225,6 +252,7 @@ export class GlHost {
       gl.deleteVertexArray(pane.vaos[pass]);
       gl.deleteBuffer(pane.buffers[pass]);
     }
+    gl.deleteTexture(pane.places);
   }
 
   /** draws `pane`'s rows into a `width` by `height` picture and hands it to `target`; false when the context is lost */
@@ -240,19 +268,26 @@ export class GlHost {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const count = (pass: Pass): number => (pane.rows + 1) * pane.cols * PER_CELL[pass];
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, pane.places);
     gl.useProgram(p.rect);
     gl.uniform2f(p.rectSize, width, height);
+    gl.uniform1i(p.rectPlaces, 1);
+    gl.uniform1i(p.rectPerSlot, pane.cols * PER_CELL.under);
     gl.bindVertexArray(pane.vaos.under);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count("under"));
     gl.useProgram(p.glyph);
     gl.uniform2f(p.glyphSize, width, height);
     gl.uniform2f(p.atlasSize, ATLAS_SIZE, ATLAS_SIZE);
+    gl.uniform1i(p.glyphPlaces, 1);
+    gl.uniform1i(p.glyphPerSlot, pane.cols * PER_CELL.glyphs);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, p.atlas.texture);
     gl.uniform1i(p.atlasUnit, 0);
     gl.bindVertexArray(pane.vaos.glyphs);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count("glyphs"));
     gl.useProgram(p.rect);
+    gl.uniform1i(p.rectPerSlot, pane.cols * PER_CELL.over);
     gl.bindVertexArray(pane.vaos.over);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count("over"));
     gl.bindVertexArray(null);
@@ -314,6 +349,6 @@ export function pageRendererKind(): RendererKind {
   if (typeof location === "undefined" || forcedRenderer(location.search, storedRenderer()) !== "webgl2") return "dom";
   const page = glHost();
   if (!page) return "dom";
-  (globalThis as { ovisRendererTest?: unknown }).ovisRendererTest ??= { lose: () => page.loseForTest(), restore: () => page.restoreForTest() };
+  (globalThis as { ovisRendererTest?: unknown }).ovisRendererTest ??= { lose: () => page.loseForTest(), restore: () => page.restoreForTest(), stats: () => ({ ...page.counts }), clearAtlas: () => page.atlas?.clear() };
   return "webgl2";
 }
