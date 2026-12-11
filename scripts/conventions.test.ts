@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join, posix, relative } from "node:path";
 import ts from "typescript-api";
 import { demoLaunchCounts, demoLaunches, directContextCounts, directContexts } from "./direct-contexts.ts";
-import { fixedSleepCounts, fixedSleeps, isTurnWaitFile, markedWaitCounts, markedWaits, turnWaitCounts, turnWaitFiles, turnWaits } from "./fixed-sleeps.ts";
+import { fixedSleepCounts, fixedSleepKeys, fixedSleeps, isTurnWaitFile, markedWaitCounts, markedWaitKeys, markedWaits, sleepScopeOf, turnWaitCounts, turnWaitFiles, turnWaits } from "./fixed-sleeps.ts";
 import { INSTEAD, pendingTable, say, scanImports, serverCode, unplaced, wrongWay } from "./layer-scan.ts";
 import { pcRowOffenders, pcSurfaces } from "./pc-row-convention.ts";
 import { AGENT_FOLDERS, AGENTS, CYCLES, LONG_FILES, type LongFiles, SUPPRESSIONS, VIOLATIONS, agentFolderCrossings, agentFolderImports, countByFile, cycleGraph, fileLengths, importCycles, specifiersIn, suppressionCounts, suppressionFiles, suppressionScope, suppressionScopeOf, suppressions, valueImports } from "./ratchets/measure.ts";
@@ -319,20 +319,32 @@ describe("the ratchets' base", () => {
 type MovedInto = (files: readonly string[]) => ReadonlyMap<string, number>;
 
 /**
+ * How a count ratchet tells a move of what it counts: `keys`, the move key of each item it counts in a file's text, and
+ * `scopeOf`, the files it reads in a tree whose files `text` gives (a checkout, or a commit; null for a file that is
+ * missing), or null when that tree cannot say.
+ */
+type MoveRule = {
+  keys: (code: string, file: string) => string[];
+  scopeOf: (text: (file: string) => string | null) => ((file: string) => boolean) | null;
+  /** the files it reads in the checkout at `cwd`, checked as the count itself checks them; `scopeOf` the checkout's files when absent */
+  checkout?: (cwd: string) => (file: string) => boolean;
+};
+
+/**
  * Holds every file to its ceiling in `json`, which may not rise above the one at the ratchets' base.
  * `instead` says what to do in place of raising it. `moved`, given, lets the record raise a file's entry by what moved
- * into it from other files since `base`; the file's count is still held to the record, so a move takes its entry along.
+ * into it from other files since `base`, as `movesInto` tells it by the rule's keys and scope; the file's count is still
+ * held to the record, so a move takes its entry along.
  */
 function countRatchet({ json, what, counts, list, instead, moved }: {
-  json: string; what: string; counts: () => Record<string, number>; list: (file: string) => string[]; instead: string;
-  moved?: (base: string, files: readonly string[], record: Readonly<Record<string, number>>, before: Readonly<Record<string, number>>) => ReadonlyMap<string, number>;
+  json: string; what: string; counts: () => Record<string, number>; list: (file: string) => string[]; instead: string; moved?: MoveRule;
 }): void {
   const baseline = JSON.parse(read(json)) as Record<string, number>;
 
   const movedSince = (base: string, before: Readonly<Record<string, number>>): MovedInto | undefined => {
     if (moved === undefined) return undefined;
-    const take = moved;
-    return (files) => take(base, files, baseline, before);
+    const rule = moved;
+    return (files) => movesInto(files, countChanges(base, rule), baseline, before);
   };
 
   const committed = (): { base: string; counts: Record<string, number>; renames: Map<string, string> } | null => {
@@ -397,11 +409,22 @@ function noCopiedEntries(json: string): void {
 
 const WAIT_FOR_THE_CONDITION = "Wait for the condition, not for a set time: poll in a loop bounded by a deadline (`const deadline = Date.now() + 10_000; while (!done()) { if (Date.now() > deadline) throw new Error(\"…\"); await Bun.sleep(25); }`), or race a timeout against the event (`Promise.race`).";
 
+/** How the counts of fixed sleeps and of marked waits tell a move: by each wait's line, with its marker's line above it. */
+const SLEEP_MOVES: MoveRule = { keys: fixedSleepKeys, scopeOf: sleepScopeOf };
+const WAIT_MOVES: MoveRule = { keys: markedWaitKeys, scopeOf: sleepScopeOf };
+
+/** The two ratchets as registered: the move tests judge with these same values, so a registration that loses its rule fails there too. */
+const SLEEP_RATCHET = {
+  json: `${scripts}/fixed-sleeps.json`, what: "fixed sleep", counts: fixedSleepCounts, list: fixedSleeps, moved: SLEEP_MOVES,
+  instead: `${WAIT_FOR_THE_CONDITION} A wait that must be fixed (proving that nothing arrives, a settle gap herdr needs) says so with \`// fixed wait: <why>\` on its line or the line above, and counts in ${scripts}/fixed-waits.json instead. A sleep that moves byte for byte, with its whole call and the line above it, from a file that drops it in the same change moves its entry along.`,
+};
+const WAIT_RATCHET = {
+  json: `${scripts}/fixed-waits.json`, what: "marked fixed wait", counts: markedWaitCounts, list: markedWaits, moved: WAIT_MOVES,
+  instead: `A \`// fixed wait:\` takes a wait out of ${scripts}/fixed-sleeps.json, not out of this count. ${WAIT_FOR_THE_CONDITION} To keep a new wait that must be fixed, take out one that no longer has to be. A wait that moves byte for byte, with its whole call and the line above it (its marker's), from a file that drops it in the same change moves its entry along: the old file's entry falls and the new file's takes the moved count.`,
+};
+
 describe("fixed sleeps", () => {
-  countRatchet({
-    json: `${scripts}/fixed-sleeps.json`, what: "fixed sleep", counts: fixedSleepCounts, list: fixedSleeps,
-    instead: `${WAIT_FOR_THE_CONDITION} A wait that must be fixed (proving that nothing arrives, a settle gap herdr needs) says so with \`// fixed wait: <why>\` on its line or the line above, and counts in ${scripts}/fixed-waits.json instead.`,
-  });
+  countRatchet(SLEEP_RATCHET);
 
   it("tells a fixed sleep from a bounded poll", () => {
     const found = (code: string) => fixedSleeps("example.ts", code).length;
@@ -482,9 +505,108 @@ describe("killing by name", () => {
 });
 
 describe("waits marked fixed", () => {
-  countRatchet({
-    json: `${scripts}/fixed-waits.json`, what: "marked fixed wait", counts: markedWaitCounts, list: markedWaits,
-    instead: `A \`// fixed wait:\` takes a wait out of ${scripts}/fixed-sleeps.json, not out of this count. ${WAIT_FOR_THE_CONDITION} To keep a new wait that must be fixed, take out one that no longer has to be.`,
+  countRatchet(WAIT_RATCHET);
+
+  describe("a marked wait moved to another file", () => {
+    const roots = `${scripts}/ratchets/roots.json`;
+    const judge = moveJudge(WAIT_RATCHET, { [roots]: [read(roots)] });
+    const plain = (name: string) => Array.from({ length: 12 }, (_, at) => `export const ${name}${at} = "${name} ${at}";`);
+    const settle = (at: number, why = `a settle gap herdr needs, ${at}`) =>
+      [`export async function settle${at}(): Promise<void> {`, `  // fixed wait: ${why}`, `  await Bun.sleep(${at + 1}0);`, "}"];
+    const [a, b] = [`${host}/core/a.ts`, `${host}/core/b.ts`];
+    const four = { start: { [a]: [0, 1, 2, 3].flatMap((at) => settle(at)) }, before: { [a]: 4 } };
+
+    it("passes a split: two waits move byte for byte with their markers, the old file drops two and the record moves two", () => {
+      expect(judge({ ...four, change: { [a]: [0, 1].flatMap((at) => settle(at)), [b]: [2, 3].flatMap((at) => settle(at)) }, record: { [a]: 2, [b]: 2 } }))
+        .toEqual({ grown: [], raised: [] });
+    });
+
+    it("fails a split that moves the waits but not the record", () => {
+      expect(judge({ ...four, change: { [a]: [0, 1].flatMap((at) => settle(at)), [b]: [2, 3].flatMap((at) => settle(at)) }, record: { [a]: 4 } }))
+        .toEqual({ grown: [[b, 2]], raised: [] });
+    });
+
+    it("fails a fresh wait planted in a new file, with the record raised for it and the total kept flat", () => {
+      expect(judge({ ...four, change: { [b]: settle(9) }, record: { [a]: 4 } }).grown).toEqual([[b, 1]]);
+      expect(judge({ ...four, change: { [b]: settle(9) }, record: { [a]: 3, [b]: 1 } }))
+        .toEqual({ grown: [[a, 4]], raised: [`${b}: 1, the base has 0`] });
+      // a wait taken out of the old file makes room in its count, so only the record check is left to refuse the fresh one
+      expect(judge({ ...four, change: { [a]: [0, 1, 2].flatMap((at) => settle(at)), [b]: settle(9) }, record: { [a]: 3, [b]: 1 } }))
+        .toEqual({ grown: [], raised: [`${b}: 1, the base has 0`] });
+    });
+
+    it("fails a moved wait whose call goes on over lines and changed after its first line", () => {
+      const long = (ms: number) => ["export async function settleLong(): Promise<void> {", "  // fixed wait: a settle gap herdr needs", "  await Bun.sleep(", `    ${ms},`, "  );", "}"];
+      const start = { [a]: [...settle(0), ...long(10)] }, before = { [a]: 2 };
+      expect(judge({ start, before, change: { [a]: settle(0), [b]: long(10) }, record: { [a]: 1, [b]: 1 } })).toEqual({ grown: [], raised: [] });
+      expect(judge({ start, before, change: { [a]: settle(0), [b]: long(900) }, record: { [a]: 1, [b]: 1 } })).toEqual({ grown: [], raised: [`${b}: 1, the base has 0`] });
+    });
+
+    it("fails a moved wait whose typed new Promise changed after its first line, though its type argument holds parentheses", () => {
+      const typed = (ms: number) => ["export async function typed(): Promise<void> {", "  // fixed wait: a settle gap herdr needs", "  await new Promise<void | { run(): void }>((resolve) => setTimeout(resolve,", `    ${ms},`, "  ));", "}"];
+      const start = { [a]: [...settle(0), ...typed(10)] }, before = { [a]: 2 };
+      expect(judge({ start, before, change: { [a]: settle(0), [b]: typed(10) }, record: { [a]: 1, [b]: 1 } })).toEqual({ grown: [], raised: [] });
+      expect(judge({ start, before, change: { [a]: settle(0), [b]: typed(900) }, record: { [a]: 1, [b]: 1 } })).toEqual({ grown: [], raised: [`${b}: 1, the base has 0`] });
+    });
+
+    it("gives no move to a wait whose call holds a template, whose brackets the masking cannot always tell", () => {
+      const nested = (ms: number) => ["export async function nested(): Promise<void> {", "  // fixed wait: a settle gap herdr needs", "  await new Promise<void | `outer${`(`}`>((resolve) => setTimeout(resolve,", "    (`outer${`)))`}`.length +", `      ${ms}),`, "  ));", "}"];
+      const start = { [a]: [...settle(0), ...nested(10)] }, before = { [a]: 2 };
+      for (const ms of [10, 900]) {
+        expect(judge({ start, before, change: { [a]: settle(0), [b]: [...nested(ms), ...plain("b")] }, record: { [a]: 1, [b]: 1 } }))
+          .toEqual({ grown: [], raised: [`${b}: 1, the base has 0`] });
+      }
+    });
+
+    it("passes a move into a file whose own unchanged template wait cannot move", () => {
+      const nested = ["export async function nested(): Promise<void> {", "  // fixed wait: a settle gap herdr needs", "  await new Promise<void>((resolve) => setTimeout(resolve, `${10}`.length * 10));", "}"];
+      expect(judge({
+        start: { [a]: [...settle(0), ...settle(1)], [b]: [...nested, ...plain("b")] }, before: { [a]: 2, [b]: 1 },
+        change: { [a]: settle(0), [b]: [...nested, ...plain("b"), ...settle(1)] }, record: { [a]: 1, [b]: 2 },
+      })).toEqual({ grown: [], raised: [] });
+    });
+
+    it("fails a move that counts another call of the same line than the one the old file counted", () => {
+      const line = "  await first(10); await second(20); // fixed wait: a settle gap herdr needs";
+      const binding = (sleeps: string, none: string) => [`const ${sleeps} = Bun.sleep;`, `const ${none} = async (_ms: number): Promise<void> => {};`];
+      const body = ["export async function both(): Promise<void> {", line, "}"];
+      expect(judge({
+        start: { [a]: [...binding("first", "second"), ...body, ...settle(0)] }, before: { [a]: 2 },
+        change: { [a]: [...binding("first", "second"), ...settle(0)], [b]: [...binding("second", "first"), ...body] }, record: { [a]: 1, [b]: 1 },
+      })).toEqual({ grown: [], raised: [`${b}: 1, the base has 0`] });
+    });
+
+    it("fails a moved wait whose marker above changed, though a string on its line looks like a marker", () => {
+      const shaped = (why: string) => ["export async function shaped(): Promise<void> {", `  // fixed wait: ${why}`, '  await Bun.sleep(30); console.log("// fixed wait: example");', "}"];
+      expect(judge({
+        start: { [a]: [...settle(0), ...shaped("gap A")] }, before: { [a]: 2 },
+        change: { [a]: settle(0), [b]: shaped("gap B") }, record: { [a]: 1, [b]: 1 },
+      })).toEqual({ grown: [], raised: [`${b}: 1, the base has 0`] });
+    });
+
+    it("fails a moved wait whose reason changed, though its sleep is the same", () => {
+      expect(judge({ ...four, change: { [a]: [0, 1, 2].flatMap((at) => settle(at)), [b]: settle(3, "another reason") }, record: { [a]: 3, [b]: 1 } }))
+        .toEqual({ grown: [], raised: [`${b}: 1, the base has 0`] });
+    });
+
+    it("fails a wait moved from a file the count does not read, though the base's record has an entry for it", () => {
+      const outside = "notes/x.ts";
+      // the new file holds more than the moved wait, so git reads no rename of the file taken out
+      expect(judge({
+        start: { [a]: settle(0), [outside]: settle(1) }, before: { [a]: 1, [outside]: 1 },
+        change: { [outside]: null, [b]: [...settle(1), ...plain("b")] }, record: { [a]: 1, [b]: 1 },
+      })).toEqual({ grown: [], raised: [`${b}: 1, the base has 0`] });
+    });
+
+    it("passes a split of unmarked fixed sleeps in fixed-sleeps.json the same way", () => {
+      const sleeps = moveJudge(SLEEP_RATCHET, { [roots]: [read(roots)] });
+      const bare = (at: number) => [`export async function pause${at}(): Promise<void> {`, `  await Bun.sleep(${at + 1}0);`, "}"];
+      const start = { [a]: [0, 1, 2].flatMap(bare) };
+      expect(sleeps({ start, before: { [a]: 3 }, change: { [a]: bare(0), [b]: [1, 2].flatMap(bare) }, record: { [a]: 1, [b]: 2 } }))
+        .toEqual({ grown: [], raised: [] });
+      expect(sleeps({ start, before: { [a]: 3 }, change: { [b]: bare(7) }, record: { [a]: 2, [b]: 1 } }).raised)
+        .toEqual([`${b}: 1, the base has 0`]);
+    });
   });
 
   it("counts the set-time waits a marker excuses, and nothing else", () => {
@@ -761,11 +883,11 @@ describe("server layers", () => {
 });
 
 /**
- * The changed files' suppressions, each by its move key: each file's at the base and now, with the base path it comes
+ * The changed files' counted items, each by its move key: each file's at the base and now, with the base path it comes
  * from (its own, or the one it was renamed or copied from), and each base path's at the base, for every base path the
  * count read at the base (only those may give lines).
  */
-type SuppressionChanges = {
+type CountChanges = {
   files: ReadonlyMap<string, { before: readonly string[]; after: readonly string[]; source: string }>;
   sources: ReadonlyMap<string, readonly string[]>;
 };
@@ -780,19 +902,17 @@ function suppressionKeys(code: string, file: string): string[] {
 }
 
 /**
- * Each file the count reads, at the base or now, that changed from `base` to the checkout at `cwd` (one not yet committed
- * included), by its path now or, when it is gone, at the base. A file renamed since the base, or moved out leaving a stub
- * that loads it, comes from its old path: its keys at the base are the old path's, and a stub's own are none. A path
- * that is no file now (a folder) is gone. A base path may give lines only when the count read it at the base, under the
- * base's own scope.
+ * Each file the count `rule` tells reads, at the base or now, that changed from `base` to the checkout at `cwd` (one not
+ * yet committed included), by its path now or, when it is gone, at the base. A file renamed since the base, or moved out
+ * leaving a stub that loads it, comes from its old path: its keys at the base are the old path's, and a stub's own are
+ * none. A path that is no file now (a folder) is gone. A base path may give lines only when the count read it at the
+ * base, under the base's own scope.
  */
-function suppressionChanges(base: string, cwd: string = repo): SuppressionChanges {
+function countChanges(base: string, rule: MoveRule, cwd: string = repo): CountChanges {
   const listed = (...args: string[]): string[] => gitIn(cwd, ...args).stdout.split("\0").filter(Boolean);
   const renames = renamesSince(base, cwd);
   const renamedFrom = new Set(renames.values());
-  const readNow = suppressionScope(cwd).reads;
-  const readAtBase = suppressionScopeOf((file) => atBase(base, file, cwd))?.reads ?? (() => false);
-  const keys = (code: string | null, file: string): string[] => code === null ? [] : suppressionKeys(code, file);
+  const keys = (code: string | null, file: string): string[] => code === null ? [] : rule.keys(code, file);
   const now = (file: string): string | null => {
     const path = join(cwd, file);
     try {
@@ -803,6 +923,8 @@ function suppressionChanges(base: string, cwd: string = repo): SuppressionChange
       throw error;
     }
   };
+  const readNow = rule.checkout?.(cwd) ?? rule.scopeOf(now) ?? (() => false);
+  const readAtBase = rule.scopeOf((file) => atBase(base, file, cwd)) ?? (() => false);
   const changed = new Set([...listed("diff", "-z", "--name-only", "--no-renames", base), ...listed("ls-files", "-z", "--others", "--exclude-standard"), ...renames.keys()]);
   const baseKeys = new Map<string, string[]>();
   const keysAtBase = (source: string): string[] => baseKeys.get(source) ?? baseKeys.set(source, keys(atBase(base, source, cwd), source)).get(source)!;
@@ -871,7 +993,7 @@ function maxFlow(size: number, edges: readonly (readonly [number, number, number
  * by a maximum flow, so no order of reading rejects a valid move. A file with a line no donor can give takes nothing;
  * files drawing on a common donor are judged together, and when their lines cannot all be given, none of them takes anything.
  */
-function movesInto(into: readonly string[], changes: SuppressionChanges, record: Readonly<Record<string, number>>, baseRecord: Readonly<Record<string, number>>): Map<string, number> {
+function movesInto(into: readonly string[], changes: CountChanges, record: Readonly<Record<string, number>>, baseRecord: Readonly<Record<string, number>>): Map<string, number> {
   const { files, sources } = changes;
   const comeFrom = new Map<string, string[]>();
   for (const [file, { source }] of files) comeFrom.set(source, [...comeFrom.get(source) ?? [], file]);
@@ -928,12 +1050,57 @@ function movesInto(into: readonly string[], changes: SuppressionChanges, record:
   return moved;
 }
 
+/** How the suppressions ratchet tells a move: by each comment's whole span, over the files oxlint and the roles read. */
+const SUPPRESSION_MOVES: MoveRule = { keys: suppressionKeys, scopeOf: (text) => suppressionScopeOf(text)?.reads ?? null, checkout: (cwd) => suppressionScope(cwd).reads };
+
+/** A tree of files by path, each its lines; null takes the path out. */
+type Tree = Record<string, string[] | null>;
+
 /**
- * The files of `into` that a move since `base` covers, each with the suppression lines it took in, read from the
- * checkout at `cwd` against `record` (its suppressions.json) and the base's `before`.
+ * A judge of changes to what the count ratchet `json` counts, as countRatchet runs it with the real `counts` and `rule`.
+ * The judge commits `start` with the `scope` files and `before` as `json` for the base, then makes the change: each of
+ * `moves` with git mv, then `change` and `record` as `json`, committed unless `commit` is false. It returns what
+ * exceeds its ceiling, and what the record raises above the base's.
  */
-function suppressionMoves(base: string, into: readonly string[], record: Readonly<Record<string, number>>, before: Readonly<Record<string, number>>, cwd: string = repo): Map<string, number> {
-  return movesInto(into, suppressionChanges(base, cwd), record, before);
+function moveJudge({ json, counts, moved: rule }: { json: string; counts: (root: string) => Record<string, number>; moved: MoveRule }, scope: Tree) {
+  return ({ start, before, change, record, moves = [], commit = true }: {
+    start: Tree; before: Record<string, number>; change: Tree; record: Record<string, number>; moves?: [string, string][]; commit?: boolean;
+  }) => {
+    const root = mkdtempSync(join(tmpdir(), "ovis-count-moves-"));
+    try {
+      const git = (...args: string[]) => gitIn(root, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", ...args);
+      const put = (tree: Tree) => {
+        for (const [file, text] of Object.entries(tree)) if (text === null) rmSync(join(root, file), { recursive: true, force: true });
+        for (const [file, text] of Object.entries(tree)) {
+          if (text === null) continue;
+          mkdirSync(join(root, posix.dirname(file)), { recursive: true });
+          // a file written where a folder was replaces the folder
+          rmSync(join(root, file), { recursive: true, force: true });
+          writeFileSync(join(root, file), `${text.join("\n")}\n`);
+        }
+      };
+      git("init", "-q", "-b", "work");
+      put({ ...scope, ...start, [json]: [JSON.stringify(before)] });
+      git("add", "-A");
+      git("commit", "-q", "-m", "base");
+      const base = git("rev-parse", "HEAD").stdout.trim();
+      for (const [from, to] of moves) {
+        mkdirSync(join(root, posix.dirname(to)), { recursive: true });
+        git("mv", from, to);
+      }
+      put({ ...change, [json]: [JSON.stringify(record)] });
+      if (commit) {
+        git("add", "-A");
+        git("commit", "-q", "-m", "change");
+      }
+      return {
+        grown: overCeiling(counts(root), record),
+        raised: raisedAbove(record, before, renamesSince(base, root), (files) => movesInto(files, countChanges(base, rule, root), record, before)),
+      };
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  };
 }
 
 describe("suppression comments", () => {
@@ -941,7 +1108,7 @@ describe("suppression comments", () => {
     json: SUPPRESSIONS, what: "suppression comment", counts: suppressionCounts,
     list: (file) => suppressions(read(file), file).map(({ line, kind }) => `${file}:${line} ${kind}`),
     instead: "Fix what the comment silences instead of turning the check off: type the value, narrow it, or handle the case the rule names. A suppression that must stay takes the place of one taken out of the same file, or moves byte for byte, with the code on its line, from a file that drops it in the same change: the old file's entry falls and the new file's takes the moved count.",
-    moved: suppressionMoves,
+    moved: SUPPRESSION_MOVES,
   });
   noCopiedEntries(SUPPRESSIONS);
 
@@ -991,8 +1158,6 @@ describe("suppression comments", () => {
   });
 
   describe("a suppression moved to another file", () => {
-    /** A tree of files by path, each its lines; null takes the path out. */
-    type Tree = Record<string, string[] | null>;
     const silenced = (at: number) => `export const value${at} = ${at} as number; // eslint-disable-line`;
     const kept = Array.from({ length: 10 }, (_, at) => silenced(at));
     const other = Array.from({ length: 10 }, (_, at) => `export const other${at} = "${at}" as string; // eslint-disable-line`);
@@ -1003,50 +1168,7 @@ describe("suppression comments", () => {
     const lint = (folders: string) => [JSON.stringify({ scripts: { lint: `oxlint ${folders}` } })];
     const scope: Tree = { "package.json": lint("src"), ".oxlintrc.json": ["{}"], [`${scripts}/ratchets/roots.json`]: [JSON.stringify({ tools: "tools" })] };
     const ten = { start: { "src/a.ts": kept }, before: { "src/a.ts": 10 } };
-    /**
-     * Commits `start` with the scope's files and `before` as its suppressions.json for the base, then makes the change:
-     * each of `moves` with git mv, then `change` and `record` as suppressions.json, committed unless `commit` is false. Holds
-     * the checkout to both checks as the suppressions ratchet runs them, with the real scope and count: what exceeds
-     * its ceiling, and what the record raises above the base's.
-     */
-    const judge = ({ start, before, change, record, moves = [], commit = true }: {
-      start: Tree; before: Record<string, number>; change: Tree; record: Record<string, number>; moves?: [string, string][]; commit?: boolean;
-    }) => {
-      const root = mkdtempSync(join(tmpdir(), "ovis-suppression-moves-"));
-      try {
-        const git = (...args: string[]) => gitIn(root, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", ...args);
-        const put = (tree: Tree) => {
-          for (const [file, text] of Object.entries(tree)) if (text === null) rmSync(join(root, file), { recursive: true, force: true });
-          for (const [file, text] of Object.entries(tree)) {
-            if (text === null) continue;
-            mkdirSync(join(root, posix.dirname(file)), { recursive: true });
-            // a file written where a folder was replaces the folder
-            rmSync(join(root, file), { recursive: true, force: true });
-            writeFileSync(join(root, file), `${text.join("\n")}\n`);
-          }
-        };
-        git("init", "-q", "-b", "work");
-        put({ ...scope, ...start, [SUPPRESSIONS]: [JSON.stringify(before)] });
-        git("add", "-A");
-        git("commit", "-q", "-m", "base");
-        const base = git("rev-parse", "HEAD").stdout.trim();
-        for (const [from, to] of moves) {
-          mkdirSync(join(root, posix.dirname(to)), { recursive: true });
-          git("mv", from, to);
-        }
-        put({ ...change, [SUPPRESSIONS]: [JSON.stringify(record)] });
-        if (commit) {
-          git("add", "-A");
-          git("commit", "-q", "-m", "change");
-        }
-        return {
-          grown: overCeiling(suppressionCounts(root), record),
-          raised: raisedAbove(record, before, renamesSince(base, root), (files) => suppressionMoves(base, files, record, before, root)),
-        };
-      } finally {
-        rmSync(root, { recursive: true, force: true });
-      }
-    };
+    const judge = moveJudge({ json: SUPPRESSIONS, counts: suppressionCounts, moved: SUPPRESSION_MOVES }, scope);
 
     it("passes a split: six lines move byte for byte to a new file, the old one drops six and the record moves six", () => {
       expect(judge({ ...ten, change: { "src/a.ts": kept.slice(0, 4), "src/b.ts": kept.slice(4) }, record: { "src/a.ts": 4, "src/b.ts": 6 } }))
