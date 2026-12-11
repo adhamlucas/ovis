@@ -4,7 +4,7 @@ import { Framer } from "../input/framer.ts";
 import { resolveAllHerdrKeys } from "../../../packages/protocol/herdr-keys.ts";
 import type { World } from "./focus.ts";
 import { cleanConfigText, helpRows, modeBar, shownRefusals } from "./hints.ts";
-import { buildKeymap, type DropCode } from "./keymap.ts";
+import { buildKeymap, type DropCode, resolveScreenKeys } from "./keymap.ts";
 import { initialState, type ModelEvent, type ModelState, reduce, type Step } from "./reduce.ts";
 
 const AT = 1_000;
@@ -167,6 +167,15 @@ describe("the keymap table", () => {
     expect(navigate.notes).toEqual([{ code: "fixed_key", action: "navigate_pane_down", binding: "left" }, { code: "fixed_key", action: "navigate_pane_up", binding: "shift+tab" }]);
   });
 
+  it("notes two bindings that would arrive as one key no input event can send for why neither fires, not as taken", () => {
+    // shift+hyper+/ would arrive as hyper and "?": no key event carries hyper, so neither binding holds that key
+    const keymap = buildKeymap({ help: "prefix+shift+hyper+/", split_horizontal: "prefix+hyper+?" });
+    expect(keymap.notes).toEqual([
+      { code: "no_such_modifier", action: "help", binding: "prefix+shift+hyper+/" },
+      { code: "no_such_modifier", action: "split_horizontal", binding: "prefix+hyper+?" },
+    ]);
+  });
+
   it("gives the lock's chord to a custom command that binds it, with a note", () => {
     const keymap = buildKeymap({ command: [{ key: "ctrl+alt+g", command: "x" }] });
     expect(keymap.rows.find((row) => row.action === "lock")!.bindings).toEqual([]);
@@ -214,6 +223,25 @@ describe("the keymap table", () => {
     const range = buildKeymap({ switch_workspace: "prefix+shift+1..9", new_tab: "prefix+#" });
     expect(range.notes).toEqual([{ code: "taken", action: "switch_workspace", binding: "prefix+shift+3", holder: "new_tab" }]);
     expect(helpRows(range).find((row) => row.action === "switch_workspace")!.keys).toEqual([1, 2, 4, 5, 6, 7, 8, 9].map((digit) => `prefix+shift+${digit}`));
+    // a range that loses every digit to different holders names each digit and its own holder
+    const holders = ["help", "settings", "new_workspace", "new_worktree", "open_worktree", "remove_worktree", "rename_workspace", "close_workspace"];
+    const spread = buildKeymap({ prefix: "!", ...Object.fromEntries(holders.map((action, i) => [action, `prefix+${"@#$%^&*("[i]}`])), switch_tab: "prefix+shift+1..9" });
+    expect(spread.notes.filter((note) => "action" in note && note.action === "switch_tab")).toEqual([
+      { code: "taken", action: "switch_tab", binding: "prefix+shift+1", holder: "prefix" },
+      ...holders.map((holder, i) => ({ code: "taken" as const, action: "switch_tab", binding: `prefix+shift+${i + 2}`, holder })),
+    ]);
+    expect(helpRows(spread).find((row) => row.action === "switch_tab")!.keys).toEqual([]);
+    // herdr refuses digit 1 (it is the prefix) and the rest lose to help: help is named for those eight only
+    const mixed = buildKeymap({ prefix: "shift+1", help: ["@", "#", "$", "%", "^", "&", "*", "("].map((char) => `prefix+${char}`), switch_tab: "prefix+shift+1..9" });
+    expect(mixed.notes.filter((note) => "action" in note && note.action === "switch_tab")).toEqual(
+      [2, 3, 4, 5, 6, 7, 8, 9].map((digit) => ({ code: "taken" as const, action: "switch_tab", binding: `prefix+shift+${digit}`, holder: "help" })),
+    );
+    expect(mixed.refusals.filter((refusal) => refusal.action === "switch_tab").map(({ code, binding }) => ({ code, binding }))).toEqual([{ code: "prefix", binding: "prefix+shift+1..9" }]);
+  });
+
+  it("lists no command key that never arrives", () => {
+    // hyper never arrives, so the command holds no key the screen could give the lock or a fallback
+    expect(resolveScreenKeys({ command: [{ key: ["prefix+hyper+/", "prefix+ctrl+x"], command: "x" }] }).commands.map(({ chord }) => chord.key)).toEqual(["x"]);
   });
 
   it("notes a navigate binding that arrives as the key another binding of the same name holds", () => {
@@ -310,6 +338,13 @@ describe("the keymap table", () => {
     // all three detach fallbacks are prefixes themselves: no key quits, and one note says so
     const qPrefixes = start({ prefix: "q", extra_prefixes: ["ctrl+q", "alt+q"] });
     expect(qPrefixes.keymap.notes).toEqual([{ code: "detach_unreachable", skipped: [{ key: "prefix+q", holder: "prefix" }, { key: "prefix+ctrl+q", holder: "prefix" }, { key: "prefix+alt+q", holder: "prefix" }] }]);
+  });
+
+  it("navigate mode bar shows the workspace keys the table holds", () => {
+    const bar = (keys?: unknown) => modeBar(reduce(start(keys), { type: "action", action: "workspace_picker", at: AT }).state)!.hints.find((hint) => hint.label === "workspace")!.key;
+    expect(bar()).toBe("\u2191/\u2193");
+    expect(bar({ navigate_workspace_up: "k", navigate_workspace_down: "j" })).toBe("k/j");
+    expect(bar({ navigate_workspace_up: "" })).toBe("unset/\u2193");
   });
 
   it("working navigate key has no note", () => {

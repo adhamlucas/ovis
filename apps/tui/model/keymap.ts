@@ -5,7 +5,7 @@
  * modes (the arrows, Enter and Escape of navigate and resize mode) and the screen's lock. Matching,
  * the mode bar and the help all read this one table.
  */
-import { type HerdrAction, type HerdrChord, type HerdrKeptBinding, type HerdrKeyRefusal, type HerdrNavigateKey, parseHerdrBinding, resolveAllHerdrKeys } from "../../../packages/protocol/herdr-keys.ts";
+import { type AllHerdrKeys, type HerdrAction, type HerdrChord, type HerdrKeptBinding, type HerdrKeyRefusal, type HerdrNavigateKey, type HerdrUnused, parseHerdrBinding, resolveAllHerdrKeys } from "../../../packages/protocol/herdr-keys.ts";
 import { decodeControl, decodeCsi, decodeSs3, type InputEvent, typedKey } from "../input/decode.ts";
 import { type CopyAction, COPY_KEYS } from "./copy-keys.ts";
 
@@ -53,8 +53,7 @@ export interface Skipped { readonly key: string; readonly holder: string }
 
 /** What the config writes that holds no key and is no refusal of the resolver. */
 export type KeymapNote =
-  | { readonly code: "indexed_legacy"; readonly entry: string }
-  | { readonly code: "blank_binding"; readonly action: string }
+  | HerdrUnused
   /** the lock's chord is held by `holder` (an action, "prefix" or "command"), so the lock has no key */
   | { readonly code: "lock_taken"; readonly holder: string }
   /** a binding the resolver keeps that no input event can fire (`action` is "prefix" for a prefix key) */
@@ -173,6 +172,15 @@ function delivered(chord: HerdrChord): HerdrChord {
 /** The lookup id of `chord`: the one of the chord the decoder delivers for it. */
 const matchId = (chord: HerdrChord): string => chordId(delivered(chord));
 
+/**
+ * The screen's resolution of the user's `[keys]`: herdr's, with keys compared as the decoder delivers them, so of two
+ * bindings that arrive as one key (shift+2 and "@") only the first keeps it. A chord no input event can send at any
+ * level (see DropCode) arrives as no key, so it holds none. The key table reads only this.
+ */
+export function resolveScreenKeys(keys: unknown): AllHerdrKeys {
+  return resolveAllHerdrKeys(keys, (chord) => dropReason(chord, "prefix", NOTHING_FIXED) === null ? matchId(chord) : null);
+}
+
 /** The levels a binding is matched at. */
 type Level = "prefix" | "direct" | "after_prefix" | "navigate";
 
@@ -205,22 +213,6 @@ function firstFree(texts: readonly string[], holderOf: (chord: HerdrChord) => st
 
 const NOTHING_FIXED: ReadonlySet<string> = new Set();
 
-/** The chords the config's `[[keys.command]]` entries hold, direct and after the prefix (the resolver gives commands no action), when it reads the config. */
-function commandChords(keys: unknown, configRead: boolean): { readonly direct: ReadonlySet<string>; readonly afterPrefix: ReadonlySet<string> } {
-  const commands = configRead ? table(keys)?.["command"] : undefined;
-  const bindings = (Array.isArray(commands) ? commands : []).flatMap((entry) => {
-    const command = table(entry);
-    if (command === null || typeof command["command"] !== "string" || command["command"].trim() === "") return [];
-    const written = command["key"];
-    return (typeof written === "string" ? [written] : Array.isArray(written) ? written : []).flatMap((text) => {
-      const binding = typeof text === "string" ? parseHerdrBinding(text) : null;
-      return binding === null || binding.range ? [] : [binding];
-    });
-  });
-  const ids = (prefixed: boolean) => new Set(bindings.filter((binding) => binding.prefixed === prefixed).map((binding) => matchId(binding.chord)));
-  return { direct: ids(false), afterPrefix: ids(true) };
-}
-
 /** A fixed key as a binding: a range is its nine digits, each with its index. */
 function fixedBinding(text: string): HerdrKeptBinding {
   const parsed = parseHerdrBinding(text)!;
@@ -234,27 +226,16 @@ function kept(binding: HerdrKeptBinding, take: (chord: HerdrChord, index: number
   return chords.length === 0 ? null : { ...binding, chords };
 }
 
-function table(value: unknown): Record<string, unknown> | null {
-  return typeof value === "object" && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : null;
-}
-
-/** The legacy `[keys.indexed]` entries (they bind nothing here) and written bindings that are only blanks (they unbind silently). */
-function configNotes(keys: unknown, names: ReadonlySet<string>): KeymapNote[] {
-  const written = table(keys) ?? {};
-  const indexed = table(written["indexed"]) ?? {};
-  const notes: KeymapNote[] = Object.entries(indexed).filter(([, value]) => typeof value === "string" && value.trim() !== "").map(([entry]) => ({ code: "indexed_legacy", entry }));
-  for (const [name, value] of Object.entries(written)) {
-    const values = typeof value === "string" ? [value] : Array.isArray(value) ? value : [];
-    if (names.has(name) && values.some((item) => typeof item === "string" && item !== "" && item.trim() === "")) notes.push({ code: "blank_binding", action: name });
-  }
-  return notes;
-}
-
-/** The key table for the user's `[keys]` table (anything else: herdr's defaults). Pure: it reads no file. */
+/**
+ * The key table for the user's `[keys]` table (anything else: herdr's defaults), and its notes, derived from the
+ * screen's resolution alone (resolveScreenKeys): each row is the bindings it keeps minus the ones this drops, and each
+ * drop is noted here, so the table never decides on its own which binding keeps a key. Pure: it reads no file.
+ */
 export function buildKeymap(keys: unknown): Keymap {
-  const resolved = resolveAllHerdrKeys(keys);
-  const notes = configNotes(keys, new Set([...resolved.actions.map(({ action }) => action), ...resolved.navigate.map(({ name }) => name)]));
-  const commands = commandChords(keys, resolved.configRead);
+  const resolved = resolveScreenKeys(keys);
+  const notes: KeymapNote[] = [...resolved.unused];
+  const commandIds = (prefixed: boolean): ReadonlySet<string> => new Set(resolved.commands.filter((command) => command.prefixed === prefixed).map(({ chord }) => matchId(chord)));
+  const commands = { direct: commandIds(false), afterPrefix: commandIds(true) };
   const checked = resolved.prefixes.map((prefix) => ({ ...prefix, reason: dropReason(prefix.chord, "prefix", NOTHING_FIXED) }));
   const typable = checked.flatMap(({ text, chord, reason }) => reason === null ? [{ text, chord }] : []);
   // no prefix can be typed: one stands in, or no key would reach any action, detach included. Never on a key a binding
@@ -305,34 +286,13 @@ export function buildKeymap(keys: unknown): Keymap {
     lookup[matchId(chord)] = { action, index };
     return true;
   };
-  // two bindings can arrive as one key (shift+2 and "@"): herdr's rule decides, the actions the config writes
-  // first, then the defaults, each pass in herdr's order, and the first binding keeps the key
-  const user = resolved.configRead ? table(keys) ?? {} : {};
-  const written = (action: string) => Object.hasOwn(user, action) || (action === "zoom" && Object.hasOwn(user, "fullscreen"));
-  /**
-   * `binding` with the chords it gets in `lookup`, or null. A chord already held is noted, as the binding or, for a
-   * range that keeps others, its digit, when the config writes the action; a default stands down silently.
-   */
-  const take = (lookup: Record<string, Bound>, action: KeyAction, binding: HerdrKeptBinding): HerdrKeptBinding | null => {
-    const lost: { key: string; holder: string }[] = [];
-    const got = kept(binding, (chord, index) => {
-      const holder = holderIn(lookup, chord);
-      if (holder === null) return claim(lookup, action)(chord, index);
-      lost.push({ key: chord.key, holder });
-      return false;
-    });
-    if (!written(action)) return got;
-    if (got === null && lost.length > 0) notes.push({ code: "taken", action, binding: binding.text, holder: lost[0]!.holder });
-    else for (const { key, holder } of lost) notes.push({ code: "taken", action, binding: binding.text.replace("1..9", key), holder });
-    return got;
-  };
-  const held = new Map<KeyAction, HerdrKeptBinding[]>();
-  for (const pass of [true, false]) {
-    for (const { action, bindings } of resolved.actions) {
-      if (written(action) !== pass) continue;
-      const live = bindings.flatMap((binding) => firing(action, binding, binding.prefixed ? "after_prefix" : "direct", binding.prefixed ? afterFixed : NOTHING_FIXED) ?? []);
-      held.set(action, live.flatMap((binding) => take(binding.prefixed ? afterPrefix : direct, action, binding) ?? []));
-    }
+  // the resolution gave each key to one binding (two that arrive as one key, shift+2 and "@": the first, noted for
+  // the other, unless it is after a prefix nobody can type: the prefix's note says it), so the table only drops what no
+  // input event can fire and fills the lookups with the rest
+  for (const { action, binding, prefixed, holder } of resolved.arrivalTaken) if (!prefixed || prefixes.length > 0) notes.push({ code: "taken", action, binding, holder });
+  const held = new Map<KeyAction, HerdrKeptBinding[]>(resolved.actions.map(({ action, bindings }) => [action, bindings.flatMap((binding) => firing(action, binding, binding.prefixed ? "after_prefix" : "direct", binding.prefixed ? afterFixed : NOTHING_FIXED) ?? [])]));
+  for (const [action, bindings] of held) {
+    for (const { prefixed, chords } of bindings) for (const { chord, index } of chords) (prefixed ? afterPrefix : direct)[matchId(chord)] = { action, index };
   }
   // no key would leave the screen: detach takes the first fallback key nothing after the prefix holds (with no prefix
   // at all, the prefix's note already says that nothing after it is reached)
@@ -378,12 +338,12 @@ export function buildKeymap(keys: unknown): Keymap {
     const entries = resolved.navigate.filter((entry) => entry.name === name);
     const bindings = [...fixedRows.get(`navigate:${name}`) ?? []];
     for (const { text, chord } of entries) {
-      // the key the screen fixes for this very name (navigate_pane_right = "right") already runs it: nothing dropped. A key
-      // an earlier binding of this name took is a lost key like any other (shift+meta+' and alt+" both arrive as alt+")
+      // the key the screen fixes for this very name (navigate_pane_right = "right") already runs it: nothing dropped
       if (chord === null || (navigateFixed.has(matchId(chord)) && modeKeys.navigate[matchId(chord)]!.action === name)) continue;
       const binding = firing(name, { text, prefixed: false, range: false, chords: [{ chord, index: null }] }, "navigate", navigateFixed);
-      const got = binding === null ? null : take(modeKeys.navigate, name, binding);
-      if (got !== null) bindings.push(got);
+      if (binding === null) continue;
+      modeKeys.navigate[matchId(chord)] = { action: name, index: null };
+      bindings.push(binding);
     }
     rows.push({ action: name, default: entries[0]!.default, mode: "navigate", source: "herdr", bindings });
   }

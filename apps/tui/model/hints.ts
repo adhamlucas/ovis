@@ -41,6 +41,15 @@ function afterPrefix(rows: readonly KeyRow[], action: KeyAction): string {
   return (row ? keysOf(row, true)[0] : undefined) ?? HELP_UNSET;
 }
 
+/** The arrow keys as the mode bar draws them, as herdr's bar does. */
+const ARROWS: Readonly<Record<string, string>> = { up: "\u2191", down: "\u2193" };
+
+/** The first key of a navigate row as the mode bar draws it; "unset" when it has none. */
+function navigateKey(rows: readonly KeyRow[], action: KeyAction): string {
+  const text = rowKeys(rows, "navigate", action)[0];
+  return text === undefined ? HELP_UNSET : ARROWS[text] ?? text;
+}
+
 /** The texts of one row's keys in any mode, every binding as written. */
 function rowKeys(rows: readonly KeyRow[], mode: Mode, action: KeyAction): string[] {
   const row = rows.find((one) => one.mode === mode && one.action === action);
@@ -72,7 +81,7 @@ export function modeBar(state: ModelState, copy: CopyLook = { selecting: false, 
       return {
         mode: "navigate", lead: " ", hints: [
           { key: "", label: "escBack" },
-          { key: "↑/↓", label: "workspace" },
+          { key: `${navigateKey(rows, "navigate_workspace_up")}/${navigateKey(rows, "navigate_workspace_down")}`, label: "workspace" },
           { key: "tab", label: "pane" },
           { key: afterPrefix(rows, "help"), label: "keybinds" },
         ],

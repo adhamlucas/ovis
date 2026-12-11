@@ -169,6 +169,16 @@ export interface HerdrKeyRefusal {
   readonly reason: string;
 }
 
+/**
+ * A binding the config writes that herdr keeps but that arrives as a key an earlier binding or a prefix holds, written
+ * otherwise (shift+2 and "@" both arrive as "@"): `holder` (an action, a navigate key or "prefix") keeps the key.
+ * `binding` is the one digit a range lost ("prefix+shift+3") when it keeps others. None when keys are compared as written.
+ */
+export interface HerdrArrivalTaken { readonly action: string; readonly binding: string; readonly prefixed: boolean; readonly holder: string }
+
+/** What the config writes that binds nothing and is no refusal: a legacy `[keys.indexed]` entry, a binding of only blanks. */
+export type HerdrUnused = { readonly code: "indexed_legacy"; readonly entry: string } | { readonly code: "blank_binding"; readonly action: string };
+
 /** Every herdr action outside navigate mode, as herdr resolves the user's `[keys]`. */
 export interface AllHerdrKeys {
   /** false when a value of the wrong type made herdr read none of `[keys]`: all else is then its defaults */
@@ -177,8 +187,6 @@ export interface AllHerdrKeys {
   readonly prefixes: readonly { readonly text: string; readonly chord: HerdrChord }[];
   /** each of herdr's actions, in its order, with its default ("" unbound) and the bindings it keeps, after the prefix or direct */
   readonly actions: readonly { readonly action: HerdrAction; readonly default: string; readonly bindings: readonly HerdrKeptBinding[] }[];
-  /** the direct (prefix-free) chords of `actions`, one per chord, in action order */
-  readonly direct: readonly { readonly action: HerdrAction; readonly text: string; readonly chord: HerdrChord; readonly index: number | null }[];
   /**
    * herdr's six navigate-mode keys in its order, each with its default and the key it holds: the user's when
    * written (plain keys allowed), else the default. A list holds one entry per key it keeps; a key the user
@@ -188,6 +196,12 @@ export interface AllHerdrKeys {
   readonly navigate: readonly { readonly name: HerdrNavigateKey; readonly default: string; readonly text: string; readonly chord: HerdrChord | null }[];
   /** the bindings the config writes that hold no key, and the `[keys]` names herdr does not know */
   readonly refusals: readonly HerdrKeyRefusal[];
+  /** the bindings herdr keeps that lose their key as it arrives (see HerdrArrivalTaken), each also left out of `actions` and `navigate` */
+  readonly arrivalTaken: readonly HerdrArrivalTaken[];
+  /** the chords `[[keys.command]]` holds, after the prefix or direct */
+  readonly commands: readonly { readonly prefixed: boolean; readonly chord: HerdrChord }[];
+  /** what the config writes that binds nothing and is no refusal (see HerdrUnused) */
+  readonly unused: readonly HerdrUnused[];
 }
 
 /** the `[keys]` names herdr reads (`remote_image_paste` acts only under `herdr --remote`) */
@@ -221,6 +235,9 @@ interface Resolution {
   readonly kept: ReadonlyMap<HerdrAction, readonly HerdrKeptBinding[]>;
   readonly navigate: AllHerdrKeys["navigate"];
   readonly refusals: readonly HerdrKeyRefusal[];
+  readonly arrivalTaken: readonly HerdrArrivalTaken[];
+  readonly commands: AllHerdrKeys["commands"];
+  readonly unused: readonly HerdrUnused[];
 }
 
 /**
@@ -236,8 +253,11 @@ interface Resolution {
  * silently. A navigate-mode key is a chord without `prefix+`, plain keys allowed, registered the same way
  * among the navigate keys alone. A hole in a prefix or navigate list is skipped (no config text makes
  * one), as the browser's resolver always did; one in an action's list throws, as it always did.
+ * `arrival` is the key a chord arrives as: a binding herdr keeps whose key arrives as one an earlier binding or a
+ * prefix holds is left out too, and reported in `arrivalTaken` when the config writes it. A chord it gives no key
+ * (null) never arrives: it holds no key and loses none.
  */
-function resolveKeys(keys: unknown): Resolution {
+function resolveKeys(keys: unknown, arrival: (chord: HerdrChord) => string | null = chordId): Resolution {
   let user = table(keys) ?? {};
   // zoom's legacy name
   if (!Object.hasOwn(user, "zoom") && Object.hasOwn(user, "fullscreen")) user = { ...user, zoom: user["fullscreen"] };
@@ -246,8 +266,11 @@ function resolveKeys(keys: unknown): Resolution {
   const wellTyped = ["prefix", "extra_prefixes", ...FIELDS.map(([field]) => field)].every((field) => !Object.hasOwn(user, field) || bindingValues(user[field]) !== null)
     && indexed !== null && Object.values(indexed).every((value) => typeof value === "string")
     && Array.isArray(commands) && commands.every((command) => table(command) !== null);
-  if (!wellTyped) return { ...resolveKeys(undefined), configRead: false };
+  if (!wellTyped) return { ...resolveKeys(undefined, arrival), configRead: false };
   const refusals: HerdrKeyRefusal[] = [];
+  const arrivalTaken: HerdrArrivalTaken[] = [];
+  const commandChords: { prefixed: boolean; chord: HerdrChord }[] = [];
+  const blank = new Set<string>();
   const refuse = (refusal: Omit<HerdrKeyRefusal, "reason">): void => { refusals.push({ ...refusal, reason: REASONS[refusal.code](refusal) }); };
   const prefixes: { text: string; chord: HerdrChord }[] = [];
   const prefixIds = new Set<string>();
@@ -268,8 +291,22 @@ function resolveKeys(keys: unknown): Resolution {
     prefixes.push({ text: DEFAULT_PREFIX, chord });
     prefixIds.add(chordId(chord));
   }
+  const prefixArrivals = new Set(prefixes.flatMap(({ chord }) => arrival(chord) ?? []));
+  /** what holds the key `chord` arrives as: a prefix, or the first in `held` (nothing, for a chord that never arrives) */
+  const arrivedHolder = (held: ReadonlyMap<string, string>, chord: HerdrChord) => {
+    const arrived = arrival(chord);
+    return arrived === null ? undefined : prefixArrivals.has(arrived) ? "prefix" : held.get(arrived);
+  };
+  /** `chord`'s key held by `holder` in `held`, when it arrives at all (whether it does) */
+  const arrive = (held: Map<string, string>, chord: HerdrChord, holder: string): boolean => {
+    const arrived = arrival(chord);
+    if (arrived !== null) held.set(arrived, holder);
+    return arrived !== null;
+  };
   const takenAfterPrefix = new Map<string, string>();
   const takenDirect = new Map<string, string>();
+  const arrivedAfterPrefix = new Map<string, string>();
+  const arrivedDirect = new Map<string, string>();
   const kept = new Map<HerdrAction, HerdrKeptBinding[]>(FIELDS.map(([action]) => [action, []]));
   const register = (field: HerdrAction | "command", values: readonly string[], written: boolean): void => {
     const isIndexed = Object.hasOwn(INDEXED, field);
@@ -278,14 +315,19 @@ function resolveKeys(keys: unknown): Resolution {
     };
     for (const raw of values) {
       // an empty binding unbinds the action
-      if (raw.trim() === "") continue;
+      if (raw.trim() === "") {
+        if (raw !== "" && written && field !== "command") blank.add(field);
+        continue;
+      }
       const binding = parseHerdrBinding(raw);
       if (binding === null) { report(raw, "unparsable"); continue; }
       if (binding.range && !isIndexed) { report(raw, "index"); continue; }
       const items = bindingChords(binding, field);
       if (!binding.prefixed && items.some((item) => typesText(item.chord))) { report(raw, "printable"); continue; }
       const taken = binding.prefixed ? takenAfterPrefix : takenDirect;
+      const arrived = binding.prefixed ? arrivedAfterPrefix : arrivedDirect;
       const chords: { chord: HerdrChord; index: number | null }[] = [];
+      const lost: { key: string; holder: string }[] = [];
       for (const item of items) {
         if (isIndexed && !/^[1-9]$/.test(item.chord.key)) { report(raw, "index"); continue; }
         const id = chordId(item.chord);
@@ -293,9 +335,20 @@ function resolveKeys(keys: unknown): Resolution {
         const holder = taken.get(id);
         if (holder !== undefined) { report(raw, "taken", holder); continue; }
         taken.set(id, field);
+        const first = arrivedHolder(arrived, item.chord);
+        if (first !== undefined) { lost.push({ key: item.chord.key, holder: first }); continue; }
+        // a command holds the key its chord arrives as; one that never arrives holds none
+        if (arrive(arrived, item.chord, field) && field === "command") commandChords.push({ prefixed: binding.prefixed, chord: item.chord });
         chords.push(item);
       }
-      if (field !== "command" && chords.length > 0) kept.get(field)!.push({ text: raw.trim(), prefixed: binding.prefixed, range: binding.range, chords });
+      if (field === "command") continue;
+      if (chords.length > 0) kept.get(field)!.push({ text: raw.trim(), prefixed: binding.prefixed, range: binding.range, chords });
+      if (!written) continue;
+      // a binding every chord of which lost to one holder is named whole; else each digit it lost is named with its own
+      // holder (a digit herdr refused has herdr's refusal)
+      const { prefixed } = binding;
+      if (lost.length === items.length && lost.every(({ holder }) => holder === lost[0]!.holder)) arrivalTaken.push({ action: field, binding: raw.trim(), prefixed, holder: lost[0]!.holder });
+      else for (const { key, holder } of lost) arrivalTaken.push({ action: field, binding: raw.trim().replace("1..9", key), prefixed, holder });
     }
   };
   for (const pass of ["user", "default"] as const) {
@@ -316,6 +369,7 @@ function resolveKeys(keys: unknown): Resolution {
     }
   }
   const takenNavigate = new Map<string, HerdrNavigateKey>();
+  const arrivedNavigate = new Map<string, string>();
   const navigateHeld = new Map<HerdrNavigateKey, { text: string; chord: HerdrChord }[]>(NAVIGATE_FIELDS.map(([name]) => [name, []]));
   for (const pass of ["user", "default"] as const) {
     for (const [name, defaults] of NAVIGATE_FIELDS) {
@@ -328,7 +382,10 @@ function resolveKeys(keys: unknown): Resolution {
       if (values === null) { report("", "unparsable"); continue; }
       // flatMap skips a hole in the list
       for (const raw of values.flatMap((text) => [text])) {
-        if (raw.trim() === "") continue;
+        if (raw.trim() === "") {
+          if (raw !== "" && written) blank.add(name);
+          continue;
+        }
         const binding = parseHerdrBinding(raw);
         if (binding === null || binding.prefixed || binding.range) { report(raw, "unparsable"); continue; }
         if (navigateReserved(binding.chord)) { report(raw, "reserved"); continue; }
@@ -337,6 +394,12 @@ function resolveKeys(keys: unknown): Resolution {
         const holder = takenNavigate.get(id);
         if (holder !== undefined) { report(raw, "taken", holder); continue; }
         takenNavigate.set(id, name);
+        const first = arrivedHolder(arrivedNavigate, binding.chord);
+        if (first !== undefined) {
+          if (written) arrivalTaken.push({ action: name, binding: raw.trim(), prefixed: false, holder: first });
+          continue;
+        }
+        arrive(arrivedNavigate, binding.chord, name);
         navigateHeld.get(name)!.push({ text: raw.trim(), chord: binding.chord });
       }
     }
@@ -348,7 +411,11 @@ function resolveKeys(keys: unknown): Resolution {
     const held = navigateHeld.get(name)!;
     return held.length === 0 ? [{ name, default: defaults, text: "", chord: null }] : held.map((key) => ({ name, default: defaults, ...key }));
   });
-  return { configRead: true, prefixes, kept, navigate, refusals };
+  const unused: HerdrUnused[] = [
+    ...Object.entries(indexed ?? {}).filter(([, value]) => (value as string).trim() !== "").map(([entry]): HerdrUnused => ({ code: "indexed_legacy", entry })),
+    ...[...FIELDS.map(([field]) => field), ...NAVIGATE_FIELDS.map(([name]) => name)].filter((name) => blank.has(name)).map((action): HerdrUnused => ({ code: "blank_binding", action })),
+  ];
+  return { configRead: true, prefixes, kept, navigate, refusals, arrivalTaken, commands: commandChords, unused };
 }
 
 /** The prefixes and the prefix bindings herdr keeps for each action the app runs, as written (resolveKeys). */
@@ -362,14 +429,13 @@ export function resolveHerdrKeys(keys: unknown): HerdrKeys {
 
 /**
  * Every herdr action outside navigate mode with its default and the bindings herdr keeps for it, the
- * prefixes, the direct bindings, the navigate-mode keys the config writes, and what it writes that
+ * prefixes, the navigate-mode keys the config writes, and what it writes that
  * holds no key (resolveKeys). The
- * caller reads config.toml; `keys` is its `[keys]` table, as resolveHerdrKeys takes it.
+ * caller reads config.toml; `keys` is its `[keys]` table, as resolveHerdrKeys takes it. `arrival`: the key a chord
+ * arrives as on the caller's input, null when it never arrives (herdr's own comparison, as written, when left out).
  */
-export function resolveAllHerdrKeys(keys: unknown): AllHerdrKeys {
-  const { configRead, prefixes, kept, navigate, refusals } = resolveKeys(keys);
+export function resolveAllHerdrKeys(keys: unknown, arrival?: (chord: HerdrChord) => string | null): AllHerdrKeys {
+  const { configRead, prefixes, kept, navigate, refusals, arrivalTaken, commands, unused } = resolveKeys(keys, arrival);
   const actions = FIELDS.map(([action, defaults]) => ({ action, default: defaults, bindings: kept.get(action)! }));
-  const direct = actions.flatMap(({ action, bindings }) => bindings.filter((binding) => !binding.prefixed)
-    .flatMap((binding) => binding.chords.map(({ chord, index }) => ({ action, text: binding.text, chord, index }))));
-  return { configRead, prefixes, actions, direct, navigate, refusals };
+  return { configRead, prefixes, actions, navigate, refusals, arrivalTaken, commands, unused };
 }
