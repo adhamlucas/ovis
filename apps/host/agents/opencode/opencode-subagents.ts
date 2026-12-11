@@ -457,7 +457,7 @@ const DETAIL_ROW_BYTES = 4 * 1024 * 1024;
 
 /**
  * GET /api/pane/background-agent for an OpenCode pane: what the child session `childId` of the session `sessionId` did,
- * read-only and bounded as a Claude Code subagent's detail is (claude-subagents.ts backgroundAgentDetail), from one
+ * read-only and bounded as a Claude Code subagent's detail is (claude-subagent-detail.ts backgroundAgentDetail), from one
  * snapshot of the store. Its work is the text and tool parts of
  * the `assistant` rows since that prompt, the newest as many as max_events and max_read_bytes allow (no reasoning, no
  * tool output), taken out in the store so that only they come out of it; a staged `/undo` hides the rows from its

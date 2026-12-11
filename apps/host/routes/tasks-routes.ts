@@ -2,7 +2,8 @@
  * GET /api/pane/omo-tasks: the background tasks and workflows of the agent in the pane,
  * through the trackers the server core owns. The dispatcher runs the access gate first.
  */
-import { type ClaudeSubagentStatus, within } from "../agents/claude/claude-subagents.ts";
+import type { ClaudeSubagentStatus } from "../agents/claude/claude-subagent-status.ts";
+import { within } from "../agents/claude/claude-subagents.ts";
 import { scanClaudeTasks } from "../agents/claude/claude-task-scan.ts";
 import { paneGet } from "../herdr/client.ts";
 import { badRequest, jsonResponse, setRequestRoute } from "../platform/http.ts";

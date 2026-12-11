@@ -1,10 +1,10 @@
 import type { ConversationMetadata, PlanStep } from "../../../packages/protocol/protocol.ts";
 import { parseTodoAnswer, type TodoStatus } from "../../../packages/protocol/todos.ts";
-import { plain, readLines, remember } from "../agents/claude/claude-subagents.ts";
 import { withoutPictureBytes } from "../agents/claude/claude-transcript.ts";
 import { contextOf, parseConversationMetadata } from "./conversation-metadata.ts";
 import { isContextClear } from "../agents/common/transcript-records.ts";
 import { claudeCommandEchoRecord, opensTurn } from "./transcript-turns.ts";
+import { plain, readLines, remember } from "../agents/claude/claude-subagent-files.ts";
 
 /**
  * Claude: a task is taken when its tool call is answered without an error, with the id Claude

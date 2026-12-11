@@ -5,7 +5,7 @@
 import type { AgentStatus, HerdrPane, SessionSnapshot } from "../../../packages/protocol/protocol.ts";
 import type { AgentTaskStatus } from "../panes/agent-tasks.ts";
 import { changedHands } from "../panes/card-waits.ts";
-import type { ClaudeSubagentStatus } from "../agents/claude/claude-subagents.ts";
+import type { ClaudeSubagentStatus } from "../agents/claude/claude-subagent-status.ts";
 import type { ClaudeTurnEnds } from "../agents/claude/claude-turn-ends.ts";
 import type { CodexTurnEnds } from "../agents/codex/codex-turn-ends.ts";
 import type { CompletionTracker } from "../panes/completion.ts";

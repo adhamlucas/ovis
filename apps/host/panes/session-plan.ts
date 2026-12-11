@@ -2,8 +2,8 @@ import type { ConversationMetadata, HerdrPane, PaneContext, PlanStep, PlanSummar
 import type { ServedStatus } from "../approvals/codex-status.ts";
 import { rolloutThread } from "../agents/codex/codex.ts";
 import { planSummary } from "../../../packages/protocol/plans.ts";
-import { plain } from "../agents/claude/claude-subagents.ts";
 import { PLAN_BUDGET, planState, readPlan, type PlanSource } from "./session-plan-reader.ts";
+import { plain } from "../agents/claude/claude-subagent-files.ts";
 export { forgetPlans, readPlan, type PlanSource } from "./session-plan-reader.ts";
 
 export { planSummary } from "../../../packages/protocol/plans.ts";

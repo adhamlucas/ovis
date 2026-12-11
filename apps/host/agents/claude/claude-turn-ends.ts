@@ -1,6 +1,6 @@
 import { basename } from "node:path";
-import { plain } from "./claude-subagents.ts";
 import { claudeLastTurnEnd, claudeTranscriptStart, type ClaudeTurnEnd } from "./claude-transcript.ts";
+import { plain } from "./claude-subagent-files.ts";
 
 /** how long before the working event that a turn began the transcript it writes may be: the prompt is written first */
 const START_SLACK_MS = 5000;

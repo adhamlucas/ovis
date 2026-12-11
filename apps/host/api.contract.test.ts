@@ -47,9 +47,9 @@ import type { RuntimeService, SwitchAnswer } from "./herdr-core/runtime-choice.t
 import { MAX_MUTED_PANES, type SharedPreferences } from "../../packages/protocol/preferences.ts";
 import { OmoStatus } from "./agents/common/line-status.ts";
 import { omoJobTasks } from "./agents/common/omo-jobs.ts";
-import { ClaudeSubagentStatus } from "./agents/claude/claude-subagents.ts";
 import { setFilePoolOptions } from "./platform/file-pool.ts";
 import { SLEEP } from "../../scripts/fixtures/sleep.ts";
+import { ClaudeSubagentStatus } from "./agents/claude/claude-subagent-status.ts";
 
 /**
  * Contract test for Ovis's HTTP + WS surface.

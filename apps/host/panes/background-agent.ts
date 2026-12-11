@@ -1,8 +1,10 @@
 import type { HerdrPane, PaneBackgroundAgentDetail } from "../../../packages/protocol/protocol.ts";
-import { backgroundAgentDetail, backgroundCommand, validDetailId, within, type ClaudeSubagentStatus } from "../agents/claude/claude-subagents.ts";
+import type { ClaudeSubagentStatus } from "../agents/claude/claude-subagent-status.ts";
+import { backgroundCommand, within } from "../agents/claude/claude-subagents.ts";
 import { badRequest, conflictResponse, jsonResponse, setRequestRoute } from "../platform/http.ts";
 import { errorResponse } from "../herdr/worded-errors.ts";
 import { opencodeAgentDetail, type OpencodeSubagentStatus } from "../agents/opencode/opencode-subagents.ts";
+import { backgroundAgentDetail, validDetailId } from "../agents/claude/claude-subagent-detail.ts";
 
 export const BACKGROUND_AGENT_PATH = "/api/pane/background-agent";
 
@@ -27,7 +29,7 @@ const sameSession = (before: Exclude<Session, "omo" | "other" | null>, after: Se
 
 /**
  * GET /api/pane/background-agent?pane_id=&agent_id=: what a running Claude Code subagent's own
- * transcript holds, read-only and bounded (claude-subagents.ts backgroundAgentDetail), or what an
+ * transcript holds, read-only and bounded (claude-subagent-detail.ts backgroundAgentDetail), or what an
  * OpenCode subagent's child session holds in OpenCode's store, bounded the same way
  * (opencode-subagents.ts opencodeAgentDetail; an OpenCode background command is 501 as a Claude one is). The pane
  * is looked up as herdr has it now, before the read and again after it: the answer is the

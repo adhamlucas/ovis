@@ -1,5 +1,4 @@
 import type { ConversationPart, ConversationTurn, OmoTaskResult } from "../../../../packages/protocol/protocol.ts";
-import { readBytes } from "./claude-subagents.ts";
 import type { SubagentDetail } from "../common/subagent-detail.ts";
 import { invokedSkill } from "../common/skill-activity.ts";
 import { claudeCommandEcho } from "../../skill-invocations/claude.ts";
@@ -8,6 +7,7 @@ import { taskNotification } from "./claude-command-ends.ts";
 import { trimOutput } from "../common/tool-output.ts";
 import { base64Size, inlineImageType, MAX_IMAGE_BYTES } from "../common/codex-images.ts";
 import { POLL_TOOL, REPL_TOOL, replDeliveries, replDispatched, replOutput, virtualCallOutput, type ReplOutput } from "./claude-code-mode.ts";
+import { readBytes } from "./claude-subagent-files.ts";
 
 /**
  * Claude Code's mark of a stop (Esc), which it records in the person's seat: "for tool use" after the call it refused,
@@ -918,7 +918,7 @@ export function claudeTurnEnd(text: string): ClaudeTurnEnd {
 /**
  * How the turn that wrote a Claude transcript's bytes from `from` to the end `plain` found (`file`) stands: what
  * claudeTurnEnd reads in them (their last `tailBytes`). Read at once and as the subagent tracker reads the same file
- * (claude-subagents.ts readBytes): only the plain file looked at, never a FIFO or a link put in its place. A record
+ * (claude-subagent-files.ts readBytes): only the plain file looked at, never a FIFO or a link put in its place. A record
  * still being written, or a file not read, leaves the turn's end unknown: it is read whole once the file grows.
  */
 export function claudeLastTurnEnd(path: string, file: { size: number; exact: string }, from: number, tailBytes = 256 * 1024): ClaudeTurnEnd {
