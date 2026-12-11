@@ -16,6 +16,7 @@ const reuse = job(wrapper, "reuse");
 const fast = job(wrapper, "fast");
 const ci = job(wrapper, "ci");
 const render = job(wrapper, "render");
+const upgrade = job(wrapper, "upgrade");
 const verdict = job(wrapper, "verdict");
 const publish = job(release, "publish");
 const REVALIDATE: Input = { required: false, default: false, type: "boolean" };
@@ -49,13 +50,14 @@ describe("release-validate.yml", () => {
   });
 
   test("gives each validation job only the permissions its work needs", () => {
-    expect(Object.keys(wrapper.jobs)).toEqual(["reuse", "fast", "ci", "render", "verdict"]);
+    expect(Object.keys(wrapper.jobs)).toEqual(["reuse", "fast", "ci", "render", "upgrade", "verdict"]);
     expect(wrapper.permissions).toEqual({ contents: "read" });
     expect(reuse.permissions).toEqual(READS);
     expect(fast.permissions).toBeUndefined();
     // CI verdict reads a pull request's title: the called ci.yml asks for pull-requests: read
     expect(ci.permissions).toEqual({ ...READS, "pull-requests": "read" });
     expect(render.permissions).toEqual({ contents: "read" });
+    expect(upgrade.permissions).toEqual({ contents: "read" });
     expect(verdict.permissions).toEqual({});
     expect(JSON.stringify(wrapper)).not.toContain("secrets.");
   });
@@ -153,7 +155,7 @@ describe("release-validate.yml", () => {
   });
 
   test("ends in a verdict that runs whatever happened before it", () => {
-    expect(verdict.needs).toEqual(["reuse", "fast", "ci", "render"]);
+    expect(verdict.needs).toEqual(["reuse", "fast", "ci", "render", "upgrade"]);
     expect(verdict.if).toBe("${{ always() }}");
     expect(verdict["runs-on"]).toBe("ubuntu-24.04");
     expect(verdict["timeout-minutes"]).toBeGreaterThan(0);
@@ -164,8 +166,16 @@ describe("release-validate.yml", () => {
     expect(verdict.steps![0]!.env).toEqual({
       CI_RESULT: "${{ needs.ci.result }}", FAST_PASSED: "${{ needs.fast.outputs.passed }}", REUSE_RESULT: "${{ needs.reuse.result }}",
       REUSE_GREEN: "${{ needs.reuse.outputs.green }}", REUSE_RUN: "${{ needs.reuse.outputs.run }}", REVALIDATE: "${{ inputs.revalidate }}",
-      RENDER_REGRESSED: "${{ needs.render.outputs.regressed }}",
+      RENDER_REGRESSED: "${{ needs.render.outputs.regressed }}", UPGRADE_RESULT: "${{ needs.upgrade.result }}",
     });
+  });
+
+  test("runs the upgrade probe on a GitHub-hosted runner, with no token and no cache", () => {
+    expect(upgrade["runs-on"]).toBe("ubuntu-24.04");
+    expect(upgrade.needs).toBeUndefined();
+    expect(upgrade.steps!.find((candidate) => candidate.uses === "./.github/actions/setup-ci")!.with).toEqual({ cache: "none" } as unknown as Record<string, string>);
+    expect(upgrade.steps!.at(-1)!.run).toBe("bun scripts/upgrade-probe.ts");
+    expect(JSON.stringify(upgrade)).not.toMatch(/token/i);
   });
 
   test("no script interpolates an expression or writes $GITHUB_ENV or $GITHUB_PATH", () => {
@@ -332,8 +342,8 @@ describe.skipIf(process.platform === "win32")("the verdict", () => {
   const script = verdict.steps![0]!.run!;
   const guard = publish.steps![0]!.run!;
   const RESULTS = ["success", "failure", "cancelled", "skipped", ""];
-  interface Case { ci: string; fast: string; reuse: string; green: string; run: string; revalidate: string; renderRegressed?: string }
-  const decide = (c: Case) => runStep(script, { CI_RESULT: c.ci, FAST_PASSED: c.fast, REUSE_RESULT: c.reuse, REUSE_GREEN: c.green, REUSE_RUN: c.run, REVALIDATE: c.revalidate, RENDER_REGRESSED: c.renderRegressed ?? "" });
+  interface Case { ci: string; fast: string; reuse: string; green: string; run: string; revalidate: string; renderRegressed?: string; upgrade?: string }
+  const decide = (c: Case) => runStep(script, { CI_RESULT: c.ci, FAST_PASSED: c.fast, REUSE_RESULT: c.reuse, REUSE_GREEN: c.green, REUSE_RUN: c.run, REVALIDATE: c.revalidate, RENDER_REGRESSED: c.renderRegressed ?? "", UPGRADE_RESULT: c.upgrade ?? "success" });
   const PASSED = ["true", "", "false", "TRUE", "success"];
   const publishes = async (validatedBy: string): Promise<boolean> => (await runStep(guard, { VALIDATED_BY: validatedBy })).code === 0;
   const handed = (result: { code: number; output: string }): string => (result.code === 0 ? /^validated_by=(.*)\n$/.exec(result.output)?.[1] ?? "" : "");
@@ -362,6 +372,16 @@ describe.skipIf(process.platform === "win32")("the verdict", () => {
     for (const passed of [yes, { ...no, ci: "success" }]) {
       const verdict = await decide({ ...passed, renderRegressed: "true" });
       expect([verdict.code, verdict.output]).toEqual([1, ""]);
+    }
+  });
+
+  test("withholds validation unless the upgrade from the oldest supported release succeeded, whichever CI path passed", async () => {
+    for (const passed of [yes, { ...no, ci: "success" }]) {
+      for (const upgrade of ["failure", "cancelled", "skipped", ""]) {
+        const verdict = await decide({ ...passed, upgrade });
+        expect([verdict.code, verdict.output]).toEqual([1, ""]);
+        expect(verdict.log).toContain(`the upgrade from the oldest supported release ended '${upgrade}'`);
+      }
     }
   });
 
