@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, wri
 import { tmpdir } from "node:os";
 import { join, posix, relative } from "node:path";
 import ts from "typescript-api";
-import { demoLaunchCounts, demoLaunches, directContextCounts, directContexts } from "./direct-contexts.ts";
+import { demoLaunchCounts, demoLaunches, directContextCounts, directContextKeys, directContexts, directContextScopeOf } from "./direct-contexts.ts";
 import { fixedSleepCounts, fixedSleepKeys, fixedSleeps, isTurnWaitFile, markedWaitCounts, markedWaitKeys, markedWaits, sleepScopeOf, turnWaitCounts, turnWaitFiles, turnWaits } from "./fixed-sleeps.ts";
 import { INSTEAD, pendingTable, say, scanImports, serverCode, unplaced, wrongWay } from "./layer-scan.ts";
 import { pcRowOffenders, pcSurfaces } from "./pc-row-convention.ts";
@@ -658,9 +658,11 @@ describe("turn waits", () => {
   });
 });
 
+const CONTEXT_MOVES: MoveRule = { keys: directContextKeys, scopeOf: directContextScopeOf };
+
 describe("browser contexts", () => {
   countRatchet({
-    json: `${scripts}/direct-contexts.json`, what: "direct context", counts: directContextCounts, list: directContexts,
+    json: `${scripts}/direct-contexts.json`, what: "direct context", counts: directContextCounts, list: directContexts, moved: CONTEXT_MOVES,
     instead: `Open a context through the shared factory, not with Playwright's own call: \`newContext(overrides)\` of withDemoBrowser's session (${scripts}/demo-browser.ts), taken from the session by name, or \`appContext(browser, overrides)\` from ${scripts}/app-context.ts, and a page with that context's newPage(), not the browser's. Both start from the same context (no service worker, English); what a script needs different goes in \`overrides\`.`,
   });
   const found = (text: string) => directContexts(`${scripts}/x-regression.ts`, text).length;
@@ -668,6 +670,30 @@ describe("browser contexts", () => {
   it("counts a direct browser context, not the shared factory", () => {
     expect(found("const context = await browser.newContext();")).toBe(1);
     expect(found("const context = await appContext(browser, { viewport });")).toBe(0);
+  });
+
+  it("keys a direct context by its whole call, so that one cut into another file and indented anew keeps its key and a changed one does not", () => {
+    const call = (options: string) => `async function f() {\n    const context = await browser.newContext({\n      viewport,\n      ${options}\n    });\n}\n`;
+    const moved = call("serviceWorkers: \"block\",").replace(/\n {4}/g, "\n  ").replace(/\n {6}/g, "\n    ");
+    const [key] = directContextKeys(call("serviceWorkers: \"block\","), `${scripts}/a-regression.ts`);
+    expect(directContextKeys(moved, `${scripts}/b-harness.ts`)).toEqual([key!]);
+    // an argument changed on a continuation line, or past where a listed line is cut, makes another call
+    expect(directContextKeys(call("serviceWorkers: \"allow\","), `${scripts}/b-harness.ts`)).not.toEqual([key!]);
+    const long = `const context = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: "dark", deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: "en-US", serviceWorkers: `;
+    expect(directContextKeys(`${long}"block" });`, `${scripts}/a.ts`)).not.toEqual(directContextKeys(`${long}"allow" });`, `${scripts}/a.ts`));
+    // the text of a multi-line literal argument is the argument: its own lines keep their spaces
+    const literal = (inner: string) => `const context = await browser.newContext({ storageState: \`{\n${inner}"a": 1\n}\` });`;
+    expect(directContextKeys(literal("  "), `${scripts}/a.ts`)).not.toEqual(directContextKeys(literal(" "), `${scripts}/a.ts`));
+  });
+
+  it("reads every folder of the scripts role in the tree it is given, less the shared factory, for a move", () => {
+    const roles = JSON.parse(read(`${scripts}/ratchets/roots.json`)) as Record<string, string | string[]>;
+    const tree = (file: string) => file === `${scripts}/ratchets/roots.json` ? JSON.stringify(roles) : null;
+    const reads = directContextScopeOf(tree)!;
+    for (const folder of folders(scripts)) expect(reads(`${folder}/x-regression.ts`)).toBe(true);
+    expect(reads(`${scripts}/app-context.ts`)).toBe(false);
+    expect(reads(`${scripts}/node_modules/x/a.ts`)).toBe(false);
+    expect(directContextScopeOf(() => null)).toBeNull();
   });
 });
 
