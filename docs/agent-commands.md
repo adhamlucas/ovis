@@ -11,7 +11,7 @@ For what a user sees, read the [user guide](guide.md#features).
 Everything here rests on three rules. A change that breaks one of them is a bug, whatever it fixes.
 
 1. **The catalog describes forms, not just names.** Each row of `GET /api/pane/commands`
-   ([`SlashCommand`](../packages/protocol/protocol.ts)) says how each typed form behaves: bare, with a given
+   ([`SlashCommand`](../packages/protocol/slash-commands.ts)) says how each typed form behaves: bare, with a given
    subcommand, or with any other argument. A form needs nothing (`none`), opens a dialog a reader
    knows (`dialog`, naming the reader), or is not known (`unknown`). Terminal-only commands are
    omitted from the Chat catalog rather than listed as a separate terminal group.

@@ -1773,7 +1773,7 @@ describe("demo transport", () => {
     return (route) => exact.has(route) || prefixes.some((prefix) => route.startsWith(prefix));
   };
   const answered = answeredBy(demo);
-  /** The ClientMessage frames a protocol.ts declares. */
+  /** The ClientMessage frames a socket-frames.ts declares. */
   const framesOf = (protocol: string): string[] => {
     const union = protocol.slice(protocol.indexOf("export type ClientMessage ="), protocol.indexOf("export type ServerFeature"));
     return [...union.matchAll(/\|\s*\{\s*type:\s*"([\w-]+)"/g)].map((match) => match[1]!);
@@ -1856,11 +1856,11 @@ describe("demo transport", () => {
   });
 
   it("handles every WS frame a client sends", () => {
-    const frames = framesOf(read(within(shared, "protocol.ts")));
+    const frames = framesOf(read(within(shared, "socket-frames.ts")));
     expect(frames.length).toBeGreaterThan(10);
     const { unhandled, stale } = frameProblems(frames, casesOf(demo));
     fail(unhandled,
-      `Handle these ClientMessage frames (${within(shared, "protocol.ts")}) in the demo socket's switch in ${site}/demo/transport.ts, answering the way the server would. A frame that needs no answer goes into DEMO_IGNORES in ${scripts}/conventions.test.ts with its reason.`);
+      `Handle these ClientMessage frames (${within(shared, "socket-frames.ts")}) in the demo socket's switch in ${site}/demo/transport.ts, answering the way the server would. A frame that needs no answer goes into DEMO_IGNORES in ${scripts}/conventions.test.ts with its reason.`);
     fail(stale,
       `Remove these entries from DEMO_IGNORES in ${scripts}/conventions.test.ts: the demo handles them now, or the protocol no longer has them.`);
   });
