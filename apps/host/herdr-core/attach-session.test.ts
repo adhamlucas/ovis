@@ -369,6 +369,42 @@ describe("CoreAttachSession", () => {
   });
 });
 
+describe("CoreAttachSession, a person's named keys", () => {
+  it("encodes none before hc's first paint has ended, then in the modes the paint set", async () => {
+    const { session, program } = await attachedProgram();
+    // the paint's kitty flags have come, its end (the 9001 mark) not yet
+    await program("\x1b[=0;1u\x1b[?1049l\x1b[=1;1u");
+    expect(session.encodeKeys(["ctrl+c"])).toBeNull();
+    await program("\x1b[0m\x1b[?9001l");
+    expect(session.encodeKeys(["ctrl+c"])).toBe("\x1b[99;5u");
+    session.kill();
+  });
+
+  it("encodes none while the program reads Windows key records (win32-input-mode)", async () => {
+    const { session, program } = await attachedProgram();
+    await program("\x1b[=0;1u\x1b[0m\x1b[?9001h");
+    expect(session.encodeKeys(["ctrl+c"])).toBeNull();
+    await program("\x1b[?9001l");
+    expect(session.encodeKeys(["ctrl+c"])).toBe("\x03");
+    session.kill();
+  });
+
+  it("encodes none for the rest of the attach once it was paused, though only part of hc's window came before the resume", async () => {
+    const { session, program } = await attachedProgram();
+    await program("\x1b[=0;1u\x1b[0m\x1b[?9001l");
+    expect(session.encodeKeys(["ctrl+c"])).toBe("\x03");
+    // hc sent its whole window and holds a kitty push behind it; 240 KiB of it had come when the stream resumed, the
+    // rest still on its way: what this attach counted proves nothing about what hc sent
+    session.pause();
+    await program("x".repeat(240 * 1024));
+    session.resume();
+    expect(session.encodeKeys(["ctrl+c"])).toBeNull();
+    await program("x".repeat(16 * 1024), "\x1b[>1u$ ");
+    expect(session.encodeKeys(["ctrl+c"])).toBeNull();
+    session.kill();
+  });
+});
+
 describe("HcConnection streams", () => {
   it("tells hc to end a stream whose attach call already gave up waiting", async () => {
     const core = new FakeCore({ holdReply: true });

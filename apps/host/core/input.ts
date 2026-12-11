@@ -49,6 +49,14 @@ export function createInputLane({ TYPED_SETTLE_MS, KEY_SETTLE_MS, clients, sight
     return run;
   }
 
+  function typedIntoPty(paneId: string, text: string): void {
+    lastTyped.set(paneId, Date.now());
+    if (text.endsWith("\x1b")) typedEscape.add(paneId); else typedEscape.delete(paneId);
+    if (lastTyped.size > 64) {
+      for (const [pane, at] of lastTyped) if (Date.now() - at > TYPED_SETTLE_MS) { lastTyped.delete(pane); typedEscape.delete(pane); }
+    }
+  }
+
   async function settleAfterTyping(paneId: string): Promise<void> {
     const settle = typedEscape.has(paneId) ? TYPED_SETTLE_MS : KEY_SETTLE_MS;
     const typed = Date.now() - (lastTyped.get(paneId) ?? 0);
@@ -117,13 +125,6 @@ export function createInputLane({ TYPED_SETTLE_MS, KEY_SETTLE_MS, clients, sight
         receipt(false, "input_not_ready");
         return;
       }
-      const typedIntoPty = (text: string) => {
-        lastTyped.set(message.pane_id, Date.now());
-        if (text.endsWith("\x1b")) typedEscape.add(message.pane_id); else typedEscape.delete(message.pane_id);
-        if (lastTyped.size > 64) {
-          for (const [pane, at] of lastTyped) if (Date.now() - at > TYPED_SETTLE_MS) { lastTyped.delete(pane); typedEscape.delete(pane); }
-        }
-      };
       const stop = message.stop === true && message.text === "\u001b";
       // the viewer's terminal answering a query (a herdr-core attach's own, or the program's) is no one
       // typing: it goes to the attach it answers, which takes out what was its own; typed through herdr
@@ -146,6 +147,10 @@ export function createInputLane({ TYPED_SETTLE_MS, KEY_SETTLE_MS, clients, sight
         // A lone cursor key typed into a herdr-core attach goes there too, which sends it in the form the program reads
         // when its turn comes, not the one the viewer's terminal believed in when it was pressed
         const viaAttach = windowsControl || cursorKey !== null || isMouseReport(text) || (message.automatic === true && isTerminalReply(text));
+        // What a person types into a herdr-core attach while keys or other input wait their turn goes into that attach
+        // too, as they wrote it: a person's named keys go there, and the typing behind them stays on the one stream with
+        // them, never read for the viewer terminal's replies (ESC [ I in a paste is the person's, no focus-in)
+        const literalAttach = coreAttach !== null && !stop && !viaAttach ? coreAttach : null;
         // typed into the attach it saw: one that ended meanwhile (and was attached again) takes none of it
         const roles = connectionOf(client).roles;
         const allowed = () => mayType(client) && connectionOf(client).roles === roles && typingGuards.queuedTyping(sighting.facts());
@@ -164,9 +169,16 @@ export function createInputLane({ TYPED_SETTLE_MS, KEY_SETTLE_MS, clients, sight
             poke(message.pane_id);
             return;
           }
+          if (literalAttach !== null) {
+            if (!allowed() || !literalAttach.typeLiterally(text)) { inputFailed(); return; }
+            typedIntoPty(message.pane_id, text);
+            personTyped(message.pane_id);
+            receipt(true);
+            return;
+          }
           if (viaAttach) {
             if (!allowed() || !sighting.write(shaped, message.automatic === true)) { inputFailed(); return; }
-            typedIntoPty(text);
+            typedIntoPty(message.pane_id, text);
             if (cursorKey !== null || (windowsControl && message.automatic !== true && !isMouseReport(text))) personTyped(message.pane_id);
             receipt(true);
             return;
@@ -174,11 +186,11 @@ export function createInputLane({ TYPED_SETTLE_MS, KEY_SETTLE_MS, clients, sight
           await paneSendText(message.pane_id, text, undefined, allowed);
           personTyped(message.pane_id);
           receipt(true);
-          if (stop) typedIntoPty(text);
+          if (stop) typedIntoPty(message.pane_id, text);
         }).catch(inputFailed);
       } else {
         if (!sighting.write(message.text, message.automatic === true)) { inputFailed(); return; }
-        typedIntoPty(message.text);
+        typedIntoPty(message.pane_id, message.text);
         if (message.automatic !== true && !isMouseReport(message.text)) personTyped(message.pane_id);
         receipt(true);
       }
@@ -216,11 +228,16 @@ export function createInputLane({ TYPED_SETTLE_MS, KEY_SETTLE_MS, clients, sight
         return;
       }
       const batch = { keys: [...message.keys], client: client as unknown, origin: sighting.origin, pty: sighting.pty, claim: sighting.claim, roles, run: null as Promise<unknown> | null, sent: false };
+      // On herdr-core the keys go as the person's own keystrokes through their attach, in the keyboard modes the
+      // program set, behind their typing on the same stream: hc's `terminal.keys` would hold them until nobody has
+      // typed for ~3 s (#6311). null: modes that may be stale, or a key left to herdr's RPC as before
+      const coreAttach = sighting.pty instanceof CoreAttachSession ? sighting.pty : null;
+      const typedKeys = () => coreAttach?.encodeKeys(batch.keys) ?? null;
       const run = serialize(message.pane_id, async () => { try {
         // A key goes through herdr's RPC, around the attach pty that typing just went into: it
         // waits for that typing as a composer message does, or it overtakes it (a lone ESC is
-        // held there ~150ms). The checks below run after the wait.
-        if (seen.origin && !seen.mirror) await settleAfterTyping(message.pane_id);
+        // held there ~150ms). The checks below run after the wait. Keys typed into the attach need none.
+        if (seen.origin && !seen.mirror && typedKeys() === null) await settleAfterTyping(message.pane_id);
         // the attach this chord was pressed in is gone (left, replaced, or left and joined again).
         // `input_failed`, as queued typing answers: `input_not_ready` makes the client drop the
         // pane's readiness, and the attach it holds by now has already been told it is ready
@@ -242,6 +259,17 @@ export function createInputLane({ TYPED_SETTLE_MS, KEY_SETTLE_MS, clients, sight
         authorizeSocket(client);
         const allowed = () => mayType(client) && connectionOf(client).roles === roles && typingGuards.keys(sighting.facts());
         batch.sent = true;
+        const bytes = typedKeys();
+        if (coreAttach !== null && bytes !== null) {
+          if (!allowed() || !coreAttach.typeLiterally(bytes)) {
+            if (clients.has(client)) send(client, { type: "error", code: "input_failed", message: "Terminal input could not be confirmed. Check the terminal before typing again.", pane_id: message.pane_id });
+            return;
+          }
+          typedIntoPty(message.pane_id, bytes);
+          personTyped(message.pane_id);
+          poke(message.pane_id);
+          return;
+        }
         try {
           await paneSendKeys(message.pane_id, batch.keys, undefined, allowed);
           personTyped(message.pane_id);
