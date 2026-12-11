@@ -2,22 +2,6 @@
   "id": "opencode",
   "wires": [
     {
-      "wire": "acp",
-      "command": {
-        "binary": "opencode",
-        "args": [
-          "acp"
-        ]
-      },
-      "modes": {},
-      "tested": {
-        "agent": {
-          "from": "2.2.2",
-          "below": "2.3.0"
-        }
-      }
-    },
-    {
       "wire": "terminal",
       "launch": {
         "binary": "opencode",

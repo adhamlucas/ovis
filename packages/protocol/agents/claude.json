@@ -2,42 +2,6 @@
   "id": "claude",
   "wires": [
     {
-      "wire": "acp",
-      "command": {
-        "binary": "claude-agent-acp",
-        "args": [
-          "--hide-claude-auth"
-        ],
-        "adapter": {
-          "binary": "claude-agent-acp",
-          "agent_path_env": "CLAUDE_CODE_EXECUTABLE",
-          "installed_by": "user"
-        }
-      },
-      "modes": {
-        "ordinary": "default"
-      },
-      "config_options": [
-        {
-          "configId": "mode",
-          "value": "default"
-        }
-      ],
-      "session_meta": {
-        "claudeCode": {
-          "options": {
-            "allowDangerouslySkipPermissions": false
-          }
-        }
-      },
-      "tested": {
-        "adapter": {
-          "from": "0.110.0",
-          "below": "0.113.0"
-        }
-      }
-    },
-    {
       "wire": "terminal",
       "launch": {
         "binary": "claude",

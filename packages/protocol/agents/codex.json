@@ -2,29 +2,6 @@
   "id": "codex",
   "wires": [
     {
-      "wire": "acp",
-      "command": {
-        "binary": "codex-acp",
-        "args": [],
-        "adapter": {
-          "binary": "codex-acp",
-          "agent_path_env": "CODEX_PATH",
-          "installed_by": "user"
-        }
-      },
-      "modes": {
-        "full_access": [
-          "agent-full-access"
-        ]
-      },
-      "tested": {
-        "adapter": {
-          "from": "2.10.0",
-          "below": "2.12.0"
-        }
-      }
-    },
-    {
       "wire": "terminal",
       "launch": {
         "binary": "codex",
