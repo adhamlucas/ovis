@@ -7,7 +7,7 @@ export interface SlashCommand {
   description: string;
   source: "builtin" | "user" | "project" | "skill" | "plugin";
   /** `$`: typed as `$name` (Codex skills); `@`: typed as `@name`; otherwise `/name` */
-  trigger?: "$" | "@";
+  trigger?: "$" | "@" | undefined;
   /**
    * where a skill comes from, for every agent: `user` is the person's own (the agent's own
    * directory or ~/.agents/skills), `project` the checkout's, `bundled` ships with the agent,

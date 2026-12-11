@@ -24,7 +24,7 @@ import type { LiveScan, SettledTurns, CopilotTurnScan, LiveTranscriptTurn } from
 
 export const writtenSessions = new Set<string>();
 
-export const cache = new Map<string, { source: RecognizedConversation["source"]; signature: string; turns: ConversationTurn[]; metadata: ConversationMetadata; cursor: string | null; abandoned?: { count: number; branches: number; summary: string | null } }>();
+export const cache = new Map<string, { source: RecognizedConversation["source"]; signature: string; turns: ConversationTurn[]; metadata: ConversationMetadata; cursor: string | null; abandoned?: { count: number; branches: number; summary: string | null } | undefined }>();
 export const copilotBindings = new Map<string, { identity: string; prefix: string; session: string }>();
 export const transcriptRevisions = new Map<string, TranscriptRevision>();
 
@@ -43,7 +43,7 @@ export function remember<T>(map: Map<string, T>, key: string, value: T, limit: n
  * Every cache below is keyed by file, not by pane, and a bridge runs for weeks: without
  * this, everything a pane ever read stays for the life of the process.
  */
-interface DevinPaneRead { sessionId: string; cwd: string; dbPath?: string }
+interface DevinPaneRead { sessionId: string; cwd: string; dbPath?: string | undefined }
 interface PaneReads { paths: Set<string>; sessions: Set<string>; devin: Map<string, DevinPaneRead> }
 const paneReads = new Map<string, PaneReads>();
 export const PANE_READS_MAX = 128;

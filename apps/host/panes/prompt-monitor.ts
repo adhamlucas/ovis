@@ -27,7 +27,7 @@ export class PromptMonitor {
   private readonly panes = new Map<string, WatchedPrompt>();
   private readonly woken = new Set<string>();
   private readonly salt = randomUUID();
-  private timer?: ReturnType<typeof setInterval>;
+  private timer?: ReturnType<typeof setInterval> | undefined;
   private ticking: Promise<void> | null = null;
   private tickingOnly = false;
   private stopped = false;

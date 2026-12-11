@@ -39,19 +39,19 @@ export interface TranscriptStream {
   files: { path: string; start: number; length: number; offset: number }[];
   length: number;
   floor: number;
-  promptStarts?: number[];
-  fd?: number;
-  file?: TranscriptFile;
-  hidden?: [number, number][];
+  promptStarts?: number[] | undefined;
+  fd?: number | undefined;
+  file?: TranscriptFile | undefined;
+  hidden?: [number, number][] | undefined;
   current?: () => Steps<boolean>;
   published?: { scan: object; through: number };
   seen?: { from: number; digest: bigint };
-  pictures?: PictureIndex;
-  version?: { key: string; mtimeMs: number; ctimeMs: number; began: number; wall: number };
+  pictures?: PictureIndex | undefined;
+  version?: { key: string; mtimeMs: number; ctimeMs: number; began: number; wall: number } | undefined;
 }
 
 // In-place rewrites keep the inode.
-export interface TranscriptRevision { identity: string; size: number; changed: string; generation: string; hash?: Hash; hashed: number; prefix?: { digest: string; at: number }; window?: { start: number; end: number; digests: BigUint64Array }; forced?: true }
+export interface TranscriptRevision { identity: string; size: number; changed: string; generation: string; hash?: Hash | undefined; hashed: number; prefix?: { digest: string; at: number } | undefined; window?: { start: number; end: number; digests: BigUint64Array } | undefined; forced?: true }
 const PREFIX_BYTES = 64 * 1024;
 type RevisionStat = { dev: number; ino: number; size: number; mtimeMs: number; ctimeMs: number };
 function transcriptGeneration(path: string, stat: RevisionStat, checkWindow = false, read = true): string {

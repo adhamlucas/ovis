@@ -13,7 +13,7 @@ export const SEARCH_MS = 1000;
 export const SEARCH_MATCHES = 50;
 
 export async function searchConversationPages(read: (page: ConversationPage) => Promise<RecognizedConversation>, pattern: RegExp,
-  { before, historyId }: { before?: string; historyId?: string }, now: () => number = () => performance.now()): Promise<ConversationSearchResponse> {
+  { before, historyId }: { before?: string | undefined; historyId?: string | undefined }, now: () => number = () => performance.now()): Promise<ConversationSearchResponse> {
   const started = now();
   const matches: ConversationSearchResponse["matches"] = [];
   let cursor = before;

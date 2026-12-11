@@ -34,7 +34,7 @@ export const queueFronts = new Map<string, QueueFront & { rollout: string }>();
  * `content` open to a duplicate POST /api/pane/prompt/answer.
  */
 interface AnsweredAsking { readonly content: string; readonly altContent?: string; readonly call?: string; readonly gjcCall?: string; readonly at: number }
-export interface Asking { content: string | null; n: number; queued: boolean; call?: string; gjcCall?: string; picked?: string; answered?: AnsweredAsking }
+export interface Asking { content: string | null; n: number; queued: boolean; call?: string; gjcCall?: string; picked?: string | undefined; answered?: AnsweredAsking | undefined }
 export const askings = new Map<string, Asking>();
 export const askingByPublicPrompt = new WeakMap<InteractivePrompt, Asking>();
 export let askingCount = 0, promptEpoch = 0;
@@ -111,7 +111,7 @@ export function forgetPromptAsking(paneId?: string): void {
 
 /** Whether `entry` describes the same card as `content`/`call`/`gjcCall` (mirroring `asked()`). */
 function sameAskingCard(
-  entry: { content: string | null; call?: string; gjcCall?: string } | undefined,
+  entry: { content: string | null; call?: string | undefined; gjcCall?: string | undefined } | undefined,
   content: string,
   call: string | undefined,
   gjcCall: string | undefined,
@@ -133,7 +133,7 @@ export function waitingAskingId(
   prompt: InteractivePrompt,
   parsed: ParsedPrompt,
   turns: number,
-  before: { asking: Asking; content: string | null; call?: string; gjcCall?: string } | undefined,
+  before: { asking: Asking; content: string | null; call?: string | undefined; gjcCall?: string | undefined } | undefined,
 ): string | undefined {
   if (parsed.openCodePermission) return `opencode-permission:${parsed.openCodePermission.sessionID}:${parsed.openCodePermission.requestID}`;
   if (parsed.openCodeForm) return `opencode-form:${parsed.openCodeForm.sessionID}:${parsed.openCodeForm.formId}`;

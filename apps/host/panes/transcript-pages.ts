@@ -104,9 +104,9 @@ export interface SettledTurns {
   inherited: Map<string, string>;
   observedEnd: number;
   fold: MetadataFold;
-  piAgentDir?: string | null;
+  piAgentDir?: string | null | undefined;
   /** the version of the catalogs the windows were resolved in (pi's agent dir, Command Code's catalog) */
-  catalogs?: string;
+  catalogs?: string | undefined;
 }
 
 function rememberPage<T extends { source: RecognizedConversation["source"] }>(map: Map<string, T>, key: string, value: T, limit: number): void {
@@ -270,9 +270,9 @@ export interface LiveTranscriptTurn {
   metadata: ConversationMetadata;
   fold: MetadataFold;
   /** the catalogs a pi window was looked up in: another dir, or an edited catalog, answers another window */
-  piAgentDir?: string | null;
-  catalogs?: string;
-  subagents?: { ids: Set<string>; details: Map<string, SubagentDetail> };
+  piAgentDir?: string | null | undefined;
+  catalogs?: string | undefined;
+  subagents?: { ids: Set<string>; details: Map<string, SubagentDetail> } | undefined;
 }
 const LIVE_TURN_ENTRIES = 8;
 const LIVE_TURN_BYTES = 2 * TRANSCRIPT_WINDOW_BYTES;

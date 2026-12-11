@@ -26,7 +26,7 @@ export interface ClaudeBranch {
   ends: Map<string, number>;
   answers: number[];
   forks: [number, number][];
-  echo?: { range: [number, number]; line: Set<string> };
+  echo?: { range: [number, number]; line: Set<string> } | undefined;
 }
 
 export function claudeForks(branch: ClaudeBranch): [number, number][] {

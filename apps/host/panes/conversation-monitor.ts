@@ -30,7 +30,7 @@ function fileIdentity(path: string): string {
 export class ConversationMonitor {
   private readonly panes = new Map<string, WatchedConversation>();
   private readonly salt = randomUUID();
-  private timer?: ReturnType<typeof setInterval>;
+  private timer?: ReturnType<typeof setInterval> | undefined;
   private snapshot: Promise<SessionSnapshot> | null = null;
   private stopped = false;
 

@@ -38,7 +38,7 @@ const CMD_SESSION_DIRECTORY = "ovis";
 
 type CmdTranscriptOptions = {
   agent?: Awaited<ReturnType<typeof agentGet>> | null;
-  processes?: readonly PaneProcessInfoProcess[];
+  processes?: readonly PaneProcessInfoProcess[] | undefined;
   told?: ToldSession | null;
 };
 

@@ -709,7 +709,7 @@ export interface OpenCodePromptEntry {
   available: boolean;
   /** the permission requests the latest read listed (null: none read), so an older read finishing later shows none it no longer lists */
   permissions?: OpenCodePermissionRequest[] | null;
-  draft?: OpenCodeFormDraft;
+  draft?: OpenCodeFormDraft | undefined;
   revision: number;
   issued: number;
   applied: number;

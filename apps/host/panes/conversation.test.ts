@@ -405,7 +405,7 @@ describe("Devin pane identity", () => {
     expect(devinSessionForPane(pane, [pane, shell], ["/bin/devin", "--resume=two"])).toBe("two");
     expect(() => devinSessionForPane(reported, [reported], ["/bin/devin", "--resume", "two"])).toThrow(ConversationUnavailable);
     expect(() => devinSessionForPane(reported, [reported], ["/bin/devin", "--resume=one", "-r", "two"])).toThrow(ConversationUnavailable);
-    expect(() => devinSessionForPane(reported, [reported, { ...peer, agent_session: reported.agent_session }], ["/bin/devin"])).toThrow(ConversationUnavailable);
+    expect(() => devinSessionForPane(reported, [reported, { ...peer, agent_session: reported.agent_session ?? null }], ["/bin/devin"])).toThrow(ConversationUnavailable);
     expect(() => devinSessionForPane(pane, [pane], ["/bin/devin", "--", "--resume", "one"])).toThrow(ConversationUnavailable);
     expect(() => devinSessionForPane(pane, [pane], ["/bin/devin", "--resume"])).toThrow(ConversationUnavailable);
   });
@@ -529,7 +529,7 @@ describe("Devin pane identity", () => {
       mockedProcesses = [{ argv: ["/usr/bin/vim", "/usr/local/bin/devin"] }];
       await expect(paneConversation(pane.pane_id, undefined, {}, dbPath)).rejects.toThrow(ConversationUnavailable);
       mockedProcesses = [{ argv: ["/usr/local/bin/devin"] }];
-      mockedPanes = [{ ...pane, agent_session: undefined }];
+      mockedPanes = [{ ...pane, agent_session: null }];
       await expect(paneConversation(pane.pane_id, undefined, {}, dbPath)).rejects.toMatchObject({ name: "ConversationUnavailable", message: "no_session_id" });
       mockedProcesses = [{ argv: ["/usr/local/bin/devin", "--resume=one"] }];
       expect((await paneConversation(pane.pane_id, undefined, {}, dbPath)).turns).toEqual(answer.turns);

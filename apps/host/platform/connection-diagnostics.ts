@@ -34,7 +34,7 @@ export function transportFailureCode(code: string): TransportCode | null {
 interface Fields {
   /** A code-owned operation name, never a URL, pane ID, target, or error message. */
   operation: string;
-  request_id?: string;
+  request_id?: string | undefined;
   machine_id?: string;
   elapsed_ms?: number;
   connect_ms?: number;

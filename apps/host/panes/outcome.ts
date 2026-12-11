@@ -26,13 +26,13 @@ export interface CommandSend {
   readonly invocations: readonly CommandInvocation[];
   resultEchoes?: Readonly<Record<string, number | null>>;
   resultEchoLimit?: Readonly<Record<string, number | null>>;
-  outcome?: CommandOutcome;
+  outcome?: CommandOutcome | undefined;
   readonly note?: string;
   readonly unattached?: readonly string[];
   /** Runtime non-catalog case that needs the terminal (e.g. an OpenCode `@skill` not attached, or omp `/btw`). */
   readonly terminalRequired?: true;
   countedCut?: boolean;
-  dialogId?: string;
+  dialogId?: string | undefined;
   dialogObserved?: true;
   closedAt?: number;
   transcriptClosedAt?: number;
@@ -40,8 +40,8 @@ export interface CommandSend {
   transcriptEcho?: number;
   transcriptEvidence?: { readonly offset: number; readonly at: number };
   transcriptAmbiguous?: true;
-  waitingSince?: number;
-  settled?: { screen: string; since: number };
+  waitingSince?: number | undefined;
+  settled?: { screen: string; since: number } | undefined;
 }
 
 export function commandInvocations(agent: string, text: string, commands: readonly SlashCommand[]): CommandInvocation[] {
@@ -83,16 +83,16 @@ export function commandInvocations(agent: string, text: string, commands: readon
 
 export interface OutcomeObservation {
   readonly now: number;
-  readonly nextAt?: number;
-  readonly screen?: string;
-  readonly resultScreen?: string;
-  readonly top?: number;
-  readonly transcript?: string | readonly CommandTranscriptRecord[];
-  readonly transcriptAt?: number;
+  readonly nextAt?: number | undefined;
+  readonly screen?: string | undefined;
+  readonly resultScreen?: string | undefined;
+  readonly top?: number | undefined;
+  readonly transcript?: string | readonly CommandTranscriptRecord[] | undefined;
+  readonly transcriptAt?: number | undefined;
   readonly readers?: readonly DialogReader[];
-  readonly dialog?: { readonly id: string; readonly reader: string };
-  readonly waitingSince?: number;
-  readonly settledSince?: number;
+  readonly dialog?: { readonly id: string; readonly reader: string } | undefined;
+  readonly waitingSince?: number | undefined;
+  readonly settledSince?: number | undefined;
   /** `named`: the agent named this very command (its hook), so a later send does not cut it off, only the window */
   readonly evidence?: { readonly kind: "dialog" | "native" | "side-store"; readonly at: number; readonly catalogChanged?: true; readonly named?: true };
 }

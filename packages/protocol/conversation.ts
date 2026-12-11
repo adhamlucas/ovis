@@ -108,7 +108,7 @@ export interface ConversationMetadata {
    * How much of the model's context the last request filled, in tokens; absent until a
    * response reports its usage. `window` is null when the transcript does not say it.
    */
-  context?: PaneContext;
+  context?: PaneContext | undefined;
   /**
    * The provider the conversation runs at, as omp, omo, gjc and pi name it (`anthropic`,
    * `openai-codex`): set by a model change and by each answer, absent when none is named.

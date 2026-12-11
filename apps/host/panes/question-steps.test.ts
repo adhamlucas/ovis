@@ -336,7 +336,7 @@ async function card(): Promise<InteractivePrompt> {
   return prompt!;
 }
 
-async function move(promptId: string, action: Omit<PromptAnswer, "pane_id" | "prompt_id">, options: PromptRequestOptions = {}): Promise<{ status: number; code?: string }> {
+async function move(promptId: string, action: Omit<PromptAnswer, "pane_id" | "prompt_id">, options: PromptRequestOptions = {}): Promise<{ status: number; code?: string | undefined }> {
   const url = new URL("http://127.0.0.1/api/pane/prompt/answer");
   const response = (await handlePromptRequest(new Request(url, { method: "POST", body: JSON.stringify({ pane_id: "p_1", prompt_id: promptId, ...action }) }), url, options))!;
   const body = await response.json() as { error?: { code: string } };

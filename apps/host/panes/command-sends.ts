@@ -36,7 +36,7 @@ type PaneCommandSend = CommandSend & {
      * The agent herdr named for the pane when the send was made: herdr names an OmO pane `pi`, and a session it
      * reports there is labelled so, never `omo`. An unmatched send adopts a session under this label too.
      */
-    readonly label?: string | null;
+    readonly label?: string | null | undefined;
     /**
      * The identity herdr still reported from an earlier process when this send went to a later one (a restarted
      * Claude Code keeps its old session id until its first turn): the send waits for its own session, as one sent
@@ -44,7 +44,7 @@ type PaneCommandSend = CommandSend & {
      * later Chat session change.
      */
     stale?: string;
-    binding?: Promise<void>;
+    binding?: Promise<void> | undefined;
     misses?: number;
     replaced?: true;
   };

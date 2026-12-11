@@ -192,7 +192,7 @@ export class AgentTaskStatus {
     const known = this.panes.get(reported.pane_id);
     // herdr naming no session for a grok pane names no other one: the session known for it stands, and
     // the pane is asked for by that one (as herdr reports it, with no id, it is never found)
-    const pane = agent === "grok" && reported.agent_session == null && known?.agent === agent ? { ...reported, agent_session: known.pane.agent_session } : reported;
+    const pane = agent === "grok" && reported.agent_session == null && known?.agent === agent ? { ...reported, agent_session: known.pane.agent_session ?? null } : reported;
     const session = sessionOf(pane);
     const recent = known === undefined ? spaced && this.failedLately(pane.pane_id, agent, session) : known.agent === agent && sessionOf(known.pane) === session && !this.stale(pane.pane_id);
     // a lookup in flight is squared with this snapshot first, even for a pane known lately: it may be for another session

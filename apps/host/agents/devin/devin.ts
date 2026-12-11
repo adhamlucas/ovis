@@ -45,8 +45,8 @@ const nodeCursor = (value: string | undefined, id: string, epoch: string, revisi
 };
 
 export interface DevinPageOptions {
-  before?: string; since?: string; from?: string; limit?: number;
-  prompts?: number;
+  before?: string | undefined; since?: string | undefined; from?: string | undefined; limit?: number;
+  prompts?: number | undefined;
 }
 export interface DevinPage {
   source: "devin-transcript";

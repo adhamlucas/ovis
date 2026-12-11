@@ -220,7 +220,7 @@ export async function captureAgentCommand(executable: string, args: readonly str
   if (signal?.aborted) return { stdout: "", stderr: "", exitCode: null, timedOut: false };
   const { cmd, windowsVerbatimArguments } = versionSpawn(executable, args);
   const env = path === undefined && extra === undefined ? undefined : { ...process.env, ...(path === undefined ? {} : { PATH: path }), ...extra };
-  const child = Bun.spawn(cmd, { stdin: stdin === undefined ? "ignore" : new TextEncoder().encode(stdin), stdout: "pipe", stderr: "pipe", detached: process.platform !== "win32", windowsVerbatimArguments, windowsHide: true, env, ...(cwd === undefined ? {} : { cwd }) });
+  const child = Bun.spawn(cmd, { stdin: stdin === undefined ? "ignore" : new TextEncoder().encode(stdin), stdout: "pipe", stderr: "pipe", detached: process.platform !== "win32", windowsVerbatimArguments, windowsHide: true, ...(env === undefined ? {} : { env }), ...(cwd === undefined ? {} : { cwd }) });
   let timedOut = false;
   let stopReading!: () => void;
   const stop = new Promise<void>((resolve) => { stopReading = resolve; });

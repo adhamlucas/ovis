@@ -470,8 +470,8 @@ export function claudeImages(uuid: unknown, blocks: readonly unknown[], ...at: n
 }
 
 interface ClaudeTranscriptOptions {
-  subagents?: ReadonlyMap<string, SubagentDetail>;
-  noticed?: Set<string>;
+  subagents?: ReadonlyMap<string, SubagentDetail> | undefined;
+  noticed?: Set<string> | undefined;
 }
 
 interface ClaudeParseState {

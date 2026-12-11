@@ -514,7 +514,7 @@ export async function copilotTranscriptPath(pane: HerdrPane, panes: readonly Her
 
 export type ResolvedTranscript =
   | ({ path: string; codexHome?: string; agy?: AgyStore; piAgentDir?: string | null; ompBlobs?: string | null;
-    ompFile?: string;
+    ompFile?: string | undefined;
     piFile?: string;
     gjcFile?: string;
     omoFile?: string;
@@ -750,7 +750,7 @@ export async function paneTranscript(paneId: string, codexHome?: string, snapsho
 }
 const REMEMBERED_BRANCHES = 8;
 
-export async function readCommandTranscript(paneId: string, codexHome?: string, look: { snapshot?: SessionSnapshot; processes?: KnownProcesses } = {}): Promise<CommandTranscript | null> {
+export async function readCommandTranscript(paneId: string, codexHome?: string, look: { snapshot?: SessionSnapshot | undefined; processes?: KnownProcesses | undefined } = {}): Promise<CommandTranscript | null> {
   const resolved = await paneTranscript(paneId, codexHome, look.snapshot, undefined, undefined, undefined, undefined, undefined, look.processes);
   const { source, path } = resolved;
   if (source !== "claude-transcript" && source !== "codex-transcript" && source !== "pi-transcript"

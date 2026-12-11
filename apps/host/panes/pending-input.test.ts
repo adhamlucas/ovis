@@ -45,7 +45,7 @@ describe("pending target identity", () => {
 function fixture() {
   let now = 1_000;
   let id = 0;
-  const receipts: Array<{ owner: string; pane: string; messages: unknown[]; removed?: unknown[] }> = [];
+  const receipts: Array<{ owner: string; pane: string; messages: unknown[]; removed?: unknown[] | undefined }> = [];
   const queue = new PendingInputs<string, string>((owner, pane, messages, removed) => receipts.push({ owner, pane, messages, removed }), () => now, 100, () => `pending-${++id}`);
   const enqueue = (request: number, owner = "a", pane = "p1", text = `message ${request}`) => queue.enqueue(owner, pane, request, text, "lease", { agent: "claude", terminalId: "t1", session: null });
   return { queue, receipts, enqueue, advance: (ms: number) => { now += ms; queue.expire(); } };

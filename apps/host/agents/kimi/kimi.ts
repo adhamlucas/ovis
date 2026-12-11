@@ -337,7 +337,7 @@ export function kimiWireForWindowsProcesses(paneId: string, shellPid: number, ro
 export async function kimiTranscriptForPane(
   pane: HerdrPane,
   home = homedir(),
-  options: { fresh?: boolean; freshAfter?: number } = {},
+  options: { fresh?: boolean; freshAfter?: number | undefined } = {},
 ): Promise<{ path: string; owner: string | null } | null> {
   const info = await paneProcessInfo(pane.pane_id).catch(() => null);
   if (!info) return null;

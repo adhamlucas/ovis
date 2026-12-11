@@ -349,7 +349,7 @@ export function pageStart(rows: Iterable<RowMeta>, floor: number, widen: boolean
   return floor;
 }
 
-export type OpencodePage = { before?: string; since?: string; from?: string; prompts?: number };
+export type OpencodePage = { before?: string | undefined; since?: string | undefined; from?: string | undefined; prompts?: number | undefined };
 
 function pagePrompts(page: OpencodePage): number {
   const asked = page.prompts;

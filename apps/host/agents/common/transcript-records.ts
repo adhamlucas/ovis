@@ -416,7 +416,7 @@ export interface TranscriptParser {
  * those omp keeps in that blob store. `callIds`: each tool part carries its call's own id (gjc, whose
  * rewrites the chat matches by it). `omoAskIds`: open OmO ask ids carried across a session, enabling
  * OmO late-answer frame stripping and user-word resolution only for `omo-transcript` reads. */
-type OmpTranscriptOptions = { images?: boolean; blobs?: string | null; callIds?: boolean; taskTitles?: Map<string, string>; omoAskIds?: Map<string, OmoAskState> };
+type OmpTranscriptOptions = { images?: boolean; blobs?: string | null; callIds?: boolean; taskTitles?: Map<string, string> | undefined; omoAskIds?: Map<string, OmoAskState> };
 
 interface OmpParseState {
   turns: ConversationTurn[];

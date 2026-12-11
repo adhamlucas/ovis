@@ -157,7 +157,7 @@ export type RecognizedConversation = {
    * can reach; absent for every agent that keeps no entry tree. pi moves its leaf without writing
    * anything, so the chat would otherwise drop those turns with no sign they were ever there.
    */
-  abandoned?: { count: number; branches: number; summary: string | null };
+  abandoned?: { count: number; branches: number; summary: string | null } | undefined;
   transcript_bytes?: number;
   history_id: string;
   version: string;
@@ -172,8 +172,8 @@ export function answerVersion(key: string, signature: string): string {
 }
 
 export type ConversationPage = {
-  before?: string; since?: string; from?: string; history_id?: string;
-  prompts?: number;
+  before?: string | undefined; since?: string | undefined; from?: string | undefined; history_id?: string;
+  prompts?: number | undefined;
 };
 
 /**

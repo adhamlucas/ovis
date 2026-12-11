@@ -4770,22 +4770,22 @@ describe("Codex's model lists", () => {
 
 describe("an answer and the menu it was made for", () => {
   interface Pane {
-    agent: string; status: string; screen: string; sent: string[]; onSent?: (sent: string) => void;
+    agent: string; status: string; screen: string; sent: string[]; onSent?: ((sent: string) => void) | undefined;
     cwd?: string; rollout?: string;
     readDelay?: number;
-    onRead?: () => void;
+    onRead?: (() => void) | undefined;
     nextReadFails?: boolean;
     agentUnanswered?: boolean;
     /** what an ANSI read shows instead of `screen`: the pane's viewport, scrolled off its live screen */
     viewport?: string;
     visibleScreen?: string;
-    nextRead?: { text: string; delay: number };
-    replyLostOn?: string;
-    holdSend?: Promise<unknown>;
-    holdRead?: Promise<unknown>;
-    onReadHeld?: () => void;
+    nextRead?: { text: string; delay: number } | undefined;
+    replyLostOn?: string | undefined;
+    holdSend?: Promise<unknown> | undefined;
+    holdRead?: Promise<unknown> | undefined;
+    onReadHeld?: (() => void) | undefined;
     more?: number;
-    nextSnapshotDelay?: number;
+    nextSnapshotDelay?: number | undefined;
     root: string;
     omo?: { pid: number; path: string; live: boolean };
     /** an omp pane's omp is stopped behind its shell: herdr still names the pane omp, its foreground is the shell */
@@ -4796,7 +4796,7 @@ describe("an answer and the menu it was made for", () => {
     hermesStopped?: boolean;
     hermesArgv?: readonly string[];
     /** told of each look at the pane's foreground (pane.process_info), before it is answered */
-    onProcessInfo?: () => void;
+    onProcessInfo?: (() => void) | undefined;
   }
 
   async function withPane(agent: string, status: string, screen: string, run: (pane: Pane) => Promise<void>): Promise<void> {
@@ -4879,9 +4879,9 @@ describe("an answer and the menu it was made for", () => {
     return ((await (await handlePromptRequest(new Request(url), url, { codexHome }))!.json()) as { prompt: InteractivePrompt | null }).prompt;
   }
 
-  async function answer(promptId: string, choice: { option_index?: number; option_indices?: number[]; custom_text?: string; step_back?: boolean; step_index?: number }, more: { signal?: AbortSignal; codexHome?: string; beforeKey?: () => Promise<void> } = {}): Promise<{ status: number; code?: string }> {
+  async function answer(promptId: string, choice: { option_index?: number; option_indices?: number[]; custom_text?: string; step_back?: boolean; step_index?: number }, more: { signal?: AbortSignal; codexHome?: string; beforeKey?: () => Promise<void> } = {}): Promise<{ status: number; code?: string | undefined }> {
     const url = new URL("http://127.0.0.1/api/pane/prompt/answer");
-    const response = (await handlePromptRequest(new Request(url, { method: "POST", signal: more.signal, body: JSON.stringify({ pane_id: "p_1", prompt_id: promptId, ...choice }) }), url, { codexHome: more.codexHome, ...(more.beforeKey ? { beforeKey: more.beforeKey } : {}) }))!;
+    const response = (await handlePromptRequest(new Request(url, { method: "POST", signal: more.signal ?? null, body: JSON.stringify({ pane_id: "p_1", prompt_id: promptId, ...choice }) }), url, { codexHome: more.codexHome, ...(more.beforeKey ? { beforeKey: more.beforeKey } : {}) }))!;
     const body = await response.json() as { error?: { code: string } };
     return { status: response.status, code: body.error?.code };
   }

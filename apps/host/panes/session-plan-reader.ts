@@ -58,7 +58,7 @@ interface ClaudeChain {
   since: Set<string | null> | null;
   forked: { context?: ConversationMetadata["context"] } | null;
   last: string | null;
-  echo?: { line: Set<string>; forked: { context?: ConversationMetadata["context"] }; figures: Figure[] };
+  echo?: { line: Set<string>; forked: { context?: ConversationMetadata["context"] }; figures: Figure[] } | undefined;
   count: number;
   places: Map<string, number>;
   figures: Figure[];

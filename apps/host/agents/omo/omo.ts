@@ -168,7 +168,7 @@ export function omoAgentDir(environ: readonly string[] | null, home: string, cwd
  * say — a custom identity cannot be verified without it. A pane cwd goes stale the
  * moment a process moves, so it must never override either process-specific source.
  */
-function processCwd(process: { pid: number; cwd?: string | null }, cwd: string): string {
+function processCwd(process: { pid: number; cwd?: string | null | undefined }, cwd: string): string {
   if (typeof process.cwd === "string" && process.cwd) return process.cwd;
   try { return readlinkSync(`/proc/${process.pid}/cwd`); } catch { return cwd; }
 }
@@ -188,7 +188,7 @@ function processCwd(process: { pid: number; cwd?: string | null }, cwd: string):
  *   the model it runs.
  */
 export function omoProcessIdentity(
-  process: { pid: number; argv?: string[] | null | undefined; cwd?: string | null },
+  process: { pid: number; argv?: string[] | null | undefined; cwd?: string | null | undefined },
   cwd: string,
   home: string,
   environOf: (pid: number) => readonly string[] | null = processEnviron,

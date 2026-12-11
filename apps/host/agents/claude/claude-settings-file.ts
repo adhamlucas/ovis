@@ -172,7 +172,7 @@ export function settingsFile(json: string, dir: string = claudeSettingsDir(), su
  * claude.cmd takes it intact, and only an npm install's PowerShell shim would lose it, so a full
  * disk or a folder that cannot be made must not fail every launch.
  */
-export function agentStartArgs(kind: string, args: string[], options: { platform?: string; dir?: string } = {}): string[] {
+export function agentStartArgs(kind: string, args: string[], options: { platform?: string | undefined; dir?: string | undefined } = {}): string[] {
   if ((options.platform ?? process.platform) !== "win32" || kind !== "claude") return args;
   try {
     return settingsFileArgs(args, (json) => settingsFile(json, options.dir));
