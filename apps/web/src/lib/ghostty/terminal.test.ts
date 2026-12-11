@@ -1,6 +1,7 @@
 import { afterEach, expect, jest, test } from "bun:test";
 import { GhosttyTerminal } from "./terminal.ts";
 import { GhosttyVt } from "./vt.ts";
+import { NO_PREDICTION, type PredictionPatch, type PredictStatus } from "../terminalInput/predict.ts";
 import { dispatch, fixture } from "../terminalInput/testDom.test.ts";
 
 interface MinimalEl {
@@ -53,7 +54,7 @@ async function framedTerminal(cols: number, rows: number, { holds = false } = {}
     vt.frame((y, runs) => { shown[y] = runs.flatMap((run) => run.cells.map((cell) => cell.text)).join("").trim(); });
     return shown.filter((row) => row.length > 0).length;
   };
-  priv.renderer = { draw: () => { drawn.push({ t: performance.now(), filled: holds ? framed() : filled() }); return true; }, shift() {}, fit() {}, restyle() {}, dispose() {} };
+  priv.renderer = { draw: () => { drawn.push({ t: performance.now(), filled: holds ? framed() : filled() }); return true; }, setPatch() {}, shift() {}, fit() {}, restyle() {}, dispose() {} };
   priv.pending = false;
   const start = performance.now();
   return {
@@ -398,15 +399,15 @@ test("a frame drawn for the native scroller tells the input layer it was drawn, 
   const drawn = jest.fn();
   const priv = term as unknown as {
     vt: GhosttyVt;
-    renderer: { drawNative(): boolean; shift(): void; dispose(): void };
-    inputLayer: { drawn(): void; dispose(): void };
+    renderer: { drawNative(): boolean; setPatch(): void; shift(): void; dispose(): void };
+    inputLayer: { drawn(): void; predictFrame(): PredictionPatch; predictionStatus(): PredictStatus; dispose(): void };
     nativeScrollOn: boolean;
     written: boolean;
     draw(): void;
   };
   priv.vt = vt;
-  priv.renderer = { drawNative: () => true, shift() {}, dispose() {} };
-  priv.inputLayer = { drawn, dispose() {} };
+  priv.renderer = { drawNative: () => true, setPatch() {}, shift() {}, dispose() {} };
+  priv.inputLayer = { drawn, predictFrame: () => NO_PREDICTION, predictionStatus: () => "off", dispose() {} };
   priv.nativeScrollOn = true;
   vt.write("\uc548");
   priv.written = true;

@@ -398,6 +398,99 @@ test("toggling native scroll off on mouse-mode entry repaints the primary screen
   }
 });
 
+test("the native scroller drops a guess from its rows once the view leaves the bottom, with no output to draw", async () => {
+  Object.defineProperty(globalThis, "document", { configurable: true, value: { createElement: (tag: string) => makeElement(tag) } });
+  const vt = await GhosttyVt.create(20, 4);
+  try {
+    vt.resize(20, 4, 8, 16);
+    vt.setScrollback(1_000_000);
+    const screen = makeElement("div");
+    const renderer = createRowsRenderer(screen as unknown as HTMLElement, vt, () => ({ fontFamily: "monospace", fontSize: 13, minimumContrastRatio: 4.5 }));
+    renderer.fit(20, 4, 8, 16);
+    renderer.setNativeScroll(true);
+    vt.write("1\r\n2\r\n3\r\n4\r\n5\r\n6\r\n$ l");
+    const textLayer = screen.children[0]!.children[1]!;
+    const mounted = () => textLayer.children.map((row) => row.innerHTML).join("");
+    renderer.setPatch({ rows: new Map([[3, [{ x: 3, text: "Q" }]]]), cursor: { x: 4, y: 3 } }, true);
+    renderer.drawNative(() => null, true, false, { baseY: vt.history().scrollback, fromBottom: 0, subRow: 0, hadOutput: true, syncScrollTop: true });
+    expect(mounted()).toContain("ghostty-predicted");
+
+    vt.scrollFromBottom(1);
+    renderer.syncNativeScroll(false, 0, true);
+    expect(mounted()).not.toContain("ghostty-predicted");
+    expect(mounted().replace(/<[^>]*>/g, "")).not.toContain("lQ");
+
+    // output that grew the history came before the scroll, with no draw between: the line painted is cleaned, not its new index
+    vt.scrollFromBottom(0);
+    renderer.setPatch({ rows: new Map([[3, [{ x: 3, text: "Q" }]]]), cursor: { x: 4, y: 3 } }, true);
+    renderer.drawNative(() => null, true, false, { baseY: vt.history().scrollback, fromBottom: 0, subRow: 0, hadOutput: true, syncScrollTop: true });
+    expect(mounted()).toContain("ghostty-predicted");
+    vt.write("\r\nmore");
+    vt.scrollFromBottom(1);
+    renderer.syncNativeScroll(false, 0, true);
+    expect(mounted()).not.toContain("ghostty-predicted");
+    renderer.dispose();
+  } finally {
+    vt.dispose();
+  }
+});
+
+test("a guess painted by the full repaint after native scrolling turns off is erased when it goes", async () => {
+  Object.defineProperty(globalThis, "document", { configurable: true, value: { createElement: (tag: string) => makeElement(tag) } });
+  const vt = await GhosttyVt.create(20, 4);
+  try {
+    vt.resize(20, 4, 8, 16);
+    vt.setScrollback(1_000_000);
+    const screen = makeElement("div");
+    const renderer = createRowsRenderer(screen as unknown as HTMLElement, vt, () => ({ fontFamily: "monospace", fontSize: 13, minimumContrastRatio: 4.5 }));
+    renderer.fit(20, 4, 8, 16);
+    renderer.setNativeScroll(true);
+    vt.write("$ l");
+    renderer.drawNative(() => null, true, false, { baseY: 0, fromBottom: 0, subRow: 0, hadOutput: true, syncScrollTop: true });
+    const textLayer = screen.children[0]!.children[1]!;
+    const first = () => (textLayer.children.find((row) => row.className === "ghostty-row")?.innerHTML ?? "").replace(/<[^>]*>/g, "").trimEnd();
+    // a program turns mouse reporting on: the rows are painted again in full, the guess with them
+    renderer.setPatch({ rows: new Map([[0, [{ x: 3, text: "s" }]]]), cursor: { x: 4, y: 0 } }, true);
+    renderer.setNativeScroll(false);
+    renderer.draw(() => null, true, false);
+    expect(first()).toBe("$ ls");
+    renderer.setPatch({ rows: new Map(), cursor: null }, true);
+    renderer.draw(() => null, true, false);
+    expect(first()).toBe("$ l");
+    renderer.dispose();
+  } finally {
+    vt.dispose();
+  }
+});
+
+test("a view scrolled part of a row off the bottom drops a guess at once and draws none", async () => {
+  Object.defineProperty(globalThis, "document", { configurable: true, value: { createElement: (tag: string) => makeElement(tag) } });
+  const vt = await GhosttyVt.create(20, 4);
+  try {
+    vt.resize(20, 4, 8, 16);
+    vt.setScrollback(1_000_000);
+    const screen = makeElement("div");
+    const renderer = createRowsRenderer(screen as unknown as HTMLElement, vt, () => ({ fontFamily: "monospace", fontSize: 13, minimumContrastRatio: 4.5 }));
+    renderer.fit(20, 4, 8, 16);
+    renderer.setNativeScroll(true);
+    vt.write("1\r\n2\r\n3\r\n4\r\n5\r\n6\r\n$ l");
+    const textLayer = screen.children[0]!.children[1]!;
+    const mounted = () => textLayer.children.map((row) => row.innerHTML).join("");
+    const patch = { rows: new Map([[3, [{ x: 3, text: "Q" }]]]), cursor: { x: 4, y: 3 } };
+    renderer.setPatch(patch, true);
+    renderer.drawNative(() => null, true, false, { baseY: vt.history().scrollback, fromBottom: 0, subRow: 0, hadOutput: true, syncScrollTop: true });
+    expect(mounted()).toContain("ghostty-predicted");
+    renderer.syncNativeScroll(true, 8, false);
+    expect(mounted()).not.toContain("ghostty-predicted");
+    renderer.setPatch(patch, true);
+    renderer.drawNative(() => null, true, false, { baseY: vt.history().scrollback, fromBottom: 0, subRow: 8, hadOutput: false, syncScrollTop: false });
+    expect(mounted()).not.toContain("ghostty-predicted");
+    renderer.dispose();
+  } finally {
+    vt.dispose();
+  }
+});
+
 test("resetNative clears previous pane text in native mode when no subsequent output arrives", async () => {
   Object.defineProperty(globalThis, "document", {
     configurable: true,
@@ -514,6 +607,56 @@ test("the cursor stays on its row while a legacy view scrolled back still shows 
     renderer.draw(() => null, false, false);
     expect(cursor.style["display"]).toBe("block");
     expect(cursor.style["top"]).toBe("32px");
+    renderer.dispose();
+  } finally {
+    vt.dispose();
+  }
+});
+
+test("a predicted patch paints its cells in the row's own style with the marker, the cursor where it puts it, and tells a screen reader only the row's own text", async () => {
+  Object.defineProperty(globalThis, "document", { configurable: true, value: { createElement: (tag: string) => makeElement(tag) } });
+  const vt = await GhosttyVt.create(20, 3);
+  try {
+    vt.resize(20, 3, 8, 16);
+    const screen = makeElement("div");
+    const renderer = createRowsRenderer(screen as unknown as HTMLElement, vt, () => ({ fontFamily: "monospace", fontSize: 13, minimumContrastRatio: 4.5 }));
+    renderer.fit(20, 3, 8, 16);
+    renderer.draw(() => null, true, true);
+    const [row] = screen.children[0]!.children[1]!.children;
+    const cursor = screen.children[0]!.children[3]!;
+    const announcer = screen.children[0]!.children[4]!;
+    const predicted = () => [...row!.innerHTML.matchAll(/<span class="ghostty-predicted" style="([^"]*)">([^<]*)<\/span>/g)].map((m) => ({ style: m[1]!, text: m[2]! }));
+    const shown = () => row!.innerHTML.replace(/<[^>]*>/g, "").trimEnd();
+
+    // a highlighted field: the predicted cell takes the background of the cell it covers
+    vt.write("$ \x1b[48;2;17;34;51ml   \x1b[m\x1b[3D");
+    renderer.setPatch({ rows: new Map([[0, [{ x: 3, text: "s" }]]]), cursor: { x: 4, y: 0 } }, true);
+    expect(renderer.draw(() => null, true, true)).toBe(true);
+    expect(shown()).toBe("$ ls");
+    expect(predicted()).toEqual([{ style: expect.stringContaining("background:#112233"), text: "s" }]);
+    expect(predicted()[0]!.style).toContain("left:calc(var(--ghostty-cw)*3)");
+    expect(cursor.style["left"]).toBe("32px");
+    expect(announcer.textContent).toBe("$ l");
+
+    // the patch alone changed: the row is drawn again although libghostty reports nothing new
+    renderer.setPatch({ rows: new Map(), cursor: null }, true);
+    expect(renderer.draw(() => null, true, true)).toBe(true);
+    expect([shown(), predicted()]).toEqual(["$ l", []]);
+    expect(cursor.style["left"]).toBe("24px");
+    expect(renderer.draw(() => null, true, true)).toBe(false);
+
+    // with the marker off, a predicted cell is drawn as the row's own text
+    renderer.setPatch({ rows: new Map([[0, [{ x: 3, text: "s" }]]]), cursor: { x: 4, y: 0 } }, false);
+    renderer.draw(() => null, true, true);
+    expect([shown(), predicted()]).toEqual(["$ ls", []]);
+
+    // a wide glyph's trailing column takes no guess
+    renderer.setPatch({ rows: new Map(), cursor: null }, true);
+    vt.write("\r\x1b[K$ \u3042");
+    renderer.draw(() => null, true, true);
+    renderer.setPatch({ rows: new Map([[0, [{ x: 3, text: "q" }]]]), cursor: null }, true);
+    renderer.draw(() => null, true, true);
+    expect([shown(), predicted()]).toEqual(["$ \u3042", []]);
     renderer.dispose();
   } finally {
     vt.dispose();

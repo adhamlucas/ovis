@@ -8,6 +8,8 @@ import { dimmedColor, readableColor } from "../terminalFold.ts";
 import { isBoxGlyph } from "../terminalBoxGlyphs.ts";
 import { STYLE_BOLD, STYLE_FAINT, STYLE_INVERSE, STYLE_INVISIBLE, STYLE_ITALIC, STYLE_STRIKE, STYLE_UNDERLINE_MASK, type GhosttyColors, type GhosttyImage, type GhosttyRun, type GhosttyVt } from "./vt.ts";
 import { createNativeScroller, type NativeScrollSync } from "./nativeScroller.ts";
+import { NO_PREDICTION, type PredictedCell, type PredictionPatch } from "../terminalInput/predict.ts";
+import type { GhosttyRunCell } from "../../../../../packages/ghostty-wasm/types.ts";
 
 const NEEDS_HTML_ESCAPE = /[&<>"]/;
 const escapeHtml = (s: string): string =>
@@ -60,6 +62,44 @@ export interface RendererStyle {
   minimumContrastRatio: number;
 }
 
+/** a run as drawn: `predicted` marks typing drawn ahead of its echo (terminalInput/predict.ts), underlined by PaneTerminal.css */
+type DrawnRun = GhosttyRun & { readonly predicted?: true };
+const PLAIN = { fg: null, bg: null, flags: 0 } as const;
+
+/**
+ * `runs` with the guessed cells in place of the cells under them, each in the style of the cell it covers (a blank
+ * cell's where no run covers it), so a guess looks like the echo that replaces it; `mark` sets them apart.
+ */
+function withGuesses(runs: readonly GhosttyRun[], guesses: readonly PredictedCell[], mark: boolean): DrawnRun[] {
+  const left = new Map(guesses.map((cell) => [cell.x, cell.text]));
+  const cells: { x: number; style: Omit<GhosttyRun, "x" | "cells">; cell: GhosttyRunCell; guessed: boolean }[] = [];
+  for (const run of runs) {
+    let x = run.x;
+    for (const cell of run.cells) {
+      const text = left.get(x);
+      left.delete(x);
+      // a wide glyph's trailing column is the glyph's own: no guess is painted over its right half
+      if (cell.wide) left.delete(x + 1);
+      cells.push(text === undefined ? { x, style: run, cell, guessed: false } : { x, style: run, cell: { text, wide: false }, guessed: mark });
+      x += cell.wide ? 2 : 1;
+    }
+  }
+  for (const [x, text] of left) cells.push({ x, style: PLAIN, cell: { text, wide: false }, guessed: mark });
+  cells.sort((a, b) => a.x - b.x);
+  const out: DrawnRun[] = [];
+  let end = -1;
+  for (const { x, style, cell, guessed } of cells) {
+    const last = out[out.length - 1];
+    if (last && end === x && last.fg === style.fg && last.bg === style.bg && last.flags === style.flags && (last.predicted === true) === guessed) {
+      (last.cells as GhosttyRunCell[]).push(cell);
+    } else {
+      out.push({ x, fg: style.fg, bg: style.bg, flags: style.flags, cells: [cell], ...(guessed ? { predicted: true as const } : {}) });
+    }
+    end = x + (cell.wide ? 2 : 1);
+  }
+  return out;
+}
+
 /** the columns of view row `y` a selection covers, end excluded, or null */
 export type RowSelection = (y: number) => readonly [number, number] | null;
 
@@ -102,6 +142,11 @@ export interface RowsRenderer {
   ): boolean;
   /** Updates cursor, Kitty image overlays, and fractional sub-row transforms on native scroll events. */
   syncNativeScroll(atBottom: boolean, subRow: number, rowChanged: boolean): void;
+  /**
+   * typing drawn ahead of its echo over the rows, and the cursor where it leaves it: the next draw paints the rows whose
+   * guesses changed, even with nothing new from libghostty. A screen reader is told the rows' own text only.
+   */
+  setPatch(patch: PredictionPatch, mark: boolean): void;
   /** draws rows whose selected columns changed, the text being the same */
   redrawSelection(selection: RowSelection): void;
   /**
@@ -150,6 +195,17 @@ export function createRowsRenderer(screen: HTMLElement, vt: GhosttyVt, style: ()
   let bottomText: string[] = [];
   let primed = false;
   let needsFullPaint = false;
+  let patch = NO_PREDICTION;
+  let markGuesses = true;
+  /** rows whose guesses changed since the last draw, and whether the guessed cursor moved */
+  const patchDirty = new Set<number>();
+  let patchMoved = false;
+  /** native scroller: the kept lines a guess was painted on, by patch row: cleaned there, whatever the history did since */
+  const guessedLines = new Map<number, number>();
+  const guessed = (y: number, runs: GhosttyRun[]): GhosttyRun[] => {
+    const guesses = patch.rows.get(y);
+    return guesses === undefined ? runs : withGuesses(runs, guesses, markGuesses);
+  };
   const decoded = new Map<string, HTMLCanvasElement>();
 
   /** Only the latest message stays in the region: NVDA read a growing log whole, every earlier message again */
@@ -308,6 +364,7 @@ export function createRowsRenderer(screen: HTMLElement, vt: GhosttyVt, style: ()
     const glyphStyle = fgCss && restStyle ? `${fgCss};${restStyle}` : fgCss || restStyle;
     const cells = run.cells;
     const n = cells.length;
+    const marker = (run as DrawnRun).predicted ? ' class="ghostty-predicted"' : "";
 
     // Fast path: check whether any cell needs box fitting or preserved box/Powerline colour.
     let needsComplex = false;
@@ -323,7 +380,7 @@ export function createRowsRenderer(screen: HTMLElement, vt: GhosttyVt, style: ()
       let plain = "";
       for (let i = 0; i < n; i++) plain += cells[i]!.text;
       const outer = glyphStyle ? `${boxStyle};${glyphStyle}` : boxStyle;
-      return `<span style="${outer}">${escapeHtml(plain)}</span>`;
+      return `<span${marker} style="${outer}">${escapeHtml(plain)}</span>`;
     }
 
     const keptCss = fgAdjusted ? colorCss(drawn ?? colors.foreground) : "";
@@ -356,7 +413,7 @@ export function createRowsRenderer(screen: HTMLElement, vt: GhosttyVt, style: ()
     }
     if (plain) body += escapeHtml(plain);
     const outer = allBoxed ? boxStyle : (glyphStyle ? `${boxStyle};${glyphStyle}` : boxStyle);
-    return `<span style="${outer}">${body}</span>`;
+    return `<span${marker} style="${outer}">${body}</span>`;
   };
 
   // a placeholder cell is drawn as a blank cell of its style (inverse and selection included), undecorated: the image
@@ -402,7 +459,7 @@ export function createRowsRenderer(screen: HTMLElement, vt: GhosttyVt, style: ()
     if (!row) return false;
     const selected = selection(y);
     rowSelected[y] = selected === null ? "null" : `${selected[0]},${selected[1]}`;
-    const html = buildRowHtml(runs, selected);
+    const html = buildRowHtml(guessed(y, runs), selected);
     if (rowHtml[y] === html) return false;
     row.innerHTML = html;
     rowHtml[y] = html;
@@ -570,10 +627,11 @@ export function createRowsRenderer(screen: HTMLElement, vt: GhosttyVt, style: ()
     }
     const c = vt.cursor();
     if (c.visible) {
+      const { x, y } = patch.cursor ?? c;
       Object.assign(cursor.style, {
         display: "block",
-        left: `${c.x * cellW}px`,
-        top: `${c.y * cellH + (c.style === 2 ? cellH - 2 : 0)}px`,
+        left: `${x * cellW}px`,
+        top: `${y * cellH + (c.style === 2 ? cellH - 2 : 0)}px`,
         width: `${c.style === 0 ? 2 : cellW}px`,
         height: `${c.style === 2 ? 2 : cellH}px`,
       });
@@ -681,7 +739,7 @@ export function createRowsRenderer(screen: HTMLElement, vt: GhosttyVt, style: ()
         const selected = selection(y);
         dirty.push(y);
         nextSel[y] = selected === null ? "null" : `${selected[0]},${selected[1]}`;
-        nextHtml[y] = buildRowHtml(runs, selected);
+        nextHtml[y] = buildRowHtml(guessed(y, runs), selected);
       });
       if (dirty.length > 0) {
         recycleScrolledRows(dirty, nextHtml);
@@ -706,6 +764,8 @@ export function createRowsRenderer(screen: HTMLElement, vt: GhosttyVt, style: ()
             if (dirtySet.has(y) || !rowEls[y]) continue;
             const runs = vt.rowRuns(viewportTop + y);
             if (!runs) continue;
+            // kept, as a dirty row's are: a guess painted here is erased from them when it goes
+            rowRuns[y] = runs;
             paintRow(y, runs, selection);
             repainted = true;
           }
@@ -718,12 +778,19 @@ export function createRowsRenderer(screen: HTMLElement, vt: GhosttyVt, style: ()
         const selKey = sel === null ? "null" : `${sel[0]},${sel[1]}`;
         if (rowSelected[y] !== selKey) paintRow(y, runs, selection);
       }
+      let guessesDrawn = patchMoved;
+      for (const y of patchDirty) {
+        const runs = rowRuns[y];
+        if (nextHtml[y] === undefined && runs && paintRow(y, runs, selection)) guessesDrawn = true;
+      }
+      patchDirty.clear();
+      patchMoved = false;
       announceBottom(atBottom, announceNew);
       // these rows move with the view, so the cursor stays on its row while that row is in a view scrolled back
-      if (changed || repainted) paintCursor(true);
+      if (changed || repainted || guessesDrawn) paintCursor(true);
       const images = vt.placedImages();
       if (images) drawImages(images);
-      return changed || repainted;
+      return changed || repainted || guessesDrawn;
     },
     drawNative(selection, atBottom, announceNew, state) {
       lastSelection = selection;
@@ -733,14 +800,42 @@ export function createRowsRenderer(screen: HTMLElement, vt: GhosttyVt, style: ()
         frameRows.set(y, runs);
         rowText[y] = runsPlainText(runs);
       });
+      const guessesDrawn = patchDirty.size > 0 || patchMoved;
+      // the patch is the live screen's: at the bottom its rows are the view's; scrolled back, the rows it covered are
+      // kept lines painted again from the engine
+      const live = state.fromBottom === 0 && state.subRow === 0;
+      const covered: number[] = [];
+      for (const y of patchDirty) {
+        const line = guessedLines.get(y);
+        if (line !== undefined && (!live || line !== state.baseY + y)) covered.push(line);
+        guessedLines.delete(y);
+      }
+      if (live) {
+        for (const y of new Set([...patchDirty, ...patch.rows.keys()])) {
+          const runs = frameRows.get(y) ?? (typeof vt.rowRuns === "function" ? vt.rowRuns(state.baseY + y) : null);
+          if (runs && y >= 0 && y < rowCount) frameRows.set(y, guessed(y, runs));
+          if (patch.rows.has(y)) guessedLines.set(y, state.baseY + y);
+        }
+      }
+      patchDirty.clear();
+      patchMoved = false;
       nativeScroller.sync({ ...state, rows: rowCount, cellH, selection, frameRows });
+      nativeScroller.redrawLines(covered);
       announceBottom(atBottom, announceNew);
-      if (changed || state.syncScrollTop) paintCursor(atBottom);
+      if (changed || state.syncScrollTop || guessesDrawn) paintCursor(atBottom);
       const images = vt.placedImages();
       if (images) drawImages(images);
-      return changed;
+      return changed || guessesDrawn;
     },
     syncNativeScroll(atBottom, subRow, rowChanged) {
+      // a view that leaves the bottom, by part of a row too, with no output to draw keeps no guess in the rows it scrolled
+      if ((!atBottom || subRow !== 0) && guessedLines.size > 0) {
+        const covered = [...guessedLines.values()];
+        guessedLines.clear();
+        patch = NO_PREDICTION;
+        patchDirty.clear();
+        nativeScroller.redrawLines(covered);
+      }
       paintCursor(atBottom);
       const subTransform = subRow > 0 ? `translateY(${subRow}px)` : "";
       for (const part of [below, above, cursor]) {
@@ -750,6 +845,16 @@ export function createRowsRenderer(screen: HTMLElement, vt: GhosttyVt, style: ()
         const images = vt.refreshPlacedImages();
         if (images) drawImages(images);
       }
+    },
+    setPatch(next, mark) {
+      if (next === patch && mark === markGuesses) return;
+      const key = (p: PredictionPatch, y: number): string => JSON.stringify(p.rows.get(y) ?? null);
+      for (const y of new Set([...patch.rows.keys(), ...next.rows.keys()])) {
+        if (mark !== markGuesses || key(patch, y) !== key(next, y)) patchDirty.add(y);
+      }
+      if (patch.cursor?.x !== next.cursor?.x || patch.cursor?.y !== next.cursor?.y) patchMoved = true;
+      patch = next;
+      markGuesses = mark;
     },
     redrawSelection(selection) {
       lastSelection = selection;

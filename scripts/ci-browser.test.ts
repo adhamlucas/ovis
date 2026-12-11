@@ -203,6 +203,7 @@ const MANUAL_BROWSER_SCRIPTS = [
   "scripts/keyboard-viewport-demo-regression.ts",
   "scripts/machines-browser-qa.ts",
   "scripts/output-browser-qa.ts",
+  "scripts/predict-echo-regression.ts", // a real hc (OVIS_HC_BIN), which the browser lane does not install
   "scripts/skill-activity-browser-qa.ts",
   "scripts/update-browser-qa.ts", // a private Git remote and install (docs/app-updates.md)
   "scripts/windows-terminal-browser-qa.ts", // native Windows: .github/workflows/windows-terminal-qa.yml

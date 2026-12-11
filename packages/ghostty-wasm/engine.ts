@@ -25,7 +25,7 @@ import type {
 
 // DEC private modes as ghostty_mode_new() encodes them (a DEC mode is its own number)
 const MODE = {
-  appCursor: 1, x10Mouse: 9, appKeypad: 66, normalMouse: 1000, buttonMouse: 1002, anyMouse: 1003, focus: 1004, utf8Mouse: 1005,
+  appCursor: 1, x10Mouse: 9, cursorShown: 25, appKeypad: 66, normalMouse: 1000, buttonMouse: 1002, anyMouse: 1003, focus: 1004, utf8Mouse: 1005,
   sgrMouse: 1006, altScroll: 1007, urxvtMouse: 1015, sgrPixelsMouse: 1016, bracketedPaste: 2004, syncOutput: 2026, graphemeCluster: 2027,
 } as const;
 const WIN32_INPUT_MODE = 9001;
@@ -360,6 +360,16 @@ export class GhosttyEngine {
     };
     const data = this.e.GhosttyTerminalData;
     return { cols: read(data.COLS) ?? this.size.cols, rows: read(data.ROWS) ?? this.size.rows };
+  }
+
+  /** Whether the program shows the cursor (DECTCEM, DEC 25), as written, not as the last frame drew it. */
+  cursorShown(): boolean {
+    return this.guard(() => this.getMode(MODE.cursorShown));
+  }
+
+  /** Whether the program has bracketed paste on (DEC 2004): a shell's line editor reads a line while it is. */
+  bracketedPaste(): boolean {
+    return this.guard(() => this.getMode(MODE.bracketedPaste));
   }
 
   /** Fast single-mode query for synchronized output (DEC 2026) without polling all 17 modes. */

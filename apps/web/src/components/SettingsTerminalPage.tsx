@@ -4,6 +4,7 @@ import { AppWindow, ClipboardCopy, History, Image as ImageIcon, Keyboard, LockKe
 import { secretFieldOn, terminalScrollbackBytes, useSettings } from "../lib/settings.ts";
 import { TERMINAL_SCROLLBACK_MB_CHOICES, TERMINAL_WHEEL_SPEED_MAX, TERMINAL_WHEEL_SPEED_MIN } from "../lib/settings-sanitize.ts";
 import { useT } from "../lib/i18n.ts";
+import { PredictiveEchoSetting } from "./PredictiveEchoSetting.tsx";
 import { useMediaQuery } from "../lib/useMediaQuery.ts";
 import { KeyBarLayoutPreview, KeyBarLayouts, KeyBarToggles, useKeyBarLayoutChooser } from "./KeyBarSettings.tsx";
 import { SettingsBare, Segmented, SettingsFold, SettingsGroup, SettingsQuery, SettingsRow, SettingsSelect, Stepper, Toggle, useTouchPhone } from "./SettingsControls.tsx";
@@ -41,6 +42,7 @@ export function TerminalPage({ keyBarButtonRef, onEditKeyBar, picturesByDefault,
           {TERMINAL_SCROLLBACK_MB_CHOICES.map((mb) => <option key={mb} value={String(mb)}>{t("{n} MB", { n: mb })}</option>)}
         </SettingsSelect>
       </SettingsRow>}
+      <PredictiveEchoSetting />
       <SettingsRow label={t("Key bar layout")} description={t("Which keys the key bar shows on this device. Lean is one rounded row over the phone keyboard: Ctrl, Esc, Tab, the arrow pad, quick replies, Paste, the mic when dictation is on, and the keyboard control. Basic is the full row. A key changed in Edit key bar makes it Custom, which comes back when you choose it again.")} icon={PanelBottom} wide condition={keyBarLayout.note === null ? undefined : <span className="settings-condition" role="status">{keyBarLayout.note}</span>} resetAlso={{ changed: keyBarLayoutOf(settings.keyBarItems) !== DEFAULT_KEY_BAR_LAYOUT, restore: () => keyBarLayout.choose(DEFAULT_KEY_BAR_LAYOUT) }}>
         <KeyBarLayouts choose={keyBarLayout.choose} />
       </SettingsRow>

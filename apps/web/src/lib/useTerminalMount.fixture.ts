@@ -368,6 +368,7 @@ export function terminalMountHarness() {
       sharedGridRef: ref({ cols, rows }),
       shortcutSettings: ref({}),
       scrollbackBytesRef: ref(10_000_000),
+      predictiveEchoRef: ref({ mode: "off", underline: true }),
       shownRef: ref(true),
       sizesPty: () => !options.fixed && !options.follow,
       socketRef,

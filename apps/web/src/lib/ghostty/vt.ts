@@ -237,6 +237,16 @@ export class GhosttyVt {
     return this.engine.syncOutput();
   }
 
+  /** the program has bracketed paste on (DEC 2004) now */
+  bracketedPaste(): boolean {
+    return this.engine.bracketedPaste();
+  }
+
+  /** the program shows the cursor (DECTCEM) now; cursor() tells what the last frame drew */
+  cursorShown(): boolean {
+    return this.engine.cursorShown();
+  }
+
   mouseMode(): EngineModes["mouse"] {
     return this.engine.mouseMode();
   }

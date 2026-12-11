@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { act } from "react";
 import { viewRows } from "./terminalScreen.ts";
 import { dispatchTouch, PANE, terminalMountHarness, type LayoutBox } from "./useTerminalMount.fixture.ts";
+import { predictionStatus } from "./predictionStatus.ts";
 
 describe("useTerminalMount follow-cursor typing re-engagement (#3329)", () => {
   const { mountTerminal, flushRaf } = terminalMountHarness();
@@ -233,6 +234,163 @@ describe("useTerminalMount follow-cursor typing re-engagement (#3329)", () => {
     flushRaf();
     expect(viewRows(term).viewportY).toBe(viewRows(term).baseY);
     expect(scroller.scrollTop).toBe(scroller.scrollHeight - scroller.clientHeight);
+  });
+
+  /** a pane whose shell's line editor (bracketed paste on) echoed "l": the next key is drawn ahead of its echo */
+  async function confirmedLine() {
+    const mounted = await mountTerminal({ deps: { predictiveEchoRef: { current: { mode: "always", underline: true } } } });
+    const { term, ws, host, receivePty } = mounted;
+    const typed = () => ws.sent.filter((frame) => frame.type === "input").map((frame) => frame.text);
+    const shown = () => [(host.querySelector(".ghostty-row")?.textContent ?? "").trimEnd(), [...host.querySelectorAll(".ghostty-predicted")].map((span) => span.textContent)];
+    await receivePty("\x1b[?2004h$ ");
+    term.input("l");
+    flushRaf();
+    expect(shown()).toEqual(["$", []]);
+    await receivePty("l");
+    term.input("s");
+    flushRaf();
+    expect([typed(), shown()]).toEqual([["l", "s"], ["$ ls", ["s"]]]);
+    return { ...mounted, typed, shown };
+  }
+
+  it("draws a key ahead of its echo only once it was sent, never one held in the draft, and lets go of it at the next draw once a draft is held", async () => {
+    const { term, deps, typed, shown } = await confirmedLine();
+    deps.draftHeldForRef.current = PANE;
+    term.input("t");
+    term.refresh();
+    flushRaf();
+    expect([typed(), shown()]).toEqual([["l", "s"], ["$ l", []]]);
+  });
+
+  it("lets go of a guess at the next draw once the pane is only watched", async () => {
+    const { term, deps, shown } = await confirmedLine();
+    deps.observeRef.current = true;
+    term.refresh();
+    flushRaf();
+    expect(shown()).toEqual(["$ l", []]);
+  });
+
+  it("never draws a paste ahead of its echo", async () => {
+    const { term, typed, shown, receivePty } = await confirmedLine();
+    await receivePty("s");
+    term.paste("q");
+    flushRaf();
+    expect([typed().at(-1), shown()]).toEqual(["\x1b[200~q\x1b[201~", ["$ ls", []]]);
+  });
+
+  it("a pty frame is numbered before the input readiness its arrival brings can send a held key", async () => {
+    const numbered: number[] = [];
+    const seen: { term: { outputReceived: number } | null } = { term: null };
+    const mounted = await mountTerminal({ deps: { setInputReady: () => { numbered.push(seen.term?.outputReceived ?? -1); } } });
+    seen.term = mounted.term as unknown as { outputReceived: number };
+    const before = seen.term.outputReceived;
+    numbered.length = 0;
+    await mounted.receivePty("x");
+    expect(numbered[0]).toBe(before + 1);
+  });
+
+  it("a watched frame and a capture-phase keydown taking the pane back draw no guess, in any frame", async () => {
+    const { term, ws, host, deps } = await confirmedLine();
+    const frames: string[][] = [];
+    const record = () => frames.push([...host.querySelectorAll(".ghostty-predicted")].map((span) => span.textContent ?? ""));
+    deps.releasedRef.current = true;
+    deps.watchingRef.current = true;
+    ws.receive({ type: "watch-data", pane_id: PANE, data: "\x1b[?2004l\r\nPassword: " });
+    term.textarea!.dispatchEvent(new KeyboardEvent("keydown", { key: "z", code: "KeyZ", keyCode: 90, bubbles: true, cancelable: true }));
+    flushRaf();
+    record();
+    await new Promise<void>((resolve) => term.write("", resolve));
+    flushRaf();
+    record();
+    expect(frames).toEqual([[], []]);
+  });
+
+  it("the pane made active tells its own status, though it did not change while it was inactive", async () => {
+    const { term, deps } = await confirmedLine();
+    deps.activeRef.current = false;
+    term.refresh();
+    flushRaf();
+    predictionStatus.set("viewer");
+    deps.activeRef.current = true;
+    term.refresh();
+    flushRaf();
+    expect(predictionStatus.get()).toBe("active");
+  });
+
+  it("a terminal reset is a new screen: the epoch ends though the prompt and bracketed paste come back the same", async () => {
+    const { term, shown, receivePty } = await confirmedLine();
+    await receivePty("\x1bc\x1b[?2004h$ l");
+    expect(shown()).toEqual(["$ l", []]);
+    term.input("t");
+    flushRaf();
+    expect(shown()).toEqual(["$ l", []]);
+  });
+
+  it("input this page sent outside typing (a line, the composer) ends the epoch at the next draw", async () => {
+    const { term, deps, shown } = await confirmedLine();
+    deps.socketRef.current!.sendInput(PANE, "q");
+    term.refresh();
+    flushRaf();
+    expect(shown()).toEqual(["$ l", []]);
+    term.input("t");
+    flushRaf();
+    expect(shown()).toEqual(["$ l", []]);
+  });
+
+  it("input this page sent outside typing asks for the frame that erases a shown guess, with no output to draw", async () => {
+    const { deps, shown } = await confirmedLine();
+    deps.socketRef.current!.sendInput(PANE, "q");
+    flushRaf();
+    expect(shown()).toEqual(["$ l", []]);
+  });
+
+  it("another client sizing the pane ends the epoch, and the status names the other viewer", async () => {
+    const { term, ws, shown } = await confirmedLine();
+    await act(async () => { ws.receive({ type: "pane-geometry", pane_id: PANE, cols: term.cols - 10, rows: term.rows }); });
+    term.refresh();
+    flushRaf();
+    expect(shown()[1]).toEqual([]);
+    expect(predictionStatus.get()).toBe("viewer");
+  });
+
+  it("a key sent between a masked prompt's arrival and its parse is never drawn, in any frame", async () => {
+    const { term, ws, host } = await confirmedLine();
+    const frames: string[][] = [];
+    const record = () => frames.push([...host.querySelectorAll(".ghostty-predicted")].map((span) => span.textContent ?? ""));
+    ws.receive({ type: "pty-data", pane_id: PANE, data: "s\x1b[?2004l\r\nPassword: " });
+    term.input("Z");
+    flushRaf();
+    record();
+    await new Promise<void>((resolve) => term.write("", resolve));
+    flushRaf();
+    record();
+    term.input("q");
+    flushRaf();
+    record();
+    expect(frames).toEqual([[], [], []]);
+  });
+
+  it("while a prompt waits in the write queue, a confirmed line draws nothing new until the queue is parsed", async () => {
+    const { term, ws, host } = await confirmedLine();
+    const frames: string[][] = [];
+    const record = () => frames.push([...host.querySelectorAll(".ghostty-predicted")].map((span) => span.textContent ?? ""));
+    ws.receive({ type: "pty-data", pane_id: PANE, data: "\x1b[?2004l\r\nPassword: " });
+    for (const key of "Zq9") { term.input(key); flushRaf(); record(); }
+    await new Promise<void>((resolve) => term.write("", resolve));
+    flushRaf();
+    record();
+    expect(frames).toEqual([[], [], [], []]);
+  });
+
+  it("a replay of the pane's output ends the epoch and confirms nothing", async () => {
+    const { term, ws, shown } = await confirmedLine();
+    await act(async () => { ws.receive({ type: "pty-data", pane_id: PANE, data: "s", replay: true }); });
+    await new Promise<void>((resolve) => term.write("", resolve));
+    flushRaf();
+    expect(shown()).toEqual(["$ ls", []]);
+    term.input("t");
+    flushRaf();
+    expect(shown()).toEqual(["$ ls", []]);
   });
 
   it("makes the terminal read-only while the server says observe and once the pane ended, and types nothing then", async () => {

@@ -67,7 +67,7 @@ async function clockedTerminal(cols = 20, rows = 6) {
   priv.dims = dimsFor(cols, rows);
   priv.selection = { refresh() {}, drawnSelection: () => null, hasSelection: () => false, clearSelection() {}, dispose() {} };
   const drawn: number[] = [];
-  priv.renderer = { draw: () => { drawn.push(performance.now()); return true; }, shift() {}, fit() {}, restyle() {}, dispose() {} };
+  priv.renderer = { draw: () => { drawn.push(performance.now()); return true; }, setPatch() {}, shift() {}, fit() {}, restyle() {}, dispose() {} };
   priv.pending = false;
   const attributes = new Map<string, boolean>();
   term.element = { toggleAttribute: (name: string, on: boolean) => { attributes.set(name, on); return on; }, dispatchEvent: () => true, remove() {} } as unknown as HTMLElement;
@@ -153,6 +153,24 @@ describe("drawing paced through a flood", () => {
   test("after a few frames of a flood, frames for output wait out the pause instead of drawing every frame", async () => {
     const t = await clockedTerminal();
     flood(t, 1000);
+    t.until(1000);
+    const late = t.drawn.filter((at) => at >= 300);
+    expect(late.length).toBeGreaterThan(0);
+    expect(late.length).toBeLessThanOrEqual(8);
+    for (let i = 1; i < late.length; i++) expect(late[i]! - late[i - 1]!).toBeGreaterThanOrEqual(96);
+  });
+
+  test("output reported parsed as the mount reports it, with nothing predicted, keeps the flood's pause", async () => {
+    const t = await clockedTerminal();
+    const chunk = `${"x".repeat(5000)}\r\n`;
+    let seq = 0;
+    for (let at = Math.ceil(t.elapsed()); at < 1000; at += 16) {
+      setTimeout(() => {
+        const frame = ++seq;
+        t.term.noteOutputReceived(frame, true);
+        t.term.write(chunk, () => t.term.noteOutputParsed(frame));
+      }, at - t.elapsed());
+    }
     t.until(1000);
     const late = t.drawn.filter((at) => at >= 300);
     expect(late.length).toBeGreaterThan(0);

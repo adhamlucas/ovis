@@ -43,12 +43,12 @@ function printedPast(lines: readonly string[], prompt: string, columns: number):
  * program that does not redraw leaves as its last screen) dismisses one only with the program's text printed below it:
  * herdr's redraw writes no text of its own.
  */
-interface ReadTimers {
+export interface ReadTimers {
   now(): number;
   setTimeout(run: () => void, ms: number): unknown;
   clearTimeout(timer: unknown): void;
 }
-const pageTimers: ReadTimers = {
+export const pageTimers: ReadTimers = {
   now: () => performance.now(),
   setTimeout: (run, ms) => setTimeout(run, ms),
   clearTimeout: (timer) => clearTimeout(timer as ReturnType<typeof setTimeout>),

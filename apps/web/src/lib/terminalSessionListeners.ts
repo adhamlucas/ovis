@@ -20,9 +20,22 @@ export function createSessionListeners(m: TerminalMount) {
   const { host, term, fit, fold, session, socket, secretScreen, promptReads, waitList, syncInputViewport, adopted, followCursor, keyboardHolds, fitted, cancelCopy, writeOutput, watchedPrompt, showSecret, syncHistory, invalidateArrowModes, endRecovery, failResume, noteInputReady, refit, resume } = m;
   const { baseFontRef, cancelTouchRef, chatMountedRef, chatOutputRef, chatDeltaRef, chatViewRef, clearModifiers, commitPendingText, draftHeldForRef, draftPaneRef, fixedGridRef, frameGateRef, heldRef, modifyOtherKeysRef, observeRef, onChatSuggestion, onInputRowFrameRef, onRoleAckRef, onServerMessageRef, outputTargetRef, paneRef, pendingEpochRef, pendingScopeRef, presentedRef, reattachRef, redrawGreeting, releasedRef, retireOutputRef, secretRef, setChatInvalidation, setChatRefresh, setChatSent, setConnected, setConversationPushes, setDraft, setEnded, setHeld, setInputError, setInputReady, setObserving, setOutputError, setOutputReady, setParsedTarget, setUnsupported, setWatching, sharedGridRef, sizesPty, stalledRef, t, tRef, watchingRef } = m.deps;
   let rereadHerdrUi = false;
+  /** the stream the pane's output comes in now (`flow.stream_id`), and every stream seen: a frame of an older one is no live output */
+  let outputStream: string | undefined;
+  const streams = new Set<string>();
+  /** Numbers an output frame of the pane as it arrives: another stream, an older one, a replay or a watched view is no
+   *  live output, which ends the guesses at once. */
+  const numberOutput = (stream: string | undefined, maybeLive: boolean): number => {
+    const newStream = stream !== undefined && !streams.has(stream);
+    if (newStream) { streams.add(stream); outputStream = stream; }
+    const seq = ++m.outputFramesReceived;
+    term.noteOutputReceived(seq, maybeLive && (stream === undefined || stream === outputStream) && !(newStream && streams.size > 1));
+    return seq;
+  };
   let off: (() => void) | null = null;
   let offCarrier: (() => void) | null = null;
   let offDisconnect: (() => void) | null = null;
+  let offInput: (() => void) | null = null;
   // a resume's carrier (DESIGN 2.5): back up with no frame of its own, or provisional, proven or given up for the wait list
   const attach = (): void => {
     off = session.on((message, sent) => {
@@ -58,6 +71,11 @@ export function createSessionListeners(m: TerminalMount) {
         && chatMountedRef.current && document.visibilityState !== "hidden") {
         chatDeltaRef.current?.(message);
       }
+      // numbered as it arrives, before the readiness it brings can send a held key (noteInputReady): only frames received
+      // after a key can echo it (terminalInput/predict.ts)
+      const outputSeq = message.type === "pty-data" && message.pane_id === paneRef.current && !releasedRef.current ? numberOutput(message.flow?.stream_id, message.replay !== true)
+        : message.type === "watch-data" && message.pane_id === paneRef.current && releasedRef.current && watchingRef.current && presentedRef.current ? numberOutput(undefined, false)
+          : null;
       noteInputReady();
       // the attach an idle pane started for typing will not take it (held, stalled, failed, ended): the typing is
       // held as typing offline is, and never goes by itself when a later attach takes input
@@ -86,6 +104,7 @@ export function createSessionListeners(m: TerminalMount) {
         // raw pty bytes: append, never repaint, so xterm keeps the screen and selection
         const acknowledge = socket.outputAcknowledgement(message);
         const owner = message.pane_id;
+        const seq = outputSeq!;
         if (message.replay === true && m.recoveringPane === owner) {
           if (m.joinReplay) m.joinReplay = false;
           else if (m.rejoin) {
@@ -104,6 +123,7 @@ export function createSessionListeners(m: TerminalMount) {
         const stamp = frameGateRef.current.enqueue(message.data, gridMatches());
         writeOutput(message.data, message.replay === true, () => {
           if (m.disposed) return;
+          term.noteOutputParsed(seq);
           if (paneRef.current !== owner || generation !== m.outputGeneration) {
             modifyOtherKeysRef.current = 0;
             return;
@@ -169,7 +189,9 @@ export function createSessionListeners(m: TerminalMount) {
         // a masked prompt drawn while the tab only watches: what is typed to take the pane back is not kept for it
         const stream = m.outputOwner;
         m.unreadWatched = m.unreadWatched?.pane === owner && m.unreadWatched.owner === stream ? { ...m.unreadWatched, frames: m.unreadWatched.frames + 1 } : { pane: owner, owner: stream, frames: 1 };
+        const seq = outputSeq!;
         writeOutput(message.data, false, () => {
+          term.noteOutputParsed(seq);
           if (m.unreadWatched?.pane === owner && m.unreadWatched.owner === stream) m.unreadWatched = m.unreadWatched.frames > 1 ? { ...m.unreadWatched, frames: m.unreadWatched.frames - 1 } : null;
           if (!m.disposed && paneRef.current === owner && releasedRef.current) secretRef.current = secretScreen.read(owner);
         });
@@ -222,6 +244,8 @@ export function createSessionListeners(m: TerminalMount) {
         fold.sync();
         followCursor();
       } else if (message.type === "pane-geometry") {
+        // another client sized the pane: whoever drives it may type into it
+        if (message.pane_id === paneRef.current && (message.cols !== term.cols || message.rows !== term.rows)) m.foreignGrids++;
         // observe clients adopt the pty's grid; interact clients drive it and ignore this,
         // unless the grid is fixed (nobody here drives it) or a herdr-core pty is kept at another size
         if (message.pane_id !== paneRef.current) return;
@@ -302,6 +326,8 @@ export function createSessionListeners(m: TerminalMount) {
       setConversationPushes(socket.conversationPushes());
     });
     offCarrier = socket.onCarrier((notice) => { setConnected(socket.connected); if (notice.state !== "up") waitList.carrier(notice); });
+    // an input frame left for the pane: the next frame tells whether it was this page's typing, and erases a guess if not
+    offInput = socket.onInputSent((pane) => { if (pane === paneRef.current) term.refresh(); });
     offDisconnect = session.onDisconnect(() => {
       // the screen still shows what was parsed: its prompt decides what is kept of the typing the connection lost and
       // of what is typed while it is down. A watched prompt is asked for before retireOutput forgets which watched
@@ -349,6 +375,7 @@ export function createSessionListeners(m: TerminalMount) {
   const detach = (): void => {
     offDisconnect?.();
     offCarrier?.();
+    offInput?.();
     off?.();
   };
   return { attach, detach };

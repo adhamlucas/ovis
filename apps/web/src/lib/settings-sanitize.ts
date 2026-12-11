@@ -10,6 +10,7 @@ import { sanitizeUiFontSize } from "./typography.ts";
 import { sanitizeKeyBarExtras } from "./keys.ts";
 import { DEFAULT_KEY_BAR_ITEMS, migrateKeyBarItems, sanitizeKeyBarItems } from "./keyBar.ts";
 import { sanitizeAppearance, sanitizeMarkdownStyle } from "./themeBoot.ts";
+import { PREDICTIVE_ECHO_CHOICES, type PredictiveEcho } from "./terminalInput/predict.ts";
 import { sanitizeShortcutOverrides } from "./shortcutBindings.ts";
 import { sanitizeGroupNames, sanitizeGroupOf } from "./namedAgentGroups.ts";
 import { WEB_LINK_TARGETS } from "./webPanel.ts";
@@ -132,6 +133,8 @@ export function sanitizeSettings(raw: unknown): Settings {
     paneClipboard: typeof record["paneClipboard"] === "boolean" ? record["paneClipboard"] : DEFAULT_SETTINGS.paneClipboard,
     terminalImages: typeof record["terminalImages"] === "boolean" ? record["terminalImages"] : null,
     terminalScrollbackMb: typeof record["terminalScrollbackMb"] === "number" && TERMINAL_SCROLLBACK_MB_CHOICES.includes(record["terminalScrollbackMb"]) ? record["terminalScrollbackMb"] : null,
+    predictiveEcho: PREDICTIVE_ECHO_CHOICES.includes(record["predictiveEcho"] as PredictiveEcho) ? record["predictiveEcho"] as PredictiveEcho : DEFAULT_SETTINGS.predictiveEcho,
+    predictiveEchoUnderline: record["predictiveEchoUnderline"] !== false,
     terminalAttachButton: record["terminalAttachButton"] === true,
     terminalKeyboardOnRequest: record["terminalKeyboardOnRequest"] === true,
     terminalFoldKeyBar: record["terminalFoldKeyBar"] === true,

@@ -59,6 +59,9 @@ export function markTyped(): number {
 }
 
 
+/** the frames that put bytes into a pane's pty, which typing drawn ahead of its echo counts (inputCount) */
+const INPUT_FRAMES: ReadonlySet<ClientMessage["type"]> = new Set(["input", "keys", "submit", "insert", "secret", "pending-action"]);
+
 /**
  * Two policies live here:
  * - The connection's role survives reconnects: an observe connection re-sends its
@@ -610,6 +613,11 @@ export class HerdrSocket {
 
   private rawSend(message: ClientMessage): void {
     this.conn.socket?.send(JSON.stringify(message));
+    // counted as the frame leaves, not when an async send settles (inputCount)
+    if (INPUT_FRAMES.has(message.type) && "pane_id" in message) {
+      this.inputsSent.set(message.pane_id, this.inputCount(message.pane_id) + 1);
+      for (const listener of [...this.inputListeners]) listener(message.pane_id);
+    }
   }
 
   private sendRole(): void { this.conn.hostMode = this.conn.mode; this.rawSend({ type: "role", mode: this.conn.mode }); }
@@ -964,6 +972,18 @@ export class HerdrSocket {
 
   /** `typedAt`: when the keys were captured (markTyped), for keys that waited; see takesKey */
   sendKeys(paneId: string, keys: string[], typedAt?: number): boolean { return wsInput.sendKeys(this.conn, this.ports, paneId, keys, typedAt); }
+
+  /** inputs this page sent to a pane over any path (keys, lines, composer sends, secrets): typing drawn ahead of its echo
+   *  (terminalInput/predict.ts) stops once one it did not type left */
+  inputCount(paneId: string): number { return this.inputsSent.get(paneId) ?? 0; }
+
+  private readonly inputsSent = new Map<string, number>();
+  private readonly inputListeners = new Set<(paneId: string) => void>();
+  /** called as each input frame leaves for a pane (inputCount just moved); returns the unsubscribe */
+  onInputSent(listener: (paneId: string) => void): () => void {
+    this.inputListeners.add(listener);
+    return () => { this.inputListeners.delete(listener); };
+  }
 
   close(): void {
     this.trace.close();
