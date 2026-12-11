@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { chmodSync, mkdirSync, realpathSync } from "node:fs";
+import { chmodSync, lstatSync, mkdirSync, realpathSync } from "node:fs";
 import { type AdapterOptions, coreWire } from "./core-wire.ts";
 import { serveWire } from "../herdr/wire.ts";
 import { holdPresence, type Presence } from "../platform/presence.ts";
@@ -17,7 +17,7 @@ import { herdrSocketPath } from "../herdr/client.ts";
 import { BUNDLED_PROBE_TIMEOUT_MS, findHc, type FoundHc } from "./discovery.ts";
 import { adapterAddress } from "./pipe.ts";
 import { HERDR_CORE, serveRuntime } from "../runtime/capabilities.ts";
-import { holdStateFolder, refuseStateFolderEntry, stateFolderEntry } from "../platform/state-folder.ts";
+import { holdStateFolder, refuseStateFolderEntry, StateFolderRefusal, stateFolderEntry } from "../platform/state-folder.ts";
 import type { RuntimeName } from "../../../packages/protocol/machines.ts";
 
 export type Runtime = RuntimeName;
@@ -70,7 +70,18 @@ export function hcRecovery(): Promise<void> | null {
   return recovering;
 }
 
-export class NoHerdrCoreError extends Error {
+/**
+ * herdr-core itself could not be found, started or reached. The only failure a found or saved herdr-core falls back
+ * to herdr from (runtime-start.ts): any other start error, a refused state folder above all, stops the server.
+ */
+export class CoreStartFailed extends Error {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = "CoreStartFailed";
+  }
+}
+
+export class NoHerdrCoreError extends CoreStartFailed {
   constructor(message: string) {
     super(message);
     this.name = "NoHerdrCoreError";
@@ -215,7 +226,23 @@ export async function startRuntime(stateDirGiven: string, agents: RuntimeAgents,
   const stateDir = stateFolderEntry(stateDirGiven, platform);
   // this start's hold on the state folder, let go of by its own failure or stop only
   let release: () => void = () => {};
+  let address: string;
+  // a server of the previous version takes no lock: its adapter's socket (or this version's presence) says it serves the
+  // folder. Asked before this server reaches the core, so a refused start restarts nothing there
+  const refuseServedAddress = async (): Promise<string> => {
+    // on Windows the pipe is named after the folder itself: a junction or a short (8.3) spelling of it names the same pipe
+    const at = adapterAddress(unix ? stateDir : realpathSync.native(stateDir), platform);
+    if (await coreAnswers(at)) throw new StateFolderRefusal("Another Ovis owns this state directory: the herdr-core socket is still listening");
+    return at;
+  };
   try {
+    // the folder as it is now is checked before the core is looked for, so no failure to find one (a core gone since the
+    // server's choice included) skips a refusal: a server only ever falls back to herdr on a folder found safe. Read
+    // only, so a start that finds no core makes nothing
+    if (lstatSync(stateDir, { throwIfNoEntry: false }) !== undefined) {
+      refuseStateFolderEntry(stateDir, platform);
+      await refuseServedAddress();
+    }
     // before the first `hc connect`: the plugin's or a service's PATH may not hold hc, or hold another one
     const refused: string[] = [];
     const core = await find((bin, reason) => { refused.push(`${bin}: ${reason}`); });
@@ -230,6 +257,8 @@ export async function startRuntime(stateDirGiven: string, agents: RuntimeAgents,
     if (core.insteadOf) console.warn(`[herdr-core] the app's own hc (${core.insteadOf}) did not answer \`--version\` within ${BUNDLED_PROBE_TIMEOUT_MS / 1000}s; using ${core.bin} (hc ${core.version}) instead`);
     found = core.bin;
     search = find;
+    // the folder this start makes or keeps is checked again, then made the owner's alone before it is opened to be
+    // held: an owner's folder it may not read is repaired, not refused
     mkdirSync(stateDir, { recursive: true, mode: 0o700 });
     // a link, a junction or another account's folder is refused before anything is changed (its lock never follows one
     // either), so that refusal changes nothing
@@ -240,7 +269,13 @@ export async function startRuntime(stateDirGiven: string, agents: RuntimeAgents,
     // Taken before this server touches the core; the adapter's socket still refuses a server of the previous version,
     // which takes no such lock
     release = holdStateFolder(stateDir, platform);
+    address = await refuseServedAddress();
   } catch (error) {
+    // the hold this start took is let go of with its failure, so a later start in this process begins afresh
+    const letGo = release;
+    release = () => {};
+    try { letGo(); }
+    catch (releaseError) { console.warn(`[herdr-core] a failed start did not let go of the state folder: ${releaseError instanceof Error ? releaseError.message : String(releaseError)}`); }
     await reading;
     throw error;
   }
@@ -249,30 +284,30 @@ export async function startRuntime(stateDirGiven: string, agents: RuntimeAgents,
   let presence: Presence | null = null;
   let resumes: ReturnType<RuntimeAgents["resumeReports"]> = null;
   let hc: HcConnection | null = null;
-  let address: string;
   let coreRuns = false;
   try {
-    // on Windows the pipe is named after the folder itself: a junction or a short (8.3) spelling of it names the same pipe
-    address = adapterAddress(unix ? stateDir : realpathSync.native(stateDir), platform);
-    // a server of the previous version takes no lock: its adapter's socket (or this version's presence) says it serves
-    // the folder. Asked before
-    // this server reaches the core, so a refused start restarts nothing there
-    if (await coreAnswers(address)) throw new Error("Another Ovis owns this state directory: the herdr-core socket is still listening");
     // a core this server's `hc connect` may start keeps the environment it is started in: wait for the read.
     // One already running has its own, and its terminals wait for the read themselves (terminalEnvFor), so
     // the server does not wait on a slow profile at its start
     coreRuns = await coreAnswers(coreSocketPath());
     if (!coreRuns) terminalEnvironment = await reading;
-    hc = coreConnection();
-    const reached_ = hc;
-    if (coreRuns) void reading.then((env) => { if (connection === reached_) terminalEnvironment = env; });
-    // herdr-core's answers (core-wire.ts): this server's own calls reach them in this process at the address
-    // (apps/host/herdr/wire.ts), and nothing of herdr-core listens for another process. A presence at the address
-    // (platform/presence.ts), which speaks nothing, is what an SSH peer checks and what keeps a server of the previous
-    // version, which takes no folder lock, out: its probe (POSIX) or its bind (a Windows pipe) finds it held
-    core = coreWire(hc, (terminal, turn, labels) => coreSeenMarker().observe(terminal, turn, labels),
-      // another machine's OpenCode keeps its sessions there: none of its panes is bound to one here
-      hcMachine() !== null ? { otherMachine: true } : { ...agents.adapter, terminalEnv: terminalEnvFor(hc, reading, hcEnv() ?? process.env, coreEnvironment, unix ? join(stateDir, "shell") : undefined) });
+    // the line to the core and its answers: what fails here is herdr-core itself (CoreStartFailed), which a found or
+    // saved herdr-core falls back to herdr from; nothing else in this start is
+    try {
+      hc = coreConnection();
+      const reached_ = hc;
+      if (coreRuns) void reading.then((env) => { if (connection === reached_) terminalEnvironment = env; });
+      // herdr-core's answers (core-wire.ts): this server's own calls reach them in this process at the address
+      // (apps/host/herdr/wire.ts), and nothing of herdr-core listens for another process
+      core = coreWire(hc, (terminal, turn, labels) => coreSeenMarker().observe(terminal, turn, labels),
+        // another machine's OpenCode keeps its sessions there: none of its panes is bound to one here
+        hcMachine() !== null ? { otherMachine: true } : { ...agents.adapter, terminalEnv: terminalEnvFor(hc, reading, hcEnv() ?? process.env, coreEnvironment, unix ? join(stateDir, "shell") : undefined) });
+    } catch (error) {
+      throw new CoreStartFailed(`herdr-core could not be reached: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+    }
+    // A presence at the address (platform/presence.ts), which speaks nothing, is what an SSH peer checks and what keeps a
+    // server of the previous version, which takes no folder lock, out: its probe (POSIX) or its bind (a Windows pipe)
+    // finds it held
     presence = await holdPresence(address, platform);
     unserve = serveWire(address, core.wire);
     // how its Claude or Codex comes back after hc lost a kept terminal, read off this PC's processes: another machine's are not here

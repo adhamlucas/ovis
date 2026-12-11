@@ -291,6 +291,7 @@ export const SETTINGS_KO: Record<string, string> = {
   "Restarting Ovis on herdr-core…": "herdr-core로 Ovis를 다시 시작하는 중…",
   "Restarting Ovis on herdr TUI…": "herdr TUI로 Ovis를 다시 시작하는 중…",
   "The Herdr app was chosen here, but no herdr-core answered, so herdr TUI is shown.": "여기서 Herdr 앱을 골랐지만 응답하는 herdr-core가 없어 herdr TUI를 보여 줍니다.",
+  "Ovis could not start herdr-core, so herdr TUI is shown for this run. Ovis's log says why.": "Ovis가 herdr-core를 시작하지 못해 이번 실행에서는 herdr TUI를 보여 줍니다. 이유는 Ovis 로그에 있습니다.",
   "herdr TUI's terminals keep running on this PC. To see them, open Ovis in your browser (the herdr plugin).": "herdr TUI의 터미널은 이 PC에서 계속 돌고 있습니다. 보려면 브라우저의 Ovis(herdr 플러그인)를 여세요.",
   "herdr TUI is installed on this PC but not running. To see its terminals, start herdr and run Ovis as a herdr plugin.": "herdr TUI가 이 PC에 설치되어 있지만 실행 중이 아닙니다. 터미널을 보려면 herdr를 시작하고 Ovis를 herdr 플러그인으로 실행하세요.",
   "The Ovis desktop app always shows its own Herdr app's terminals. To show herdr TUI's terminals, run Ovis as a herdr plugin instead.": "Ovis 데스크톱 앱은 언제나 자체 Herdr 앱의 터미널을 보여 줍니다. herdr TUI의 터미널을 보려면 Ovis를 herdr 플러그인으로 실행하세요.",

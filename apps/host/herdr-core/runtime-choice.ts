@@ -6,7 +6,7 @@
 import { randomUUID } from "node:crypto";
 import { statSync } from "node:fs";
 import { delimiter, dirname, join } from "node:path";
-import type { HerdrCoreFacts, HerdrRuntimeFacts, RuntimeLock, RuntimeSource } from "../../../packages/protocol/machines.ts";
+import type { HerdrCoreFacts, HerdrRuntimeFacts, RuntimeFallback, RuntimeLock, RuntimeSource } from "../../../packages/protocol/machines.ts";
 import { herdrConfigPath } from "../../../packages/hc/config-file.ts";
 import { userHome } from "../../../packages/protocol/user-home.ts";
 import { coreSocket } from "../../../packages/hc/core-socket.ts";
@@ -170,7 +170,7 @@ export interface RuntimeServiceOptions {
   source: RuntimeSource;
   /** RuntimeChoice's `detected`: a read still to come is started by `up`, and the facts leave the default out until it answers */
   detected: Runtime | PromiseLike<Runtime>;
-  fallback?: "no_herdr_core";
+  fallback?: RuntimeFallback;
   env: Env;
   core: () => HerdrCoreFacts | undefined;
   restart: (id: string) => void;

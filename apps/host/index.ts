@@ -40,19 +40,20 @@ import { agentCatalogFor } from "./routes/agent-catalog-routes.ts";
 import { AGENT_CATALOG, catalogPlatform } from "../../packages/protocol/agent-catalog.ts";
 import { AgentInstaller } from "./panes/agent-catalog-install.ts";
 import { herdrSocketPath, ping } from "./herdr/client.ts";
-import { coreConnection, coreHistoryBudget, coreRestoreScreen, coreSeenMarker, hcBin, hcMachine, NoHerdrCoreError, runtime, type RuntimeAgents, setRuntime, startRuntime } from "./herdr-core/runtime.ts";
+import { coreConnection, coreHistoryBudget, coreRestoreScreen, coreSeenMarker, hcBin, hcMachine, runtime, type RuntimeAgents, setRuntime, startRuntime } from "./herdr-core/runtime.ts";
 import { platformProcesses, ResumeReports } from "./agents/resume-report.ts";
 import { opencodeDatabasePath, opencodeRootSessions, opencodeSessionsTitled, opencodeTabsOn } from "./agents/opencode/opencode.ts";
 import { processEnvironment } from "./agents/letta/letta-store.ts";
 import { capabilities } from "./runtime/capabilities.ts";
 import { chooseRuntime, runtimeService, type RuntimeChoice, type RuntimeService } from "./herdr-core/runtime-choice.ts";
+import { startChosenRuntime } from "./herdr-core/runtime-start.ts";
 import { moveService, type HcInstaller } from "./services/machines/runtime-move-service.ts";
 import { moveLockPath } from "./services/machines/runtime-move-lock.ts";
 import { bridgePins } from "./herdr-core/pin-label.ts";
 import { herdrCoreFacts, rediscoverHc } from "./herdr-core/discovery.ts";
 import { HC_RELEASE, hcInstallTarget, installHc } from "./herdr-core/install.ts";
 import { userHome } from "../../packages/protocol/user-home.ts";
-import { LOCAL_MACHINE, WINDOW_SECRET_ENV } from "../../packages/protocol/machines.ts";
+import { LOCAL_MACHINE, type RuntimeFallback, WINDOW_SECRET_ENV } from "../../packages/protocol/machines.ts";
 import { defaultStateDir } from "./services/notify/push.ts";
 import { mergeSiblingState, recordedLegacyCredential, siblingStateDir } from "./services/state-merge.ts";
 import { mergeTailnetNodes, TailnetNodes } from "./services/access/tailnet-nodes.ts";
@@ -876,7 +877,7 @@ export async function serve(): Promise<void> {
   const startEnv = { ...process.env };
   let herdrCore: Awaited<ReturnType<typeof startRuntime>>;
   let choice: RuntimeChoice;
-  let fallback: "no_herdr_core" | undefined;
+  let fallback: RuntimeFallback | undefined;
   let machineRefusal: () => string | null | Promise<string | null> = () => null;
   try {
     if (profile) {
@@ -888,19 +889,10 @@ export async function serve(): Promise<void> {
       herdrCore = null;
       console.log(`Machine engine: ${engine}${refusal ? ` (${refusal})` : ""}`);
     } else {
-      choice = await chooseRuntime({ stateDir, port: Number(startEnv["PORT"] || DEFAULT_PORT), env: startEnv });
-      setRuntime(choice.runtime);
-      try {
-        herdrCore = await startRuntime(stateDir, herdrCoreAgents);
-      } catch (err) {
-        const missing = choice.runtime === "herdr-core" && err instanceof NoHerdrCoreError ? "no_herdr_core" : null;
-        if (choice.source !== "saved" || missing === null) throw err;
-        console.error(`The ${choice.runtime} chosen in Settings cannot start (${err instanceof Error ? err.message : String(err)}); serving herdr.`);
-        choice = { ...choice, runtime: "herdr" };
-        fallback = missing;
-        setRuntime("herdr");
-        herdrCore = null;
-      }
+      const started = await startChosenRuntime(await chooseRuntime({ stateDir, port: Number(startEnv["PORT"] || DEFAULT_PORT), env: startEnv }), () => startRuntime(stateDir, herdrCoreAgents));
+      choice = started.choice;
+      herdrCore = started.served;
+      fallback = started.fallback;
     }
   } catch (err) {
     console.error(`Ovis cannot start: ${err instanceof Error ? err.message : String(err)}.`);

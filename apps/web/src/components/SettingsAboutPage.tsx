@@ -88,6 +88,7 @@ export function RuntimeFacts({ title, version, runtime, core, facts: healthFacts
   const onCore = served === "herdr-core";
   const target = facts?.switch_to ?? null;
   const hint = facts?.fallback === "no_herdr_core" ? t("The Herdr app was chosen here, but no herdr-core answered, so herdr TUI is shown.")
+    : facts?.fallback === "herdr_core_failed" ? t("Ovis could not start herdr-core, so herdr TUI is shown for this run. Ovis's log says why.")
     : facts?.locked === "desktop" ? (facts.tui.running ? t("herdr TUI's terminals keep running on this PC. To see them, open Ovis in your browser (the herdr plugin).")
       : facts.tui.installed ? t("herdr TUI is installed on this PC but not running. To see its terminals, start herdr and run Ovis as a herdr plugin.")
       : t("The Ovis desktop app always shows its own Herdr app's terminals. To show herdr TUI's terminals, run Ovis as a herdr plugin instead."))

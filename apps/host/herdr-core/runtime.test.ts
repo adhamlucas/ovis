@@ -8,6 +8,7 @@ import { capabilities, HERDR, HERDR_CORE } from "../runtime/capabilities.ts";
 import { socketAddress } from "../herdr/legacy/socket.ts";
 import { finishHerdrIdentity } from "../panes/finishes.ts";
 import { FakeHcCore } from "../../../packages/hc/core.fake.ts";
+import { holdStateFolder } from "../platform/state-folder.ts";
 
 /** this PC's agents are not read here: herdr-core starts without them */
 const noAgents: RuntimeAgents = { adapter: { opencodeTitled: () => [], opencodeRoots: () => [] }, resumeReports: () => null };
@@ -495,8 +496,9 @@ it.skipIf(platform !== "win32")("serves herdr-core on Windows through a named pi
     expect(adapter.socketPath).toMatch(/^\\\\\.\\pipe\\ovis-herdr-core-[0-9a-f]{32}$/);
     expect(process.env["HERDR_SOCKET"]).toBe(adapter.socketPath);
     expect(socketAddress(adapter.socketPath)).toBe(adapter.socketPath);
-    // refused by the folder's lock (LockFileEx), before the pipe is tried
-    await expect(startRuntime(join(dir, "state"), noAgents, standIn, noLogin)).rejects.toThrow(/Another Ovis owns this state directory: .*herdr-core\.own is held/);
+    // refused by its pipe, which a live server answers: the start probes the folder's address read-only before it looks
+    // for the core, so it never reaches the folder's lock
+    await expect(startRuntime(join(dir, "state"), noAgents, standIn, noLogin)).rejects.toThrow(/Another Ovis owns this state directory: the herdr-core socket is still listening/);
     // a junction to the same folder is refused as a link before its lock is tried, and what it points to is left as it was
     symlinkSync(join(dir, "state"), join(dir, "alias"), "junction");
     const before = readdirSync(join(dir, "state")).sort();
@@ -505,6 +507,11 @@ it.skipIf(platform !== "win32")("serves herdr-core on Windows through a named pi
   } finally {
     await adapter.stop();
   }
+  // a folder whose lock (LockFileEx) another holds while no pipe answers there is refused by that lock
+  const held = holdStateFolder(join(dir, "state"));
+  try {
+    await expect(startRuntime(join(dir, "state"), noAgents, standIn, noLogin)).rejects.toThrow(/Another Ovis owns this state directory: .*herdr-core\.own is held/);
+  } finally { held(); }
   const again = await startRuntime(join(dir, "state"), noAgents, standIn, noLogin);
   if (!again) throw new Error("runtime did not start again");
   await again.stop();

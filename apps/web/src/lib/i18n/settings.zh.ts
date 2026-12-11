@@ -291,6 +291,7 @@ export const SETTINGS_ZH: Record<string, string> = {
   "Restarting Ovis on herdr-core…": "正在以 herdr-core 重启 Ovis…",
   "Restarting Ovis on herdr TUI…": "正在以 herdr TUI 重启 Ovis…",
   "The Herdr app was chosen here, but no herdr-core answered, so herdr TUI is shown.": "这里选择了 Herdr 应用，但没有 herdr-core 响应，因此显示 herdr TUI。",
+  "Ovis could not start herdr-core, so herdr TUI is shown for this run. Ovis's log says why.": "Ovis 无法启动 herdr-core，因此本次运行显示 herdr TUI。原因记录在 Ovis 的日志中。",
   "herdr TUI's terminals keep running on this PC. To see them, open Ovis in your browser (the herdr plugin).": "herdr TUI 的终端仍在这台电脑上运行。要查看它们，请在浏览器中打开 Ovis（herdr 插件）。",
   "herdr TUI is installed on this PC but not running. To see its terminals, start herdr and run Ovis as a herdr plugin.": "herdr TUI 已安装在这台电脑上，但没有运行。要查看它的终端，请启动 herdr 并以 herdr 插件方式运行 Ovis。",
   "The Ovis desktop app always shows its own Herdr app's terminals. To show herdr TUI's terminals, run Ovis as a herdr plugin instead.": "Ovis 桌面应用始终显示其自带的 Herdr 应用的终端。要显示 herdr TUI 的终端，请改为以 herdr 插件方式运行 Ovis。",
