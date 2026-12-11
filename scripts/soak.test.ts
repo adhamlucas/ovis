@@ -1,10 +1,12 @@
 import { describe, expect, it } from "bun:test";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { recordOf } from "./flake-runs.ts";
 import { sightingsOf } from "./flake-ledger.ts";
 import { activeRuns, activity, ciJobs, decide, dispatchTick, toCancel, HEARTBEAT_AHEAD_S, HEARTBEAT_MAX_AGE_S, MIN_IDLE, MIN_IDLE_BUSY, parseHeartbeat, preempted, QUEUE_WAIT_S, queueWaiting, type Activity } from "./soak-dispatch.ts";
-import { PARTS, seedRecord, shardFrom, shardOf, stepOf, TUI_SEEDED, uiSuites, ZOOM_COPIES, zoomDir, zoomLanes, ZOOM_SCRIPT } from "./soak-part.ts";
+import { PARTS, seedRecord, settleAll, shardFrom, shardOf, stepOf, TUI_SEEDED, uiSuites, ZOOM_COPIES, zoomDir, zoomLanes, ZOOM_SCRIPT } from "./soak-part.ts";
 import { recordLines } from "./queue-flakes.ts";
 
 const repo = join(import.meta.dir, "..");
@@ -244,6 +246,24 @@ describe("the soak's parts", () => {
     const rounds = Array.from({ length: 10 }, (_, index) => index + 1);
     const thirds = [1, 2, 3].map((k) => shardOf(rounds, k, 3));
     expect(thirds).toEqual([[1, 4, 7, 10], [2, 5, 8], [3, 6, 9]]);
+  });
+
+  it("settle the zoom card's lanes all before a rejection, so that none outlives the build they share", async () => {
+    const order: string[] = [];
+    // lane 2 ends on a real file read, which settles only after every promise reaction already queued has run: a
+    // settleAll that rejected with lane 1 would settle before it
+    const dir = mkdtempSync(join(tmpdir(), "soak-settle-"));
+    try {
+      writeFileSync(join(dir, "lane-2"), "0");
+      const lane2 = readFile(join(dir, "lane-2"), "utf8").then((text) => { order.push("lane 2 finishes"); return Number(text); });
+      const lane1 = Promise.reject(new Error("lane 1 could not start"));
+      const outcome = settleAll([lane1, lane2]).then(() => "resolved", (error: Error) => { order.push("settled"); return error.message; });
+      expect(await outcome).toBe("lane 1 could not start");
+      expect(order).toEqual(["lane 2 finishes", "settled"]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+    expect(await settleAll([Promise.resolve(1), Promise.resolve(2)])).toEqual([1, 2]);
   });
 
   it("read the shard from SOAK_SHARD: the whole when it is unset, an error for one that names no shard", () => {

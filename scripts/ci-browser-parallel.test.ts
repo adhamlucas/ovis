@@ -2,10 +2,10 @@ import { describe, expect, it } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { processStart } from "./check.ts";
 import { parseLaneLog } from "./ci-flakes.ts";
-import { buildShell, demoOnlyScripts, programName, processName, failureSite, longestFirst, quarantineNote, quarantineStatus, scriptTimeoutSeconds, serialBrowserScripts, shardScripts, stopReport, stopRun } from "./ci-browser-parallel.ts";
+import { givenDemoBuild, buildShell, demoOnlyScripts, programName, processName, failureSite, longestFirst, quarantineNote, quarantineStatus, scriptTimeoutSeconds, serialBrowserScripts, shardScripts, stopReport, stopRun } from "./ci-browser-parallel.ts";
 import { QUARANTINE, QUARANTINE_MAX_DAYS } from "./ci-browser-quarantine.ts";
 import type { StopIo } from "./ci-browser-parallel.ts";
 
@@ -739,5 +739,24 @@ describe("the scripts a change to the server alone leaves out", () => {
     await expect(buildShell([process.execPath, "-e", "process.exit(0)"])).resolves.toBeUndefined();
     await expect(buildShell([process.execPath, "-e", "console.log('shell-out'); console.error('shell-err'); process.exit(2)"]))
       .rejects.toThrow(/Hosted shell build failed:\s*shell-out\s*shell-err/);
+  });
+});
+
+describe("the demo build a run copies", () => {
+  it("is the one HERDR_DEMO_BUILD names when it holds the demo, none when unset, and an error when it holds no demo", () => {
+    const dir = mkdtempSync(join(tmpdir(), "given-demo-"));
+    try {
+      expect(givenDemoBuild({})).toBeNull();
+      expect(givenDemoBuild({ HERDR_DEMO_BUILD: "" })).toBeNull();
+      expect(() => givenDemoBuild({ HERDR_DEMO_BUILD: dir })).toThrow("holds no index.html");
+      writeFileSync(join(dir, "index.html"), "");
+      expect(() => givenDemoBuild({ HERDR_DEMO_BUILD: dir })).toThrow("holds no demo-transport.js");
+      writeFileSync(join(dir, "demo-transport.js"), "");
+      expect(givenDemoBuild({ HERDR_DEMO_BUILD: dir })).toBe(dir);
+      // a relative path is the one from where the run started, made absolute for the scripts, which start in the repository
+      expect(givenDemoBuild({ HERDR_DEMO_BUILD: relative(process.cwd(), dir) })).toBe(dir);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

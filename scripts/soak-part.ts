@@ -13,6 +13,8 @@
  * 10 and 15): a merge queue job that waits has the soak cancelled (scripts/soak-dispatch.ts), and short parts finish first.
  * Output goes straight through, so a record a step prints reaches the job's log even when a later step runs out of time.
  */
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { failedTests, flakeRecord, recordLines, reportFlakes, type FlakeRecord } from "./queue-flakes.ts";
 import { resourceClock } from "./runner-resources.ts";
@@ -130,17 +132,38 @@ export async function zoomLanes(rounds: readonly number[], base: string, run: (c
     }
     return failed;
   };
-  return (await Promise.all(Array.from({ length: ZOOM_COPIES }, (_, copy) => lane(copy + 1)))).reduce((sum, value) => sum + value, 0);
+  return (await settleAll(Array.from({ length: ZOOM_COPIES }, (_, copy) => lane(copy + 1)))).reduce((sum, value) => sum + value, 0);
+}
+
+/** Every promise's value once all have settled; the first rejection only after the rest have settled too (the build they share outlives them all). */
+export async function settleAll<T>(promises: readonly Promise<T>[]): Promise<T[]> {
+  const settled = await Promise.allSettled(promises);
+  const rejected = settled.find((one): one is PromiseRejectedResult => one.status === "rejected");
+  if (rejected) throw rejected.reason;
+  return settled.map((one) => (one as PromiseFulfilledResult<T>).value);
 }
 
 async function zoom(): Promise<number> {
   const { k, n } = shard();
   // this shard's rounds of ZOOM_ROUNDS, numbered as in the whole, so that each part's folders and lines name their round
   const rounds = shardOf(Array.from({ length: count(process.env["ZOOM_ROUNDS"], 10) }, (_, index) => index + 1), k, n);
-  const failed = await zoomLanes(rounds, process.env["CHECK_DIR"] || join(repo, ".ci"), (checkDir) =>
-    passThrough(["bun", "scripts/ci-browser-parallel.ts"], { ...process.env, CHECK_DIR: checkDir, BROWSER_SCRIPTS: ZOOM_SCRIPT, BROWSER_WORKERS: "1" }));
-  console.log(`zoom card: ${failed} of ${rounds.length * ZOOM_COPIES} runs failed`);
-  return failed > 0 ? 1 : 0;
+  if (rounds.length === 0) {
+    console.log("zoom card: this shard has no rounds");
+    return 0;
+  }
+  // one demo build for every copy and round: four copies building it at once meet in Vite's build lock
+  // ("Found another Vite build process"), and each copy then fails before the card runs
+  const demo = mkdtempSync(join(tmpdir(), "ovis-soak-demo-"));
+  try {
+    const built = await passThrough(["bun", "scripts/demo-build.ts", demo], process.env);
+    if (built !== 0) throw new Error(`the demo did not build (exit ${built})`);
+    const failed = await zoomLanes(rounds, process.env["CHECK_DIR"] || join(repo, ".ci"), (checkDir) =>
+      passThrough(["bun", "scripts/ci-browser-parallel.ts"], { ...process.env, CHECK_DIR: checkDir, BROWSER_SCRIPTS: ZOOM_SCRIPT, BROWSER_WORKERS: "1", HERDR_DEMO_BUILD: demo }));
+    console.log(`zoom card: ${failed} of ${rounds.length * ZOOM_COPIES} runs failed`);
+    return failed > 0 ? 1 : 0;
+  } finally {
+    rmSync(demo, { recursive: true, force: true });
+  }
 }
 
 async function main(): Promise<number> {
