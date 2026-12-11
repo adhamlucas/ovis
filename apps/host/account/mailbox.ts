@@ -7,7 +7,6 @@
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { readFileSync } from "node:fs";
 import { writePrivateState } from "../platform/private-state.ts";
-import { logAccess } from "../platform/connection-diagnostics.ts";
 import { accountServiceOff, DEFAULT_ACCOUNT_SERVICE } from "../../../packages/protocol/web-policy.ts";
 import { ACCOUNT_RECORDS_MAX, isAccountKeyEncoding, isIsoTime } from "../../../packages/crypto/account-records.ts";
 import { importPublicKey, importSecretKey } from "../../../packages/mux/relay-e2ee.ts";
@@ -18,7 +17,8 @@ import type { RelayIdentity } from "../relay/identity.ts";
 import type { AccountHolds } from "./holds.ts";
 import { UNPINNED_CLEAR } from "./pc-binding.ts";
 import type { UsedReport } from "../../../packages/protocol/account-snapshot.ts";
-import { readSnapshot, type PageAnswer, type ReadOutcome, type SnapshotPorts } from "./snapshot-read.ts";
+import type { PageAnswer, ReadOutcome, SnapshotPorts } from "./snapshot-read.ts";
+import { readAccountSnapshot, snapshotReadDevices, type ListingVerdict, type NamedListing, type SnapshotReadPorts } from "./mailbox-snapshot.ts";
 import { applyAccountRecords, type AddGates, type RecordOutcome } from "./records.ts";
 
 /** The account service refused a PC route: its status and error code, when it named one. */
@@ -182,14 +182,7 @@ function snapshotVersion(mailbox: Record<string, unknown>): string | undefined {
   const version = mailbox.snapshot_version;
   return typeof version === "string" && SNAPSHOT_VERSION.test(version) ? version : undefined;
 }
-/**
- * The account service's word on this PC's listing: `unreachable` when it gave none (so nothing was decided), `readd`
- * when an older binding could name no listing and was cleared for it, `refused` for every other end.
- */
-export type ListingVerdict = "confirmed" | "unreachable" | "readd" | "refused";
-
-/** A mailbox answer's word on this PC's listing, with the binding and account it was asked for. */
-interface NamedListing { readonly seq: number; readonly binding: string; readonly account: string; readonly listing: string | null | undefined }
+export type { ListingVerdict };
 
 /** The listing a mailbox answer names for this PC: null for none the account confirms, undefined when it does not say. */
 function namedListing(mailbox: Record<string, unknown> | null): string | null | undefined {
@@ -378,7 +371,7 @@ export class AccountMailbox {
       if (clock.now() >= this.retryAt() && !this.unchangedSinceWholeRead(applied)) {
         const version = this.drainedVersion;
         // the listing this pull's own mailbox named: a read rests on no other
-        const read = await this.readSnapshotNow(this.drainedListing);
+        const read = await readAccountSnapshot(this.snapshotReadPorts(), this.drainedListing);
         adds += read.adds;
         const key = this.wholeReadKey();
         this.wholeRead = read.outcome?.committed && version !== undefined && key !== null && this.error === null
@@ -423,7 +416,36 @@ export class AccountMailbox {
   accountGone(): boolean { return this.goneAccount !== null && this.goneAccount === this.options.devices.account(); }
   /** One whole snapshot read now, in turn with pulls; null when the server gave no snapshot ports or there is nothing to read for. */
   readSnapshot(): Promise<ReadOutcome | null> {
-    return this.exclusively(async () => (await this.readSnapshotNow(await this.askListingNamed())).outcome);
+    return this.exclusively(async () => {
+      const answer = await this.askListingNamed();
+      return (await readAccountSnapshot(this.snapshotReadPorts(), answer)).outcome;
+    });
+  }
+
+  /**
+   * The state and calls of this mailbox a snapshot read uses (mailbox-snapshot.ts): every write goes back through this
+   * mailbox, and each is looked up when the read uses it. The device store is reached only through the calls it needs.
+   */
+  private snapshotReadPorts(): SnapshotReadPorts {
+    return {
+      devices: () => snapshotReadDevices(this.options.devices),
+      snapshot: () => this.options.snapshot,
+      stopped: () => this.stopped,
+      pendingError: () => this.pendingError,
+      snapshotPage: (account, cursor, used) => this.snapshotPage(account, cursor, used),
+      snapshotRefusal: (error) => error instanceof AccountServiceRefusal && error.path === "/v1/pc/snapshot" ? error : null,
+      checkListing: (binding) => this.checkListing(binding),
+      listingFresh: (binding) => this.listingFresh(binding),
+      confirmListing: (binding, answer, at, wallAt) => {
+        const key = this.listingKey(binding);
+        if (key !== null && !(this.listingFailed?.key === key && this.listingFailed.seq > answer.seq)
+          && !(this.listingConfirmed?.key === key && this.listingConfirmed.seq > answer.seq)) {
+          this.listingConfirmed = { key, at, wallAt, seq: answer.seq };
+        }
+      },
+      markGone: (account) => { this.goneAccount = account; },
+      fail: (error) => { this.error = error instanceof Error ? error.message : String(error); },
+    };
   }
 
   /**
@@ -588,79 +610,6 @@ export class AccountMailbox {
     return now === "changed" ? "unpinnable" : now;
   }
 
-  /** `answer`: what this read's own mailbox call named as the PC's listing (a pull's drain, or askListingNamed). */
-  /** `whole`: the account's rows were read whole, or there were none to read, or the service reads none (step2_off): what unreadKey may rest on. */
-  /** `switching`: the read right before a move's switch, where a source that no longer exists has nothing left to apply. */
-  private async readSnapshotNow(answer?: NamedListing, switching = false): Promise<{ outcome: ReadOutcome | null; adds: number; whole: boolean }> {
-    const empty = { outcome: null, adds: 0, whole: true };
-    if (this.options.devices.accountRowsMoving()) return { ...empty, whole: false };
-    const snapshot = this.options.snapshot;
-    if (!snapshot || this.stopped) return empty;
-    const account = snapshot.account();
-    const ports = snapshot.ports();
-    if (account === null || ports === null) return empty;
-    const used = snapshot.used?.();
-    // the binding this read is for: a refusal answers for it alone, never for one made after it to the same account
-    const binding = this.options.devices.serviceBinding();
-    // A PC a device's link bound lets the account's rows in under the listing the account named at their first read.
-    // Another listing since is another add of this PC, made with no word of it: it leaves, as when it is not listed
-    const linked = this.options.devices.linkBinding();
-    // an answer is for the binding and account it was asked for: one that came back to another names nothing
-    const named = answer !== undefined && answer.binding === linked && answer.account === account ? answer.listing : undefined;
-    const pinned = linked === null ? undefined : this.options.devices.serviceListing();
-    const askedAt = this.options.devices.waitClock().now();
-    const wallAt = Date.now();
-    if (pinned !== undefined && typeof named === "string" && named !== pinned) {
-      logAccess({ event: "account.listing.replaced" });
-      this.options.devices.clearAccountBinding("unlisted", "account");
-      return empty;
-    }
-    let unlisted = false;
-    let gone = false;
-    let step2Off = false;
-    try {
-      const outcome = await readSnapshot(async (cursor) => {
-        const page = await this.snapshotPage(account, cursor, used).catch((error: unknown) => {
-          if (error instanceof AccountServiceRefusal && error.path === "/v1/pc/snapshot") {
-            // A hidden 404 is ambiguous. Only the named refusal can excuse legacy catch-up.
-            unlisted = error.status === 403 && error.code === "not_listed";
-            gone = unlisted && error.accountGone;
-            if (unlisted) logAccess({ event: "account.snapshot.refused", status: 403, reason: "not_listed" });
-            step2Off = error.status === 404 && error.code === "step2_off";
-          }
-          throw error;
-        });
-        return page;
-      }, { ...ports, scope: () => this.stopped ? null : ports.scope(),
-        // the snapshot is whole and checked, so the service answered this PC: the listing's answer is the newest thing the commit rests on
-        // one a link bound lets more in only under the listing its rows were let in under, named by this read's own mailbox
-        widen: async () => this.pendingError === null && (binding !== null ? await this.checkListing(binding) === "confirmed" && this.listingFresh(binding) : (linked === null || (typeof named === "string" && (pinned === undefined || named === pinned)))),
-        narrow: (snapshot) => { this.options.devices.dropListedRemoved(snapshot); },
-      });
-      if (step2Off && !this.stopped) ports.step2Off?.();
-      const devices = this.options.devices;
-      // A PC stands in its account on the account's listing of it: once the account stops listing it, it leaves. One a
-      // device's link just bound is listed by that device after its link: until then, for a bounded time, it is not yet listed
-      // An account that no longer exists removed nobody: the PC stays bound to it, rows and all, until its own window,
-      // signed in to an account, moves it there (apps/web/src/lib/useOwnWindowPrompts.ts); only a removal makes it leave
-      if (gone) this.goneAccount = account;
-      else if (outcome.committed) this.goneAccount = null;
-      if (unlisted && !gone && ((binding !== null && devices.serviceBinding() === binding) || (linked !== null && devices.linkBinding() === linked && !devices.awaitsFirstListing()))) devices.clearAccountBinding("unlisted", "account");
-      else if (outcome.committed && linked !== null && devices.linkBinding() === linked) {
-        if (typeof named === "string") devices.pinServiceListing(linked, named);
-        const key = this.listingKey(linked);
-        if (key !== null && answer && !(this.listingFailed?.key === key && this.listingFailed.seq > answer.seq)
-          && !(this.listingConfirmed?.key === key && this.listingConfirmed.seq > answer.seq)) {
-          this.listingConfirmed = { key, at: askedAt, wallAt, seq: answer.seq };
-        }
-      }
-      return { outcome, adds: 0, whole: outcome.committed || step2Off || (switching && gone) };
-    } catch (error) {
-      this.error = error instanceof Error ? error.message : String(error);
-      return empty;
-    }
-  }
-
   /**
    * One press (docs/account.md): the account service's word that `account`, the one this PC's owner named, admitted
    * this PC within the last ten minutes. The admission is spent by this read. Null when there is none (404).
@@ -695,7 +644,7 @@ export class AccountMailbox {
       this.drainedAt = null;
       await this.drain();
       if (this.drainedAt === null || this.error !== null) return undefined;
-      const read = await this.readSnapshotNow(this.drainedListing, true);
+      const read = await readAccountSnapshot(this.snapshotReadPorts(), this.drainedListing, true);
       if (!read.whole || this.error !== null || this.stopped) return undefined;
       return work();
     });
