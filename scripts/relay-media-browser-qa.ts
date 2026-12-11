@@ -650,6 +650,9 @@ export async function relayMediaQa(tree: RelayServerTree): Promise<void> {
         const ctx = await context();
         const page = await pair(ctx, first);
         await controlled(page);
+        // the frame's request goes over the page's relay channel, which may still be coming up after the pairing on the
+        // page's own timers (a frozen clock never runs them, and nothing here advances it): this page needs no frozen time
+        await page.clock.resume();
         const src = relayResourcePath(first.id, fileUrl(join(first.dir, "hostile-html.pdf"), null));
         const navigated = page.waitForEvent("framenavigated", { predicate: (frame) => frame.url() === origin + src });
         await page.evaluate(async (src) => {

@@ -100,6 +100,38 @@ budget. As in the original mux contract, this bounds counted payload/queues,
 not JavaScript heap overhead, retained backing stores, crypto scratch, browser
 socket buffers, or whole-file blobs owned by the application.
 
+## Resume buffer
+
+A session that can be resumed ([Resuming a session](relay.md#resuming-a-session)) keeps a copy of
+every counted frame it has sent until the peer acknowledges it, so it can send again what the peer
+didn't get. The protected-wire flight above bounds those copies from above: the engine submits a
+frame only while unacknowledged flight stays within 424 KiB, and it charges each frame its
+protected-wire cost plus the routing overhead, never less than the frame's encoded length. So the
+copies hold at most 424 KiB of encoded frames per direction. `RECEIVED` isn't counted or copied. The
+resume adapter checks its copies itself, in encoded frame bytes and in frames: over 424 KiB or over
+8,190 frames, it turns resume off for that session, and a lost carrier then ends the session as it
+did before; it never drops a frame quietly.
+
+While a session is suspended, output keeps going into the queues that hold it for any slow client:
+the 4 MiB outgoing mux queue, and per terminal the PC's output limits
+([terminal flow control](terminal-flow-control.md)). The core stops a viewer when its pending output
+plus the next write would pass 1 MiB, or when its socket backlog reaches 1 MiB; the progress and
+stall checks can stop it sooner. It then asks for a `4008` close. On a device away for a resume, the
+virtual socket resets that stream with `upstream_lost` instead, which the device reads after its
+resume as a lost connection (`1006`) and attaches again from. That 1 MiB isn't the virtual socket's own cap: its send
+check allows 1 MiB plus a 64 MiB allowance for one large reply, within the mux limits above. Nothing
+else grows. Live and suspended sessions share the PC's session limits: up to 4 chosen sessions per
+device, whose oldest gives way, plus up to 3 racing carriers per device not chosen yet, and 8 in
+all. Past 8, a device already at its 4 still gets in, since its own oldest gives way; any other
+newcomer first takes the place of a suspended session, oldest first, and is refused only when none
+is left.
+Per session, the PC also keeps the resume secret (32 bytes), a second candidate between an accepted
+resume and its confirmation (at most until the window ends), two 32-byte MAC keys per candidate, the
+16-byte session id, and the last request and answer (about 250 and 190 bytes) while a carrier is
+unconfirmed. The accounting bound above doesn't change.
+
+None of these limits move for resume: no frame type, window, flight cap or credit rule is edited.
+
 ## Reproduce
 
 ```sh

@@ -61,6 +61,9 @@ if (skewAt !== -1) {
   await $`git worktree add --detach ${tree} ${tag}`.cwd(repo);
   try {
     await $`bun install --frozen-lockfile`.cwd(tree);
+    // an install of the tag puts its release's Rust PTY host in place (every plugin install, update and install.sh run):
+    // without it the old PC mirrors herdr's panes, a mode no install of that release runs in
+    if (existsSync(join(tree, "scripts/pty-sidecar.ts"))) await $`bun scripts/pty-sidecar.ts install --strict`.cwd(tree);
     const run = await $`bun ${import.meta.path}`.cwd(repo).env({ ...process.env, RELAY_E2E_SERVER_DIR: tree }).nothrow();
     process.exitCode = run.exitCode;
   } finally {

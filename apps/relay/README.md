@@ -245,6 +245,11 @@ and `apps/relay/worker.test.ts` exercise them. Change a table with its constant.
 | `4403` | to a client the PC identified as a device new to it, while passes are enforced and the PC's pass allows no new sessions (account limits; `no new sessions for this server`). Its other clients stay |
 | `4430` | to a metered client on a Bun relay with `--max-bytes-per-pc` enabled: the PC reached its monthly byte cap (`relay monthly byte cap reached`); PC control and `?channel=control` within its free bucket stay open |
 
+`4002`, `4003` and `4010` to `4012` are end-to-end codes of the phone and the PC, not the relay's.
+The relay never originates them and doesn't pass close codes from one side to the other. On
+Cloudflare it echoes one back to the socket that closed with it, as it does any code from `3000` to
+`4999` (below). The PC's resume refusals reach the phone as a message first ([docs/relay.md](../../docs/relay.md#errors-and-close-codes)).
+
 A socket that closes itself has its close answered at once, with its own code when that is `1000`
 or `3000`-`4999` (`1000` otherwise, such as for `1001` or `1005`), and its partner is closed as above. On Cloudflare the
 runtime does not answer the close of a socket taken with `acceptWebSocket` (hibernation) by itself,
@@ -275,6 +280,18 @@ only until its data socket attaches. The Durable Object's SQLite storage stays e
 idle alarm only), Workers Logs are off (`[observability] enabled = false`), and nothing writes a
 log line. A relay restart or a Cloudflare deploy drops every socket; the PC reconnects and
 announces itself again, and clients reconnect.
+
+Encryption changes in the app and the PC need nothing from the relay. A phone's hello may now carry
+a second, larger handshake offer (about 1.9 KB in all), a PC's answer to it is about 1.6 KB, and a
+resumed session starts with `e2ee_resume` and `e2ee_resumed` (about 250 and 190 bytes) in place of a
+hello. The relay passes them on like any frame, unread, and each is far under its 64 KiB cap. What it
+can do with them is what it can do with any frame: drop, delay or cut. It can't remove the stronger
+offer unnoticed (the phone closes with `4012`), and it can't replay a resume into a session: a
+request sent again on a new carrier gets `4010` or `4011` and never a second accept. The same bytes
+again on the carrier that accepted them get the cached answer only while that carrier is still
+attached and unconfirmed and before both the session's deadline and the carrier's cutoff, and they
+never make a second accept either ([Resuming a session](../../docs/relay.md#resuming-a-session)).
+See [docs/relay.md](../../docs/relay.md#trust-model).
 
 ### Usage counters
 
