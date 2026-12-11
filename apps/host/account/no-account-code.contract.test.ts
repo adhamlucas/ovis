@@ -14,7 +14,7 @@ import { DIRECT_CARRIER } from "../../../packages/mux/relay-mux.ts";
 import { PAIRING_LINK_MS, PAIRING_USES } from "../services/access/devices.ts";
 import { handleRequest } from "../routes/dispatch.ts";
 import { privateStateFs } from "../platform/private-state.ts";
-import { LEAVING_MS } from "../relay/session.ts";
+import { LEAVING_MS } from "../relay/session-policy.ts";
 import { bounded, deferred, TestClock } from "../relay/test-helpers.ts";
 import { ask, ended, linkRecord, pair, pairingPc, phone, sendLink, setUpFor, signedInWith, signIn, untilNextRead, vouchFor, type Answer, type Pc, type Phone } from "./pairing.test-helpers.ts";
 

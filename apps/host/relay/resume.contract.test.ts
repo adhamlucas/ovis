@@ -1637,7 +1637,7 @@ function engineSent(h: Harness, text: string): Promise<void> {
 }
 
 const line = (n: number): string => `LINE-${String(n).padStart(4, "0")}-END\n`;
-/** SESSION_LIMIT of apps/host/relay/session.ts. */
+/** SESSION_LIMIT of apps/host/relay/session-policy.ts. */
 const SESSION_LIMIT = 32 * 1024 * 1024;
 
 describe("E-02 resume with a real pane of the test herdr", () => {

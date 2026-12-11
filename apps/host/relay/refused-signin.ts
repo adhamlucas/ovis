@@ -1,6 +1,6 @@
 import type { MuxEngine } from "../../../packages/mux/relay-mux-engine.ts";
 import { SIGN_IN_WAIT_MS } from "../account/mailbox.ts";
-import type { RelaySessionOptions } from "./session.ts";
+import type { RelaySessionOptions } from "./session-options.ts";
 
 /** A refused proof or unknown ID can trigger a bounded refresh, but the refresh does not prove a key. */
 export async function pullForRefusedSignIn(

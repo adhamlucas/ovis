@@ -9,7 +9,8 @@ import type { WsStream } from "../../../packages/mux/relay-mux-engine.ts";
 import { decodeFrame, E2EE_REKEY, encodeFrame, FrameType, MuxProtocolError } from "../../../packages/mux/relay-mux.ts";
 import type { MuxFrame } from "../../../packages/mux/relay-mux.ts";
 import type { RelayOffer } from "../../../packages/mux/relay-offer.ts";
-import { REKEY_EVERY, RelaySession } from "./session.ts";
+import { RelaySession } from "./session.ts";
+import { REKEY_EVERY } from "./session-policy.ts";
 import { bounded, deferred, relayConnection, relayDevice, relayFixture } from "./test-helpers.ts";
 
 const cleanup: (() => unknown)[] = [];

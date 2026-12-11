@@ -20,7 +20,7 @@ import { bytesToHex } from "@noble/hashes/utils.js";
 import { importPublicKey } from "../../../packages/mux/relay-e2ee.ts";
 import { RelaySession } from "./session.ts";
 import { handleRelayRequest } from "./routes.ts";
-import type { RelaySessionOptions } from "./session.ts";
+import type { RelaySessionOptions } from "./session-options.ts";
 import { bounded, deferred, relayAccountFixture, relayConnection, relayDevice, relayFixture, TestClock } from "./test-helpers.ts";
 
 type Fixture = ReturnType<typeof relayFixture>;

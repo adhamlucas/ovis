@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, expect, it, spyOn } from "bun:test";
 import { act, createElement, StrictMode } from "react";
 import { unitHerdrOnly } from "../../../../../scripts/test-herdr.ts";
 import { bounded, deferred, relayConnection, relayDevice, relayFixture, TestClock } from "../../../../host/relay/test-helpers.ts";
-import type { RelaySessionOptions } from "../../../../host/relay/session.ts";
+import type { RelaySessionOptions } from "../../../../host/relay/session-options.ts";
 import type { WsStream } from "../../../../../packages/mux/relay-mux-engine.ts";
 import { openPage, type Page } from "../page.fixture.ts";
 import { nativeTransport, setTransport } from "../transport.ts";

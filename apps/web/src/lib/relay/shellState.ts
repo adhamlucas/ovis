@@ -182,7 +182,7 @@ export function offerOf(device: RelayDevice): RelayOffer {
 }
 
 /** `code`: the attempt carried a pairing code; `paired`: it signed with a key the PC had admitted before. */
-/** The causes a PC names when it keeps out a join both sides approved (server/relay/session.ts KEPT_OUT_CAUSES). */
+/** The causes a PC names when it keeps out a join both sides approved (apps/host/relay/session-policy.ts KEPT_OUT_CAUSES). */
 const KEPT_OUT_CAUSES: Readonly<Record<string, RelayFailure>> = { list_held_here: "list-pc-held" };
 
 /** The screen of a changed security offer for the PC `offer` names, or null for any other failure. */
