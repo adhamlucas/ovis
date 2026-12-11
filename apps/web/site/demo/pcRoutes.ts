@@ -218,6 +218,7 @@ function demoAgentCatalog() {
 
 const STATIC_ROUTES: Record<string, (paneId: string) => Response> = {
   "/api/runtime/move": () => noStore({ available: false, reason: "not_herdr", status: { state: "idle" } }),
+  "/api/runtime/move-suggestion": () => noStore({ answered: true, tried: false }),
   "/api/session": () => json({ snapshot: readSnapshot(local) }),
   "/api/agents": () => json(agentsFixture),
   "/api/agent-catalog": () => noStore(demoAgentCatalog()),

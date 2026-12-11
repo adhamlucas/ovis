@@ -161,3 +161,20 @@ export interface MoveStopAllRequest {
 export interface MoveStartRequest {
   revision: string;
 }
+
+/** GET what the one-time move suggestion needs beyond the plan, POST its answer (apps/web/src/components/MoveSuggestion.tsx) */
+export const MOVE_SUGGESTION_PATH = "/api/runtime/move-suggestion";
+
+/**
+ * `answered`: a device of this PC answered the suggestion (a marker in the state folder, never taken back). `tried`: this
+ * PC's server kept a journal of a move, set aside or not; a move cancelled or failed before its journal does not count.
+ */
+export interface MoveSuggestionFacts {
+  answered: boolean;
+  tried: boolean;
+}
+
+/** POST's answer: the marker is there */
+export interface MoveSuggestionAnswered {
+  answered: true;
+}

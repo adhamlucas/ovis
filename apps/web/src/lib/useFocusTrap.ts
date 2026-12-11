@@ -48,6 +48,12 @@ function reachable(node: HTMLElement): boolean {
   return node.getClientRects().length > 0;
 }
 
+/** the first control after `anchor` in the page that can take the focus: where it goes when what held it is gone */
+export function controlAfter(anchor: Element): HTMLElement | null {
+  return [...anchor.ownerDocument.querySelectorAll<HTMLElement>(FOCUSABLE)]
+    .find((node) => (anchor.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 && reachable(node)) ?? null;
+}
+
 function tabStops(surface: HTMLElement, options: FocusTrapOptions): HTMLElement[] {
   return [...(options.leadingStops?.() ?? []), ...surface.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(reachable);
 }

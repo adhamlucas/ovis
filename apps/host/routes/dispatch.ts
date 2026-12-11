@@ -51,6 +51,7 @@ import { handleVoiceRequest, type VoiceService } from "../services/voice.ts";
 import { NO_ROUTE, type RouteAnswer, type RouteRequest } from "./route-request.ts";
 import { deviceRoutes } from "./device-routes.ts";
 import { runtimeRoutes, updateRoutes } from "./runtime-routes.ts";
+import { moveSuggestionRoutes } from "./move-suggestion-routes.ts";
 import { serviceRoutes, usageRoutes } from "./service-routes.ts";
 import { healthRoutes } from "./health-routes.ts";
 import { localRoutes } from "./local-routes.ts";
@@ -172,7 +173,7 @@ export interface ServerContext {
 
 /** the route groups in the order handleRequest asks them */
 const ROUTE_GROUPS: readonly ((route: RouteRequest) => RouteAnswer | Promise<RouteAnswer>)[] = [
-  pcRoutes, deviceRoutes, updateRoutes, accountRoutes, serviceRoutes, usageRoutes, notifyRoutes, healthRoutes, runtimeRoutes,
+  pcRoutes, deviceRoutes, updateRoutes, accountRoutes, serviceRoutes, usageRoutes, notifyRoutes, healthRoutes, runtimeRoutes, moveSuggestionRoutes,
   localRoutes, askedRoutes,
 ];
 
