@@ -18,7 +18,9 @@ const run = async (args: string[]): Promise<void> => {
 // project per environment it runs in, <package>/tsconfig.web.json and tsconfig.bun.json (packages/hc runs on Bun alone,
 // packages/account in the browser alone), and an app reaches a package only through its environment's project. A file
 // that cannot run in the browser stays out of its package's web project (protocol's four Node-only files), so a browser
-// import of it is refused (TS6307).
+// import of it is refused (TS6307). A Cloudflare Worker (apps/telemetry) runs in neither: its project has the WebWorker
+// library and no Bun or Node types, so it can use neither Bun nor document, and reaches packages through their web
+// projects.
 // The build starts with the vendor boundary, so importing it does not recheck upstream sources with the application's
 // noUncheckedIndexedAccess policy. Declarations only: the vendor's own config emits JavaScript, and the build cache
 // (scripts/build-cache.ts) accepts nothing but declarations in its dist/.
