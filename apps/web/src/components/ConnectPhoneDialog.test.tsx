@@ -17,7 +17,8 @@ import type { AddPcPreset } from "../lib/actions.ts";
 import { PhonePanel } from "./PhonePanel.tsx";
 import { RelayPairing } from "./RelayPanel.tsx";
 
-const { closedBySignIn, ConnectPhoneDialog, connectTabs, TAILSCALE_POLL_MS, localWays, openingTab, ReachablePcList, RelayTab, TailscaleTab, SshTab, useFoundPcs } = await import("./ConnectPhoneDialog.tsx");
+const { closedBySignIn, ConnectPhoneDialog, connectTabs, TAILSCALE_POLL_MS, localWays, openingTab, ReachablePcList, TailscaleTab, SshTab, useFoundPcs } = await import("./ConnectPhoneDialog.tsx");
+const { RelayTab } = await import("./ConnectPhoneRelayTab.tsx");
 const { CodeRoute, RelayRoute, signInLink } = await import("./ConnectPhoneParts.tsx");
 const { ACCOUNT_QR_HIDDEN_MS, ACCOUNT_QR_MAX_MS } = await import("./ConnectPhoneAccountQr.tsx");
 const { announcePairingCode, QR_CODE_ENDED_CHANNEL, useRelay } = await import("../lib/useRelay.ts");
