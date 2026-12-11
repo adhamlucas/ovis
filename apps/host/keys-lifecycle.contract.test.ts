@@ -5,6 +5,7 @@ import { join } from "node:path";
 import * as herdr from "./herdr/client.ts";
 import { createServer } from "./index.ts";
 import { PtySession } from "./pty/session.ts";
+import { closeTestWorkspaces } from "../../scripts/test-herdr.ts";
 
 /** A left click as xterm reports it with herdr's SGR mouse mode on: press, then release. */
 const CLICK = "\x1b[<0;5;3M\x1b[<0;5;3m";
@@ -116,8 +117,10 @@ async function queuedKeys(leave: "none" | "detach" | "replace" | "reattach" | "r
     spy.mockRestore();
     textSpy.mockRestore();
     writeSpy.mockRestore();
-    if (workspace) await herdr.workspaceClose(workspace).catch(() => undefined);
-    rmSync(root, { recursive: true, force: true });
+    try { await closeTestWorkspaces([workspace]); }
+    finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   }
 }
 
@@ -185,8 +188,10 @@ it("cancels a pending attach continuation when detach and reattach installs a ne
     socket?.close();
     await server.stop();
     spy.mockRestore();
-    if (workspace) await herdr.workspaceClose(workspace).catch(() => undefined);
-    rmSync(root, { recursive: true, force: true });
+    try { await closeTestWorkspaces([workspace]); }
+    finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   }
 }, 20_000);
 
@@ -245,7 +250,9 @@ it("refuses a chord sent while its attach is still being looked up, instead of s
     await server.stop();
     snapshotSpy.mockRestore();
     keysSpy.mockRestore();
-    if (workspace) await herdr.workspaceClose(workspace).catch(() => undefined);
-    rmSync(root, { recursive: true, force: true });
+    try { await closeTestWorkspaces([workspace]); }
+    finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   }
 }, 20_000);

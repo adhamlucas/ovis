@@ -3,8 +3,9 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "./index.ts";
-import { paneRead, paneSendKeys, paneSendText, workspaceClose, workspaceCreate } from "./herdr/client.ts";
+import { paneRead, paneSendKeys, paneSendText, workspaceCreate } from "./herdr/client.ts";
 import type { ApiError, PaneLayoutSnapshot, PaneResized, PaneSplit, PaneSwapped, PaneZoomed, SessionSnapshot } from "../../packages/protocol/protocol.ts";
+import { closeTestWorkspaces } from "../../scripts/test-herdr.ts";
 
 let server: { port: number; stop: () => void };
 const stateDir = mkdtempSync(join(tmpdir(), "ovis-layout-contract-"));
@@ -20,8 +21,10 @@ beforeAll(async () => {
 
 afterAll(async () => {
   server?.stop();
-  if (workspaceId) await workspaceClose(workspaceId).catch(() => undefined);
-  rmSync(stateDir, { recursive: true, force: true });
+  try { await closeTestWorkspaces([workspaceId]); }
+  finally {
+    rmSync(stateDir, { recursive: true, force: true });
+  }
 });
 
 const base = () => `http://localhost:${server.port}`;

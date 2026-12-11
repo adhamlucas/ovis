@@ -12,7 +12,7 @@
 import { chmodSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, realpathSync, statSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
-import { HerdrError, herdrRpc, ping, sessionSnapshot, workspaceCreate } from "../apps/host/herdr/client.ts";
+import { HerdrError, herdrRpc, ping, sessionSnapshot, workspaceClose, workspaceCreate } from "../apps/host/herdr/client.ts";
 import { testShellEnv } from "./test-shell.ts";
 import { refuseHeavyHere } from "./no-heavy-here.ts";
 
@@ -196,6 +196,22 @@ export function leftByEndedRuns(workspaces: readonly { workspace_id: string; lab
     const pid = Number(own.exec(label ?? "")?.[1] ?? NaN);
     return Number.isSafeInteger(pid) && pid > 0 && pid !== process.pid && !isAlive(pid) ? [workspace_id] : [];
   });
+}
+
+/**
+ * Closes the workspaces a test opened in the test herdr, each with the worktree workspaces opened from it (herdr refuses a
+ * repository's workspace while they are open): every one is tried, one the test already closed is no failure, and any
+ * other refusal fails the test, so a run leaves nothing in the shared session.
+ */
+export async function closeTestWorkspaces(ids: Iterable<string | null | undefined>, socket?: string): Promise<void> {
+  const refused: unknown[] = [];
+  for (const id of new Set(ids)) {
+    if (!id) continue;
+    try { await workspaceClose(id, socket, true); }
+    catch (error) { if (!(error instanceof HerdrError && error.code === "workspace_not_found")) refused.push(error); }
+  }
+  if (refused.length === 1) throw refused[0];
+  if (refused.length > 1) throw new AggregateError(refused, "the test herdr refused to close workspaces a test opened");
 }
 
 /** The longest UNIX socket path every platform takes (macOS's sun_path holds 104 bytes, its NUL included). */

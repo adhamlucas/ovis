@@ -4,10 +4,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "../../index.ts";
 import * as herdr from "../../herdr/client.ts";
-import { herdrRpc, sessionSnapshot, subscribeEvents, workspaceClose, workspaceCreate } from "../../herdr/client.ts";
+import { herdrRpc, sessionSnapshot, subscribeEvents, workspaceCreate } from "../../herdr/client.ts";
 import { closeOpenCodeNative } from "../../panes/opencode-native.ts";
 import { forgetOpenCodeService, openCodeServiceOptions } from "./opencode-service.ts";
 import type { PanePromptResponse } from "../../../../packages/protocol/protocol.ts";
+import { closeTestWorkspaces } from "../../../../scripts/test-herdr.ts";
 
 const root = mkdtempSync(join(tmpdir(), "ovis-opencode-first-"));
 const standIn = join(root, "bin", "opencode");
@@ -60,8 +61,10 @@ afterAll(async () => {
   await fake?.stop(true);
   delete openCodeServiceOptions.stateDir;
   forgetOpenCodeService();
-  for (const workspace of workspaces) await workspaceClose(workspace).catch(() => undefined);
-  rmSync(root, { recursive: true, force: true });
+  try { await closeTestWorkspaces(workspaces); }
+  finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 async function paneProcesses(pane: string, cwd: string): Promise<string> {

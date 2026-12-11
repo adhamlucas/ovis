@@ -8,6 +8,7 @@ import { herdrRpc } from "./herdr/client.ts";
 import * as herdr from "./herdr/client.ts";
 import * as claudeStore from "./agents/claude/claude-store.ts";
 import { PtySession } from "./pty/session.ts";
+import { closeTestWorkspaces } from "../../scripts/test-herdr.ts";
 
 const root = mkdtempSync(join(tmpdir(), "ovis-submit-"));
 let server: { port: number; stop: () => void };
@@ -179,8 +180,10 @@ beforeAll(async () => {
 
 afterAll(async () => {
   server?.stop();
-  for (const id of workspaces) await herdrRpc("workspace.close", { workspace_id: id }).catch(() => undefined);
-  rmSync(root, { recursive: true, force: true });
+  try { await closeTestWorkspaces(workspaces); }
+  finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 describe("WebSocket submit", () => {

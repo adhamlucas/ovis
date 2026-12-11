@@ -15,6 +15,7 @@ import { privateStateFs } from "../../platform/private-state.ts";
 import { UsageLoginService } from "./usage-login.ts";
 import { UsageService, USAGE_PROVIDERS } from "./usage.ts";
 import type { UsageContext } from "./usage-read.ts";
+import { closeTestWorkspaces } from "../../../../scripts/test-herdr.ts";
 
 const root = mkdtempSync(join(tmpdir(), "usage-login-'quoted-"));
 const bin = join(root, "bin");
@@ -497,7 +498,7 @@ it("starts one sign-in again when two arrive at once for an account, also once i
     openedPanes.push((await again.json() as UsageLoginStarted).pane_id);
     expect(create).toHaveBeenCalledTimes(2);
     await launched(1);
-  } finally { create.mockRestore(); await workspaceClose(elsewhere).catch(() => undefined); }
+  } finally { create.mockRestore(); await closeTestWorkspaces([elsewhere]); }
 });
 
 async function finishLoginInHerdr(paneId: string): Promise<void> {

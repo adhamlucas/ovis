@@ -4,9 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { HerdrRuntimeFacts } from "../../../../packages/protocol/machines.ts";
 import type { MovePlanResponse, MoveStatus } from "../../../../packages/protocol/runtime-move.ts";
-import { herdrRpc, paneProcessInfo, paneSendKeys, paneSendText, workspaceClose, workspaceCreate } from "../../herdr/client.ts";
+import { herdrRpc, paneProcessInfo, paneSendKeys, paneSendText, workspaceCreate } from "../../herdr/client.ts";
 import type { RuntimeService } from "../../herdr-core/runtime-choice.ts";
 import { createServer } from "../../index.ts";
+import { closeTestWorkspaces } from "../../../../scripts/test-herdr.ts";
 
 const SECRET = "test-runtime-move-stop-secret";
 const WAIT_MS = 20_000;
@@ -71,8 +72,10 @@ beforeAll(async () => {
 afterAll(async () => {
   await fetch(`http://127.0.0.1:${server.port}/api/runtime/move`, { method: "DELETE", headers }).catch(() => undefined);
   await server.stop();
-  for (const workspace of workspaces) await workspaceClose(workspace).catch(() => undefined);
-  rmSync(root, { recursive: true, force: true });
+  try { await closeTestWorkspaces(workspaces); }
+  finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 describe("ending a busy pane from the move's wait", () => {

@@ -8,6 +8,7 @@ import { createServer } from "../index.ts";
 import { herdrRpc } from "../herdr/client.ts";
 import { handlePromptRequest } from "./prompt.ts";
 import { startFakePushService } from "../services/notify/push.fake.ts";
+import { closeTestWorkspaces } from "../../../scripts/test-herdr.ts";
 
 const root = mkdtempSync(join(tmpdir(), "ovis-prompt-"));
 let server: ReturnType<typeof createServer>;
@@ -180,8 +181,10 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await server?.stop();
-  for (const id of workspaces) await herdrRpc("workspace.close", { workspace_id: id }).catch(() => undefined);
-  rmSync(root, { recursive: true, force: true });
+  try { await closeTestWorkspaces(workspaces); }
+  finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 describe("answers to Claude's unnumbered menus", () => {

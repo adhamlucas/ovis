@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { WINDOW_SECRET_HEADER, type Machine, type MachineEvent } from "../../../../packages/protocol/machines.ts";
 import type { ServerMessage } from "../../../../packages/protocol/protocol.ts";
 import { MUX_SETUP_MS } from "../../../../packages/mux/relay-mux-engine.ts";
+import { OUTPUT_LOW_BYTES } from "../../terminal/output-window.ts";
 import { exportAccountKey } from "../../../../packages/crypto/account-records.ts";
 import { openRelayChannel, WINDOW_SIGN_MS } from "../../../../packages/mux/relay-channel.ts";
 import * as channels from "../../../../packages/mux/relay-channel.ts";
@@ -171,6 +172,67 @@ async function savedRow(source: ReturnType<typeof relayFixture>, id: string, mat
 }
 
 const attemptEnded = (row: Machine) => row.state === "error" || row.retry_in_ms !== undefined;
+
+/**
+ * A busy PC: its own session's row alone is more than a socket may queue (OUTPUT_LOW_BYTES), as on a PC with some 70
+ * panes open, whatever the test herdr holds on this machine
+ */
+function busyLocalSession(source: ReturnType<typeof relayFixture>) {
+  const manager = source.app.context.services.core.machines!;
+  const list = manager.list.bind(manager);
+  const panes = Array.from({ length: Math.ceil(OUTPUT_LOW_BYTES / 100) }, (_, n) => ({
+    pane_id: `w9:p${n}`, terminal_id: `term_busy_${n}`, workspace_id: "w9", tab_id: "w9:t1", focused: false, revision: 0, agent_status: "unknown" as const, cwd: "/busy",
+  }));
+  const busy = spyOn(manager, "list").mockImplementation(() => list().map(row => row.id !== "local" ? row : {
+    ...row, snapshot: { version: "test", protocol: 22, workspaces: [], tabs: [], layouts: [], agents: [], ...row.snapshot, panes: [...row.snapshot?.panes ?? [], ...panes] },
+  }));
+  cleanup.push(() => busy.mockRestore());
+  expect(JSON.stringify(manager.list()).length).toBeGreaterThan(OUTPUT_LOW_BYTES);
+}
+
+/**
+ * The desktop window's own socket, subscribed as the window subscribes (apps/web/src/lib/ws.ts): told the roster's
+ * revision, it reads the roster itself, so a roster of any size reaches it. `after` waits for the first notice past a
+ * revision, or gives null once the server ended the subscription (a queue past the socket's budget): the window then
+ * reads the roster again (apps/web/src/lib/machineEventStream.ts). `latest` is the last revision told so far; `fence`
+ * pings the socket and waits for its pong, so everything the server sent it before has arrived.
+ */
+async function ownWindowNotices(source: ReturnType<typeof relayFixture>, base: string) {
+  const own = new WebSocket(`ws://127.0.0.1:${source.app.port}/ws`, { headers: { origin: base, [WINDOW_SECRET_HEADER]: SECRET } } as unknown as string[]);
+  cleanup.push(() => own.close());
+  let revision = 0, ended = false, pinged = 0, ponged = 0;
+  let wake = deferred<void>();
+  own.addEventListener("message", (event) => {
+    const message = JSON.parse(String(event.data)) as ServerMessage;
+    if (message.type === "machines-changed") revision = message.revision;
+    else if (message.type === "machine-events-ended") ended = true;
+    else if (message.type === "pong") ponged = message.id;
+    else return;
+    wake.resolve();
+  });
+  await bounded(new Promise(resolve => own.addEventListener("open", resolve, { once: true })));
+  own.send(JSON.stringify({ type: "machine-events", enabled: true, compact_agents: true, notify: true }));
+  return {
+    latest: () => revision,
+    fence: async (): Promise<void> => {
+      const id = ++pinged;
+      own.send(JSON.stringify({ type: "ping", id }));
+      while (ponged < id) { wake = deferred<void>(); await bounded(wake.promise); }
+    },
+    after: async (after = 0): Promise<number | null> => {
+      for (;;) {
+        if (revision > after) return revision;
+        if (ended) return null;
+        wake = deferred<void>();
+        await bounded(wake.promise);
+      }
+    },
+  };
+}
+
+/** the ids of a full roster frame (a subscription that asked for no notice), or null for any other message */
+const rosterIds = (message: ServerMessage): string[] | null => message.type === "machine-event" && (message.event as MachineEvent).type === "machines"
+  ? (message.event as Extract<MachineEvent, { type: "machines" }>).machines.map(row => row.id) : null;
 
 test("the desktop reads the target's links through its window tunnel, not the source's roster", async () => {
   const { opened, request, target } = await sourceWindow();
@@ -418,6 +480,7 @@ test("a reloaded window receives its retained tunnel before grace expires and ke
 
 test("a paired device and another local program are never told of the window's PCs; the own window is", async () => {
   const { source, base, opened, roster } = await sourceWindow();
+  busyLocalSession(source);
   const { machine } = await opened();
   const phone = await relayConnection(source, { websocket: source.app.context.services.core.socketHandlers });
   await phone.auth(await relayDevice(source));
@@ -429,25 +492,60 @@ test("a paired device and another local program are never told of the window's P
   expect(await roster(false)).not.toContain(machine.id);
   expect(await roster()).toContain(machine.id);
 
-  const rosterOf = (message: ServerMessage): string[] | null => message.type === "machine-event" && (message.event as MachineEvent).type === "machines"
-    ? (message.event as Extract<MachineEvent, { type: "machines" }>).machines.map(row => row.id) : null;
+  // the phone's socket, subscribed as the app subscribes: its notice points at a roster read that leaves the PC out
+  const socket = phone.openSocket("/ws");
+  await socket.opened;
+  socket.send({ type: "machine-events", enabled: true, compact_agents: true, notify: true });
+  const told = await socket.until(message => message.type === "machines-changed" || message.type === "machine-events-ended");
+  expect(told.type).toBe("machines-changed");
+  const read = ((await ask(phone, "/api/machines")).body as unknown as { machines: Machine[] }).machines.map(row => row.id);
+  expect(read).toContain("local");
+  expect(read).not.toContain(machine.id);
+
+  const notices = await ownWindowNotices(source, base);
+  expect(await notices.after()).toBeGreaterThan(0);
+  expect(await roster()).toContain(machine.id);
+});
+
+test("the socket's full roster names the window's PCs to the own window only, never to a paired device or another local program", async () => {
+  const { source, base, opened } = await sourceWindow();
+  const { machine } = await opened();
+  // a small, fixed roster: no row carries a session (this PC's nor the window's PC, which reads the same test herdr), so
+  // the whole roster goes out as one frame; who is told of which row stays the server's own filter
+  const manager = source.app.context.services.core.machines!;
+  const list = manager.list.bind(manager);
+  const small = spyOn(manager, "list").mockImplementation(() => list().map(row => ({ ...row, snapshot: null })));
+  cleanup.push(() => small.mockRestore());
+  expect(JSON.stringify(manager.list()).length).toBeLessThan(OUTPUT_LOW_BYTES / 4);
+
+  const phone = await relayConnection(source, { websocket: source.app.context.services.core.socketHandlers });
+  await phone.auth(await relayDevice(source));
   const socket = phone.openSocket("/ws");
   await socket.opened;
   socket.send({ type: "machine-events", enabled: true });
-  const told = rosterOf(await socket.until(message => rosterOf(message) !== null));
-  expect(told).toContain("local");
-  expect(told).not.toContain(machine.id);
+  const toPhone = rosterIds(await socket.until(message => rosterIds(message) !== null || message.type === "machine-events-ended"));
+  expect(toPhone).toContain("local");
+  expect(toPhone).not.toContain(machine.id);
 
-  const own = new WebSocket(`ws://127.0.0.1:${source.app.port}/ws`, { headers: { origin: base, [WINDOW_SECRET_HEADER]: SECRET } } as unknown as string[]);
-  cleanup.push(() => own.close());
-  const ownRoster = deferred<string[]>();
-  own.addEventListener("message", (event) => {
-    const ids = rosterOf(JSON.parse(String(event.data)) as ServerMessage);
-    if (ids !== null) ownRoster.resolve(ids);
-  });
-  await bounded(new Promise(resolve => own.addEventListener("open", resolve, { once: true })));
-  own.send(JSON.stringify({ type: "machine-events", enabled: true }));
-  expect(await bounded(ownRoster.promise)).toContain(machine.id);
+  /** the full roster a socket on this PC's loopback is told: the window's own (with its secret), or another program's */
+  const loopbackRoster = async (own: boolean): Promise<string[] | null> => {
+    const client = new WebSocket(`ws://127.0.0.1:${source.app.port}/ws`, { headers: { origin: base, ...(own ? { [WINDOW_SECRET_HEADER]: SECRET } : {}) } } as unknown as string[]);
+    cleanup.push(() => client.close());
+    const told = deferred<string[] | null>();
+    client.addEventListener("message", (event) => {
+      const message = JSON.parse(String(event.data)) as ServerMessage;
+      const ids = rosterIds(message);
+      if (ids !== null) told.resolve(ids);
+      else if (message.type === "machine-events-ended") told.resolve(null);
+    });
+    await bounded(new Promise(resolve => client.addEventListener("open", resolve, { once: true })));
+    client.send(JSON.stringify({ type: "machine-events", enabled: true }));
+    return bounded(told.promise);
+  };
+  const toProgram = await loopbackRoster(false);
+  expect(toProgram).toContain("local");
+  expect(toProgram).not.toContain(machine.id);
+  expect(await loopbackRoster(true)).toContain(machine.id);
 });
 
 test("an open with another sign-in key closes what the previous key opened, and a challenge takes only its own key's signature", async () => {
@@ -511,6 +609,7 @@ test("a PC that admits the window's key only to watch is not driven by the windo
 
 test("only the own window may close a temporary PC; closing an open one drops it from the roster and repeats are idempotent", async () => {
   const { target, source, base, request, opened, roster, closed } = await sourceWindow();
+  busyLocalSession(source);
   const phone = await relayConnection(source);
   await phone.auth(await relayDevice(source));
   const closeBody = { server_id: target.offer.server_id };
@@ -529,31 +628,43 @@ test("only the own window may close a temporary PC; closing an open one drops it
   const { machine } = await opened();
   expect(await roster()).toContain(machine.id);
 
-  const rosterOf = (message: ServerMessage): string[] | null => message.type === "machine-event" && (message.event as MachineEvent).type === "machines"
-    ? (message.event as Extract<MachineEvent, { type: "machines" }>).machines.map(row => row.id) : null;
-  const own = new WebSocket(`ws://127.0.0.1:${source.app.port}/ws`, { headers: { origin: base, [WINDOW_SECRET_HEADER]: SECRET } } as unknown as string[]);
-  cleanup.push(() => own.close());
-  const initialRoster = deferred<string[]>();
-  const droppedRoster = deferred<string[]>();
-  let sawMachine = false;
-  own.addEventListener("message", (event) => {
-    const ids = rosterOf(JSON.parse(String(event.data)) as ServerMessage);
-    if (ids === null) return;
-    if (!sawMachine && ids.includes(machine.id)) { sawMachine = true; initialRoster.resolve(ids); }
-    else if (sawMachine && !ids.includes(machine.id)) droppedRoster.resolve(ids);
-  });
-  await bounded(new Promise(resolve => own.addEventListener("open", resolve, { once: true })));
-  own.send(JSON.stringify({ type: "machine-events", enabled: true }));
-  expect(await bounded(initialRoster.promise)).toContain(machine.id);
+  const notices = await ownWindowNotices(source, base);
+  expect(await notices.after()).toBeGreaterThan(0);
+  expect(await roster()).toContain(machine.id);
+  // the PC settles once its source proved its boot (MachineManager.proved), the last roster change of its open; the
+  // fence then makes sure the socket already has that notice, so the next one is the close's
+  const proved = async () => ((await (await request("/api/machines")).json()) as { machines: Machine[] }).machines.find(row => row.id === machine.id)?.source_boot_id !== undefined;
+  for (let told: number | null = notices.latest(); told !== null && !await proved();) told = await notices.after(told);
+  await notices.fence();
 
   const gone = spyOn(source.app.context.services.core.push, "gone");
   cleanup.push(() => gone.mockRestore());
+
+  // the window is told of the drop by a new notice whose roster read no longer names the PC; a notice of any other
+  // roster change reads it still there and is not taken for the close's (the end of its events has its own test)
+  const reads: boolean[] = [];
+  const firstRead = deferred<void>();
+  const toldOfDrop = (async () => {
+    for (let told = notices.latest();;) {
+      const next = await notices.after(told);
+      if (next === null) throw new Error("The window's machine events ended before it was told of the drop");
+      told = next;
+      const named = (await roster()).includes(machine.id);
+      reads.push(named);
+      firstRead.resolve();
+      if (!named) return;
+    }
+  })();
+  // another change of the roster before the close: the PC renamed
+  expect((await request(`/api/machines/${machine.id}`, "PATCH", { name: "Renamed" })).status).toBe(200);
+  await bounded(firstRead.promise);
+  expect(reads[0]).toBe(true);
 
   const closing = await request(`${routes}/close`, "POST", closeBody);
   expect(closing.status).toBe(200);
   expect(await closing.json()).toEqual({ ok: true });
   await bounded(closed.promise);
-  expect(await bounded(droppedRoster.promise)).not.toContain(machine.id);
+  await bounded(toldOfDrop);
   expect(await roster()).not.toContain(machine.id);
   expect(gone.mock.calls.some(([panes, , id]) => id === machine.id && panes.length === 0)).toBe(true);
 
@@ -563,6 +674,20 @@ test("only the own window may close a temporary PC; closing an open one drops it
     expect(again.status).toBe(200);
     expect(await again.json()).toEqual({ ok: true });
   }
+});
+
+test("a window whose events the server ends, on a PC snapshot past the socket's budget, is told so and reads the roster again", async () => {
+  const { source, base, opened, roster } = await sourceWindow();
+  busyLocalSession(source);
+  const { machine } = await opened();
+  const notices = await ownWindowNotices(source, base);
+  const first = await notices.after();
+  expect(first).toBeGreaterThan(0);
+  const manager = source.app.context.services.core.machines!;
+  manager.localMessage({ type: "snapshot", snapshot: manager.list().find(row => row.id === "local")!.snapshot! });
+  // the end, whatever notices of the PC's open came before it
+  for (let told = first; told !== null;) told = await notices.after(told);
+  expect(await roster()).toContain(machine.id);
 });
 
 test("closing a temporary PC while its open is in flight aborts the open and its pending challenge", async () => {

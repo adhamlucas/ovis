@@ -4,10 +4,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { createServer } from "../../index.ts";
-import { herdrRpc, sessionSnapshot, subscribeEvents, workspaceClose, workspaceCreate } from "../../herdr/client.ts";
+import { herdrRpc, sessionSnapshot, subscribeEvents, workspaceCreate } from "../../herdr/client.ts";
 import { opencodeAuthHeader, type OpenCodeFormInfo } from "./opencode-service.ts";
 import type { InteractivePrompt, ServerMessage } from "../../../../packages/protocol/protocol.ts";
 import { OpenCodePromptState } from "./opencode-prompt.ts";
+import { closeTestWorkspaces } from "../../../../scripts/test-herdr.ts";
 
 const root = mkdtempSync(join(tmpdir(), "ovis-opencode-prompt-contract-"));
 const fakeOpencode = join(root, "bin", "opencode");
@@ -91,8 +92,10 @@ beforeAll(async () => {
 afterAll(async () => {
   await mockService?.stop(true);
   await server?.stop();
-  for (const id of workspaces) await workspaceClose(id).catch(() => {});
-  rmSync(root, { recursive: true, force: true });
+  try { await closeTestWorkspaces(workspaces); }
+  finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 async function setupOpencodePane(sessionID: string, label: string): Promise<string> {
