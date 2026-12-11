@@ -3072,7 +3072,8 @@ describe.skipIf(process.platform !== "linux")("cloud VM runner refresh", () => {
     'fi',
     // no firewall rule is there yet: a check (-C) finds none, so each is added once
     '[ "$1 $2" = "iptables -C" ] && exit 1',
-    '[ "$1" = setsid ] && exec "$@"',
+    // the hook proxy outlives the run by design: it lets go of the run's lock (fd 19), which every other process holds
+    '[ "$1" = setsid ] && exec "$@" 19>&-',
     'case "$1" in cat | tr | test | find | mkdir | install | rm | mv | kill | chmod) ;; *) exit 0 ;; esac',
     'args=(); skip=0',
     'for a in "$@"; do',
@@ -3084,6 +3085,9 @@ describe.skipIf(process.platform !== "linux")("cloud VM runner refresh", () => {
     'exec "${args[@]}"',
   ]);
   const DOCKER = fake([
+    // a listener's start that answers only once the supervisor that ran it has ended (its lock let go), as on a loaded host;
+    // a lock never let go fails the start, unrecorded
+    'if [ "$1" = start ] && [ -e "$FAKE_DIR/late-start" ]; then flock -w 10 "$HOME/.ovis-ci/supervise.lock" true || exit 1; fi',
     'echo "$*" >> "$FAKE_DIR/calls"',
     'img() { echo "$FAKE_DIR/images/${1//[:\\/]/_}"; }',
     'case "$1" in',
@@ -3203,7 +3207,10 @@ describe.skipIf(process.platform !== "linux")("cloud VM runner refresh", () => {
     const run = (args: string[], { source = join(dir, "main.git"), inline = false } = {}) => {
       const script = join(home, "vm-runner.sh");
       const argv = inline ? ["-c", readFileSync(script, "utf8"), script, ...args] : [script, ...args];
-      const result = spawnSync("bash", argv, {
+      // the run holds a lock on fd 19 that each process it starts inherits; the calls are read once the last of them
+      // (a listener's start in the background of a supervisor its first wait ended, say) has ended and let it go
+      const lock = join(dir, "run.lock");
+      const result = spawnSync("bash", ["-c", 'exec 19>"$0" && flock 19 && exec bash "$@"', lock, ...argv], {
         encoding: "utf8",
         timeout: 30_000,
         env: {
@@ -3213,6 +3220,7 @@ describe.skipIf(process.platform !== "linux")("cloud VM runner refresh", () => {
           GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: `url.file://${source}.insteadOf`, GIT_CONFIG_VALUE_0: "https://github.com/ovis-sh/ovis.git",
         },
       });
+      expect(spawnSync("flock", ["-w", "20", lock, "true"]).status).toBe(0);
       const all = (existsSync(calls) ? readFileSync(calls, "utf8").split("\n") : []).filter(Boolean);
       writeFileSync(calls, "");
       return {
@@ -3605,6 +3613,7 @@ describe.skipIf(process.platform !== "linux")("cloud VM runner refresh", () => {
     const v = vm({ gen: "old", ciOnly: true });
     try {
       writeFileSync(join(v.dir, "fail-bun"), "");
+      writeFileSync(join(v.dir, "late-start"), "");
       const run = v.run(["supervise"]);
       const fresh = v.tree();
       // the runner part of main's tree was built, the rest failed: the generation is still the old one
