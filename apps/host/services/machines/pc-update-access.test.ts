@@ -22,13 +22,13 @@ describe("who may update every PC", () => {
     expect(owner({ loopback: false, tokenMatched: true, tokenConfigured: true })).toBe(true);
     expect(owner({ loopback: false, device: drive, gated: true })).toBe(true);
     expect(owner({ loopback: true, tailscaleLogin: "me@x.com", owner: "me@x.com", forwardedFor: "100.64.0.9" })).toBe(true);
-    expect(owner({ relayPeer: { ...drive } as AccessInput["relayPeer"] })).toBe(true);
+    expect(owner({ relayPeer: { ...drive } as NonNullable<AccessInput["relayPeer"]> })).toBe(true);
   });
   it("is never an open-LAN visitor (nothing paired), a Portal visitor, or a device that only watches", () => {
     expect(owner({ loopback: false })).toBe(false);
     expect(owner({ loopback: false, device: { ...drive, role: "watch" }, gated: true })).toBe(false);
     expect(owner({ portal: { proven: true, user: "guest", auth: "credential", role: "drive" } })).toBe(false);
-    expect(owner({ relayPeer: { ...drive, role: "watch" } as AccessInput["relayPeer"] })).toBe(false);
+    expect(owner({ relayPeer: { ...drive, role: "watch" } as NonNullable<AccessInput["relayPeer"]> })).toBe(false);
   });
 });
 

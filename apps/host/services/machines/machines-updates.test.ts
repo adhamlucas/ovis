@@ -21,7 +21,7 @@ const OWN_URL = "http://own.invalid";
 
 type Inside = {
   machines: Map<string, Runtime>; jobs: Map<string, JobState>; updateQueued: Map<string, symbol>; autoQueued: Set<string>; ownViaSetup: Set<string>;
-  ownWaiting: { id: string; shown?: string; token: symbol }[]; autoChain: Promise<void>; stopped: boolean;
+  ownWaiting: { id: string; shown?: string | undefined; token: symbol }[]; autoChain: Promise<void>; stopped: boolean;
   profileState: { connectionApproved(id: string, target: unknown): boolean; approved(id: string, target: unknown): boolean };
   installer: { runningFor(id: string): unknown; cancel(id: string): void };
   runtime(machine: Machine): Runtime; updateOffer(runtime: Runtime): PcUpdateOffer | null; watchOwnOffer(runtime: Runtime, generation: number): void;
@@ -456,7 +456,7 @@ describe("updateAll", () => {
     const lab = add("lab", { kind: "ssh", state: "connected" }, { ownOffer: offered(), offerRevision: R("a") });
     add("away", { kind: "ssh", remote_ovis: ovis() }, { remoteRevision: R("b") });
     add("old", { kind: "ssh", action_required: "update_bridge" });
-    add("window", { kind: "relay", state: "connected" }, { ownOffer: offered(), windowKey: {} as Runtime["windowKey"] });
+    add("window", { kind: "relay", state: "connected" }, { ownOffer: offered(), windowKey: {} as NonNullable<Runtime["windowKey"]> });
     add("busy", { kind: "ssh", state: "connected" }, { ownOffer: offered() }); inside.updateQueued.set("busy", Symbol("busy"));
     add("stuck", { kind: "ssh", remote_ovis: ovis({ updatable: false, reason: "its own words" }) });
     add("install", { kind: "ssh", remote_ovis: ovis({ updatable: false, reason: "x" }) }, { installFix: { mode: "replace", pid: 1, target: { destination: "me@install.invalid" } } });
@@ -523,7 +523,7 @@ describe("updateAll", () => {
 describe("nextOwn: the own updates waiting their turn", () => {
   function waiting() {
     const f = fixture();
-    const calls: { id: string; shown?: string; queued: boolean; updating: unknown }[] = [];
+    const calls: { id: string; shown?: string | undefined; queued: boolean; updating: unknown }[] = [];
     restored(spyOn(f.inside, "updateOwn").mockImplementation((runtime: Runtime, shown?: string) => {
       calls.push({ id: runtime.machine.id, shown, queued: f.inside.updateQueued.has(runtime.machine.id), updating: runtime.machine.updating });
       runtime.ownJob = { id: `own-${runtime.machine.id}`, abort: new AbortController() };
@@ -595,7 +595,7 @@ describe("queueUpdate: bridge updates one after another", () => {
   function queued() {
     const f = fixture();
     const finishes = new Map<string, { finish(): void }>();
-    const calls: { id: string; shown?: string; updating: unknown; queued: boolean }[] = [];
+    const calls: { id: string; shown?: string | undefined; updating: unknown; queued: boolean }[] = [];
     const called = Promise.withResolvers<void>();
     const failing = new Set<string>();
     const bridge = restored(spyOn(f.manager, "updateBridge").mockImplementation((id: string, _scheduled?: boolean, shown?: string) => {

@@ -397,7 +397,7 @@ describe("machine boundaries", () => {
   });
 });
 
-type TestJob = { public: SetupJob; abort: AbortController; timer: ReturnType<typeof setTimeout>; stageStartedAt: number; pending?: { resolve(value: string): void; reject(error: Error): void }; update: boolean; auto: boolean; finished: Promise<void>; headlessStart?: boolean };
+type TestJob = { public: SetupJob; abort: AbortController; timer: ReturnType<typeof setTimeout>; stageStartedAt: number; pending?: { resolve(value: string): void; reject(error: Error): void } | undefined; update: boolean; auto: boolean; finished: Promise<void>; headlessStart?: boolean };
 describe("setup job labels", () => {
   const dirs: string[] = [];
   const managers: MachineManager[] = [];

@@ -73,8 +73,8 @@ function keyword(line: string): { key: string; values: string[]; raw: string } |
 
 type Criterion = { negate: boolean } & ({ on: "all" | "unknown" } | { on: "final"; asksFinal: boolean } | { on: (typeof WEIGHED)[number]; patterns: string[] });
 type Block =
-  | { kind: "host"; patterns: string[]; aliases: string[]; within?: Block; unclaimed?: true }
-  | { kind: "match"; criteria: Criterion[]; within?: Block };
+  | { kind: "host"; patterns: string[]; aliases: string[]; within?: Block | undefined; unclaimed?: true }
+  | { kind: "match"; criteria: Criterion[]; within?: Block | undefined };
 type HostBlock = Extract<Block, { kind: "host" }>;
 type MatchBlock = Extract<Block, { kind: "match" }>;
 /**

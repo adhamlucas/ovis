@@ -28,8 +28,8 @@ export interface WebForwards {
 /** What a forward reads of the PC's runtime, each time: it holds the forwards and stops when the connection changes. */
 interface ForwardedPc {
   readonly machine: Pick<Machine, "kind" | "state">;
-  readonly ssh?: SshConnection;
-  webForwards?: WebForwards;
+  readonly ssh?: SshConnection | undefined;
+  webForwards?: WebForwards | undefined;
 }
 
 /** A free TCP port on `host`, for a local end of an SSH forward. */

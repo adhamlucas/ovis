@@ -61,7 +61,7 @@ async function twoPcs(options: { direct?: { reachable: (dial: number, host: stri
   if (options.mode === "target-bound") bindTestPc(bState);
   const service = new RelayService({ stateDir: bState, relay: `wss://127.0.0.1:${relay.port}`, connect: local, pairCodeRelay: `wss://127.0.0.1:${relay.port}`,
     ...(options.direct ? { direct: { addresses: () => ["127.0.0.1"], advertise: (port: number) => { listener.port = port; return options.direct!.named?.(port) ?? [`ws://${LAN}:7319`]; }, peerAllowed: () => true, preferredPort: 0 } } : {}) });
-  const b = createServer({ port: 0, hostname: "127.0.0.1", stateDir: bState, token: "", tailscaleOwner: null, sidecar: false, registerBridge: false, relay: service, accountOpensAll: opensAll, ...(options.platform ? { platform: options.platform } : {}), ...(options.updates ? { updates: options.updates } : {}) });
+  const b = createServer({ port: 0, hostname: "127.0.0.1", stateDir: bState, token: "", tailscaleOwner: null, sidecar: false, registerBridge: false, relay: service, ...(opensAll === undefined ? {} : { accountOpensAll: opensAll }), ...(options.platform ? { platform: options.platform } : {}), ...(options.updates ? { updates: options.updates } : {}) });
   cleanup.push(async () => { await service.shutdown(); await b.stop(); });
   const bBase = `http://127.0.0.1:${b.port}`;
   const started = await fetch(`${bBase}/api/relay/start`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1" } });
@@ -99,7 +99,7 @@ async function twoPcs(options: { direct?: { reachable: (dial: number, host: stri
   };
   const startA = () => {
     const a = createServer({ port: 0, hostname: "127.0.0.1", stateDir: aState, token: "", tailscaleOwner: null, sidecar: false, registerBridge: false, relayPcSocket: local, relayPcDirectSocket: onLan,
-      accountOpensAll: opensAll, pcUpdateTimings: { pollMs: 20, startMs: 5_000, checkMs: 1_000 } });
+      ...(opensAll === undefined ? {} : { accountOpensAll: opensAll }), pcUpdateTimings: { pollMs: 20, startMs: 5_000, checkMs: 1_000 } });
     let stopping: Promise<void> | undefined;
     const stop = () => stopping ??= a.stop();
     cleanup.push(stop);
@@ -652,7 +652,8 @@ it("shows a relay PC's own update on its card and installs it from here, with it
 });
 
 it("tells why a relay PC cannot update, and Update all skips it with that reason", async () => {
-  const b = updater(ownOffer({ revision_bound_install: undefined }), []);
+  const { revision_bound_install: _bound, ...unbound } = ownOffer();
+  const b = updater(unbound, []);
   const { link, startA } = await twoPcs({ updates: b.service });
   const a = startA();
   const { machine } = await (await addRelayPc(a.base, link, "Lab")).json() as { machine: Machine };

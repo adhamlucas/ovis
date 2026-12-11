@@ -51,37 +51,37 @@ export type StoredMachine = { id: string; name: string; enabled: boolean; snapsh
   & ({ kind?: "ssh"; target: SshTarget; server_id?: string } | { kind: "relay"; relay: NonNullable<Machine["relay"]> } | { kind: "address"; address: string });
 export interface Runtime {
   machine: Machine;
-  ssh?: SshConnection;
-  webForwards?: WebForwards;
-  tunnel?: RelayPcTunnel;
+  ssh?: SshConnection | undefined;
+  webForwards?: WebForwards | undefined;
+  tunnel?: RelayPcTunnel | undefined;
   windowKey?: WindowRelayPcKey;
-  forward?: AddressPcForward;
+  forward?: AddressPcForward | undefined;
   routeProbes?: RouteProbes;
-  hc?: { id: string; name: string; bridge?: MachineBridge };
-  endpoint?: { url: string; token: string };
-  observer?: WebSocket;
-  retry?: ReturnType<typeof setTimeout>;
+  hc?: { id: string; name: string; bridge?: MachineBridge | undefined };
+  endpoint?: { url: string; token: string } | undefined;
+  observer?: WebSocket | undefined;
+  retry?: ReturnType<typeof setTimeout> | undefined;
   /** when `retry` runs, by `now` (Machine.retry_in_ms) */
   retryAt?: number;
   triedAt?: number;
   poll?: ReturnType<typeof setInterval>;
-  refreshTimer?: ReturnType<typeof setTimeout>;
-  abort?: AbortController;
+  refreshTimer?: ReturnType<typeof setTimeout> | undefined;
+  abort?: AbortController | undefined;
   attempts: number;
   /**
    * when, by `now`, the first of the tries to connect that failed in a row since the session was last up failed
    * (Machine.failing_ms); a session lost is not a failed try, nor a try that waits on a person (a Windows sign-in)
    */
-  failingSince?: number;
+  failingSince?: number | undefined;
   generation: number;
   refreshing: boolean;
   refreshQueued: boolean;
   snapshotRevision: number;
   terminals: Set<() => void>;
-  acceptedEpoch?: string;
-  candidate?: SessionSnapshot;
-  candidateRun?: string;
-  verification?: SourceCheck;
+  acceptedEpoch?: string | undefined;
+  candidate?: SessionSnapshot | undefined;
+  candidateRun?: string | undefined;
+  verification?: SourceCheck | undefined;
   updateCancelled?: boolean;
   /**
    * The SSH address (destination, port, session) whose socket the PC's own Ovis (an independently managed web
@@ -90,22 +90,22 @@ export interface Runtime {
    * restarting one from a PC without a bridge. Another address, set up in the PC's dialog, is not told by it.
    */
   ownOvisAt?: SshTarget;
-  move?: { herdr?: Machine["herdr"]; snapshot?: SessionSnapshot; snapshotServer?: string; ownOvisAt?: SshTarget | null };
+  move?: { herdr?: Machine["herdr"]; snapshot?: SessionSnapshot; snapshotServer?: string | undefined; ownOvisAt?: SshTarget | null } | undefined;
   finishes: FinishEpochLedger;
-  ownOffer?: PcUpdateOffer | null;
+  ownOffer?: PcUpdateOffer | null | undefined;
   /** the release that offer names (its latest_revision): an update asked for installs only that one */
-  offerRevision?: string;
+  offerRevision?: string | undefined;
   /** the release an SSH PC's own Ovis, older than this app, offered at its last connect (remote_ovis): only that one is installed */
-  remoteRevision?: string;
-  offerTimer?: ReturnType<typeof setInterval>;
-  offerReading?: number;
-  ownJob?: { id: string; abort: AbortController; finished?: Promise<void>; asked?: boolean };
-  installFix?: InstallPlan & { target: SshTarget };
-  moveWatch?: { timer?: ReturnType<typeof setTimeout>; reading: boolean; again: boolean };
+  remoteRevision?: string | undefined;
+  offerTimer?: ReturnType<typeof setInterval> | undefined;
+  offerReading?: number | undefined;
+  ownJob?: { id: string; abort: AbortController; finished?: Promise<void>; asked?: boolean } | undefined;
+  installFix?: (InstallPlan & { target: SshTarget }) | undefined;
+  moveWatch?: { timer?: ReturnType<typeof setTimeout>; reading: boolean; again: boolean } | undefined;
 }
 export class PcUpdateRefused extends Error {}
 export interface JobState {
-  ownCancel?: () => Promise<string>;
+  ownCancel?: (() => Promise<string>) | undefined;
   closing?: boolean;
   cancelling?: Promise<void>;
   update: boolean;
@@ -119,14 +119,14 @@ export interface JobState {
   defaultSocket?: boolean;
   public: SetupJob;
   abort: AbortController;
-  pending?: { resolve(value: string): void; reject(error: Error): void };
-  ssh?: SshConnection;
+  pending?: { resolve(value: string): void; reject(error: Error): void } | undefined;
+  ssh?: SshConnection | undefined;
   timer: ReturnType<typeof setTimeout>;
   runtime?: Runtime;
   own?: boolean;
   /** the release the person was shown: another one on offer by then is refused, never installed (runOwnUpdate) */
   expectedRevision?: string;
-  offeredRevision?: string;
+  offeredRevision?: string | undefined;
   stageStartedAt: number;
   finished: Promise<void>;
   /**
@@ -135,7 +135,7 @@ export interface JobState {
    * that connection, while its PC keeps the generation it had then, takes the add (accountTake). The channel is the
    * forward's only user, and closes it after the take, on any error, and when the job fails or is cancelled.
    */
-  accountAdd?: { remoteSocket?: string; channel?: AccountAddChannel; reached?: { channel: AccountAddChannel; ssh: SshConnection; generation: number; serverId: string } };
+  accountAdd?: { remoteSocket?: string | undefined; channel?: AccountAddChannel; reached?: { channel: AccountAddChannel; ssh: SshConnection; generation: number; serverId: string } };
 }
 
 /** Why an account add over SSH could not finish (accountTake). */

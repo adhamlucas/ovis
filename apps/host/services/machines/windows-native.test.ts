@@ -416,7 +416,7 @@ renameSync(${JSON.stringify(`${startedPath}.tmp`)}, ${JSON.stringify(startedPath
       expect(readFileSync(join(registry, files.log), "utf8")).toContain("bridge log line");
       expect(existsSync(join(registry, files.status))).toBe(false);
       writeFileSync(join(registry, files.status), "interactive_failed: this attempt");
-      expect(await windowsHost.startupNotice!(ssh, session)).toBe("this attempt");
+      expect(await windowsHost.startupNotice(ssh, session)).toBe("this attempt");
     } catch (error) { failures.push(error); }
     try {
       if (migrated && existsSync(legacy)) await runPowerShell(`[IO.Directory]::Delete(${psQuote(legacy)})`);

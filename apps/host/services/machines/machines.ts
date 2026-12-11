@@ -62,7 +62,7 @@ export class MachineManager {
   private localTimeouts = 0;
   private heardAgents = new AgentNews();
   private localTimer: ReturnType<typeof setInterval>;
-  private saveTimer?: ReturnType<typeof setTimeout>;
+  private saveTimer?: ReturnType<typeof setTimeout> | undefined;
   private profileState: HerdrProfileState;
   private readonly agentChanges: AgentChanges;
   private statePath: string;
@@ -95,9 +95,9 @@ export class MachineManager {
     setup: (...args) => this.setup(...args), install: (...args) => this.install(...args), cancelJob: (...args) => this.cancelJob(...args),
     updateOffer: (runtime) => this.updateOffer(runtime), updateOwn: (...args) => this.updateOwn(...args), updateBridge: (...args) => this.updateBridge(...args), nextOwn: () => this.nextOwn(),
   });
-  private emitTimer?: ReturnType<typeof setTimeout>;
-  private bootId?: string;
-  private localFinishEpoch?: () => string;
+  private emitTimer?: ReturnType<typeof setTimeout> | undefined;
+  private bootId?: string | undefined;
+  private localFinishEpoch?: (() => string) | undefined;
   private now: () => number;
   private sourceToken = 0;
   private sourceStarts = new Map<string, number>();
@@ -105,15 +105,15 @@ export class MachineManager {
   private ownUpdateStartMs: number;
   private ownUpdateCheckMs: number;
   private ownOfferMs: number;
-  private ownWaiting: { id: string; shown?: string; token: symbol }[] = [];
+  private ownWaiting: { id: string; shown?: string | undefined; token: symbol }[] = [];
   private ownViaSetup = new Set<string>();
   private readonly installer: PcInstaller;
   private updateQueued = new Map<string, symbol>();
   /** the setup and install group (machines-setup.ts): made with the fields, so it is there before the constructor hands `this` out */
   private readonly setups = new MachineSetups({ machines: this.machines, jobs: this.jobs, updateQueued: this.updateQueued }, this.setupPorts());
   private moveOfferMs: { idle: number; active: number };
-  private relaySocket?: (url: string) => RelaySocket;
-  private relayDirectSocket?: (url: string) => RelaySocket;
+  private relaySocket?: ((url: string) => RelaySocket) | undefined;
+  private relayDirectSocket?: ((url: string) => RelaySocket) | undefined;
   /**
    * PCs typed codes found (relayFoundByCode), waiting for the person to match their IDs, by a random ticket only the
    * asking window gets: each offer holds that PC's one-time code, so another client naming the PC's public ID takes none.
@@ -141,11 +141,11 @@ export class MachineManager {
   }, this.accountPcPorts());
   /** each challenge with the window key it was issued for: only a signature by that key answers it */
   private readonly windowChallenges = new Map<string, { readonly challenge: WindowChallenge; readonly key: string; readonly nonce: Uint8Array; answer(signature: string): void }>();
-  private windowSigner?: WindowSigner;
+  private windowSigner?: WindowSigner | undefined;
   /** the window's sign-in key the open window PCs were opened with: an open with another key replaces them all */
-  private windowPublicKey?: string;
-  private cancelWindowExpiry?: () => void;
-  private serverId?: () => string | undefined;
+  private windowPublicKey?: string | undefined;
+  private cancelWindowExpiry?: (() => void) | undefined;
+  private serverId?: (() => string | undefined) | undefined;
   private readonly tailnet: TailnetPcs;
   private readonly sshCandidateOptions: SshCandidatesOptions;
   /** a preview app's server (OVIS_PREVIEW_PROFILE): it leaves every PC's own Ovis alone */

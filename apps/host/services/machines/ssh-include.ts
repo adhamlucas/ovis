@@ -101,7 +101,7 @@ const openAtGlibc: OpenAt | null = glibcOpenAt();
 /** whether a wildcard Include's folders are listed through their descriptor (getdents64); without it, by path, unclaimed */
 export const wildcardIncludesRead = getdents !== null;
 
-export const includeTestOnly: { getdents?: Getdents | null; openAt?: OpenAt | null; platform?: NodeJS.Platform } = {};
+export const includeTestOnly: { getdents?: Getdents | null | undefined; openAt?: OpenAt | null; platform?: NodeJS.Platform } = {};
 const descriptorListing = (): Getdents | null => includeTestOnly.getdents === undefined ? getdents : includeTestOnly.getdents;
 const openAtCall = (): OpenAt | null => includeTestOnly.openAt === undefined ? openAtGlibc : includeTestOnly.openAt;
 

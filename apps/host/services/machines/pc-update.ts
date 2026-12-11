@@ -37,7 +37,7 @@ export interface OwnUpdateOptions {
   endpoint(): Endpoint | undefined;
   refused?(): string | null;
   /** the release the person was shown (its latest_revision): another one on offer now is refused, not installed */
-  revision?: string;
+  revision?: string | undefined;
   signal: AbortSignal;
   /** whether the abort was a cancel asked for here (never this server stopping): only then is that PC asked to stop */
   cancelled?(): boolean;

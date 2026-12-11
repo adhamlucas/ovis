@@ -16,7 +16,7 @@ export interface UpdateState {
   readonly autoQueued: Set<string>;
   /** PCs whose own update runs through a setup here (startOwn) */
   readonly ownViaSetup: Set<string>;
-  readonly ownWaiting: { id: string; shown?: string; token: symbol }[];
+  readonly ownWaiting: { id: string; shown?: string | undefined; token: symbol }[];
   readonly preferences: MachineSettings;
   /** bridge updates, asked or automatic, run one after another on this chain */
   autoChain: Promise<void>;

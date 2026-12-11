@@ -220,7 +220,7 @@ export function openAddressPcForward(origin: string, deviceToken: string, onLost
       try {
         response = await fetch(origin + target, {
           method: request.method, headers: upstreamHeaders(request.headers), redirect: "error", signal: request.signal,
-          body: request.method === "GET" || request.method === "HEAD" ? undefined : request.body,
+          body: request.method === "GET" || request.method === "HEAD" ? null : request.body,
         });
       } catch { return new Response(null, { status: 502 }); }
       if (response.status === 401) await checkRefused();

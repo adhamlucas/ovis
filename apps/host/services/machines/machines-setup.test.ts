@@ -26,7 +26,7 @@ const LAB: SshTarget = { destination: "me@lab.invalid" };
 type Rt = {
   machine: Machine; generation: number; triedAt?: number; ssh?: SshConnection; updateCancelled?: boolean; remoteRevision?: string;
   installFix?: { mode: "replace" | "restart"; pid: number; target: SshTarget; token?: string; socket?: string };
-  ownJob?: { id: string; abort: AbortController; asked?: boolean; finished?: Promise<void> };
+  ownJob?: { id: string; abort: AbortController; asked?: boolean; finished?: Promise<void> } | undefined;
 };
 type Job = {
   public: SetupJob; update: boolean; auto: boolean; abort: AbortController; timer: ReturnType<typeof setTimeout>; finished: Promise<void>;
@@ -299,7 +299,7 @@ describe("installConnect", () => {
   it("asks for the update after it as an automatic one bound to the release checked, and tells the install its job", async () => {
     const { manager, internals } = fixture();
     const { asked, outcomes, held } = connects(manager, internals);
-    outcomes.push({ phase: "failed", action_required: "update_bridge", error: "older", remote_ovis: { latest_version: "0.5.0" } as SetupJob["remote_ovis"], offeredRevision: "b".repeat(40) }, { phase: "connected" });
+    outcomes.push({ phase: "failed", action_required: "update_bridge", error: "older", remote_ovis: { latest_version: "0.5.0" } as NonNullable<SetupJob["remote_ovis"]>, offeredRevision: "b".repeat(40) }, { phase: "connected" });
     const jobs: string[] = [];
     const handle = internals.installConnect({ target: LAB, machine_id: SAVED, update: true, revision: "c".repeat(40), onJob: (id) => jobs.push(id) });
     held[0]!.resolve();
@@ -334,7 +334,7 @@ describe("installConnect", () => {
     const { manager, internals } = fixture();
     const { asked, outcomes, held } = connects(manager, internals);
     spyOn(internals, "cancelJob").mockImplementation(() => {});
-    outcomes.push({ phase: "failed", action_required: "update_bridge", error: "older", remote_ovis: { latest_version: "0.5.0" } as SetupJob["remote_ovis"], offeredRevision: "b".repeat(40) });
+    outcomes.push({ phase: "failed", action_required: "update_bridge", error: "older", remote_ovis: { latest_version: "0.5.0" } as NonNullable<SetupJob["remote_ovis"]>, offeredRevision: "b".repeat(40) });
     const handle = internals.installConnect({ target: LAB, machine_id: SAVED, update: true, revision: "c".repeat(40) });
     handle.cancel();
     held[0]!.resolve();
