@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fc } from "../../../../packages/protocol/property.test-helpers.ts";
-import { codexRolloutPath } from "./codex.ts";
+import { codexRolloutPath } from "./codex-rollout-paths.ts";
 
 const hex = fc.string({ unit: fc.constantFrom("0", "1", "2", "3", "a", "b", "c", "d", "e", "f"), minLength: 12, maxLength: 12 });
 

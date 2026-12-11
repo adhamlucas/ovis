@@ -16,7 +16,6 @@ import { claudeProcessSession, processClaudeConfigDir } from "../../agents/claud
 import { agentStartArgs } from "../../agents/claude/claude-settings-file.ts";
 import { Database } from "bun:sqlite";
 
-import { codexRolloutPath, storedCwdCondition } from "../../agents/codex/codex.ts";
 import { directoryKey, sameDirectory } from "../../platform/directory-key.ts";
 import { gjcSessionFile, storeRelative } from "../../agents/common/held-transcript.ts";
 import { descendantArgv, windowsProcessTable } from "../../platform/windows-processes.ts";
@@ -30,6 +29,7 @@ import { isAgyProcessName, windowsHolders } from "../../agents/agy/agy-store.ts"
 import { ancestorsToRepoRoot } from "../../skills/walk.ts";
 import { startInteractiveWindowsHerdr } from "../../herdr-host/windows-herdr-start.ts";
 import ts from "typescript-api";
+import { codexRolloutPath, storedCwdCondition } from "../../agents/codex/codex-rollout-paths.ts";
 
 const onWindows = process.platform === "win32";
 

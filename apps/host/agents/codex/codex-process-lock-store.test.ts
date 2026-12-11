@@ -2,7 +2,7 @@ import { expect, it } from "bun:test";
 import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { processCodexHome } from "./codex.ts";
+import { processCodexHome } from "./codex-home.ts";
 
 const thread = "01a19d71-a4ed-7fe3-b01c-8f4103953471";
 const other = "01a1c13f-39cf-7db1-b730-db71be4a26a3";

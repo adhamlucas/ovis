@@ -3,7 +3,7 @@ import * as fs from "node:fs";
 import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { processCodexHome } from "./codex.ts";
+import { processCodexHome } from "./codex-home.ts";
 
 it.skipIf(process.platform !== "linux").each([
   { label: "a project store with an open database and rollout", stores: 1, rollout: true, explicit: false, found: true },

@@ -11,8 +11,8 @@ import { darwinProcess } from "../platform/darwin-process.ts";
 import { claudeProjectDir, claudeStoreOf, forgetClaudeSessions } from "../agents/claude/claude-store.ts";
 import { slowMachinePath } from "../routes/machine-api.ts";
 import type { ProcessRow } from "../platform/windows-processes.ts";
-import { codexRolloutPath } from "../agents/codex/codex.ts";
 import rolloutHeaders from "../fixtures/codex-rollout-headers.json";
+import { codexRolloutPath } from "../agents/codex/codex-rollout-paths.ts";
 
 /** A stat as the listing asks for it: with `bigint`, the identity an NTFS file ID above 2^53 keeps exactly. */
 const statAs = (path: string, bigint?: boolean): Stats | BigIntStats => bigint ? statSync(path, { bigint: true }) : statSync(path);

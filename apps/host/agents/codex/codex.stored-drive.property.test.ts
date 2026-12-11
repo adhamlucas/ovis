@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { fc } from "../../../../packages/protocol/property.test-helpers.ts";
-import { storedCwdCondition } from "./codex.ts";
+import { storedCwdCondition } from "./codex-rollout-paths.ts";
 
 const folder = fc.string({ unit: fc.constantFrom("a", "Z", "7", "-", "한", "é"), minLength: 1, maxLength: 10 });
 

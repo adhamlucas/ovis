@@ -1,14 +1,12 @@
 /** Native Codex rollouts contain both display events and model context. */
-import { constants as sqliteConstants, Database } from "bun:sqlite";
-import { closeSync, existsSync, lstatSync, openSync, readdirSync, readFileSync, readlinkSync, readSync, realpathSync, statSync } from "node:fs";
-import { open, stat } from "node:fs/promises";
+import { Database } from "bun:sqlite";
+import { closeSync, readdirSync, readFileSync, readlinkSync, readSync, realpathSync, statSync } from "node:fs";
+import { open } from "node:fs/promises";
 import { homedir } from "node:os";
-import nodePath, { isAbsolute, join, type PlatformPath } from "node:path";
-import { pathToFileURL } from "node:url";
+import nodePath, { join } from "node:path";
 import type { HerdrPane } from "../../../../packages/protocol/protocol.ts";
 import { processStartedAt, processStartIdentity, processStartLowerBound, processStartUpperBound } from "../../platform/process-start.ts";
-import { envEntry, psEnvironmentLine, readLinuxEnviron } from "../../platform/process-env.ts";
-import { directoryKey, sameDirectory, storedCwds, withoutVerbatimPrefix } from "../../platform/directory-key.ts";
+import { sameDirectory } from "../../platform/directory-key.ts";
 import { ConversationReadPending, type FileIdentity, openBound, readBound } from "../common/conversation-shared.ts";
 import type { AgentInfo } from "../../../../packages/protocol/runtime-api.ts";
 import { agentGet, HerdrError, paneGet, paneProcessInfo, paneRead, sessionSnapshot, type ProcessInfo } from "../../herdr/client.ts";
@@ -28,201 +26,10 @@ import { type RecordValue, record, string, UUID, contentText, parseCodexTranscri
 import { normalizeDisplay, promptKey, markedDisplay, codexScreenParts, answerAnchor, CODEX_TURN_FOOTER, endsInTurnFooter, alnum, collapsed, completedRowsMatch, completedAnswerMatches, idleTurnFooter, footedAnswer, withoutFences, withoutParens, bareLetters, stampOf, type Candidate, endedOn, lastTurnOf, finishedOf, askedOf, unfinishedOf, toldOf, underWay, saidBy, saidInLead, askedAsShown, footedView, turnless, shownBlocks, type Anchor, wordsEnding, spoken, answersOf, turnsOf, type FootedTurn, saidText, type Said, mayShowWords, cutAtLinkTargets, newestAnswersShown } from "./codex-screen-match.ts";
 import { type CodexFirstExchangeCandidate, normalizePrompt, codexExchanges, displayedFirstExchange, matchingCodexExchanges } from "./codex-first-exchange.ts";
 import { WRITER_LOCK, HELD_THREAD_LIMIT, heldThreadIds, tailSaid, scanSaid, HISTORY_BYTES, shownAnswers } from "./codex-held-threads.ts";
-
-export class CodexStoreChanged extends Error {}
-
-/**
- * Codex's store (state_5.sqlite), read-only and never written. With a side file beside it (-wal, -shm or
- * -journal) a Codex holds it, and it opens read-only as before. Without one, a WAL-mode store may not open
- * read-only at all (macOS's SQLite will not make the -shm it asks for, #2444), but every row is in the file
- * then: it opens immutable, so SQLite reads it without side files or locks. Such a read holds only while no
- * Codex writes: `settled`, called after the last query and before anything read is used, throws
- * CodexStoreChanged when the file changed (its identity, size, modification or change time) or a side file
- * appeared, and the caller falls back. Coarse timestamps can hide a same-size rewrite within one tick: the
- * limit, as for the session stores (apps/host/panes/session-history.ts).
- */
-export function openCodexStore(home: string): { db: Database; immutable: boolean; settled: () => void } {
-  const named = join(home, "state_5.sqlite");
-  // the store itself, links resolved: its side files lie beside it, not beside a link to it, and it is
-  // opened by that path. One that will not resolve is opened read-only by its name, as before (never immutable)
-  let store: string;
-  try { store = realpathSync(named); } catch { return { db: new Database(named, { readonly: true, create: false }), immutable: false, settled: () => {} }; }
-  const before = statSync(store, { bigint: true });
-  // still the store read: a link re-pointed since it was resolved names another store now
-  const same = () => {
-    let now: string;
-    try { now = realpathSync(named); } catch { return false; }
-    const stat = statSync(now, { bigint: true, throwIfNoEntry: false });
-    return now === store && stat !== undefined && stat.dev === before.dev && stat.ino === before.ino;
-  };
-  const held = () => ["-wal", "-shm", "-journal"].some((suffix) => existsSync(store + suffix));
-  if (held()) {
-    return {
-      db: new Database(store, { readonly: true, create: false }),
-      immutable: false,
-      settled: () => { if (!same()) throw new CodexStoreChanged("Codex's store was moved while it was read"); },
-    };
-  }
-  const db = new Database(`${pathToFileURL(store).href}?immutable=1`, sqliteConstants.SQLITE_OPEN_READONLY | sqliteConstants.SQLITE_OPEN_URI);
-  return {
-    db,
-    immutable: true,
-    settled: () => {
-      const now = statSync(store, { bigint: true, throwIfNoEntry: false });
-      if (now === undefined || !same() || held() || now.size !== before.size
-        || now.mtimeNs !== before.mtimeNs || now.ctimeNs !== before.ctimeNs) throw new CodexStoreChanged("Codex's store changed while it was read");
-    },
-  };
-}
-
-const storeUnchanged = (opened: ReturnType<typeof openCodexStore> | undefined): boolean => {
-  if (opened?.immutable !== true) return true;
-  try { opened.settled(); return true; } catch { return false; }
-};
+import { rolloutHeader, ROLLOUT_NAME, codexPeersIn, storedCwdCondition, storeRolloutPath, compressedRollout, codexRolloutPath } from "./codex-rollout-paths.ts";
+import { CodexStoreChanged, openCodexStore, storeUnchanged, processCodexHome, certainProcessCodexHome, interactive } from "./codex-home.ts";
 
 export const defaultCodexHome = (): string => process.env["CODEX_HOME"] || join(homedir(), ".codex");
-
-const processHomes = new Map<string, { home: string | null; at: number }>();
-/**
- * A visible chat reads its conversation up to every 2 s while the transcript changes, the
- * conversation monitor re-resolves its file every 5 s, and macOS reads the environment with
- * a `ps` spawn: a process's environment does not change, so its answer is kept. A pid
- * reused by another process carries other arguments or comes after this; ponytail: a
- * reused pid with the same argv inside it reads the old store until it runs out.
- */
-const PROCESS_HOME_TTL_MS = 30_000;
-
-export async function processCodexHome(pid: number, argv: readonly string[] = []): Promise<string | null> {
-  const key = `${pid}\0${argv.join("\0")}`;
-  const known = processHomes.get(key);
-  if (known && Date.now() - known.at < PROCESS_HOME_TTL_MS) return known.home ?? openProcessCodexHome(pid);
-  const home = await readProcessCodexHome(pid);
-  processHomes.delete(key);
-  processHomes.set(key, { home, at: Date.now() });
-  if (processHomes.size > 256) processHomes.delete(processHomes.keys().next().value!);
-  return home ?? openProcessCodexHome(pid);
-}
-
-function openProcessCodexHome(pid: number): string | null {
-  if (process.platform !== "linux") return null;
-  try {
-    const named = readFileSync(`/proc/${pid}/environ`, "utf8").split("\0").find((entry) => entry.startsWith("CODEX_HOME="))?.slice(11);
-    if (named) return null;
-    const directory = `/proc/${pid}/fd`;
-    const descriptors = readdirSync(directory);
-    if (descriptors.length > 512) return null;
-    const paths: string[] = [];
-    const locks: { path: string; id: string }[] = [];
-    for (const fd of descriptors) {
-      const link = `${directory}/${fd}`;
-      let path: string;
-      let held;
-      try {
-        path = readlinkSync(link);
-        held = statSync(link, { bigint: true });
-      } catch { continue; } // A descriptor may close while enumerating it.
-      const lockId = nodePath.basename(nodePath.dirname(path)) === "thread-writer-locks"
-        ? WRITER_LOCK.exec(nodePath.basename(path))?.[1] : undefined;
-      if (!isAbsolute(path) || (nodePath.basename(path) !== "state_5.sqlite" && !path.endsWith(".jsonl") && !lockId)) continue;
-      const current = statSync(path, { bigint: true });
-      // A resumed Codex may close its database. Its matching exclusive writer lock
-      // still proves ownership; merely having the lock file open does not.
-      const ownsLock = lockId !== undefined && readFileSync(`/proc/${pid}/fdinfo/${fd}`, "utf8").split("\n")
-        .some((line) => new RegExp(`^lock:\\s+\\d+: FLOCK\\s+ADVISORY\\s+WRITE\\s+${pid}\\s+[0-9a-fA-F]+:[0-9a-fA-F]+:${held.ino}\\s+0\\s+EOF\\s*$`).test(line));
-      let stillHeld: boolean;
-      try { stillHeld = readlinkSync(link) === path; } catch { continue; } // Closed while inspecting it.
-      if (held.isFile() && held.dev === current.dev && held.ino === current.ino && stillHeld) {
-        paths.push(path);
-        if (ownsLock) locks.push({ path, id: lockId! });
-      }
-    }
-    const homes = new Set<string>();
-    for (const path of paths) {
-      if (nodePath.basename(path) !== "state_5.sqlite") continue;
-      const home = realpathSync(nodePath.dirname(path));
-      if (paths.some((file) => file.endsWith(".jsonl") && codexRolloutPath(file, home) !== null)) homes.add(home);
-    }
-    for (const lock of locks) {
-      const canonical = realpathSync(lock.path);
-      const home = nodePath.dirname(nodePath.dirname(canonical));
-      if (nodePath.basename(nodePath.dirname(canonical)) !== "thread-writer-locks"
-        || nodePath.basename(canonical) !== `${lock.id}.lock`) continue;
-      if (paths.some((file) => {
-        if (!file.endsWith(".jsonl")) return false;
-        const rollout = codexRolloutPath(file, home);
-        return rollout !== null && string(record(rolloutMetaLine(rollout)?.payload).id).toLowerCase() === lock.id.toLowerCase();
-      })) homes.add(home);
-    }
-    return homes.size === 1 ? [...homes][0]! : null;
-  } catch { return null; }
-}
-
-async function readProcessCodexHome(pid: number): Promise<string | null> {
-  let home: string | null = null;
-  try {
-    if (process.platform === "linux") {
-      const entries = await readLinuxEnviron(pid);
-      home = entries ? envEntry(entries, "CODEX_HOME") : null;
-    } else if (process.platform === "darwin") {
-      // the environment follows the arguments, space-separated: the last match is the
-      // environment's, and its value runs to the next `NAME=` (a path may hold spaces).
-      // ponytail: a value holding ` NAME=` is cut there, and with none in the environment an
-      // argument spelled CODEX_HOME=/path would be taken. /proc on Linux has neither problem
-      home = codexHomeInPsLine((await psEnvironmentLine(pid)) ?? "");
-    }
-  } catch { home = null; }
-  return home !== null && (await isCodexHomeDir(home)) ? home : null;
-}
-
-/**
- * The store a process's Codex writes to, only as far as its environment tells it for certain
- * (#1191): the CODEX_HOME directory it names, else .codex in the HOME it names, or null. Null
- * covers an environment that cannot be read (another user's process, a gone one, Windows), a
- * CODEX_HOME that is relative or no directory (Codex places one itself, while paneCodexHome falls
- * back to the default store for it), no HOME or a relative one, and on macOS a command line that
- * spells CODEX_HOME= or HOME= itself, which `ps -E` cannot tell from the environment. Never this
- * server's own home: the pane's Codex may run with another HOME.
- */
-async function certainProcessCodexHome(pid: number, argv: readonly string[]): Promise<string | null> {
-  let named: string | null = null;
-  let home: string | null = null;
-  try {
-    if (process.platform === "linux") {
-      const environment = await readLinuxEnviron(pid);
-      if (environment === null) return null;
-      named = envEntry(environment, "CODEX_HOME") ?? "";
-      home = envEntry(environment, "HOME");
-    } else if (process.platform === "darwin" && !argv.some((word) => word.includes("HOME="))) {
-      // ps draws another user's process without its environment, and then names no HOME either
-      const line = await psEnvironmentLine(pid);
-      if (line !== null) {
-        named = codexHomeInPsLine(line) ?? "";
-        home = [...line.matchAll(/(?:^|\s)HOME=(.*?)(?=\s+[A-Za-z_][A-Za-z0-9_]*=|\s*$)/g)].at(-1)?.[1] ?? null;
-      }
-    }
-  } catch { return null; }
-  if (named === null) return null;
-  // Codex reads an empty CODEX_HOME as none, and then keeps its store in the HOME it runs with
-  if (named === "") return home !== null && isAbsolute(home) ? join(home, ".codex") : null;
-  return (await isCodexHomeDir(named)) ? named : null;
-}
-
-/** An absolute path to a directory that is there: `ps` cannot tell an argument from the environment, a store can be checked. */
-async function isCodexHomeDir(home: string): Promise<boolean> {
-  if (!isAbsolute(home)) return false;
-  try { return (await stat(home)).isDirectory(); } catch { return false; }
-}
-
-/**
- * CODEX_HOME in one `ps -E -o command=` line: the environment follows the arguments,
- * space-separated, so the last assignment is taken and its value runs to the next `NAME=`
- * (a path may hold spaces). A value holding ` NAME=` is cut there; an argument spelled
- * `CODEX_HOME=/path` is taken when the environment has none, which the directory check above
- * narrows. /proc on Linux has neither problem.
- */
-export function codexHomeInPsLine(text: string): string | null {
-  return [...text.matchAll(/(?:^|\s)CODEX_HOME=(.*?)(?=\s+[A-Za-z_][A-Za-z0-9_]*=|\s*$)/g)].at(-1)?.[1] || null;
-}
 
 /**
  * A launcher can start Codex with its own CODEX_HOME (a
@@ -244,149 +51,9 @@ export async function paneCodexHomePlaced(paneId: string, configured?: string, k
   return { home: defaultCodexHome(), placed: false };
 }
 
-function rolloutMetaLine(path: string): RecordValue | null {
-  // refused where a read bound the path to another file (openBound)
-  const fd = openBound(path);
-  try {
-    const buffer = Buffer.alloc(256 * 1024);
-    const length = readSync(fd, buffer, 0, buffer.length, 0);
-    const end = buffer.subarray(0, length).indexOf(0x0a);
-    if (end === -1 && length === buffer.length) throw new Error("rollout header longer than the read");
-    const header = record(JSON.parse(buffer.subarray(0, end === -1 ? length : end).toString("utf8")));
-    return header.type === "session_meta" ? header : null;
-  } finally { closeSync(fd); }
-}
-
-function rolloutHeader(path: string): RecordValue | null {
-  const header = rolloutMetaLine(path);
-  return header === null ? null : record(header.payload);
-}
-
-/**
- * The thread UUID a canonical rollout name carries: `rollout-<time>-<thread>.jsonl`, or a
- * paginated rollout's `rollout-<time>-<thread>_<segment>.jsonl` (Codex 0.156).
- */
-const ROLLOUT_NAME = /^rollout-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?\.jsonl$/i;
-
 /** The thread a rollout file's name carries (ROLLOUT_NAME), in lower case, or null for another name. */
 export function rolloutThread(path: string): string | null {
   return ROLLOUT_NAME.exec(nodePath.basename(path))?.[1]?.toLowerCase() ?? null;
-}
-
-/**
- * Whether a rollout's session_meta payload makes it an interactive conversation of its own: the
- * one rule the live chat (codexRolloutPath) and the session history apply. Interactive is a TUI's
- * (`cli`) or an editor's (`vscode`) thread; an older Codex wrote no source, thread_source or
- * session_id, and such a header still counts. A child names its parent (`parent_thread_id`, a
- * subagent source object, `thread_source` other than `user`, `agent_role`) and is never one, even
- * when its own id matches its file.
- *
- * `id` and `session_id` (the root session, which is the thread itself unless it is a child,
- * openai/codex#29327), when present (null included), must be strings that name the same thread, and with a
- * canonical file name that file's UUID, in any letter case. This proves the file is the thread it
- * says, not that a self-consistent child is a parent. A name without a UUID, or a header without
- * ids, has nothing to contradict.
- */
-export function interactiveCodexRollout(payload: unknown, fileName: string): boolean {
-  if (payload === null || typeof payload !== "object" || Array.isArray(payload)) return false;
-  const meta = payload as RecordValue;
-  const present = (value: unknown) => value !== undefined && value !== null;
-  if (present(meta.source) && meta.source !== "cli" && meta.source !== "vscode") return false;
-  if (present(meta.thread_source) && meta.thread_source !== "user") return false;
-  if (present(meta.parent_thread_id) || present(meta.agent_role)) return false;
-  // a child marker may be null; an identity that is there must name a thread
-  const ids = [meta.id, meta.session_id].filter((id) => id !== undefined);
-  if (ids.some((id) => typeof id !== "string")) return false;
-  const key = (id: string) => UUID.test(id) ? id.toLowerCase() : id;
-  const named = ROLLOUT_NAME.exec(fileName)?.[1]?.toLowerCase();
-  return (ids as string[]).every((id) => key(id) === (named ?? key(ids[0] as string)));
-}
-
-export function codexPeersIn(panes: readonly HerdrPane[], paneId: string, cwd: string): HerdrPane[] {
-  return panes.filter((pane) => pane.pane_id !== paneId && resolveAgent(pane).agent === "codex"
-    && pane.cwd != null && sameDirectory(pane.cwd, cwd));
-}
-
-/**
- * Codex's `WHERE` condition for the threads of a directory, and its parameters: each spelling
- * `storedCwds` gives, with the drive letter in either case. Exact comparisons, so the lookup
- * stays on Codex's own binary cwd index.
- */
-export function storedCwdCondition(cwd: string): { where: string; params: string[] } {
-  // Windows resolves an existing directory to its on-disk casing. Herdr may report the
-  // shell's spelling while Codex stores the canonical spelling in its binary cwd index.
-  // Keep both: the original is needed when Codex recorded it before a rename or via a link.
-  let canonical = cwd;
-  if (process.platform === "win32") {
-    try { canonical = realpathSync.native(cwd); } catch {}
-  }
-  const params = [...new Set([cwd, canonical].flatMap((path) => storedCwds(path)).flatMap((spelling) => {
-    const drive = /^((?:\\\\\?\\)?)([A-Za-z])(:\\.*)$/s.exec(spelling);
-    return drive ? [`${drive[1]}${drive[2]!.toUpperCase()}${drive[3]}`, `${drive[1]}${drive[2]!.toLowerCase()}${drive[3]}`] : [spelling];
-  }))];
-  return { where: `cwd IN (${params.map(() => "?").join(", ")})`, params };
-}
-
-/**
- * Whether the canonical `file` lies inside the canonical store `root`. Either may carry the
- * Windows `\\?\` prefix without the other (a prefixed CODEX_HOME, #587), or its drive letter in
- * another case: it is not another root. Past the drive letter the comparison is exact, as
- * `directoryKey` has it: a case-sensitive directory's `Sessions` is not `sessions`.
- */
-export function rolloutInsideStore(root: string, file: string, paths: PlatformPath = nodePath): boolean {
-  const key = (path: string) => directoryKey(paths.normalize(withoutVerbatimPrefix(path)));
-  const base = key(root);
-  const inside = base.endsWith(paths.sep) ? base : `${base}${paths.sep}`;
-  const path = key(file);
-  return path.length > inside.length && path.startsWith(inside);
-}
-
-function storeRolloutPath(path: string, codexHome: string): string | null {
-  try {
-    const canonical = realpathSync(withoutVerbatimPrefix(path));
-    if (!rolloutInsideStore(realpathSync(join(codexHome, "sessions")), canonical) || !canonical.endsWith(".jsonl")) return null;
-    return statSync(canonical).isFile() ? canonical : null;
-  } catch { return null; }
-}
-
-/**
- * Whether a thread row names a rollout Codex compressed (0.171's age-based worker, `rollout/compress`): its `.jsonl.zst`
- * inside the store, or the `.jsonl` it was made from, gone, with that `.zst` beside it (Codex updates the row later).
- * Codex makes a compressed rollout plain again before it appends to it, so no running Codex writes one: it is no pane's
- * conversation, and a folder's list of threads is not the less complete for it.
- */
-function compressedRollout(path: string, codexHome: string): boolean {
-  try {
-    const plain = withoutVerbatimPrefix(path).replace(/\.zst$/, "");
-    if (!plain.endsWith(".jsonl") || existsSync(plain)) return false;
-    // the row's own folder inside the store, and there a regular file Codex wrote (no link out of or into it) that
-    // opens as a zstd frame
-    const zst = join(realpathSync(nodePath.dirname(plain)), `${nodePath.basename(plain)}.zst`);
-    if (!rolloutInsideStore(realpathSync(join(codexHome, "sessions")), zst) || !lstatSync(zst).isFile()) return false;
-    const magic = Buffer.alloc(4);
-    const fd = openSync(zst, "r");
-    try { readSync(fd, magic, 0, 4, 0); } finally { closeSync(fd); }
-    // Codex makes it plain again before it appends to it: a `.jsonl` back since the first look is a live rollout
-    return magic.equals(ZSTD_MAGIC) && !existsSync(plain);
-  } catch { return false; }
-}
-const ZSTD_MAGIC = Buffer.from([0x28, 0xb5, 0x2f, 0xfd]);
-
-/** File access is constrained by canonical paths, including symlink targets. */
-export function codexRolloutPath(path: string, codexHome: string): string | null {
-  try {
-    const canonical = storeRolloutPath(path, codexHome);
-    if (canonical === null) return null;
-    const header = rolloutMetaLine(canonical);
-    // A child Codex can be in the foreground process group too. Its rollout
-    // is not the conversation of the parent TUI.
-    if (header === null || !interactiveCodexRollout(header.payload, nodePath.basename(canonical))) return null;
-    return canonical;
-  } catch (error) {
-    // another file than the one the read is bound to: pending, not a file that is no rollout
-    if (error instanceof ConversationReadPending) throw error;
-    return null;
-  }
 }
 
 export function readRange(path: string, start: number, end: number): string {
@@ -1163,15 +830,6 @@ function newerThreads(db: Database, cwd: string, since: number, except: string |
     if (typeof row.first_user_message === "string") firsts?.set(path, row.first_user_message);
     return [path];
   }), paneId);
-}
-
-/**
- * Interactive threads only, where the store says (`source`): subagents (often with a NULL
- * agent_role) and `codex exec` runs share a TUI's cwd but are never its conversation.
- */
-function interactive(db: Database): string {
-  return db.query("SELECT 1 FROM pragma_table_info('threads') WHERE name = 'source'").get() !== null
-    ? " AND source IN ('cli', 'vscode')" : "";
 }
 
 function theirs(rollouts: string[], paneId: string, claimed: ReadonlySet<string> = new Set()): string[] {
