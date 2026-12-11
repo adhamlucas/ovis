@@ -7,6 +7,7 @@
 import { BrowserErrorCaptureEnum, Window } from "happy-dom";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { currentLanguage, setCurrentLanguage } from "./i18n/current.ts";
 
 const GLOBALS = ["window", "document", "navigator", "getComputedStyle", "IS_REACT_ACT_ENVIRONMENT"] as const;
 
@@ -43,7 +44,12 @@ export interface Page {
   one<E extends Element = HTMLElement>(selector: string): E;
   /** Types `value` into a text field the way a user does: React's onChange sees it. */
   type(field: HTMLInputElement | HTMLTextAreaElement, value: string): Promise<void>;
-  /** Unmounts the root and puts back the globals the page replaced, even when unmounting throws. */
+  /**
+   * Unmounts the root and puts back the globals the page replaced and the UI language its settings chose as they
+   * rendered (settings.ts), even when unmounting throws. What it puts back is what was there when the page opened, so
+   * pages that are open together must close last opened first; and a language a test sets after `openPage()` is undone
+   * here, so one meant to hold across pages is set before the first of them opens.
+   */
   close(): Promise<void>;
 }
 
@@ -82,6 +88,7 @@ export function reactProps(element: Element): Record<string, unknown> {
 
 export function openPage(url = "http://localhost/"): Page {
   const saved = new Map(GLOBALS.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]));
+  const language = currentLanguage();
   // by default happy-dom catches an error thrown in a listener and only reports it as the window's error event:
   // here it fails the dispatch, so the test that caused it fails
   const window = new Window({ url, settings: { errorCapture: BrowserErrorCaptureEnum.disabled } });
@@ -127,6 +134,7 @@ export function openPage(url = "http://localhost/"): Page {
           await window.happyDOM.close();
         } finally {
           restoreClasses(classes);
+          setCurrentLanguage(language);
           for (const [name, descriptor] of saved) {
             if (descriptor) Object.defineProperty(globalThis, name, descriptor);
             else Reflect.deleteProperty(globalThis, name);

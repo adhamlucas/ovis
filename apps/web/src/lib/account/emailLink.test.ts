@@ -1,7 +1,8 @@
-import { afterEach, describe, expect, it, spyOn } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import { FakeAccountService, METHOD_SETTLE_MS, WEB_REDIRECT } from "../../../../../packages/mux/account-service-fake.ts";
 import { setup } from "../relay/accountController.methods.test-helpers.ts";
 import { openPage } from "../page.fixture.ts";
+import { currentLanguage, setCurrentLanguage } from "../i18n.ts";
 import { startDeviceSignIn } from "../../../../../packages/account/deviceSignIn.ts";
 import { nativeSignIn } from "./native.ts";
 import { AccountService } from "../../../../../packages/account/service.ts";
@@ -139,61 +140,75 @@ describe("a service that could not check the email", () => {
 });
 
 describe("the hosted app's sign-in", () => {
+  // the errors it reads are the English text
+  let language = currentLanguage();
+  beforeEach(() => { language = currentLanguage(); setCurrentLanguage("en"); });
+  afterEach(() => { setCurrentLanguage(language); });
+
   it("says the email could not be checked, as a sign-in to try again", async () => {
     const browser = openPage(WEB_REDIRECT);
-    const fixture = await setup();
-    await fixture.store.set("session", undefined);
-    fixture.fake.emailLink = true;
-    fixture.fake.emailUnavailable.add("google");
-    const opened = Promise.withResolvers<string>();
-    const first = fixture.controller(opened.resolve);
-    const second = fixture.controller();
     try {
-      first.signIn("google");
-      const back = await fixture.callback(await opened.promise);
-      await second.load(signInReturn(back));
-      expect(second.state).toMatchObject({ kind: "signed-out", error: "Could not check your email. Try again." });
+      const fixture = await setup();
+      await fixture.store.set("session", undefined);
+      fixture.fake.emailLink = true;
+      fixture.fake.emailUnavailable.add("google");
+      const opened = Promise.withResolvers<string>();
+      const first = fixture.controller(opened.resolve);
+      const second = fixture.controller();
+      try {
+        first.signIn("google");
+        const back = await fixture.callback(await opened.promise);
+        await second.load(signInReturn(back));
+        expect(second.state).toMatchObject({ kind: "signed-out", error: "Could not check your email. Try again." });
+      } finally {
+        first.dispose();
+        second.dispose();
+      }
     } finally {
-      first.dispose();
-      second.dispose();
       await browser.close();
     }
   });
 
   it("asks a first sign-in to be linked by email and names no create", async () => {
     const browser = openPage(WEB_REDIRECT);
-    const fixture = await setup();
-    await fixture.store.set("session", undefined);
-    const opened = Promise.withResolvers<string>();
-    const controller = fixture.controller(opened.resolve);
     try {
-      controller.signIn("google");
-      const start = new URL(await opened.promise);
-      expect(start.searchParams.get("link")).toBe("auto");
-      expect(start.searchParams.has("create")).toBe(false);
+      const fixture = await setup();
+      await fixture.store.set("session", undefined);
+      const opened = Promise.withResolvers<string>();
+      const controller = fixture.controller(opened.resolve);
+      try {
+        controller.signIn("google");
+        const start = new URL(await opened.promise);
+        expect(start.searchParams.get("link")).toBe("auto");
+        expect(start.searchParams.has("create")).toBe(false);
+      } finally {
+        controller.dispose();
+      }
     } finally {
-      controller.dispose();
       await browser.close();
     }
   });
 
   it.each(["error=existing_account&existing_provider=github", "error=no_account"])("ends as a cancelled sign-in when an older service answers %s", async (answer) => {
     const browser = openPage(WEB_REDIRECT);
-    const fixture = await setup();
-    await fixture.store.set("session", undefined);
-    const opened = Promise.withResolvers<string>();
-    const first = fixture.controller(opened.resolve);
-    const second = fixture.controller();
     try {
-      first.signIn("google");
-      const state = new URL(await opened.promise).searchParams.get("state");
-      await second.load(signInReturn(`#${answer}&state=${state}`));
-      expect(second.state).toMatchObject({ kind: "signed-out", error: "The sign-in was cancelled.", provider: "google" });
-      expect(await fixture.store.get("pending")).toEqual({});
-      expect(await fixture.store.get("session")).toBeUndefined();
+      const fixture = await setup();
+      await fixture.store.set("session", undefined);
+      const opened = Promise.withResolvers<string>();
+      const first = fixture.controller(opened.resolve);
+      const second = fixture.controller();
+      try {
+        first.signIn("google");
+        const state = new URL(await opened.promise).searchParams.get("state");
+        await second.load(signInReturn(`#${answer}&state=${state}`));
+        expect(second.state).toMatchObject({ kind: "signed-out", error: "The sign-in was cancelled.", provider: "google" });
+        expect(await fixture.store.get("pending")).toEqual({});
+        expect(await fixture.store.get("session")).toBeUndefined();
+      } finally {
+        first.dispose();
+        second.dispose();
+      }
     } finally {
-      first.dispose();
-      second.dispose();
       await browser.close();
     }
   });
