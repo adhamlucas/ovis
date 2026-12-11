@@ -12,15 +12,29 @@ project, with its license.
 ## Set up
 
 - Linux (x64, arm64), macOS or Windows x64. Windows uses the screen mirror and needs no terminal addon; Alpine and 32-bit ARM have no addon build.
-- Bun 1.4.4 (the `packageManager` in package.json), and herdr 0.9.0 or newer for the integration tests. Terminals in a checkout run on
-  the Rust PTY host: `cargo build --release --manifest-path crates/pty-sidecar/Cargo.toml`, or
-  `bun scripts/pty-sidecar.ts install` on a release tag. CI's versions are pinned in
-  [.github/actions/setup-ci/action.yml](.github/actions/setup-ci/action.yml).
+- Bun 1.4.4 (the `packageManager` in package.json), and herdr 0.9.0 or newer for the integration tests.
+- Rust's `cargo` ([rustup](https://rustup.rs)) to build the Rust PTY host that terminals in a checkout run on.
+- CI's versions are pinned in [.github/actions/setup-ci/action.yml](.github/actions/setup-ci/action.yml).
 
 ```bash
 git clone https://github.com/ovis-sh/ovis.git
 cd ovis
+```
+
+Then install the dependencies and start the server and the web app:
+
+```bash from-zero
 bun install
+```
+
+Build the Rust PTY host, and build it again after a change to `crates/pty-sidecar` (on a release tag,
+`bun scripts/pty-sidecar.ts install` fetches the release's instead):
+
+```bash from-zero
+cargo build --release --manifest-path crates/pty-sidecar/Cargo.toml
+```
+
+```bash
 bun run server   # API + WebSocket on :7317
 bun run dev      # Vite on :5173, proxies /api and /ws; run it in a second terminal
 ```
@@ -45,7 +59,7 @@ Neither command updates itself; only `bun run start` and an installed Ovis run t
 **Integration and browser** job, on a herdr of its own apart from the one you work in. To run one
 step of **Fast checks** alone:
 
-```bash
+```bash from-zero
 bun run generate:types --check
 bun run generate:themes --check
 bun run typecheck
@@ -62,6 +76,9 @@ bun run test:ui                 # then: herdr --session ovis-test server stop
 bun scripts/browser-checks.ts
 bun scripts/verify-ui.ts
 ```
+
+Blocks tagged `from-zero` run in order, as written, on a fresh runner every night
+([.github/workflows/from-zero.yml](.github/workflows/from-zero.yml)): keep them working from a clean clone.
 
 `bun test` runs the unit and integration suites together. Remote-PC changes also have
 `bun run test:ssh`. Native Windows pane-fit QA has its steps at the top of
