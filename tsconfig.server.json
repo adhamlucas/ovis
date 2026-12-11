@@ -27,6 +27,9 @@
     },
     {
       "path": "./packages/crypto/tsconfig.bun.json"
+    },
+    {
+      "path": "./packages/protocol/tsconfig.bun.json"
     }
   ],
   "include": [

@@ -17,8 +17,12 @@ type Plant = { what: string; file: string; code: string; fails: string; error: s
 const PLANTS: Plant[] = [
   { what: "a package file the server imports uses the DOM", file: "packages/mux/relay-mux.ts", code: "export const planted = () => document.title;",
     fails: "packages/tsconfig.bun.json", error: "TS2584" },
-  { what: "a package file the browser imports calls Bun", file: "packages/protocol/pane-tokens.ts", code: "export const planted = () => Bun.version;",
+  { what: "a package file the browser imports calls Bun", file: "packages/mux/relay-offer.ts", code: "export const planted = () => Bun.version;",
     fails: "packages/tsconfig.web.json", error: "TS2868" },
+  { what: "a wire contract file the browser imports calls Bun", file: "packages/protocol/pane-tokens.ts", code: "export const planted = () => Bun.version;",
+    fails: "packages/protocol/tsconfig.web.json", error: "TS2868" },
+  { what: "a wire contract file the server imports uses the DOM", file: "packages/protocol/runtime-api.ts", code: "export const planted = () => document.title;",
+    fails: "packages/protocol/tsconfig.bun.json", error: "TS2584" },
   { what: "a file of a package with its own projects that the browser imports calls Bun", file: "packages/ghostty-wasm/pool.ts", code: "export const planted = () => Bun.version;",
     fails: "packages/ghostty-wasm/tsconfig.web.json", error: "TS2868" },
   { what: "a file of a package with its own projects that the terminal screen imports uses the DOM", file: "packages/ghostty-wasm/rows.ts", code: "export const planted = () => document.title;",

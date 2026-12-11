@@ -11,6 +11,12 @@
       "path": "./packages/crypto/tsconfig.bun.json"
     },
     {
+      "path": "./packages/protocol/tsconfig.web.json"
+    },
+    {
+      "path": "./packages/protocol/tsconfig.bun.json"
+    },
+    {
       "path": "./packages/tsconfig.web.json"
     },
     {

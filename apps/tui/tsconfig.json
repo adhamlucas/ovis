@@ -11,6 +11,9 @@
       "path": "../../packages/ghostty-wasm/tsconfig.bun.json"
     },
     {
+      "path": "../../packages/protocol/tsconfig.bun.json"
+    },
+    {
       "path": "../../tsconfig.server.json"
     }
   ],

@@ -35,6 +35,9 @@
     },
     {
       "path": "../../packages/crypto/tsconfig.web.json"
+    },
+    {
+      "path": "../../packages/protocol/tsconfig.web.json"
     }
   ],
   "include": [

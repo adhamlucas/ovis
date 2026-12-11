@@ -21,6 +21,9 @@
     },
     {
       "path": "./crypto/tsconfig.bun.json"
+    },
+    {
+      "path": "./protocol/tsconfig.bun.json"
     }
   ],
   "include": [
@@ -39,6 +42,7 @@
     "fap-link/**",
     "ghostty-wasm/**",
     "mux/account-service-fake.ts",
+    "protocol/**",
     "account/**"
   ]
 }

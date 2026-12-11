@@ -459,7 +459,11 @@ function parseList(lines: string[], start: number, visualizations = false): { bl
   const counts = numbers.every((written, at) => written === number + at);
   const lazy = numbers.length > 1 && numbers[1] === number;
   const drawable = numbers.every((written) => written <= LIST_NUMBER_LIMIT);
-  if (!counts && !lazy && drawable) block.items.forEach((item, at) => { item.number = numbers[at]; });
+  if (!counts && !lazy && drawable) block.items.forEach((item, at) => {
+    // an ordered list's every item has its number (pushed together above)
+    const written = numbers[at];
+    if (written !== undefined) item.number = written;
+  });
   return { block, next: index };
 }
 
