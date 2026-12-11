@@ -19,8 +19,6 @@ import { sanitizeKeyBarItems, withControls, withHistoryKey, type KeyBarItem } fr
 import { applyThemeEntry, CUSTOM_ROWS_STORAGE_KEY, CUSTOM_THEMES_STORAGE_KEY, DARK_QUERY, DEFAULT_MARKDOWN_STYLE, defaultThemeSetting, MARKDOWN_STYLE_STORAGE_KEY, MARKDOWN_STYLES, readStoredAppearance, resolveTheme, savedMarkdownStyle, SETTINGS_STORAGE_KEY, THEMES_STORAGE_KEY, type MarkdownStyle, type ResolvedTheme, type ThemeSetting } from "./themeBoot.ts";
 import { DEFAULT_SETTINGS, isDictationLanguage, type Density, type DictationLanguage, type Palette, type SidebarLists, type Settings, type VoiceButton } from "./settings-model.ts";
 import { sanitizeFileFontBase, sanitizeKeyBarRevision, sanitizeSettings } from "./settings-sanitize.ts";
-// apps/web/src/lib/useTerminalMount.ts (w1-e2ee's until #6122 lands) keeps its one import line from here
-export type { Settings } from "./settings-model.ts";
 
 export { DEFAULT_MARKDOWN_STYLE, MARKDOWN_STYLE_STORAGE_KEY, MARKDOWN_STYLES, resolveTheme };
 export type { MarkdownStyle, ResolvedTheme, ThemeSetting };
