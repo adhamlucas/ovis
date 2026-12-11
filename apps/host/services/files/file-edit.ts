@@ -6,7 +6,8 @@ import { MAX_EDITABLE_TEXT_BYTES, type EditableText, type TextSaved } from "../.
 import type { Access } from "../access/access.ts";
 import type { FileOperation } from "../../platform/file-pool.ts";
 import { copyFileAttributes } from "../../platform/file-attributes.ts";
-import { openAuthorized, ownedFolders, release, resolveFilePath } from "./file-view.ts";
+import { resolveFilePath } from "./file-view.ts";
+import { openAuthorized, ownedFolders, release } from "./file-page.ts";
 
 /**
  * Editing a text file from the file viewer (#771): a Markdown note or a JSON file an agent wrote,

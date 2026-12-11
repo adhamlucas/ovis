@@ -4,7 +4,8 @@ import { homedir, tmpdir } from "node:os";
 import { delimiter, join, win32 } from "node:path";
 
 import * as fileView from "./file-view.ts";
-import { crossSiteFileRead, fileInfo, fileResponse, forgetPageMedia, locateFile, locateFileInFolder, PAGE_MEDIA_LIFETIME_MS, PAGE_MEDIA_PER_RENDER, pageFileHooks, pageMediaResponse, pageMediaSource, resolveFilePath, STREAM_CHUNK_BYTES, watchPageMedia } from "./file-view.ts";
+import { crossSiteFileRead, fileInfo, fileResponse, locateFile, locateFileInFolder, pageMediaSource, resolveFilePath } from "./file-view.ts";
+import { forgetPageMedia, PAGE_MEDIA_LIFETIME_MS, PAGE_MEDIA_PER_RENDER, pageFileHooks, pageMediaResponse, STREAM_CHUNK_BYTES, watchPageMedia } from "./file-page.ts";
 import { setFilePoolOptions } from "../../platform/file-pool.ts";
 import { runFileTask } from "./file-tasks.ts";
 import { clearFileCache, filesNamed } from "./files.ts";

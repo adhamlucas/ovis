@@ -1,6 +1,6 @@
 import { AccountDevicesApiError, parseRecoveryAction } from "../../../packages/protocol/account-devices-api.ts";
 import type { DeviceStore } from "../services/access/devices.ts";
-import { forgetPageMedia } from "../services/files/file-view.ts";
+import { forgetPageMedia } from "../services/files/file-page.ts";
 import { RelayIdentityError } from "../relay/identity.ts";
 import type { RelayService } from "../relay/service.ts";
 import type { AccountMailbox } from "./mailbox.ts";

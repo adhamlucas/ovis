@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
 import { memberRow, pairingPc } from "../apps/host/account/pairing.test-helpers.ts";
 import { askRecovery } from "../apps/host/account/recovery.ts";
-import { watchPageMedia } from "../apps/host/services/files/file-view.ts";
+import { watchPageMedia } from "../apps/host/services/files/file-page.ts";
 import { runLogout } from "../apps/cli/plugin-logout.ts";
 
 it.skipIf(process.platform === "win32")("logout invalidates device media authorizations as well as paired rows", async () => {

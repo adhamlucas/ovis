@@ -2,7 +2,8 @@ import { posix } from "node:path";
 
 import type { FileInfo } from "../../../../packages/protocol/files.ts";
 import { directoryListing } from "./directories.ts";
-import { byteRange, crossSiteFileRead, fileHeaders, kindFrom, mimeOf } from "./file-view.ts";
+import { crossSiteFileRead, fileHeaders, kindFrom } from "./file-view.ts";
+import { byteRange, mimeOf } from "./file-page.ts";
 import { badRequest, isJsonObject, jsonResponse } from "../../platform/http.ts";
 import { PasteImageError, pastedImage, readImageBody } from "./paste.ts";
 import { HcError, type HcConnection } from "../../../../packages/hc/connection.ts";

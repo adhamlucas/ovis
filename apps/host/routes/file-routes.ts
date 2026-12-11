@@ -1,6 +1,6 @@
 /**
  * The dispatcher in index.ts runs the access gate first and hands over who asks: a page's media
- * plays only for the client and device that rendered it (file-view.ts).
+ * plays only for the client and device that rendered it (file-page.ts).
  */
 import { isAbsolute, sep } from "node:path";
 
@@ -11,7 +11,8 @@ import { claudeSessionTempDir, claudeTempBases } from "../agents/claude/claude-s
 import { claudePaneSession } from "../panes/conversation.ts";
 import { MAX_TEXT_SAVE_BODY_BYTES, readCappedText, saveEditableText, TextEditRefused, type TextTaskResult } from "../services/files/file-edit.ts";
 import { fileTask } from "../platform/file-pool.ts";
-import { fileResponse, findFile, crossSiteFileRead, pageMediaResponse, pageMediaSource, PAGE_MEDIA_PATH, watchPageMedia } from "../services/files/file-view.ts";
+import { fileResponse, findFile, crossSiteFileRead, pageMediaSource, PAGE_MEDIA_PATH } from "../services/files/file-view.ts";
+import { pageMediaResponse, watchPageMedia } from "../services/files/file-page.ts";
 import { paneGet } from "../herdr/client.ts";
 import { badRequest, isJsonObject, jsonResponse, setRequestRoute } from "../platform/http.ts";
 import { errorResponse } from "../herdr/worded-errors.ts";
@@ -38,7 +39,7 @@ export async function handleFileRequest(request: Request, url: URL, pathname: st
     if (request.method !== "GET" && request.method !== "HEAD") return badRequest("method_not_allowed", "use GET");
     if (crossSiteFileRead(request)) return jsonResponse({ error: { code: "cross_site", message: "A file is read from this app or opened in a tab, not loaded by another page" } }, 403);
     // a device revoked, or a client signed out, while this request finds and draws a page gets none
-    // of its media addresses (file-view.ts)
+    // of its media addresses (file-page.ts)
     const watch = watchPageMedia();
     try { return await fileRoute(request, url, pathname, { bridgeAuthorized, requestHost, forwarded, client, access }, watch); } catch (error) { return errorResponse(error); } finally { watch.done(); }
   }
@@ -112,7 +113,7 @@ async function fileRoute(request: Request, url: URL, pathname: string, { bridgeA
   if (found === null) return jsonResponse({ error: { code: "not_found", message: "no readable file at that path" } }, 404);
   if ("candidates" in found) return jsonResponse({ error: { code: "ambiguous_path", message: "several files have that name", candidates: found.candidates } }, 409);
   const mediaSource = bridgeAuthorized || (access.level === "full" && access.via === "relay") ? null : pageMediaSource(requestHost, isSecureRequest(request), forwarded ? request.headers.get("x-forwarded-host") : null);
-  // its media plays only for the client address that rendered it, and ends with that device (file-view.ts)
+  // its media plays only for the client address that rendered it, and ends with that device (file-page.ts)
   const media = mediaSource === null ? null : { source: mediaSource, client, device: access.level === "full" ? access.device?.id ?? null : null };
   return pathname === "/api/fs/stat" ? jsonResponse(found.info) : await fileResponse(found.info, url.searchParams.get("download") === "1", url.searchParams.get("render") === "1", media, request, watch, found.within ?? null, access.level === "full" && access.via === "relay");
 }

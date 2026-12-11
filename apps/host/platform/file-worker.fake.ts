@@ -20,7 +20,7 @@
 import { closeSync, constants, openSync, readSync } from "node:fs";
 
 import { type FileTask, runFileTask, transferablesOf } from "../services/files/file-tasks.ts";
-import { pageFileHooks } from "../services/files/file-view.ts";
+import { pageFileHooks } from "../services/files/file-page.ts";
 
 declare const self: Worker;
 

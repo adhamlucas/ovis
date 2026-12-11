@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, errors as playwrightErrors, type BrowserContext, type Locator, type Page, type Request } from "playwright-core";
 import { createServer } from "../apps/host/index.ts";
-import { forgetPageMedia, PAGE_MEDIA_LIFETIME_MS, pageFileHooks, pageMediaResponse } from "../apps/host/services/files/file-view.ts";
+import { forgetPageMedia, PAGE_MEDIA_LIFETIME_MS, pageFileHooks, pageMediaResponse } from "../apps/host/services/files/file-page.ts";
 import { herdrRpc, workspaceClose, workspaceCreate } from "../apps/host/herdr/client.ts";
 import { openSettingsPage, sheetRisen } from "./settings-page.ts";
 import { drawsNoDroplet } from "./draws-no-droplet.ts";
@@ -204,7 +204,7 @@ writeFileSync(join(root, "README"), "Extensionless text\n");
 writeFileSync(join(root, "notes.custom"), "Unknown extension text\n");
 mkdirSync(join(root, "folder.txt"));
 writeFileSync(join(root, "folder.txt", "inside.txt"), "Chosen inside the popup\n");
-// a rendered page whose recording is too large to put into it (EMBED_FILE_BYTES in apps/host/services/files/file-view.ts),
+// a rendered page whose recording is too large to put into it (EMBED_FILE_BYTES in apps/host/services/files/file-page.ts),
 // so it plays from the address its render gives out: 1 150 s of silence as 8 kHz 8-bit mono WAV, 9.2 MB
 mkdirSync(join(root, "media"));
 const takeRate = 8_000;
@@ -1747,7 +1747,7 @@ try {
   // a rendered page's recording too large to put into it plays and seeks from the address its render
   // gave out, each request opening the file again and checking it is still the one that render saw; a
   // lapsed or revoked address plays no more, and closing the viewer lets go of every descriptor, each
-  // once (apps/host/services/files/file-view.ts)
+  // once (apps/host/services/files/file-page.ts)
   const live = new Set<number>();
   let closedTwice = 0;
   let allClosed: (() => void) | null = null;
