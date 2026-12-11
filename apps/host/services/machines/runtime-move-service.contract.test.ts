@@ -182,6 +182,9 @@ describe.skipIf(!bin)("move of herdr's session to a real herdr-core", () => {
     expect(journal.state).toBe("committed");
     const live = terminals.filter((terminal) => terminal.state === "live");
     expect(live.map((terminal) => terminal.cwd).sort()).toEqual([join(root, "left-kept-session"), homedir()].sort());
+    // the resumed agent's pane carries the move's own labels and no other: nothing reads another
+    const ovisLabels = (terminal: (typeof live)[number]) => Object.keys(terminal.labels ?? {}).filter((key) => key.startsWith("ovis.")).sort();
+    expect(live.map(ovisLabels)).toEqual([ovisLabels(live[0]!), ovisLabels(live[0]!)]);
     for (const terminal of live) await hc!.call("terminal.kill", { terminal: terminal.address });
   }, TEST_MS);
 

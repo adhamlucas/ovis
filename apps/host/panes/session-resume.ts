@@ -1,14 +1,5 @@
 import type { AgentSessionInfo, PaneInfo } from "../../../packages/protocol/herdr-api.generated.ts";
 import type { SessionHistoryAgent } from "../../../packages/protocol/protocol.ts";
-import { coreConnection, hcMachine } from "../herdr-core/runtime.ts";
-import { capabilities } from "../runtime/capabilities.ts";
-
-export const OVIS_AGENT_LAUNCH_LABEL = "ovis.agent-launch";
-
-export async function markLocalAgentLaunch(pane: string, platform: string): Promise<void> {
-  if (platform !== "linux" || pane.includes("/") || hcMachine() !== null || capabilities().attach !== "hc") return;
-  await coreConnection().call("terminal.label", { terminal: pane, labels: { [OVIS_AGENT_LAUNCH_LABEL]: "1" } });
-}
 
 export const SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{7,127}$/;
 const FILE_ID = /(?:^|[_-])([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\.jsonl$/i;

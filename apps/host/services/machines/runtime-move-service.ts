@@ -6,7 +6,7 @@ import type { HerdrRuntimeFacts, RuntimeName } from "../../../../packages/protoc
 import type { PaneInfo, PaneProcessInfo, SessionSnapshot } from "../../../../packages/protocol/herdr-api.generated.ts";
 import type { MovePlan, MovePlanResponse, MoveStatus, MoveStopAllOffer } from "../../../../packages/protocol/runtime-move.ts";
 import { agentLaunch } from "../../panes/agent-launch.ts";
-import { beginPersonResume, OVIS_AGENT_LAUNCH_LABEL, storedSessionOfLaunch } from "../../panes/session-resume.ts";
+import { beginPersonResume, storedSessionOfLaunch } from "../../panes/session-resume.ts";
 import { freeAgentName } from "../../panes/agent-name.ts";
 import { agentPrompt, agentStart, HerdrError, layoutSetSplitRatio, paneGet, paneProcessInfo, paneRename, paneSendKeys, paneSplitForMove, sessionSnapshot, tabCreate, tabRename, workspaceCreate } from "../../herdr/client.ts";
 import { MOVE_LABEL, startCoreWire } from "../../herdr-core/core-wire.ts";
@@ -167,7 +167,6 @@ export async function coreDestination(stateDir: string, id: string): Promise<Mov
       const resume = session ? await beginPersonResume(kind, session, () => sessionSnapshot(socket)) : null;
       if (resume && "error" in resume) throw new HerdrError(resume.error.code, resume.error.message);
       try {
-        if (process.platform === "linux") await hc.call("terminal.label", { terminal: paneId, labels: { [OVIS_AGENT_LAUNCH_LABEL]: "1" } });
         for (const deadline = Date.now() + 10_000; ;) {
           const names = (await sessionSnapshot(socket)).agents.map((agent) => agent.name);
           try {

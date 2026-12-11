@@ -8,7 +8,6 @@ import * as herdr from "../herdr/client.ts";
 import * as runtime from "../herdr-core/runtime.ts";
 import * as served from "../runtime/capabilities.ts";
 import * as shellAgent from "../agents/shell-agents.ts";
-import * as sessionResume from "./session-resume.ts";
 import { agentLaunch, dshEffortArgs, readAgentAliases, useApprovalHub } from "./agent-launch.ts";
 import { ApprovalHub, type ApprovalAdapter } from "../approvals/hub.ts";
 import { cmdApprovals } from "../approvals/cmd.ts";
@@ -104,6 +103,18 @@ describe("agentLaunch", () => {
     }
   });
 
+  it("puts no label on a pane it starts an agent in on herdr-core: nothing reads one", async () => {
+    const labelled: unknown[] = [];
+    const core = { call: async (method: string, params: unknown) => { if (method === "terminal.label") labelled.push(params); return {}; } };
+    const runtimeHere = spyOn(served, "capabilities").mockReturnValue(served.HERDR_CORE);
+    const local = spyOn(runtime, "hcMachine").mockReturnValue(null);
+    const connection = spyOn(runtime, "coreConnection").mockReturnValue(core as unknown as ReturnType<typeof runtime.coreConnection>);
+    try {
+      await launch("claude", [], { platform: "linux", settingsDir: settingsDir() });
+    } finally { connection.mockRestore(); local.mockRestore(); runtimeHere.mockRestore(); }
+    expect(labelled).toEqual([]);
+  });
+
   it("hands --mod only to the cmd executable probed, not a workspace PATH override", async () => {
     const dir = dirname(settingsDir());
     const other = join(dir, "workspace bin");
@@ -112,7 +123,6 @@ describe("agentLaunch", () => {
     const hub = new ApprovalHub(join(dir, "h"), [cmdApprovals]);
     useApprovalHub(hub, async () => ({ version: "1.93.4", executable: join(dir, "cmd") }));
     const runtime = spyOn(served, "capabilities").mockReturnValue(served.HERDR_CORE);
-    const marked = spyOn(sessionResume, "markLocalAgentLaunch").mockResolvedValue(undefined);
     // the server's own PATH lookup (#3843), not this machine's
     const found = spyOn(shellAgent, "shellAgentExecutable").mockReturnValue(join(dir, "cmd"));
     try {
@@ -132,7 +142,7 @@ describe("agentLaunch", () => {
         expect(await agentLaunch(PANE, { kind: "cmd", name: "cmd-launch-test", args: plain }, undefined, undefined, { platform: "linux", settingsDir: dir })).toEqual({ agent_started: true });
         expect(typed.mock.calls.map((call) => call[2])).toEqual([plain]);
       } finally { typed.mockRestore(); }
-    } finally { found.mockRestore(); runtime.mockRestore(); marked.mockRestore(); useApprovalHub(null); hub.stop(); }
+    } finally { found.mockRestore(); runtime.mockRestore(); useApprovalHub(null); hub.stop(); }
   });
 
   it("starts a Codex through its launcher where the runtime runs one, and drops the launcher of a start that failed", async () => {
@@ -145,7 +155,6 @@ describe("agentLaunch", () => {
     const hub = new ApprovalHub(join(dirname(settingsDir()), "h"), []);
     useApprovalHub(hub, async () => ({ version: "0.171.0" }), codex);
     const runtimeHere = spyOn(served, "capabilities").mockReturnValue(served.HERDR_CORE);
-    const marked = spyOn(sessionResume, "markLocalAgentLaunch").mockResolvedValue(undefined);
     try {
       expect(await launch("codex", ["--model", "m"], { platform: "linux", settingsDir: settingsDir() })).toMatchObject({ kind: "codex", args: ["--model", "m"], program: "/tmp/ovis-codex-x/launch" });
       expect(launches).toEqual([{ paneId: PANE, args: ["--model", "m"], version: "0.171.0" }]);
@@ -161,7 +170,6 @@ describe("agentLaunch", () => {
       expect((await launch("codex", ["--model", "m"], { platform: "linux", settingsDir: settingsDir() })).program).toBeUndefined();
       expect(launches).toHaveLength(2);
     } finally {
-      marked.mockRestore();
       runtimeHere.mockRestore();
       useApprovalHub(null);
       hub.stop();
@@ -175,7 +183,6 @@ describe("agentLaunch", () => {
     useApprovalHub(hub, async () => ({ version: "0.171.0" }), codex);
     readAgentAliases(async (kind) => kind === "claude" || kind === "codex" ? `/home/me/bin/${kind}` : null);
     const runtimeHere = spyOn(served, "capabilities").mockReturnValue(served.HERDR_CORE);
-    const marked = spyOn(sessionResume, "markLocalAgentLaunch").mockResolvedValue(undefined);
     try {
       expect(await launch("claude", ["--model", "m"], { platform: "linux", settingsDir: settingsDir() })).toMatchObject({ args: ["--model", "m"], agentProgram: "/home/me/bin/claude" });
       starts.length = 0;
@@ -190,7 +197,6 @@ describe("agentLaunch", () => {
       runtimeHere.mockReturnValue(served.HERDR);
       expect((await launch("claude", [], { platform: "linux", settingsDir: settingsDir() })).agentProgram).toBeUndefined();
     } finally {
-      marked.mockRestore();
       runtimeHere.mockRestore();
       readAgentAliases(async () => null);
       useApprovalHub(null);
