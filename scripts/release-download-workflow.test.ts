@@ -102,6 +102,7 @@ const otherUses = [
   "pages.yml/current/Check the built commit is main's head",
   "pages.yml/deploy/Verify deployment SHA is current",
   "pty-sidecar-attach.yml/attach/Attach the Rust PTY host to the release",
+  "pty-sidecar-attach.yml/prepare/Stage the Rust PTY host for the release",
   "queue-flakes.yml/import/Fold pr-merge's flakes.log in",
   "queue-flakes.yml/import/Fold the old tracking issue in and close it",
   "queue-flakes.yml/record/Look for anything to record",

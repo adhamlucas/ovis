@@ -894,3 +894,64 @@ describe("a whole-run run (a Pages run, or one whose privileged job takes an art
     expect(setupCiCacheProblems([{ name: "Cache Bun dependencies", uses: CACHE, if: "${{ always() }} && inputs.cache == 'save'" }])).toEqual([`setup-ci Cache Bun dependencies: if "\${{ always() }} && inputs.cache == 'save'" ${MIXED}`]);
   });
 });
+
+/**
+ * Why a job of `file` that can write runs the repository's code: it checks the repository out, uses an action from it, or
+ * runs a script from it or fetches its sources. Such a job holds only downloaded artifacts and its own inline shell.
+ */
+const REPOSITORY_CODE = /(?:^|[\s;&|(`"'=])(?:\.{1,2}\/)?scripts\/|\bgit\s+(?:clone|fetch|checkout|archive|worktree)\b|\bgh\s+repo\s+clone\b|\/contents\//;
+function writingJobCodeProblems(workflows: Workflows, file: string): string[] {
+  return Object.entries(workflows[file]!.jobs)
+    .filter(([, job]) => job.uses === undefined && writeScopes(workflows, file, job).length > 0)
+    .flatMap(([id, job]) =>
+      (job.steps ?? []).flatMap((step, index) => {
+        const where = `${file} ${id} step ${step.name ?? step.uses ?? index}`;
+        if (step.uses !== undefined && action(step.uses) === "actions/checkout") return [`${where}: checks the repository out in a job that can write`];
+        if (step.uses !== undefined && action(step.uses).startsWith("./")) return [`${where}: uses an action from the repository in a job that can write`];
+        if (step.run !== undefined && REPOSITORY_CODE.test(step.run)) return [`${where}: runs or fetches the repository's code in a job that can write`];
+        return [];
+      }),
+    );
+}
+
+describe("a job that can write the release runs none of the repository's code", () => {
+  const DOWNLOAD = "actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333";
+  const writer = (steps: AnyStep[], permissions: Permissions = { contents: "write" }): Workflows => ({ "x.yml": { on: { workflow_dispatch: {} }, permissions: {}, jobs: { build: { "runs-on": "ubuntu-24.04", permissions: { contents: "read" }, steps: [{ uses: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1" }, { run: "bash scripts/build.sh" }] }, attach: { "runs-on": "ubuntu-24.04", permissions, steps } } } });
+  const cases: [string, AnyStep[], string[]][] = [
+    ["allows a download and inline gh", [{ uses: DOWNLOAD }, { run: "gh release upload v1.2.3 a --clobber" }], []],
+    ["refuses a checkout", [{ uses: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1" }], ["x.yml attach step actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1: checks the repository out in a job that can write"]],
+    ["refuses a checkout in another spelling", [{ uses: "Actions//Checkout@v4" }], ["x.yml attach step Actions//Checkout@v4: checks the repository out in a job that can write"]],
+    ["refuses a local action", [{ uses: "./.github/actions/setup-ci" }], ["x.yml attach step ./.github/actions/setup-ci: uses an action from the repository in a job that can write"]],
+    ...["bash scripts/pty-sidecar-attach.sh v1 d", "bun ./scripts/x.ts", "git clone https://github.com/o/r", "gh api repos/o/r/contents/scripts/x.sh"].map((run): [string, AnyStep[], string[]] => [`refuses ${run}`, [{ name: "s", run }], ["x.yml attach step s: runs or fetches the repository's code in a job that can write"]]),
+  ];
+  for (const [name, steps, problems] of cases) {
+    test(name, () => {
+      expect(writingJobCodeProblems(writer(steps), "x.yml")).toEqual(problems);
+    });
+  }
+
+  test("holds a job whose write comes from the workflow's permissions alone", () => {
+    const workflows = writer([{ uses: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1" }]);
+    delete workflows["x.yml"]!.jobs.attach!.permissions;
+    workflows["x.yml"]!.permissions = { contents: "write" };
+    expect(writingJobCodeProblems(workflows, "x.yml")).toHaveLength(1);
+  });
+
+  test("pty-sidecar-attach.yml: only attach can write, it holds contents: write alone, and it runs no repository code", () => {
+    const workflow = repository["pty-sidecar-attach.yml"]!;
+    expect(workflow.permissions).toEqual({});
+    expect(Object.fromEntries(Object.entries(workflow.jobs).map(([id, job]) => [id, job.permissions ?? null]))).toEqual({
+      gate: null,
+      build: { contents: "read", "id-token": "write", attestations: "write" },
+      prepare: { contents: "read" },
+      attach: { contents: "write" },
+    });
+    expect(writingJobCodeProblems(repository, "pty-sidecar-attach.yml")).toEqual([]);
+    expect(Object.keys(events(workflow.on))).toEqual(["workflow_dispatch"]);
+  });
+
+  test("pty-sidecar-attach.yml: the job that runs the repository's code checks out the release tag, not the dispatching ref", () => {
+    const checkout = repository["pty-sidecar-attach.yml"]!.jobs.prepare!.steps!.find((step) => action(step.uses ?? "") === "actions/checkout");
+    expect(checkout?.with).toEqual({ ref: "refs/tags/${{ inputs.tag }}", "persist-credentials": false });
+  });
+});
