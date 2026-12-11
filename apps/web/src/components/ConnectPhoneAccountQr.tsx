@@ -108,8 +108,8 @@ export function AccountQr({ relay, phone, active, signedIn, accountId = null, pr
   /** every status this PC answered, whole: its account and how its owner signed in to it come from the one answer */
   onPcStatus?: (status: PcAccountStatus) => void;
   relayControls: ReactNode;
-  onPairingHeld?: (held: boolean) => void;
-  onRevokedAll?: () => void;
+  onPairingHeld?: ((held: boolean) => void) | undefined;
+  onRevokedAll?: (() => void) | undefined;
 }) {
   const t = useT();
   const id = useId();

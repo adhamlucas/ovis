@@ -34,7 +34,7 @@ export interface AgentPickerProps {
   disabled?: boolean;
   labelledBy: string;
   hints?: Readonly<Record<string, string>>;
-  addAgent?: { label: string; onSelect: () => void };
+  addAgent?: { label: string; onSelect: () => void } | undefined;
   onChange: (kind: string) => void;
 }
 

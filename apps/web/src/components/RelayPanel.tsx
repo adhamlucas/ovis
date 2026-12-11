@@ -139,7 +139,7 @@ function announceFromRelay(code: AnnouncedCode): void {
  * place started; New code ends that code and asks again. `onInAccount`: the PC refused the offer for its account: it is
  * in one by now, or none is named for it.
  */
-export function RelayPairing({ phone = false, compact = false, qrOnly = false, onInAccount, onOffer }: { phone?: boolean; compact?: boolean; qrOnly?: boolean; onInAccount?: () => void; onOffer?: (offer: RelayOffer) => void }) {
+export function RelayPairing({ phone = false, compact = false, qrOnly = false, onInAccount, onOffer }: { phone?: boolean; compact?: boolean; qrOnly?: boolean; onInAccount?: (() => void) | undefined; onOffer?: (offer: RelayOffer) => void }) {
   const t = useT();
   const [offer, setOffer] = useState<RelayOffer | null>(null);
   const [left, setLeft] = useState("");

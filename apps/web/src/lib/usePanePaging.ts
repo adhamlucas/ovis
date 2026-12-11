@@ -11,7 +11,7 @@ import { modalOpen } from "./focus.ts";
 export interface PanePagingInputs {
   active: boolean;
   paneId: string | null;
-  controls?: { current: PaneControls | null };
+  controls?: { current: PaneControls | null } | undefined;
   pageScroll: RefObject<((direction: -1 | 1) => void) | null>;
   shortcutSettings: RefObject<ShortcutOverrides>;
   paneRef: RefObject<string | null>;

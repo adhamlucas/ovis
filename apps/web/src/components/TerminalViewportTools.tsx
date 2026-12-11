@@ -18,8 +18,8 @@ interface Props {
   viewportIntent: ViewportIntentGate;
   terminal: GhosttyTerminal | null;
   paneId: string;
-  pageScroll?: { current: ((direction: -1 | 1) => void) | null };
-  lineScroll?: { current: ((lines: number, source?: "touch") => void) | null };
+  pageScroll?: { current: ((direction: -1 | 1) => void) | null } | undefined;
+  lineScroll?: { current: ((lines: number, source?: "touch") => void) | null } | undefined;
   onApplicationPage?: (direction: -1 | 1) => void;
   /** A wheel over a screen herdr keeps no history for; true when the program took it. */
   onApplicationWheel?: (lines: number) => boolean;

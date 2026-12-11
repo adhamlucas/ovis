@@ -46,7 +46,7 @@ function useMovePlanPoll(active: boolean, onAnswer: (next: MovePlanResponse) => 
 
 interface Options {
   bootId: string | null;
-  onServerRestarted?: () => void;
+  onServerRestarted?: (() => void) | undefined;
   onOpenPane?: (machineId: string, paneId: string) => void;
   /** the plain runtime switch, asked from the move's plan by someone who wants to switch without moving */
   onSwitchOnly: () => void;

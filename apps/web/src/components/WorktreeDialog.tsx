@@ -29,7 +29,7 @@ export type WorktreeDialogMode = "create" | "open";
 interface Props {
   mode: WorktreeDialogMode;
   workspace: WorkspaceInfo;
-  machineName?: string;
+  machineName?: string | undefined;
   onClose: () => void;
   onOpened: (opened: WorktreeOpened) => void;
   onOpenPane?: (paneId: string) => void;

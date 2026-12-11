@@ -80,7 +80,7 @@ export interface ComposerProps {
   autoFocus?: boolean;
   active?: boolean;
   agent: string | null;
-  agentStatus?: AgentStatus;
+  agentStatus?: AgentStatus | undefined;
   backgroundTasks?: number;
   plan?: PlanSummary | null;
   backgroundWait?: boolean;
@@ -97,7 +97,7 @@ export interface ComposerProps {
   /** the connection's confirmed role; "observe" also for a device that may only watch (PaneTerminal): the composer takes no input */
   role?: ClientRole;
   inert?: boolean;
-  onOpenHistory?: () => void;
+  onOpenHistory?: (() => void) | undefined;
   onSend: (text: string, clearDraft?: string, sendAnyway?: boolean, agentOnly?: boolean, now?: boolean, hold?: boolean) => boolean | string | DraftRefusal | Promise<boolean | string | DraftRefusal>;
   onClaim?: (delta: 1 | -1) => void;
   onAbort: () => void;

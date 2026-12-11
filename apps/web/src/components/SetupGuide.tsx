@@ -61,15 +61,15 @@ export interface SetupGuideProps {
   security: SecurityFacts;
   onPaired: () => void;
   onEnableAlerts: () => Promise<PushActionResult>;
-  settingsOpen?: boolean;
-  pushOn?: boolean;
+  settingsOpen?: boolean | undefined;
+  pushOn?: boolean | undefined;
   /** the server's shared settings were read (lib/preferencesSync.ts `known`): plan usage this browser saw on may be off by now */
-  sharedSettingsKnown?: boolean;
+  sharedSettingsKnown?: boolean | undefined;
   notifications: NotificationState;
-  onStarting?: () => void;
+  onStarting?: (() => void) | undefined;
   onOpened: (paneId: string, agentStarted: boolean) => void;
   /** this PC lists account-opens-all/1: the relay box warns a relay-only PC (RelayOnlyWarning) */
-  opensAll?: boolean;
+  opensAll?: boolean | undefined;
 }
 
 export function SetupGuide(props: SetupGuideProps) {

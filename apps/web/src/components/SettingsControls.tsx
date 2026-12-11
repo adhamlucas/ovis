@@ -63,7 +63,7 @@ export function SettingsFold({ kind, keys, elsewhere = 0, children }: { kind: "m
   );
 }
 
-export function SettingsGroup({ title, note, className, section, heading = false, keepNote = false, ref, children }: { title?: string; note?: ReactNode; className?: string; section?: string; heading?: boolean; keepNote?: boolean; ref?: Ref<HTMLElement>; children: ReactNode }) {
+export function SettingsGroup({ title, note, className, section, heading = false, keepNote = false, ref, children }: { title?: string; note?: ReactNode; className?: string; section?: string | undefined; heading?: boolean; keepNote?: boolean; ref?: Ref<HTMLElement>; children: ReactNode }) {
   const words = useContext(SettingsQuery);
   const bare = useContext(SettingsBare);
   const titled = words.length > 0 && title !== undefined && matchesSettingsQuery(words, title);
@@ -371,8 +371,8 @@ function describedByRow(children: ReactNode, sentence: string | undefined): Reac
   });
 }
 
-export function SettingsRow({ label, description, keywords, held = false, htmlFor, wide = false, reset, onReset, resetAlso, icon: Icon, mark, preview, condition, children }: { label: string; description?: ReactNode; keywords?: string; held?: boolean; htmlFor?: string; wide?: boolean; reset?: readonly (keyof Settings)[];
-  onReset?: () => void;
+export function SettingsRow({ label, description, keywords, held = false, htmlFor, wide = false, reset, onReset, resetAlso, icon: Icon, mark, preview, condition, children }: { label: string; description?: ReactNode; keywords?: string | undefined; held?: boolean; htmlFor?: string; wide?: boolean; reset?: readonly (keyof Settings)[];
+  onReset?: (() => void) | undefined;
   resetAlso?: { changed: boolean; restore: () => void };
   icon?: LucideIcon;
   mark?: ReactNode;

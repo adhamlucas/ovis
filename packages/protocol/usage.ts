@@ -152,7 +152,7 @@ export interface ProviderUsage {
   readonly credits?: UsageCredits;
   readonly problem: UsageProblem | null;
   /** With `problem` "failed": what the read ran into, when the server could tell. Absent otherwise, and from an older server. */
-  readonly failure?: UsageFailure;
+  readonly failure?: UsageFailure | undefined;
   /** ISO 8601 time `windows` were read; null when they never were */
   readonly checked_at: string | null;
   /**

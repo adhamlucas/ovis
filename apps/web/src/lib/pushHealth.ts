@@ -69,7 +69,7 @@ export const repairFailed = (result: PushActionResult | null): boolean => result
 
 export interface PushActionOutcome {
   result: PushActionResult;
-  endpoint?: string | null;
+  endpoint?: string | null | undefined;
 }
 
 export interface PushHealthState {

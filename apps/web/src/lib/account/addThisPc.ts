@@ -220,7 +220,7 @@ export function labelTaken(label: string, serverId: string, listed: readonly { r
  * PC of the account has, the given one too, throws PcNameTaken before anything is written. A wait's own listing again
  * (`for`) keeps the name it was listed under and asks nothing.
  */
-export async function listThisPc(service: AccountService, options: { relistMs: number; for?: ListedFor; as?: ListedAs; opened?: (windowId: string) => void; name?: string }): Promise<ListedPc> {
+export async function listThisPc(service: AccountService, options: { relistMs: number; for?: ListedFor | undefined; as?: ListedAs; opened?: (windowId: string) => void; name?: string }): Promise<ListedPc> {
   const wait = options.for;
   const as = options.as;
   // asked before the window: one is never opened on another PC than the wait's

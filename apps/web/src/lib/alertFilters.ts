@@ -13,8 +13,8 @@ import { parseAlertPcs, type AlertPrefs } from "../../../../packages/protocol/no
 export const ALERT_FILTERS_KEY = "ovis:alert-filters";
 
 export interface AlertFilters {
-  permission?: boolean;
-  error?: boolean;
+  permission?: boolean | undefined;
+  error?: boolean | undefined;
   pcsOff: string[];
 }
 

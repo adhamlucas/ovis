@@ -17,7 +17,7 @@ import { ExternalLink } from "../lib/externalLink.ts";
 export interface PullRequestPanelProps {
   paneId: string;
   directory: string;
-  machineName?: string;
+  machineName?: string | undefined;
 }
 
 type Load = { status: "pending" } | { status: "failed"; error: unknown } | { status: "ready"; view: PullRequestView };

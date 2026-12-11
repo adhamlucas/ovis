@@ -23,7 +23,7 @@ function useEscapeClose(onClose: (() => void) | undefined): void {
 }
 
 /** A modal fallback owns the keyboard as the dialog it stands for will: Tab stays inside until that dialog mounts. */
-function ModalFallback({ onClose, children }: { onClose?: () => void; children: ReactNode }) {
+function ModalFallback({ onClose, children }: { onClose?: (() => void) | undefined; children: ReactNode }) {
   const surface = useFocusTrap<HTMLDivElement>(true);
   return (
     <div className="modal-scrim" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose?.(); }}>
@@ -32,7 +32,7 @@ function ModalFallback({ onClose, children }: { onClose?: () => void; children: 
   );
 }
 
-function LazyLoadError({ mode, hidden, onClose }: { mode: LazySurfaceMode; hidden?: boolean; onClose?: () => void }) {
+function LazyLoadError({ mode, hidden, onClose }: { mode: LazySurfaceMode; hidden?: boolean | undefined; onClose?: (() => void) | undefined }) {
   const t = useT();
   // a hidden surface keeps its failure for when it is shown again
   useEscapeClose(hidden ? undefined : onClose);
@@ -53,7 +53,7 @@ function LazyLoadError({ mode, hidden, onClose }: { mode: LazySurfaceMode; hidde
   return <ModalFallback onClose={onClose}>{card}</ModalFallback>;
 }
 
-function LazyLoading({ mode, hidden, onClose }: { mode: LazySurfaceMode; hidden?: boolean; onClose?: () => void }) {
+function LazyLoading({ mode, hidden, onClose }: { mode: LazySurfaceMode; hidden?: boolean | undefined; onClose?: (() => void) | undefined }) {
   const t = useT();
   // a dialog asked for and dismissed before its chunk came stays closed: the key is not lost to the wait
   useEscapeClose(mode === "modal" && !hidden ? onClose : undefined);

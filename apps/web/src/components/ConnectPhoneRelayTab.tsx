@@ -58,8 +58,8 @@ export function RelayTab({ relay, closesGate, signedIn, accountId = null, provid
   accountId?: string | null;
   provider?: AccountProvider | null;
   active?: boolean;
-  onPairingHeld?: (held: boolean) => void;
-  onRevokedAll?: () => void;
+  onPairingHeld?: ((held: boolean) => void) | undefined;
+  onRevokedAll?: (() => void) | undefined;
   machines?: readonly Machine[]; onConnectMachine?: (machine: Machine) => void;
 }) {
   const t = useT();

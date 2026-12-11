@@ -77,8 +77,8 @@ export interface PaneTerminalBannersProps {
   secretActive: boolean;
   peek: TerminalPeek | null;
   autoPeek: unknown;
-  onEndPeek?: (peek: TerminalPeek) => void;
-  onOpenTerminal?: () => void;
+  onEndPeek?: ((peek: TerminalPeek) => void) | undefined;
+  onOpenTerminal?: (() => void) | undefined;
   clipboardNote: string | null;
   /** the selection's row (Quote in message, Copy, Select text), drawn among the banners */
   selectionRow: ReactNode;

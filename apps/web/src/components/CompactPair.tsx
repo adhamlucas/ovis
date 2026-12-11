@@ -10,7 +10,7 @@ import { QrCode } from "./QrCode.tsx";
 const QR_SIZE = 132;
 
 export function CompactPair({ qr, qrLabel, code, shown = code, codeLabel, busy = false, qrNote, onRefresh }: {
-  qr: string | null; qrLabel: string; code: string | null; shown?: string | null; codeLabel: string; busy?: boolean; qrNote?: string; onRefresh: () => void;
+  qr: string | null; qrLabel: string; code: string | null; shown?: string | null; codeLabel: string; busy?: boolean; qrNote?: string | undefined; onRefresh: () => void;
 }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
