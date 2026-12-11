@@ -99,18 +99,23 @@ export function RuntimeFacts({ title, version, runtime, core, facts: healthFacts
   const name = (runtime: RuntimeName) => runtime === "herdr" ? "herdr TUI" : runtime;
   const versionOf = (runtime: RuntimeName) => (runtime === served ? known ?? (onCore ? core?.version ?? null : null) : runtime === "herdr-core" ? core?.version ?? null : null);
   const installed = (runtime: RuntimeName) => runtime === served || (runtime === "herdr-core" ? coreInstalled : tuiInstalled);
-  // one row per runtime, herdr-core (the default) first: the one in use says so, the other offers the switch where it can
+  // the runtime the server would pick by itself on this PC; an older server does not say, and no row is the default
+  const defaultRuntime = facts?.default_runtime ?? null;
+  // one row per runtime, herdr-core first: the one in use says so, the other offers the switch where it can
   return (
     <SettingsGroup title={title ?? t("Terminal runtime")} section="runtime">
       {(["herdr-core", "herdr"] as const).map((runtime) => {
-        const said = [runtime === "herdr-core" ? t("Default") : null, runtime === served ? t("In use") : null, installed(runtime) ? versionOf(runtime) : null].filter(Boolean).join(" · ");
+        const isDefault = runtime === defaultRuntime;
+        const rest = [runtime === served ? t("In use") : null, installed(runtime) ? versionOf(runtime) : null].filter(Boolean).join(" · ");
+        const said = isDefault || rest !== "";
+        const fact = <span className="settings-fact">{isDefault && <span data-default-runtime={runtime}>{t("Default")}</span>}{isDefault && rest !== "" && " · "}{rest}</span>;
         return (
           <SettingsRow key={runtime} label={name(runtime)} icon={runtime === "herdr-core" ? Box : SquareTerminal}
             description={runtime === "herdr-core" ? t("The Herdr app's core: terminals run with no herdr window open.") : t("herdr's own terminal app: Ovis shows the terminals it runs.")}
             condition={runtime === "herdr" && !onCore && facts?.tui.running === false ? <span className="settings-hint">{t("herdr's TUI server is not running.")}</span> : undefined}>
             {runtime === target
-              ? <>{said && <span className="settings-fact">{said}</span>}<button type="button" className="btn" onClick={() => setConfirming(true)}>{t("Use this")}</button></>
-              : <span className="settings-fact">{said}</span>}
+              ? <>{said && fact}<button type="button" className="btn" onClick={() => setConfirming(true)}>{t("Use this")}</button></>
+              : fact}
           </SettingsRow>
         );
       })}

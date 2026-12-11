@@ -45,7 +45,7 @@ import { platformProcesses, ResumeReports } from "./agents/resume-report.ts";
 import { opencodeDatabasePath, opencodeRootSessions, opencodeSessionsTitled, opencodeTabsOn } from "./agents/opencode/opencode.ts";
 import { processEnvironment } from "./agents/letta/letta-store.ts";
 import { capabilities } from "./runtime/capabilities.ts";
-import { chooseRuntime, runtimeService, type RuntimeChoice } from "./herdr-core/runtime-choice.ts";
+import { chooseRuntime, runtimeService, type RuntimeChoice, type RuntimeService } from "./herdr-core/runtime-choice.ts";
 import { moveService, type HcInstaller } from "./services/machines/runtime-move-service.ts";
 import { moveLockPath } from "./services/machines/runtime-move-lock.ts";
 import { bridgePins } from "./herdr-core/pin-label.ts";
@@ -594,6 +594,9 @@ export function createServer(
     }
   }
 
+  // listening: the runtime's default is read now, or once the launcher has taken this server (index.ts calls up again)
+  options.runtimeService?.up?.();
+
   const requestLog = new RequestLog(stateDir);
   // a port file an earlier run left names a port anyone may have taken since
   try { rmSync(join(stateDir, LOCAL_CONFIRM_FILE), { force: true }); }
@@ -846,8 +849,12 @@ export async function serve(): Promise<void> {
     }
   }
   let launchAccepted = process.env["OVIS_MANAGED"] !== "1";
+  let serverRuntime: RuntimeService | undefined;
   process.on("message", (message: unknown) => {
-    if (message !== null && typeof message === "object" && (message as { type?: unknown }).type === "bridge-accepted") launchAccepted = true;
+    if (message !== null && typeof message === "object" && (message as { type?: unknown }).type === "bridge-accepted") {
+      launchAccepted = true;
+      serverRuntime?.up?.();
+    }
   });
   const startEnv = { ...process.env };
   let herdrCore: Awaited<ReturnType<typeof startRuntime>>;
@@ -860,7 +867,7 @@ export async function serve(): Promise<void> {
       const refusal = await machineSocket(stateDir, engine);
       machineRefusal = machineSocketRefusal;
       setRuntime("herdr");
-      choice = { runtime: "herdr", source: "env", reason: "machine profile" };
+      choice = { runtime: "herdr", source: "env", reason: "machine profile", detected: "herdr" };
       herdrCore = null;
       console.log(`Machine engine: ${engine}${refusal ? ` (${refusal})` : ""}`);
     } else {
@@ -902,10 +909,11 @@ export async function serve(): Promise<void> {
   const lanConfig = profile ? null : lanHttpsConfig(process.env);
   if (lanConfig !== null && "error" in lanConfig) console.error(`LAN HTTPS is off: ${lanConfig.error}.`);
   let instance: ReturnType<typeof createServer>;
+  serverRuntime = profile ? undefined : runtimeService({ stateDir, port: Number(startEnv["PORT"] || DEFAULT_PORT), serving: choice.runtime, source: choice.source, detected: choice.detected, ...(fallback ? { fallback } : {}), env: startEnv, core: herdrCoreFacts, accepted: () => launchAccepted, restart: (id) => process.send?.({ type: "runtime-restart", id }) });
   try {
     instance = createServer({ updates, ...(profile ? { profile: "machine", machineRefusal, port: Number(startEnv["PORT"] ?? 0) } : { herdrUpdate: new HerdrUpdater(), herdrCoreFacts, herdrCoreInstaller: herdrCoreInstaller(),
       launchAccepted: () => launchAccepted,
-      runtimeService: runtimeService({ stateDir, port: Number(startEnv["PORT"] || DEFAULT_PORT), serving: choice.runtime, source: choice.source, ...(fallback ? { fallback } : {}), env: startEnv, core: herdrCoreFacts, accepted: () => launchAccepted, restart: (id) => process.send?.({ type: "runtime-restart", id }) }) }),
+      ...(serverRuntime ? { runtimeService: serverRuntime } : {}) }),
       portal, relay: createRelay, tailnet, telemetry, registerBridge: true, herdrProfiles: readHerdrProfiles, shellAgents: new ShellAgentLocator(), agentDetector: new AgentDetector({ locate: catalogLocator({ probe: defaultLoginProbe() }) }), stateDir, siblingStateDir: siblingStateDir(stateDir),
       desktopActivity: process.env["OVIS_DESKTOP_APP"] === "1",
       ...(desktopOwnerFd !== null ? { desktopOwner: desktopOwnerFdChannel(desktopOwnerFd) } : {}),

@@ -66,10 +66,17 @@ export function runtimeTraces(options: TraceOptions = {}): RuntimeTraces {
   return { tuiInstalled, tuiRunning, appInstalled, coreRunning: coreSocket({ env, home, platform }).running };
 }
 
+/**
+ * `detected`: what this server picks by itself, which Settings calls the default: the runtime OVIS_RUNTIME names (the
+ * server never serves another), else what the PC's facts pick. A saved choice starts without asking hc: its `detected`
+ * is a read that starts only when first asked for (runtimeService's `up`), from the PC's traces as they were before
+ * this start.
+ */
 export interface RuntimeChoice {
   runtime: Runtime;
   source: RuntimeSource;
   reason: string;
+  detected: Runtime | PromiseLike<Runtime>;
 }
 
 export function environmentRuntime(env: Env = process.env): Runtime | undefined {
@@ -86,20 +93,42 @@ export interface ChooseOptions extends TraceOptions {
 }
 
 export async function chooseRuntime(options: ChooseOptions): Promise<RuntimeChoice> {
+  const named = environmentRuntime(options.env ?? process.env);
+  if (named !== undefined) return { runtime: named, source: "env", reason: `OVIS_RUNTIME=${named}`, detected: named };
+  // an OS that does not serve herdr-core gets herdr whatever Settings saved
+  const saved = servesCore(options.platform ?? process.platform) ? readSavedRuntime(options.stateDir, options.port) : null;
+  if (saved !== null) {
+    // the PC as it is before this start: a core socket the start makes is no trace of what the PC had
+    const traces = runtimeTraces(options);
+    return { runtime: saved.runtime, source: "saved", reason: `chosen in Settings (${runtimeFile(options.port)})`, detected: readLater(() => detectRuntime({ ...options, traces }).then((found) => found.runtime)) };
+  }
+  const detected = await detectRuntime({ ...options, traces: runtimeTraces(options) });
+  return { ...detected, source: "detected", detected: detected.runtime };
+}
+
+/** a read that starts the first time its answer is asked for, and only once */
+function readLater(read: () => Promise<Runtime>): PromiseLike<Runtime> {
+  let reading: Promise<Runtime> | null = null;
+  return { then(ok, fail) { return (reading ??= read()).then(ok, fail); } };
+}
+
+export interface DetectOptions extends Omit<ChooseOptions, "stateDir" | "port"> {
+  /** the PC's traces, read before anything this start runs could add one */
+  traces: RuntimeTraces;
+}
+
+/** the runtime the PC's facts pick, OVIS_RUNTIME and the saved choice left out */
+export async function detectRuntime(options: DetectOptions): Promise<{ runtime: Runtime; reason: string }> {
   const env = options.env ?? process.env;
-  const named = environmentRuntime(env);
-  if (named !== undefined) return { runtime: named, source: "env", reason: `OVIS_RUNTIME=${named}` };
   const platform = options.platform ?? process.platform;
-  if (!servesCore(platform)) return { runtime: "herdr", source: "detected", reason: `herdr-core is not served on ${platform}` };
-  const saved = readSavedRuntime(options.stateDir, options.port);
-  if (saved !== null) return { runtime: saved.runtime, source: "saved", reason: `chosen in Settings (${runtimeFile(options.port)})` };
-  if (platform === "win32") return { runtime: "herdr", source: "detected", reason: "herdr is the default on Windows; Settings switches to herdr-core" };
-  const traces = runtimeTraces(options);
-  if (traces.tuiInstalled || traces.tuiRunning) return { runtime: "herdr", source: "detected", reason: "herdr's TUI is on this PC" };
-  if (!traces.appInstalled && !traces.coreRunning) return { runtime: "herdr", source: "detected", reason: "neither herdr's TUI nor the Herdr app is on this PC" };
+  if (!servesCore(platform)) return { runtime: "herdr", reason: `herdr-core is not served on ${platform}` };
+  if (platform === "win32") return { runtime: "herdr", reason: "herdr is the default on Windows; Settings switches to herdr-core" };
+  const { traces } = options;
+  if (traces.tuiInstalled || traces.tuiRunning) return { runtime: "herdr", reason: "herdr's TUI is on this PC" };
+  if (!traces.appInstalled && !traces.coreRunning) return { runtime: "herdr", reason: "neither herdr's TUI nor the Herdr app is on this PC" };
   const core = await (options.find ?? (() => discoverHc({ env, ...(options.home === undefined ? {} : { home: options.home }), ...(options.platform === undefined ? {} : { platform: options.platform }) })))();
-  if (core === null) return { runtime: "herdr", source: "detected", reason: "the Herdr app is on this PC, but no herdr-core answered --version" };
-  return { runtime: "herdr-core", source: "detected", reason: `no herdr TUI on this PC, and the Herdr app's core (hc ${core.version}) is` };
+  if (core === null) return { runtime: "herdr", reason: "the Herdr app is on this PC, but no herdr-core answered --version" };
+  return { runtime: "herdr-core", reason: `no herdr TUI on this PC, and the Herdr app's core (hc ${core.version}) is` };
 }
 
 /**
@@ -127,6 +156,11 @@ export interface RuntimeService {
   facts: () => HerdrRuntimeFacts;
   request: (target: unknown) => SwitchAnswer;
   switching?: () => boolean;
+  /**
+   * Called once the server listens and again when its launcher takes it: a default still to read is read then, once,
+   * and only after the launcher (if any) has taken the server, so the read never counts against its start check.
+   */
+  up?: () => void;
 }
 
 export interface RuntimeServiceOptions {
@@ -134,6 +168,8 @@ export interface RuntimeServiceOptions {
   port: number;
   serving: Runtime;
   source: RuntimeSource;
+  /** RuntimeChoice's `detected`: a read still to come is started by `up`, and the facts leave the default out until it answers */
+  detected: Runtime | PromiseLike<Runtime>;
   fallback?: "no_herdr_core";
   env: Env;
   core: () => HerdrCoreFacts | undefined;
@@ -146,6 +182,16 @@ export interface RuntimeServiceOptions {
 
 export function runtimeService(options: RuntimeServiceOptions): RuntimeService {
   const platform = options.platform ?? process.platform;
+  const detected = options.detected;
+  let defaultRuntime = typeof detected === "string" ? detected : undefined;
+  let reading = false;
+  const up = () => {
+    if (typeof detected === "string" || reading || options.accepted?.() === false) return;
+    reading = true;
+    detected.then((found) => { defaultRuntime = found; }, (error: unknown) => {
+      console.error(`Ovis could not read which runtime this PC picks by itself, so Settings names no default: ${error instanceof Error ? error.message : String(error)}`);
+    });
+  };
   const facts = (): HerdrRuntimeFacts => {
     const traces = runtimeTraces({ env: options.env, platform, ...(options.systemAppDirs ? { systemAppDirs: options.systemAppDirs } : {}) });
     const locked = runtimeLock(options.env, platform, options.managed);
@@ -156,11 +202,13 @@ export function runtimeService(options: RuntimeServiceOptions): RuntimeService {
       tui: { installed: traces.tuiInstalled, running: traces.tuiRunning }, app_installed: traces.appInstalled,
       switch_to: locked === null && available ? other : null, locked,
       ...(options.fallback ? { fallback: options.fallback } : {}),
+      ...(defaultRuntime !== undefined ? { default_runtime: defaultRuntime } : {}),
     };
   };
   let requested = false;
   return {
     facts,
+    up,
     switching: () => requested || options.accepted?.() === false,
     request: (target) => {
       if (target !== "herdr" && target !== "herdr-core") return { ok: false, status: 400, code: "invalid_runtime", message: "runtime must be herdr or herdr-core" };

@@ -5994,7 +5994,7 @@ describe("access facts on /api/health", () => {
   });
 
   it("tells the runtime facts to a driving owner only, and takes a switch from that owner's own page only", async () => {
-    const facts: HerdrRuntimeFacts = { serving: "herdr", source: "detected", tui: { installed: true, running: true }, app_installed: true, switch_to: "herdr-core", locked: null };
+    const facts: HerdrRuntimeFacts = { serving: "herdr", source: "detected", tui: { installed: true, running: true }, app_installed: true, switch_to: "herdr-core", locked: null, default_runtime: "herdr" };
     const asked: unknown[] = [];
     let answer: SwitchAnswer = { ok: true };
     const runtime: RuntimeService = { facts: () => facts, request: (target) => { asked.push(target); return answer; } };
