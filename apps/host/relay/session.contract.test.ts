@@ -13,7 +13,8 @@ import { PairingRateLimitedError } from "../services/access/devices.ts";
 import { readDeviceRegistry } from "../services/access/device-registry.ts";
 import { machineEventsClock, machineEventsQueuedBytes } from "../routes/machine-api.ts";
 import { PortalService } from "../services/access/portal.ts";
-import { relayHeaders, RELAY_ORIGIN } from "./session.ts";
+import { relayHeaders } from "./session.ts";
+import { RELAY_ORIGIN } from "./clock.ts";
 import { bounded, deferred, relayAccountFixture, relayConnection, relayDevice, relayFixture, TestClock } from "./test-helpers.ts";
 
 const fixtures: ReturnType<typeof relayFixture>[] = [];

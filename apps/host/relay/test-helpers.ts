@@ -19,7 +19,8 @@ import type { HttpRequest, MuxClock, SessionFrame } from "../../../packages/mux/
 import { decodeFrame, FrameType } from "../../../packages/mux/relay-mux.ts";
 import type { MuxFrame, SessionError } from "../../../packages/mux/relay-mux.ts";
 import { createServer } from "../index.ts";
-import { RelaySession, relayClock } from "./session.ts";
+import { RelaySession } from "./session.ts";
+import { relayClock } from "./clock.ts";
 import type { RelaySessionOptions } from "./session.ts";
 
 export function deferred<T>() {

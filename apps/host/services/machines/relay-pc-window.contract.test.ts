@@ -18,7 +18,7 @@ import { ask } from "../../account/pairing.test-helpers.ts";
 import { sessionSnapshot, workspaceClose, workspaceCreate } from "../../herdr/client.ts";
 import { DirectCarrier } from "../../relay/direct.ts";
 import { loadRelayIdentity } from "../../relay/identity.ts";
-import { relayClock } from "../../relay/session.ts";
+import { relayClock } from "../../relay/clock.ts";
 import { bounded, deferred, relayConnection, relayDevice, relayFixture, TestClock } from "../../relay/test-helpers.ts";
 
 const cleanup: (() => unknown)[] = [];

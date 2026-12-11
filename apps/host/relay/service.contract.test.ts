@@ -31,7 +31,7 @@ import { RelayService } from "./service.ts";
 import type { RelayServiceOptions } from "./service.ts";
 import { MIN_SUPPORTED_CLIENT_VERSION } from "./client-floor.ts";
 import { bounded, deferred, TestClock } from "./test-helpers.ts";
-import { relayClock } from "./session.ts";
+import { relayClock } from "./clock.ts";
 import { unitHerdrOnly } from "../../../scripts/test-herdr.ts";
 import { FakeAccountService } from "../../../packages/mux/account-service-fake.ts";
 import { newRecordId, signAccountRecord } from "../../../packages/crypto/account-records.ts";

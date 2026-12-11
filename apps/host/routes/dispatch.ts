@@ -77,6 +77,8 @@ export interface RequestServices {
   readonly runtimeMove: MoveService | null;
   readonly relay: RelayService;
   readonly relayReceiptIds: RelayReceiptIds;
+  /** this server's route table (handleRequest), which a relay session hands each request it does not refuse itself */
+  readonly dispatch: typeof handleRequest;
   readonly options: ServerOptions;
   readonly hostname: string;
   readonly token: string;

@@ -18,7 +18,7 @@ import { loadRelayIdentity, RelayIdentityError, rotateRelayIdentity, savedIdenti
 import type { RelayIdentity } from "./identity.ts";
 import { SignedInSessions } from "./admissions.ts";
 import { ResumeTable } from "./resume.ts";
-import { relayClock } from "./session.ts";
+import { relayClock } from "./clock.ts";
 import { DirectCarrier } from "./direct.ts";
 import type { DirectCarrierOptions } from "./direct.ts";
 import { RelayLink, relayEnforcesPasses } from "./link.ts";

@@ -22,7 +22,7 @@ import { type AlertKind, type AlertPrefs, alertKindAllowed, DEFAULT_ALERTS, pars
 import { isLoopbackHost } from "../access/access.ts";
 import { badRequest, jsonResponse, setRequestRoute } from "../../platform/http.ts";
 import { writePrivateState } from "../../platform/private-state.ts";
-import { RELAY_ORIGIN } from "../../relay/session.ts";
+import { RELAY_ORIGIN } from "../../relay/clock.ts";
 
 const FILE = "alert-webhook.json";
 const TIMEOUT_MS = 10_000;
@@ -311,7 +311,7 @@ export function createAlertWebhook(options: AlertWebhookOptions): AlertWebhook {
         secret = typed || !same ? checkUrl(input.preset, input.url, options.loopbackHttp) : same.secret;
       }
       let base = same?.link_base ?? before?.link_base;
-      // a relay request names no address the app opens at (relay/session.ts RELAY_ORIGIN), and this PC's own loopback
+      // a relay request names no address the app opens at (relay/clock.ts RELAY_ORIGIN), and this PC's own loopback
       // address opens nothing on a phone: a saved base another device can reach stays
       if (linkBase && linkBase !== RELAY_ORIGIN) {
         try {

@@ -44,7 +44,7 @@ import { savedIdentityReader } from "../../relay/identity.ts";
 import { keyRefused, MAX_DIRECT_CARRIERS, MuxProtocolError } from "../../../../packages/mux/relay-mux.ts";
 import { newRouteProbes, offerChanged, openRelayPcTunnel, RelayPcKey, RelayPcOutdated, RelayPcRefused, relayPcLabel, removeRelayPcKey, RouteRefusals, routeFrom, routeRefusalsOf, serverDialable, vouchedSupport, windowPcSuites, WindowRelayPcKey, type RelayPcTunnel, type RouteProbes, type VouchedSupport } from "./relay-pc.ts";
 import { base64url } from "../../../../packages/mux/relay-device.ts";
-import { relayClock } from "../../relay/session.ts";
+import { relayClock } from "../../relay/clock.ts";
 import { importPublicKey } from "../../../../packages/mux/relay-e2ee.ts";
 import { deriveServerId } from "../../../../packages/crypto/relay-server-proof.ts";
 import type { HcMachine, MachineBridge } from "../../herdr-core/machine-bridge.ts";
