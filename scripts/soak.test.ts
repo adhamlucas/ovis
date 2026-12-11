@@ -225,14 +225,15 @@ describe("the merge queue comes first", () => {
 describe("the soak's parts", () => {
   const ui = uiSuites(ciYaml);
 
-  it("are exactly unit, the three integration shards, the UI suites and the five other browser shards, the seeds and the zoom card", () => {
+  it("are exactly unit, the three integration shards, the UI suites and the six other browser shards, the seeds and the zoom card", () => {
     const yaml = Bun.YAML.parse(readFileSync(join(repo, ".github/workflows/soak.yml"), "utf8")) as { jobs: { soak: { strategy: { matrix: { part: string[] } } } } };
     expect(yaml.jobs.soak.strategy.matrix.part).toEqual([...PARTS]);
     expect(new Set(PARTS).size).toBe(PARTS.length);
     for (const part of PARTS) expect(() => stepOf(part, ui)).not.toThrow();
-    expect(() => stepOf("browser 6/5", ui)).toThrow();
+    expect(() => stepOf("browser 7/6", ui)).toThrow();
+    expect(() => stepOf("browser 5/5", ui)).toThrow();
     expect(PARTS.filter((part) => part.startsWith("integration ")).map((part) => stepOf(part, ui).env["INTEGRATION_SHARD"])).toEqual(["1/3", "2/3", "3/3"]);
-    expect(PARTS.filter((part) => /^browser \d/.test(part)).map((part) => stepOf(part, ui).env["BROWSER_SHARD"])).toEqual(["1/5", "2/5", "3/5", "4/5", "5/5"]);
+    expect(PARTS.filter((part) => /^browser \d/.test(part)).map((part) => stepOf(part, ui).env["BROWSER_SHARD"])).toEqual(["1/6", "2/6", "3/6", "4/6", "5/6", "6/6"]);
     expect(PARTS.filter((part) => part.startsWith("tui seeds ")).map((part) => stepOf(part, ui).env["SOAK_SHARD"])).toEqual(["1/2", "2/2"]);
     expect(PARTS.filter((part) => part.startsWith("zoom card ")).map((part) => stepOf(part, ui).env["SOAK_SHARD"])).toEqual(["1/3", "2/3", "3/3"]);
     for (const whole of ["tui seeds", "zoom card", "tui seeds 3/2", "zoom card 4/3"]) expect(() => stepOf(whole, ui)).toThrow();
@@ -276,7 +277,7 @@ describe("the soak's parts", () => {
   it("take ci.yml's UI suites as its browser-main job lists them, and leave them out of the other browser shards", () => {
     expect(ui.split(",")).toContain("scripts/ui-regression.ts");
     expect(stepOf("browser ui", ui).env).toEqual({ BROWSER_SCRIPTS: ui, BROWSER_WORKERS: "2" });
-    expect(stepOf("browser 3/5", ui).env).toMatchObject({ BROWSER_EXCLUDE: ui, BROWSER_SHARD: "3/5" });
+    expect(stepOf("browser 3/6", ui).env).toMatchObject({ BROWSER_EXCLUDE: ui, BROWSER_SHARD: "3/6" });
   });
 
   it("seed each TUI property test through the variable the file reads, and record a failing seed with the file as its key", () => {

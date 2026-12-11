@@ -561,14 +561,14 @@ export async function checkUsageSignInAgain(browser: Browser, origin: string): P
         const events: string[] = [];
         Object.assign(window, { usageLoginEvents: events });
         const original = window.fetch;
-        window.fetch = async (input, init) => {
+        window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
           const url = String(input);
           if (url.endsWith("/api/usage/login") && init?.method === "POST"
             && typeof init.body === "string" && !JSON.parse(init.body).follow) events.push("tab");
           const response = await original(input, init);
           if (url.endsWith("/api/usage/login/cancel")) events.push("cancel");
           return response;
-        };
+        }) as typeof window.fetch;
       });
       await context.route("**/api/usage/login/cancel", async (route) => {
         cancelled.push(route.request().postDataJSON());
@@ -642,7 +642,7 @@ export async function checkUsageSignInAgain(browser: Browser, origin: string): P
       assert.deepEqual(posted, [followed, followed, inTab, followed, followed, inTab], "the server is asked by the account's key, never a path: followed, and in a tab once Open terminal is chosen");
       assert.deepEqual(cancelled, Array(2).fill({ login: "00000000-0000-4000-8000-000000000009" }), "Open terminal stops the followed sign-in before the tab starts");
       assert.deepEqual(events, ["follow", "follow", "cancel", "tab", "follow", "follow", "cancel", "tab"], "each tab starts after its followed sign-in was cancelled");
-      assert.deepEqual(await page.evaluate(() => (window as Window & { usageLoginEvents: string[] }).usageLoginEvents),
+      assert.deepEqual(await page.evaluate(() => (window as unknown as { usageLoginEvents: string[] }).usageLoginEvents),
         ["cancel", "tab", "cancel", "tab"], "the browser awaits each cancel response before issuing a tab start");
       assert.deepEqual(errors, []);
     } finally {

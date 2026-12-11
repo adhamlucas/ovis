@@ -105,7 +105,9 @@ export async function checkHeaderLensSwitch(browser: Browser, origin: string, ev
           qa.releaseMedia = () => { qa.holdMedia = false; for (const run of qa.heldMedia.splice(0)) run(); };
           const add = MediaQueryList.prototype.addEventListener;
           MediaQueryList.prototype.addEventListener = function (this: MediaQueryList, type: string, listener: EventListenerOrEventListenerObject | null, options?: boolean | AddEventListenerOptions) {
-            if (type !== "change" || !listener) return add.call(this, type, listener, options);
+            // a null listener adds nothing (addEventListener ignores it)
+            if (!listener) return;
+            if (type !== "change") return add.call(this, type, listener, options);
             const query = this;
             const wrapped = (event: Event) => {
               const deliver = () => typeof listener === "function" ? listener.call(query, event) : listener.handleEvent(event);

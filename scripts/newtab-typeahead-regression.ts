@@ -51,7 +51,7 @@ async function watch(page: Page): Promise<{ sent: Sent[]; ready: Set<string>; he
     const qa = window as unknown as { sentByPage: number };
     qa.sentByPage = 0;
     const send = WebSocket.prototype.send;
-    WebSocket.prototype.send = function (this: WebSocket, data: string | ArrayBufferLike | Blob | ArrayBufferView) {
+    WebSocket.prototype.send = function (this: WebSocket, data: Parameters<WebSocket["send"]>[0]) {
       // only a frame that leaves is counted: a send on a socket still connecting throws, and one on a closing or closed
       // socket is dropped, and neither ever reaches the browser's frame events the check counts against
       const open = this.readyState === WebSocket.OPEN;
@@ -358,8 +358,7 @@ async function secretAfterComposition(browser: Browser, origin: string): Promise
     await page.locator(`[data-layout-pane=${JSON.stringify(second!)}] .secret-input`).waitFor();
     receipts.held = true;
     if (await page.evaluate(() => document.activeElement?.className) === "type-ahead") await cdp.send("Input.insertText", { text: "한" });
-    let composed: Sent | undefined;
-    await until(() => (composed = sent.find((message) => message.pane_id === second && /[하한]/.test(message.text ?? ""))) !== undefined, "the composed text reaches the prompt");
+    await until(() => sent.some((message) => message.pane_id === second && /[하한]/.test(message.text ?? "")), "the composed text reaches the prompt");
     // typed into a masked prompt it goes as a password: the connection ends before its receipt, and the terminal says a
     // key may not have arrived and keeps nothing of it, where a key typed as usual would come back in a draft
     await receipts.socket!.close();

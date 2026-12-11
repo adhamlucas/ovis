@@ -63,7 +63,8 @@ function isWorkspaceMissing(error: unknown): boolean {
   return typeof error === "object" && error !== null && "code" in error && error.code === "workspace_not_found";
 }
 
-export type UiContextGroup = "main" | "layout";
+/** Each script runs one group, so no script waits on all of them: settings and alerts, the terminal and tabs, or layout and terminal size. */
+export type UiContextGroup = "settings" | "terminal" | "layout";
 
 export async function runUiContextChecks(group: UiContextGroup): Promise<void> {
   const tempBase = existsSync("/tmp") ? "/tmp" : tmpdir();
@@ -96,45 +97,47 @@ export async function runUiContextChecks(group: UiContextGroup): Promise<void> {
       args: ["--no-sandbox", "--accept-lang=en-US"],
     });
 
-    if (group === "layout") {
-      await timed("checkSplitView", () => checkSplitView(browser!, origin));
-      await timed("checkBackgroundTabKeepsTerminalSize", () => checkBackgroundTabKeepsTerminalSize(browser!, origin));
-    } else {
-      await timed("checkPushSettings", () => checkPushSettings(browser!, origin));
-      await timed("checkWakeLock", () => checkWakeLock(browser!, origin, paneA));
-      await timed("checkSecretInput", () => checkSecretInput(browser!, origin));
-      await timed("checkTerminalCopy", () => checkTerminalCopy(browser!, origin));
-      await timed("checkTerminalCopyOff", () => checkTerminalCopyOff(browser!));
-      await timed("checkPaneFind", () => checkPaneFind(browser!, origin));
-      await timed("checkUsageMeters", () => checkUsageMeters(browser!, origin));
-      await timed("checkUsageSignInAgain", () => checkUsageSignInAgain(browser!, origin));
-      await timed("checkUsagePopoverKeepsKeyboard", () => checkUsagePopoverKeepsKeyboard(browser!, origin));
-      await timed("checkNotificationStartup", () => checkNotificationStartup(browser!, origin, paneA, paneB));
-      await timed("checkNotificationView", () => checkNotificationView(browser!, origin));
-      await timed("checkMobileViewport", () => checkMobileViewport(browser!, origin, paneB));
-      await timed("checkTerminalPinch", () => checkTerminalPinch(browser!, origin, paneB));
-      await timed("checkKeyBarKeepsKeyboardDown", () => checkKeyBarKeepsKeyboardDown(browser!, origin));
-      await timed("checkMobileTabs", () => checkMobileTabs(browser!, origin));
-      await timed("checkHeaderLensSwitch", () => checkHeaderLensSwitch(browser!, origin));
-      await timed("checkTerminalComposition", () => checkTerminalComposition(browser!, origin));
-      await timed("checkTabMenu", () => checkTabMenu(browser!, origin));
-      await timed("checkNewTabTypeAhead", () => checkNewTabTypeAhead(browser!, origin));
-      await timed("checkDefaultView", () => checkDefaultView(browser!, origin));
-      await timed("checkSettingSurvivesReload", () => checkSettingSurvivesReload(browser!, origin));
-      await timed("checkSettingsAcrossTabs", () => checkSettingsAcrossTabs(browser!, origin));
-      await timed("checkTerminalInputSpacing", () => checkTerminalInputSpacing(browser!, origin));
-      await timed("checkComposerReconnect", () => checkComposerReconnect(browser!, origin, paneB));
-      await timed("checkDroplet", () => checkDroplet(browser!, origin));
-      await timed("checkTerminalKeyboardSuggestions", () => checkTerminalKeyboardSuggestions(browser!, origin));
-      await timed("checkTakeOver", () => checkTakeOver(browser!, origin));
-      await timed("checkTabOverflow", () => checkTabOverflow(browser!, origin));
-      await timed("checkTabWorkspaceDrag", () => checkTabWorkspaceDrag(browser!, origin));
-      await timed("checkAlertSound", () => checkAlertSound(browser!, origin));
-      await timed("checkChatKeepsTerminalSize", () => checkChatKeepsTerminalSize(browser!, origin));
-      await timed("checkPaneSwitchKeepsTerminalSize", () => checkPaneSwitchKeepsTerminalSize(browser!, origin));
-      await timed("checkFocusedWindowReclaimsTerminalSize", () => checkFocusedWindowReclaimsTerminalSize(browser!, origin));
-      await timed("checkUpdateNotice", () => checkUpdateNotice(browser!, origin));
-      await timed("checkTelemetrySettings", () => checkTelemetrySettings(browser!));
+    const checks: readonly (readonly [UiContextGroup, string, () => Promise<void>])[] = [
+      ["layout", "checkSplitView", () => checkSplitView(browser!, origin)],
+      ["layout", "checkBackgroundTabKeepsTerminalSize", () => checkBackgroundTabKeepsTerminalSize(browser!, origin)],
+      ["settings", "checkPushSettings", () => checkPushSettings(browser!, origin)],
+      ["settings", "checkWakeLock", () => checkWakeLock(browser!, origin, paneA)],
+      ["settings", "checkSecretInput", () => checkSecretInput(browser!, origin)],
+      ["terminal", "checkTerminalCopy", () => checkTerminalCopy(browser!, origin)],
+      ["terminal", "checkTerminalCopyOff", () => checkTerminalCopyOff(browser!)],
+      ["terminal", "checkPaneFind", () => checkPaneFind(browser!, origin)],
+      ["settings", "checkUsageMeters", () => checkUsageMeters(browser!, origin)],
+      ["settings", "checkUsageSignInAgain", () => checkUsageSignInAgain(browser!, origin)],
+      ["settings", "checkUsagePopoverKeepsKeyboard", () => checkUsagePopoverKeepsKeyboard(browser!, origin)],
+      ["settings", "checkNotificationStartup", () => checkNotificationStartup(browser!, origin, paneA, paneB)],
+      ["settings", "checkNotificationView", () => checkNotificationView(browser!, origin)],
+      ["terminal", "checkMobileViewport", () => checkMobileViewport(browser!, origin, paneB)],
+      ["terminal", "checkTerminalPinch", () => checkTerminalPinch(browser!, origin, paneB)],
+      ["terminal", "checkKeyBarKeepsKeyboardDown", () => checkKeyBarKeepsKeyboardDown(browser!, origin)],
+      ["terminal", "checkMobileTabs", () => checkMobileTabs(browser!, origin)],
+      ["terminal", "checkHeaderLensSwitch", () => checkHeaderLensSwitch(browser!, origin)],
+      ["terminal", "checkTerminalComposition", () => checkTerminalComposition(browser!, origin)],
+      ["terminal", "checkTabMenu", () => checkTabMenu(browser!, origin)],
+      ["terminal", "checkNewTabTypeAhead", () => checkNewTabTypeAhead(browser!, origin)],
+      ["settings", "checkDefaultView", () => checkDefaultView(browser!, origin)],
+      ["settings", "checkSettingSurvivesReload", () => checkSettingSurvivesReload(browser!, origin)],
+      ["settings", "checkSettingsAcrossTabs", () => checkSettingsAcrossTabs(browser!, origin)],
+      ["terminal", "checkTerminalInputSpacing", () => checkTerminalInputSpacing(browser!, origin)],
+      ["settings", "checkComposerReconnect", () => checkComposerReconnect(browser!, origin, paneB)],
+      ["settings", "checkDroplet", () => checkDroplet(browser!, origin)],
+      ["terminal", "checkTerminalKeyboardSuggestions", () => checkTerminalKeyboardSuggestions(browser!, origin)],
+      ["terminal", "checkTakeOver", () => checkTakeOver(browser!, origin)],
+      ["terminal", "checkTabOverflow", () => checkTabOverflow(browser!, origin)],
+      ["terminal", "checkTabWorkspaceDrag", () => checkTabWorkspaceDrag(browser!, origin)],
+      ["settings", "checkAlertSound", () => checkAlertSound(browser!, origin)],
+      ["layout", "checkChatKeepsTerminalSize", () => checkChatKeepsTerminalSize(browser!, origin)],
+      ["layout", "checkPaneSwitchKeepsTerminalSize", () => checkPaneSwitchKeepsTerminalSize(browser!, origin)],
+      ["layout", "checkFocusedWindowReclaimsTerminalSize", () => checkFocusedWindowReclaimsTerminalSize(browser!, origin)],
+      ["settings", "checkUpdateNotice", () => checkUpdateNotice(browser!, origin)],
+      ["settings", "checkTelemetrySettings", () => checkTelemetrySettings(browser!)],
+    ];
+    for (const [inGroup, name, check] of checks) {
+      if (inGroup === group) await timed(name, check);
     }
   } catch (error) {
     failed = true;

@@ -58,7 +58,7 @@ vm_busy=6
 vm_queue_limit=120
 # With the repository variable CI_VM_FIRST exactly "true" (an opt-in: unset or anything else keeps the rule above, and
 # deleting it is the way back) the VMs come first instead: a same-repository pull request's or an opted-in merge queue
-# run's browser jobs (vm_run_jobs of them: ui-regression and five parts) go there whenever that many VM runners can take
+# run's browser jobs (vm_run_jobs of them: ui-regression and six parts) go there whenever that many VM runners can take
 # them now and vm_reserve more stay free, busy pool or not, and herdr-core live contract (hc=) goes there instead of
 # GitHub-hosted when its vm_hc_jobs (one a supported hc version) fit so as well. The free runners come from the heartbeat CI_VM_RUNNERS (vm_free_runners below): a
 # VM a lane's remote check holds offers no runner, and a job sent to more VMs than are listening is never taken (seen
@@ -72,7 +72,7 @@ vm_queue_limit=120
 # maintainer's PC, which keeps Fast checks and Integration tests.
 vm_first=false
 if [[ "${VM_FIRST:-}" == true ]]; then vm_first=true; fi
-vm_run_jobs=6
+vm_run_jobs=7
 vm_hc_jobs=3
 vm_reserve=2
 
