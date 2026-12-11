@@ -4,7 +4,7 @@ import * as fs from "node:fs";
 import { appendFileSync, closeSync, mkdirSync, mkdtempSync, openSync, rmSync, statSync, symlinkSync, truncateSync, utimesSync, writeFileSync, writeSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { asCodexTitle, codexOpenRollout, codexTranscriptPath } from "./codex.ts";
+import { codexOpenRollout, codexTranscriptPath } from "./codex.ts";
 import type { ProcessRow } from "../../platform/windows-processes.ts";
 import * as codexModule from "./codex.ts";
 import * as conversationModule from "../../panes/conversation.ts";
@@ -17,6 +17,7 @@ import * as herdr from "../../herdr/client.ts";
 import { paneTranscript } from "../../panes/conversation.ts";
 import { limitCodexHistoryForTests } from "./codex-held-threads.ts";
 import { codexProcessesOf, windowsShellCodex } from "./codex-processes.ts";
+import { asCodexTitle } from "./codex-titles.ts";
 import type { SessionSnapshot } from "../../../../packages/protocol/protocol.ts";
 
 const thread = "01a0c7a1-56d9-7e20-9f08-f7a2d973bc01";
@@ -1251,6 +1252,23 @@ describe("the thread id a Codex pane's terminal title shows, from another folder
       title = named;
       expect(await resolve()).toBeNull();
     }
+  });
+
+  it("offers no thread for a shortened id two unarchived threads start with, and the one left once the other is archived", async () => {
+    const rollout = otherFolderThread();
+    const twin = `${other.slice(0, 29)}fffffff`;
+    const db = new Database(join(home, "state_5.sqlite"));
+    db.query("INSERT INTO threads (id, rollout_path, cwd, archived, agent_role, created_at, updated_at, source) VALUES (?, ?, ?, 0, NULL, 2, 2, 'cli')")
+      .run(twin, join(home, "sessions", `rollout-${twin}.jsonl`), join(root, "elsewhere"));
+    db.close();
+    foreground = picker;
+    title = shortened;
+    screen = otherAnswer;
+    expect(await resolve()).toBeNull();
+    const archive = new Database(join(home, "state_5.sqlite"));
+    archive.query("UPDATE threads SET archived = 1 WHERE id = ?").run(twin);
+    archive.close();
+    expect(await resolve()).toBe(rollout);
   });
 });
 
