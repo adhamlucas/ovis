@@ -378,8 +378,9 @@ export function buildKeymap(keys: unknown): Keymap {
     const entries = resolved.navigate.filter((entry) => entry.name === name);
     const bindings = [...fixedRows.get(`navigate:${name}`) ?? []];
     for (const { text, chord } of entries) {
-      // the key the screen fixes for this very name (navigate_pane_right = "right") already runs it: nothing dropped
-      if (chord === null || modeKeys.navigate[matchId(chord)]?.action === name) continue;
+      // the key the screen fixes for this very name (navigate_pane_right = "right") already runs it: nothing dropped. A key
+      // an earlier binding of this name took is a lost key like any other (shift+meta+' and alt+" both arrive as alt+")
+      if (chord === null || (navigateFixed.has(matchId(chord)) && modeKeys.navigate[matchId(chord)]!.action === name)) continue;
       const binding = firing(name, { text, prefixed: false, range: false, chords: [{ chord, index: null }] }, "navigate", navigateFixed);
       const got = binding === null ? null : take(modeKeys.navigate, name, binding);
       if (got !== null) bindings.push(got);

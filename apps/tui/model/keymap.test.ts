@@ -216,6 +216,22 @@ describe("the keymap table", () => {
     expect(helpRows(range).find((row) => row.action === "switch_workspace")!.keys).toEqual([1, 2, 4, 5, 6, 7, 8, 9].map((digit) => `prefix+shift+${digit}`));
   });
 
+  it("notes a navigate binding that arrives as the key another binding of the same name holds", () => {
+    // herdr's meta is alt, so shift+meta+' arrives as alt and '"': alt+\" is that key again, as prefix+shift+2 is prefix+@
+    const keys = { navigate_workspace_down: ["shift+meta+'", "alt+\""] };
+    const state = start(keys);
+    expect(state.keymap.notes).toEqual([{ code: "taken", action: "navigate_workspace_down", binding: "alt+\"", holder: "navigate_workspace_down" }]);
+    expect(helpRows(state.keymap).find((row) => row.action === "navigate_workspace_down" && row.mode === "navigate")!.keys).toEqual(["shift+meta+'"]);
+    // two workspaces, so the move shows: navigate mode points at w1, and the key moves it to w2
+    const twoWorkspaces: World = { workspaces: [WORLD.workspaces[0]!, { id: "w2", name: "two", tabs: [{ id: "t2", name: "b", panes: [{ id: "p2", name: "" }] }] }] };
+    const two = reduce(initialState(keys), { type: "world", world: twoWorkspaces, at: 0 }).state;
+    const navigating = reduce(two, { type: "action", action: "workspace_picker", at: AT }).state;
+    expect(navigating.mode).toEqual({ name: "navigate", preview: "w1" });
+    for (const quote of ["\x1b\"", "\x1b[39;4u"]) expect({ quote, mode: typed(navigating, quote).state.mode }).toEqual({ quote, mode: { name: "navigate", preview: "w2" } });
+    // a binding after the prefix follows the same rule
+    expect(buildKeymap({ zoom: ["prefix+shift+'", "prefix+\""] }).notes).toEqual([{ code: "taken", action: "zoom", binding: "prefix+\"", holder: "zoom" }]);
+  });
+
   it("untypable prefix falls back by bytes", () => {
     const reasons: Record<string, DropCode> = { "hyper+b": "no_such_modifier", f30: "not_typable", "ctrl+!": "shifted_character", "\u314a": "not_typable" };
     for (const [prefix, reason] of Object.entries(reasons)) {
