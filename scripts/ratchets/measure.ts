@@ -6,7 +6,7 @@ import { scanImports } from "../layer-scan.ts";
 import ts from "typescript-api";
 import { HOME, SOURCE_EXTENSIONS, isTestCode, lineOf, read, repo, resolveSource, stripComments, under } from "../source-scan.ts";
 
-const { web, host, shared, hc, scripts } = HOME;
+const { web, host, shared, hc, relay, scripts } = HOME;
 
 export const LONG_FILES = `${scripts}/ratchets/long-files.json`;
 export const VIOLATIONS = `${scripts}/ratchets/layer-violations.json`;
@@ -111,7 +111,7 @@ export const agentFolderCrossings = () =>
   agentFolderImports(under([host], `**/*.{${SOURCE_EXTENSIONS.map((ext) => ext.slice(1)).join(",")}}`), read, AGENTS);
 
 /** The graph of value imports among the folders the cycle check reads. */
-export const cycleGraph = () => valueImports(under([host, web, shared, hc], "**/*.{ts,tsx}").filter((file) => !isTestCode(file)), read);
+export const cycleGraph = () => valueImports(under([host, web, shared, hc, relay], "**/*.{ts,tsx}").filter((file) => !isTestCode(file)), read);
 
 const MENTIONS = /oxlint-disable|eslint-disable|@ts-ignore|@ts-expect-error|@ts-nocheck|biome-ignore/i;
 const DIRECTIVE = /^(oxlint-disable(?:-next-line|-line)?|eslint-disable(?:-next-line|-line)?|@ts-ignore|@ts-expect-error|@ts-nocheck|biome-ignore(?:-all|-start)?)(?![\w-])/i;
