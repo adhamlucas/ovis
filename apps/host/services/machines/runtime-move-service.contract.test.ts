@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { corePids, isolatedHcEnv, stopTestCores } from "../../../../scripts/test-hc.ts";
+import { privateTestHerdr } from "../../../../scripts/test-herdr.ts";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { MovePlan } from "../../../../packages/protocol/runtime-move.ts";
@@ -101,58 +102,86 @@ describe.skipIf(!bin)("move of herdr's session to a real herdr-core", () => {
     expect((await sessionSnapshot()).panes.filter((pane) => ours.has(pane.pane_id))).toHaveLength(3);
   }, TEST_MS);
 
-  const facts: HerdrRuntimeFacts = { serving: "herdr", source: "detected", tui: { installed: true, running: true }, app_installed: false, switch_to: "herdr-core", locked: null };
-  async function viaRoute(answer: { ok: true } | { ok: false; status: number; code: string; message: string }) {
-    const asked: unknown[] = [];
-    const runtimeService: RuntimeService = { facts: () => facts, request: (target) => { asked.push(target); return answer; } };
-    const server = createServer({ port: 0, hostname: "127.0.0.1", token: "test-move-route", stateDir: mkdtempSync(join(root, "route-")), runtimeService });
-    const headers = { authorization: "Bearer test-move-route", "content-type": "application/json", "x-herdr-update": "1" };
-    const read = async () => (await (await fetch(`http://127.0.0.1:${server.port}/api/runtime/move`, { headers })).json()) as Extract<MovePlanResponse, { available: true }>;
-    const statusUntil = async (done: (status: MoveStatus) => boolean): Promise<MoveStatus> => {
-      for (const deadline = Date.now() + 30_000; ;) {
-        const { status } = await read();
-        if (done(status)) return status;
-        if (Date.now() > deadline) throw new Error(`the move's status stayed ${JSON.stringify(status)}`);
-        await Bun.sleep(100);
-      }
+  // The route moves a whole herdr session: a pane another run left at work in the shared test session (one killed before
+  // its cleanup, say) would hold every move here at "waiting". These run on a herdr session of their own, while the
+  // session the process would otherwise use is a disposable stand-in for the shared one, with a pane left at work in it.
+  describe("through the route, on a herdr session of its own", () => {
+    let shared: Awaited<ReturnType<typeof privateTestHerdr>> | null = null;
+    let own: Awaited<ReturnType<typeof privateTestHerdr>> | null = null;
+    const entered = process.env["HERDR_SOCKET"];
+    const restore = (value: string | undefined) => { if (value === undefined) delete process.env["HERDR_SOCKET"]; else process.env["HERDR_SOCKET"] = value; };
+    beforeAll(async () => {
+      shared = await privateTestHerdr(join(root, "s"));
+      own = await privateTestHerdr(join(root, "o"));
+      const left = await workspaceCreate({ cwd: root, label: "another-run" }, shared.socket);
+      await herdrRpc("pane.report_agent", { pane_id: left.root_pane.pane_id, source: "manual", agent: "codex", state: "working" }, shared.socket);
+      process.env["HERDR_SOCKET"] = shared.socket;
+    }, TEST_MS);
+    afterAll(async () => {
+      restore(entered);
+      const stops = await Promise.allSettled([own?.stop(), shared?.stop()]);
+      for (const stop of stops) if (stop.status === "rejected") throw stop.reason;
+    }, TEST_MS);
+    const onOwnHerdr = async <T>(run: () => Promise<T>): Promise<T> => {
+      const before = process.env["HERDR_SOCKET"];
+      process.env["HERDR_SOCKET"] = own!.socket;
+      try { return await run(); } finally { restore(before); }
     };
-    const created = await workspaceCreate({ cwd: root, label: "route" });
-    const pane = created.root_pane.pane_id;
-    await herdrRpc("pane.report_agent", { pane_id: pane, source: "manual", agent: "codex", state: "working" });
-    try {
-      const { plan } = await read();
-      expect((await fetch(`http://127.0.0.1:${server.port}/api/runtime/move`, { method: "POST", headers, body: JSON.stringify({ revision: plan.revision }) })).status).toBe(202);
-      expect((await read()).status.state).toBe("waiting");
-      await herdrRpc("pane.release_agent", { pane_id: pane, source: "manual", agent: "codex" });
-      const status = await statusUntil((now) => now.state !== "waiting" && now.state !== "moving");
-      return { status, asked, pane };
-    } finally {
-      await server.stop();
-      await workspaceClose(created.workspace.workspace_id).catch(() => undefined);
+
+    const facts: HerdrRuntimeFacts = { serving: "herdr", source: "detected", tui: { installed: true, running: true }, app_installed: false, switch_to: "herdr-core", locked: null };
+    async function viaRoute(answer: { ok: true } | { ok: false; status: number; code: string; message: string }) {
+      const asked: unknown[] = [];
+      const runtimeService: RuntimeService = { facts: () => facts, request: (target) => { asked.push(target); return answer; } };
+      const server = createServer({ port: 0, hostname: "127.0.0.1", token: "test-move-route", stateDir: mkdtempSync(join(root, "route-")), runtimeService });
+      const headers = { authorization: "Bearer test-move-route", "content-type": "application/json", "x-herdr-update": "1" };
+      const read = async () => (await (await fetch(`http://127.0.0.1:${server.port}/api/runtime/move`, { headers })).json()) as Extract<MovePlanResponse, { available: true }>;
+      const statusUntil = async (done: (status: MoveStatus) => boolean): Promise<MoveStatus> => {
+        for (const deadline = Date.now() + 30_000; ;) {
+          const { status } = await read();
+          if (done(status)) return status;
+          if (Date.now() > deadline) throw new Error(`the move's status stayed ${JSON.stringify(status)}`);
+          await Bun.sleep(100);
+        }
+      };
+      const created = await workspaceCreate({ cwd: root, label: "route" });
+      const pane = created.root_pane.pane_id;
+      await herdrRpc("pane.report_agent", { pane_id: pane, source: "manual", agent: "codex", state: "working" });
+      try {
+        const { plan } = await read();
+        expect((await fetch(`http://127.0.0.1:${server.port}/api/runtime/move`, { method: "POST", headers, body: JSON.stringify({ revision: plan.revision }) })).status).toBe(202);
+        expect((await read()).status.state).toBe("waiting");
+        await herdrRpc("pane.release_agent", { pane_id: pane, source: "manual", agent: "codex" });
+        const status = await statusUntil((now) => now.state !== "waiting" && now.state !== "moving");
+        return { status, asked, pane };
+      } finally {
+        await server.stop();
+        await workspaceClose(created.workspace.workspace_id).catch(() => undefined);
+      }
     }
-  }
-  const live = async () => (await hc!.call("terminal.list", { all: true })).terminals.filter((terminal) => terminal.state === "live" && terminal.labels?.["ovis.move"]);
+    const live = async () => (await hc!.call("terminal.list", { all: true })).terminals.filter((terminal) => terminal.state === "live" && terminal.labels?.["ovis.move"]);
 
-  it("waits for a pane at work, goes once it is done, builds everything on herdr-core and switches", async () => {
-    const before = new Set((await live()).map((terminal) => terminal.address));
-    const { status, asked } = await viaRoute({ ok: true });
-    expect(status).toEqual({ state: "done" });
-    expect(asked).toEqual(["herdr-core"]);
-    const built = (await live()).filter((terminal) => !before.has(terminal.address));
-    expect(built.length).toBe((await sessionSnapshot()).panes.length + 1);
-    for (const terminal of built) await hc!.call("terminal.kill", { terminal: terminal.address });
-  }, TEST_MS);
+    it("waits for a pane at work, goes once it is done, builds everything on herdr-core and switches", () => onOwnHerdr(async () => {
+      const before = new Set((await live()).map((terminal) => terminal.address));
+      const { status, asked } = await viaRoute({ ok: true });
+      expect(status).toEqual({ state: "done" });
+      expect(asked).toEqual(["herdr-core"]);
+      const built = (await live()).filter((terminal) => !before.has(terminal.address));
+      expect(built.length).toBe((await sessionSnapshot()).panes.length + 1);
+      for (const terminal of built) await hc!.call("terminal.kill", { terminal: terminal.address });
+    }), TEST_MS);
 
-  it("ends everything it built on herdr-core when the launcher refuses the switch, and leaves herdr as it was", async () => {
-    const before = new Set((await live()).map((terminal) => terminal.address));
-    const panesBefore = (await sessionSnapshot()).panes.length;
-    const { status, asked, pane } = await viaRoute({ ok: false, status: 409, code: "runtime_locked", message: "locked" });
-    expect(status).toMatchObject({ state: "rolled_back", reason: "switch_refused: locked" });
-    expect(asked).toEqual(["herdr-core"]);
-    expect((await live()).filter((terminal) => !before.has(terminal.address))).toEqual([]);
-    expect((await sessionSnapshot()).panes.length).toBe(panesBefore);
-    expect(pane).not.toBe("");
-  }, TEST_MS);
+    it("ends everything it built on herdr-core when the launcher refuses the switch, and leaves herdr as it was", () => onOwnHerdr(async () => {
+      const before = new Set((await live()).map((terminal) => terminal.address));
+      const panesBefore = (await sessionSnapshot()).panes.length;
+      const { status, asked, pane } = await viaRoute({ ok: false, status: 409, code: "runtime_locked", message: "locked" });
+      expect(status).toMatchObject({ state: "rolled_back", reason: "switch_refused: locked" });
+      expect(asked).toEqual(["herdr-core"]);
+      expect((await live()).filter((terminal) => !before.has(terminal.address))).toEqual([]);
+      expect((await sessionSnapshot()).panes.length).toBe(panesBefore);
+      expect(pane).not.toBe("");
+    }), TEST_MS);
+
+  });
 
   // a resumed agent in a split whose folder is gone: its shell starts home, not in the first pane's folder,
   // and the move goes on only once the agent runs the conversation it was given
