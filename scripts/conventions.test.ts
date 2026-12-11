@@ -1712,9 +1712,10 @@ describe("the demo app's file server", () => {
 });
 
 describe("demo transport", () => {
-  // Every push to main redeploys the browser demo, whose server is site/demo/transport.ts: an
-  // endpoint or WS frame it does not answer is a 404 or a dropped frame there.
-  const demo = stripComments(read(`${site}/demo/transport.ts`));
+  // Every push to main redeploys the browser demo, whose server is site/demo/transport.ts and the parts
+  // it loads: an endpoint or WS frame they do not answer is a 404 or a dropped frame there.
+  const DEMO_SERVER = ["transport", "state", "turns", "respond", "repoFixtures", "paneRoutes", "pcRoutes", "socket"];
+  const demo = DEMO_SERVER.map((part) => stripComments(read(`${site}/demo/${part}.ts`))).join("\n");
   /** Whether the demo transport `code` answers a route: by its exact path, or by a prefix it starts with. */
   const answeredBy = (code: string): ((route: string) => boolean) => {
     const exact = new Set([...code.matchAll(/["'](\/api\/[^"'?]*)["']/g)].map((match) => match[1]!));
@@ -1799,7 +1800,7 @@ describe("demo transport", () => {
     expect(routes.size).toBeGreaterThan(60);
     const { missing, stale } = routeProblems(routes, answered);
     fail(missing,
-      `Answer these routes in route() in ${site}/demo/transport.ts (with fixtures from ${site}/demo/fixtures.ts), so the demo does not 404. Only a route the browser never asks the demo for (server to server, or behind a state the demo never reaches) goes into DEMO_404 in ${scripts}/conventions.test.ts instead, with its reason.`);
+      `Answer these routes in route() in ${site}/demo/pcRoutes.ts or paneRoute() in ${site}/demo/paneRoutes.ts (with fixtures from ${site}/demo/fixtures.ts), so the demo does not 404. Only a route the browser never asks the demo for (server to server, or behind a state the demo never reaches) goes into DEMO_404 in ${scripts}/conventions.test.ts instead, with its reason.`);
     fail(stale,
       `Remove these entries from DEMO_404 in ${scripts}/conventions.test.ts: the demo answers them now, or the server no longer has them.`);
   });
@@ -1809,7 +1810,7 @@ describe("demo transport", () => {
     expect(frames.length).toBeGreaterThan(10);
     const { unhandled, stale } = frameProblems(frames, casesOf(demo));
     fail(unhandled,
-      `Handle these ClientMessage frames (${within(shared, "socket-frames.ts")}) in the demo socket's switch in ${site}/demo/transport.ts, answering the way the server would. A frame that needs no answer goes into DEMO_IGNORES in ${scripts}/conventions.test.ts with its reason.`);
+      `Handle these ClientMessage frames (${within(shared, "socket-frames.ts")}) in the demo socket's switch in ${site}/demo/socket.ts, answering the way the server would. A frame that needs no answer goes into DEMO_IGNORES in ${scripts}/conventions.test.ts with its reason.`);
     fail(stale,
       `Remove these entries from DEMO_IGNORES in ${scripts}/conventions.test.ts: the demo handles them now, or the protocol no longer has them.`);
   });

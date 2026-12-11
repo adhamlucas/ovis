@@ -68,7 +68,7 @@ const frames = (page: Page): Promise<void> => page.evaluate(() => new Promise<vo
 /** The chat proved its end is presented (no follow still pending in the list): a wheel now is the reader's alone. */
 const settled = (page: Page): Promise<void> => page.locator(".chat-frame[data-pane-content]").waitFor({ state: "attached", ...WAIT });
 const idle = (page: Page): Promise<unknown> => until(page, `lab.status !== "working"`);
-/** The demo's next chat turn stays at work until finishChatTurn ends it (apps/web/site/demo/transport.ts). */
+/** The demo's next chat turn stays at work until finishChatTurn ends it (apps/web/site/demo/chatTurnHold.ts). */
 const holdChatTurn = (page: Page): Promise<void> => page.evaluate(() => { Reflect.set(window, "__ovisDemoHoldChatTurn", true); });
 /** Ends the held chat turn, and drops a hold no turn took: whether a turn was held. */
 const finishChatTurn = (page: Page): Promise<boolean> => page.evaluate(() => {

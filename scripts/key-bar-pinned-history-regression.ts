@@ -41,7 +41,7 @@ async function centerOf(key: Locator): Promise<Point> {
   return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
 }
 
-// The demo's shell replays a recording on attach, frame by frame at fixed rows (apps/web/site/demo/transport.ts): a line
+// The demo's shell replays a recording on attach, frame by frame at fixed rows (apps/web/site/demo/socket.ts): a line
 // typed before its last frame is drawn over by the rest of it, so typing waits until that frame was written
 const lastFrame = terminalFixture.frames.at(-1)!.data.slice(-512);
 const replayed = (page: Page): Promise<unknown> => page.waitForFunction((tail) => {

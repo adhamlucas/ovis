@@ -117,7 +117,7 @@ await withDemoBrowser({ tempPrefix: "ovis-agent-entry-" }, async ({ newContext, 
         }
 
         // a device that turns into a watching one (its pairing changed) loses what was already open:
-        // the next health answer says role "watch" (apps/web/site/demo/transport.ts demoSecurity)
+        // the next health answer says role "watch" (apps/web/site/demo/state.ts demoSecurity)
         const becomeWatching = () => page.evaluate(() => { sessionStorage.setItem("ovis:demo-security", "watch"); document.dispatchEvent(new Event("visibilitychange")); });
         const driveAgain = () => page.evaluate(() => sessionStorage.removeItem("ovis:demo-security"));
         await page.goto(`${base}&settings=agents`);
