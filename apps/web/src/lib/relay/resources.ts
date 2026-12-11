@@ -103,7 +103,8 @@ export async function relayResourceUrl(transport: Transport, serverId: string, p
   signal?.throwIfAborted();
   if (await resourceWorker(serverId)) return scoped;
   signal?.throwIfAborted();
-  const fetched = await relayResourceBlob(await transport.fetch(path, { signal }));
+  // lib.dom's RequestInit cannot say signal may be undefined, which fetch reads as absent (WebIDL)
+  const fetched = await relayResourceBlob(await transport.fetch(path, { signal } as RequestInit));
   // Downloads may be opened in place by a WebView. They must never execute active file content.
   const blob = new URL(path, "https://resource.invalid").searchParams.get("download") === "1"
     ? new Blob([fetched], { type: "application/octet-stream" }) : fetched;

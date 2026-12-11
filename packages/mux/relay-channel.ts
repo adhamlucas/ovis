@@ -173,7 +173,7 @@ export interface RelaySocket {
    */
   onerror: { handle(event: Event): void }["handle"] | null;
   /** A direct socket the app named (its plugin answered `open`): set by a socket that can tell, apart from readyState. */
-  readonly named?: boolean;
+  readonly named?: boolean | undefined;
 }
 export interface RelayChannelOptions {
   readonly store: RelayDeviceStore;
@@ -181,10 +181,10 @@ export interface RelayChannelOptions {
   readonly label?: string;
   readonly kind?: DeviceKind;
   readonly signal?: AbortSignal;
-  readonly onClose?: (error: Error) => void;
+  readonly onClose?: ((error: Error) => void) | undefined;
   readonly pcAnswerMs?: number;
   /** The relay took the socket the channel will keep. Older relays do not report whether the PC is there. */
-  readonly onAssigned?: (pcOnline?: boolean) => void;
+  readonly onAssigned?: ((pcOnline?: boolean) => void) | undefined;
   /**
    * Asked when the relay's `assigned` says no PC is connected to it (`pc_online: false`): true fails the open at once as
    * the PC away (RelayPcOfflineError), before any Noise message, instead of waiting `pcAnswerMs` for it. Only an attempt

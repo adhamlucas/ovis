@@ -24,7 +24,7 @@ export interface PcRowFacts {
   readonly session?: ReturnType<typeof pcSession>;
   readonly failure?: RelayFailure | undefined;
   readonly openReason?: PcOpenReason | undefined;
-  readonly accountCheck?: { readonly state: AccountPcState | undefined; readonly adding: boolean };
+  readonly accountCheck?: { readonly state: AccountPcState | undefined; readonly adding: boolean } | undefined;
   /**
    * What the page's account check found of a PC that has never checked in (PagePcs `accountAnswers`, kept no longer than
    * this page's own answer would be): it fills only the first-check gap, a row with no finding of its own whose account

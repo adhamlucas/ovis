@@ -168,7 +168,7 @@ export class OtherPcs {
   /** failed as removed by what this device kept (removedPcs), not by a try on this page: only Check again tries them */
   private readonly kept = new Set<string>();
   /** opens of a row that failed in a row, and the pending try after the last */
-  private readonly retries = new Map<string, { count: number; cancel: (() => void) | null; away?: Machine }>();
+  private readonly retries = new Map<string, { count: number; cancel: (() => void) | null; away?: Machine | undefined }>();
   private inUse: string | null = null;
   private readonly listeners = new Set<() => void>();
   private readonly messageListeners = new Set<MachineMessageListener>();
