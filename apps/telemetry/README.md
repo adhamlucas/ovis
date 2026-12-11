@@ -75,7 +75,8 @@ edit to `apps/telemetry/worker.ts` or `packages/protocol/telemetry.ts` counts, c
 changes nothing is sometimes the price.
 
 The Worker answers at `https://herdr-web-ui-telemetry.<account>.workers.dev/v1/events`, and
-`TELEMETRY_URL` in `apps/host/services/telemetry.ts` must name that address. `OVIS_TELEMETRY_URL` does not
+`TELEMETRY_URL` in `apps/host/services/telemetry-records.ts` must name that address, and `ACTIVE_URL` and `COUNTS_URL`
+beside it the same Worker's `/v1/active` and `/v1/counts`: a Worker on another account changes all three. `OVIS_TELEMETRY_URL` does not
 exist on purpose: an install cannot be pointed elsewhere by its environment.
 
 The Worker and its D1 database keep the `herdr-web-ui-telemetry` name they had before Ovis took its

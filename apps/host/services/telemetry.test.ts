@@ -8,7 +8,8 @@ import { ACTIVE_LATE_DAYS, COUNTS_LATE_DAYS, emptyUsage, harnessOf, TELEMETRY_CO
 import { NOTICE_VERSION } from "../../../packages/protocol/telemetry-notice.ts";
 import { telemetrySettingsSnapshot } from "../../web/src/lib/settings.ts";
 import { DEFAULT_SETTINGS, type Settings } from "../../web/src/lib/settings-model.ts";
-import { COUNTS_SETTLE_MS, handleTelemetryRequest, installMethod, Telemetry, telemetryBlocked, USAGE_RESEND_MS, visitSurface, type VisitPane } from "./telemetry.ts";
+import { handleTelemetryRequest, Telemetry } from "./telemetry.ts";
+import { COUNTS_SETTLE_MS, installMethod, telemetryBlocked, USAGE_RESEND_MS, visitSurface, type VisitPane } from "./telemetry-records.ts";
 
 const dirs: string[] = [];
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });

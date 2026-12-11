@@ -64,7 +64,7 @@ import { pcLinks } from "../../../packages/protocol/pc-links.ts";
 import { listedDevices } from "../services/access/listed-devices.ts";
 import { machinePairingEvents } from "./machine-pairing-events.ts";
 import { RECEIPT_RESUME_ID } from "../../../packages/protocol/receipt-resume.ts";
-import { visitSurface } from "../services/telemetry.ts";
+import { visitSurface } from "../services/telemetry-records.ts";
 import type { TelemetryIngress } from "../../../packages/protocol/telemetry.ts";
 import { handlePortalRequest } from "../services/access/portal.ts";
 import { handleAccountRequest } from "../account/routes.ts";
