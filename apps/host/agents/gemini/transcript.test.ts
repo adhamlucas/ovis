@@ -271,3 +271,15 @@ it("maps cancelled tool calls to error state and excludes pending turns from fin
   expect(textPart).toBeDefined();
   expect(textPart?.phase).toBeUndefined();
 });
+
+it("keeps replayed thought parts out of the answer after resuming a chat", () => {
+  const transcript = [
+    { id: "u", type: "user", content: "Read the file" },
+    { id: "a", type: "gemini", thoughts: [{ subject: "Checking files" }] },
+    { $patch: { updates: [{ id: "a", content: [{ text: "**Checking files**", thought: true }, { text: "Done." }] }] } },
+  ].map((record) => JSON.stringify(record)).join("\n");
+  expect(parseGeminiTranscript(transcript)[1]?.parts).toEqual([
+    { kind: "thinking", text: "Checking files" },
+    { kind: "text", text: "Done.", phase: "final_answer" },
+  ]);
+});

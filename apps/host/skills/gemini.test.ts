@@ -123,3 +123,25 @@ it("discovers user skills, extension skills, and project skills with precedence 
     rmSync(cwd, { recursive: true, force: true });
   }
 });
+
+it("resolves skill overrides before qualifying extension names and skips disabled skills", () => {
+  const home = tempDir("gemini-enabled-");
+  try {
+    const base = join(home, ".gemini");
+    const extensions = join(base, "extensions");
+    const skill = (dir: string, name: string) => {
+      mkdirSync(join(dir, "skills", name), { recursive: true });
+      writeFileSync(join(dir, "skills", name, "SKILL.md"), `---\nname: ${name}\ndescription: Run ${name}\n---\n`);
+    };
+    skill(base, "shared");
+    skill(base, "unused");
+    skill(join(extensions, "tools"), "shared");
+    skill(join(extensions, "tools"), "inspect");
+    skill(join(extensions, "off"), "hidden");
+    writeFileSync(join(base, "settings.json"), JSON.stringify({ skills: { disabled: ["UNUSED"] } }));
+    writeFileSync(join(extensions, "extension-enablement.json"), JSON.stringify({ off: { overrides: ["!/*"] } }));
+    expect(gemini.discover(emptyContext(home)).map((row) => row.name).sort()).toEqual(["shared", "tools:inspect"]);
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
