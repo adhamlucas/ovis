@@ -1,15 +1,17 @@
-import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, readlinkSync, statSync } from "node:fs";
+import { closeSync, openSync, readdirSync, readFileSync, readSync, readlinkSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { userHome } from "../../../../packages/protocol/user-home.ts";
 import { cleanGeminiPrompt } from "./transcript.ts";
+import { processStartedAt } from "../../platform/process-start.ts";
+import { windowsProcessStarted } from "../../platform/windows-processes.ts";
 import { jobProcessesBelow } from "../../platform/foreground-job.ts";
 
-function readHeadText(path: string, maxBytes: number): string | null {
+function readPreview(path: string, maxBytes: number, offset = 0): string | null {
   let fd: number | null = null;
   try {
     fd = openSync(path, "r");
     const buf = Buffer.alloc(maxBytes);
-    const bytesRead = readSync(fd, buf, 0, maxBytes, 0);
+    const bytesRead = readSync(fd, buf, 0, maxBytes, offset);
     return buf.subarray(0, bytesRead).toString("utf8");
   } catch {
     return null;
@@ -23,22 +25,18 @@ function readHeadText(path: string, maxBytes: number): string | null {
 export function defaultGeminiHome(): string {
   const custom = process.env.GEMINI_HOME;
   if (custom && custom.trim().length > 0) return custom.trim();
-  return join(userHome(), ".gemini");
+  return join(process.env.GEMINI_CLI_HOME || userHome(), ".gemini");
 }
 
-const GEMINI_EXECUTABLE = /(^|[\\/])gemini(?:\.exe|\.cmd|\.[cm]?js)?$/i;
+const GEMINI_EXECUTABLE = /(^|[\\/])gemini(?:\.exe|\.cmd)?$/i;
+const GEMINI_SCRIPT = /(^|[\\/])@google[\\/]gemini-cli[\\/](?:bundle|dist)[\\/](?:index|gemini)\.[cm]?js$/i;
 
 export function isGeminiProcess(argv: readonly string[]): boolean {
   const first = argv[0] ?? "";
   if (GEMINI_EXECUTABLE.test(first)) return true;
-  const second = argv[1] ?? "";
-  if (
-    /(^|[\\/])(?:bun|node)(?:\.exe)?$/i.test(first) &&
-    (GEMINI_EXECUTABLE.test(second) || second.includes("@google/gemini-cli") || second.includes("gemini-cli"))
-  ) {
-    return true;
-  }
-  return false;
+  if (!/(^|[\\/])(?:bun|node)(?:\.exe)?$/i.test(first)) return false;
+  const script = argv[1] ?? "";
+  return GEMINI_EXECUTABLE.test(script) || GEMINI_SCRIPT.test(script);
 }
 
 function normalize(p: string): string {
@@ -64,10 +62,9 @@ export function geminiProjectSlug(cwd: string, geminiHome = defaultGeminiHome())
     return null;
   }
 
-  // Pre-normalize registered keys for cross-platform robustness
   const normalizedMap = new Map<string, string>();
   for (const [key, slug] of Object.entries(projects)) {
-    if (typeof slug === "string") {
+    if (typeof slug === "string" && slug !== "." && slug !== ".." && !/[\\/]/.test(slug)) {
       normalizedMap.set(normalize(key), slug);
     }
   }
@@ -88,7 +85,7 @@ export function geminiChatsDir(slug: string, geminiHome = defaultGeminiHome()): 
   return join(geminiHome, "tmp", slug, "chats");
 }
 
-export function geminiSessionFiles(chatsDir: string): { path: string; mtimeMs: number }[] {
+export function geminiSessionFiles(chatsDir: string): SessionFile[] {
   let entries: string[];
   try {
     entries = readdirSync(chatsDir);
@@ -96,7 +93,7 @@ export function geminiSessionFiles(chatsDir: string): { path: string; mtimeMs: n
     return [];
   }
 
-  const results: { path: string; mtimeMs: number }[] = [];
+  const results: SessionFile[] = [];
   for (const name of entries) {
     if (!/^session-.*\.jsonl$/.test(name)) continue;
     const path = join(chatsDir, name);
@@ -116,10 +113,117 @@ export function geminiSessionFiles(chatsDir: string): { path: string; mtimeMs: n
   });
 }
 
+interface SessionFile {
+  path: string;
+  mtimeMs: number;
+}
+
+interface Session {
+  path: string;
+  id: string;
+  started: number;
+  written: boolean;
+}
+
+function hasMessage(message: { type?: string; content?: unknown; displayContent?: unknown; thoughts?: unknown[]; toolCalls?: unknown[] }): boolean {
+  const content = Array.isArray(message.displayContent) && message.displayContent.length ? message.displayContent : message.content;
+  const text = typeof content === "string" ? content : Array.isArray(content)
+    ? content.map((part: { text?: unknown }) => typeof part?.text === "string" ? part.text : "").join("") : "";
+  if (message.type === "gemini") return Boolean(text.trim() || message.toolCalls?.length || message.thoughts?.length);
+  if (message.type !== "user") return false;
+  const prompt = cleanGeminiPrompt(text);
+  return prompt.length > 0 && !prompt.startsWith("/") && !prompt.startsWith("?");
+}
+
+function readSession(file: SessionFile): Session | null {
+  const preview = readPreview(file.path, 4096);
+  if (!preview) return null;
+  let header: { sessionId?: string; startTime?: string; lastUpdated?: string; kind?: string };
+  try {
+    header = JSON.parse(preview.split("\n", 1)[0] ?? "");
+  } catch {
+    return null;
+  }
+  if (!header?.sessionId || typeof header.sessionId !== "string" || header.kind === "subagent") return null;
+  const time = Date.parse(header.startTime ?? header.lastUpdated ?? "");
+  const written = hasContent(preview) || (Buffer.byteLength(preview) >= 4096 && hasContent(readPreview(file.path, 256 * 1024) ?? ""));
+  return { path: file.path, id: header.sessionId, started: Number.isFinite(time) ? time : file.mtimeMs, written };
+}
+
+function hasContent(preview: string): boolean {
+  return preview.split("\n").some((line) => {
+    if (!line) return false;
+    try {
+      const record = JSON.parse(line);
+      return Array.isArray(record?.$set?.messages) ? record.$set.messages.some(hasMessage) : record && hasMessage(record);
+    } catch {
+      // A large user prompt can straddle the end of the bounded preview.
+      return line.includes('"type":"user"') && !line.includes('"functionResponse"');
+    }
+  });
+}
+
+interface SessionOptions {
+  geminiHome?: string | undefined;
+  pid?: number | undefined;
+  processStartTimeMs?: number | undefined;
+  sessionId?: string | undefined;
+}
+
+// Gemini CLI's SessionSelector numbers resumable conversations in start order, regardless
+// of which file was last edited. Fresh launches must never adopt an older conversation.
+function selectSession(files: SessionFile[], { sessionId, processStartTimeMs }: SessionOptions): Session | null {
+  if (sessionId === undefined && processStartTimeMs === undefined) return files[0] ? readSession(files[0]) : null;
+  const byId = new Map<string, Session>();
+  for (const file of files) {
+    if (sessionId === undefined && processStartTimeMs !== undefined && file.mtimeMs < processStartTimeMs) continue;
+    const session = readSession(file);
+    if (!session || byId.has(session.id)) continue;
+    if (session.id === sessionId) return session;
+    if (sessionId !== undefined) {
+      if (!session.written) continue;
+    } else if (processStartTimeMs !== undefined && session.started < processStartTimeMs) continue;
+    byId.set(session.id, session);
+  }
+  const sessions = [...byId.values()];
+  if (sessionId === undefined) return sessions.length === 1 ? sessions[0]! : null;
+  sessions.sort((a, b) => a.started - b.started || a.path.localeCompare(b.path));
+  if (sessionId === "latest") return sessions.at(-1) ?? null;
+  return /^[1-9]\d*$/.test(sessionId) ? sessions[Number(sessionId) - 1] ?? null : null;
+}
+
 interface BoundSession {
   path: string;
-  slug: string;
-  pid?: number | undefined;
+  pid: number | undefined;
+  started: number | undefined;
+  selector: string | undefined;
+  id: string;
+  logMtime?: number;
+  cleared?: number;
+}
+
+// /clear and /new keep the same PID. Gemini writes the command under the previous
+// session ID in the project log before creating the next chat.
+function clearedAt(binding: BoundSession): number | undefined {
+  const log = join(dirname(binding.path), "..", "logs.json");
+  try {
+    const stat = statSync(log, { throwIfNoEntry: false });
+    if (!stat || stat.mtimeMs === binding.logMtime) return binding.cleared;
+    const offset = Math.max(0, stat.size - 64 * 1024);
+    const tail = readPreview(log, stat.size - offset, offset);
+    if (!tail) return binding.cleared;
+    const entries = JSON.parse(offset ? "[" + tail.slice(tail.indexOf("\n  {")) : tail);
+    if (!Array.isArray(entries)) return binding.cleared;
+    for (const entry of entries) {
+      if (entry?.sessionId !== binding.id || entry.type !== "user" || !/^\/(?:clear|new)\s*$/.test(entry.message)) continue;
+      const time = Date.parse(entry.timestamp);
+      if (time >= (binding.started ?? 0)) binding.cleared = time;
+    }
+    binding.logMtime = stat.mtimeMs;
+  } catch {
+    // The CLI rewrites this array on each prompt.
+  }
+  return binding.cleared;
 }
 
 const boundSessions = new Map<string, BoundSession>();
@@ -132,188 +236,52 @@ export function forgetGeminiState(): void {
   boundSessions.clear();
 }
 
-/**
- * Discovers and binds the active Gemini session transcript for a Herdr pane.
- */
 export async function geminiTranscriptPath(
   paneId: string,
   cwd: string,
-  options?: { geminiHome?: string | undefined; pid?: number | undefined; processStartTimeMs?: number | undefined; sessionId?: string | undefined },
+  options: SessionOptions = {},
 ): Promise<{ path: string } | { unwritten: { id: string; path: string } } | null> {
-  const geminiHome = options?.geminiHome ?? defaultGeminiHome();
-
-  // 1. Resolve project slug
+  const geminiHome = options.geminiHome ?? defaultGeminiHome();
   const slug = geminiProjectSlug(cwd, geminiHome);
   if (!slug) return null;
-
-  // 2. Check sticky binding
-  const cached = boundSessions.get(paneId);
-  if (cached) {
-    const isSameProcess = options?.pid === undefined || cached.pid === undefined || cached.pid === options.pid;
-    const isSameProject = cached.slug === slug;
-    if (isSameProcess && isSameProject) {
-      try {
-        const stat = statSync(cached.path);
-        if (stat.isFile()) return { path: cached.path };
-      } catch {
-        boundSessions.delete(paneId);
-      }
-    } else {
-      boundSessions.delete(paneId);
-    }
-  }
-
-  // 3. Scan chats directory
   const chatsDir = geminiChatsDir(slug, geminiHome);
-  const files = geminiSessionFiles(chatsDir);
-  if (files.length === 0) return null;
-
-  // 4. Correlate with resume id, process start time, or select newest
-  const first = files[0];
-  if (!first) return null;
-  let selected = first;
-  if (options?.sessionId) {
-    const selector = options.sessionId.trim();
-    if (selector === "latest") {
-      selected = first;
-    } else {
-      const idx = parseInt(selector, 10);
-      if (!isNaN(idx) && idx >= 1 && idx <= files.length) {
-        selected = files[idx - 1] ?? first;
-      } else {
-        const match = files.find((f) => {
-          if (f.path.includes(selector)) return true;
-          try {
-            const head = readHeadText(f.path, 1024);
-            if (head) {
-              const parsed = JSON.parse(head.split("\n")[0] ?? "{}");
-              if (typeof parsed?.sessionId === "string" && (parsed.sessionId === selector || parsed.sessionId.startsWith(selector))) {
-                return true;
-              }
-            }
-          } catch {}
-          return false;
-        });
-        if (match) selected = match;
-      }
-    }
-  } else if (options?.processStartTimeMs !== undefined) {
-    let closestDiff = Infinity;
-    for (const file of files) {
-      // Check first line startTime
-      let fileStartMs = file.mtimeMs;
-      try {
-        const head = readHeadText(file.path, 1024);
-        if (head !== null) {
-          const firstNewline = head.indexOf("\n");
-          const firstLine = firstNewline === -1 ? head : head.slice(0, firstNewline);
-          const parsed = JSON.parse(firstLine);
-          if (parsed?.startTime) {
-            const parsedMs = new Date(parsed.startTime).getTime();
-            if (!isNaN(parsedMs)) fileStartMs = parsedMs;
-          }
-        }
-      } catch {}
-      const diff = Math.abs(fileStartMs - options.processStartTimeMs);
-      if (diff < closestDiff) {
-        closestDiff = diff;
-        selected = file;
-      }
-    }
+  const { pid, processStartTimeMs: started, sessionId: selector } = options;
+  const cached = boundSessions.get(paneId);
+  let request = options;
+  if (cached && dirname(cached.path) === chatsDir && cached.pid === pid && cached.started === started && cached.selector === selector) {
+    const cleared = clearedAt(cached);
+    if (cleared !== undefined) request = { processStartTimeMs: cleared };
+    else if (statSync(cached.path, { throwIfNoEntry: false })?.isFile()) return { path: cached.path };
+  } else {
+    boundSessions.delete(paneId);
   }
+  const selected = selectSession(geminiSessionFiles(chatsDir), request);
+  if (!selected) return null;
+  const { id, path } = selected;
+  if (!selected.written) return { unwritten: { id, path } };
+  boundSessions.set(paneId, { id, path, pid, started, selector });
+  return { path };
+}
 
-  // 5. Inspect candidate session file for unwritten status
-  let hasUserTurn = false;
-  let sessionId = "";
-  const preview = readHeadText(selected.path, 256 * 1024);
-  if (preview === null) return null;
-  try {
-    const lines = preview.split("\n");
-    for (const line of lines) {
-      if (!line.trim()) continue;
-      try {
-        const obj = JSON.parse(line);
-        if (obj.sessionId && !sessionId) {
-          sessionId = obj.sessionId;
-        }
-        if (obj.$set && typeof obj.$set === "object" && Array.isArray(obj.$set.messages)) {
-          for (const msg of obj.$set.messages) {
-            if (msg && typeof msg === "object" && msg.type === "user" && msg.content) {
-              const raw = typeof msg.content === "string" ? msg.content : Array.isArray(msg.content) ? msg.content.map((p: { text?: unknown }) => (p && typeof p.text === "string" ? p.text : "")).join("") : "";
-              if (cleanGeminiPrompt(raw).length > 0) {
-                hasUserTurn = true;
-                break;
-              }
-            }
-          }
-          if (hasUserTurn) break;
-        }
-        if (obj.type === "user") {
-          // If it contains genuine human text or displayContent
-          if (Array.isArray(obj.displayContent) && obj.displayContent.length > 0) {
-            hasUserTurn = true;
-            break;
-          }
-          if (typeof obj.content === "string") {
-            const cleaned = cleanGeminiPrompt(obj.content);
-            if (cleaned.length > 0) {
-              hasUserTurn = true;
-              break;
-            }
-          } else if (Array.isArray(obj.content)) {
-            const parts = obj.content as { text?: unknown; functionResponse?: unknown }[];
-            const hasToolResponse = parts.some((p) => p && typeof p === "object" && "functionResponse" in p);
-            if (!hasToolResponse) {
-              const text = parts.map((p) => (p && typeof p.text === "string" ? p.text : "")).join("");
-              const cleaned = cleanGeminiPrompt(text);
-              if (cleaned.length > 0) {
-                hasUserTurn = true;
-                break;
-              }
-            }
-          }
-        }
-      } catch {
-        // Line was truncated by 256KB boundary. If it starts a user turn, it's an active session with a large prompt.
-        if (line.includes('"type":"user"') && !line.includes('"functionResponse"')) {
-          hasUserTurn = true;
-          break;
-        }
-      }
-    }
-    if (!sessionId) {
-      const sMatch = preview.match(/"sessionId":\s*"([^"]+)"/);
-      if (sMatch?.[1]) sessionId = sMatch[1];
-    }
-  } catch {
-    return null;
+function sessionSelector(argv: string[]): string | undefined {
+  for (const [index, arg] of argv.entries()) {
+    if (arg === "--") break;
+    const option = /^(--resume|-r|--session-id)(?:=(.*))?$/.exec(arg);
+    if (!option) continue;
+    const value = (option[2] ?? argv[index + 1])?.trim();
+    if (option[1] === "--session-id") return value;
+    return value && !value.startsWith("-") ? value : "latest";
   }
-
-  if (!sessionId) {
-    // Extract short id from filename: session-YYYY-MM-DDTHH-mm-<id>.jsonl
-    const match = selected.path.match(/session-.*-([a-f0-9]+)\.jsonl$/);
-    sessionId = match?.[1] ?? "unknown-gemini-session";
-  }
-
-  if (!hasUserTurn) {
-    return { unwritten: { id: sessionId, path: selected.path } };
-  }
-
-  // 6. Lock sticky binding
-  boundSessions.set(paneId, { path: selected.path, slug, pid: options?.pid });
-  return { path: selected.path };
+  return undefined;
 }
 
 export async function geminiResolveTranscript(
   paneId: string,
   cwd: string,
   known?: { foreground_processes?: { pid?: number; argv?: string[] | null; cwd?: string | null }[] } | null,
-  title?: string | null,
 ) {
   let gProc = known?.foreground_processes?.find((p) => Array.isArray(p.argv) && isGeminiProcess(p.argv));
 
-  // If the direct foreground process is a wrapper tool (e.g. source-pending or custom scripts),
-  // inspect processes below it in the foreground job.
   if (!gProc && known?.foreground_processes) {
     for (const front of known.foreground_processes) {
       if (typeof front.pid !== "number") continue;
@@ -331,53 +299,10 @@ export async function geminiResolveTranscript(
     }
   }
 
-  const argv = (Array.isArray(gProc?.argv) ? gProc.argv : []).map(String);
-
-  // 1. Direct --resume <sessionId> argument
-  let resumeId: string | undefined;
-  const resumeIdx = argv.findIndex((arg) => arg === "--resume");
-  if (resumeIdx !== -1 && argv[resumeIdx + 1]) {
-    resumeId = argv[resumeIdx + 1];
-  }
-
-  // 2. Direct --session-file argument
-  const sessionFileIdx = argv.findIndex((arg) => arg === "--session-file");
-  const explicit = sessionFileIdx !== -1 ? argv[sessionFileIdx + 1] : undefined;
-  const sessionFilePath = explicit && existsSync(explicit) ? explicit : undefined;
-
-  // 3. Process cwd takes precedence over pane root cwd (e.g. git worktrees)
-  let effectiveCwd = (typeof gProc?.cwd === "string" && gProc.cwd.length > 0) ? gProc.cwd : cwd;
-  if (!geminiProjectSlug(effectiveCwd) && sessionFilePath) {
-    const projectDir = dirname(dirname(sessionFilePath));
-    if (geminiProjectSlug(projectDir)) effectiveCwd = projectDir;
-  }
-
-  // 4. Only if effectiveCwd does not match any registered project slug, check if the pane title mentions a project
-  if (!geminiProjectSlug(effectiveCwd) && title) {
-    const match = title.match(/\(([^)]+)\)/);
-    const candidateName = (match?.[1] ?? title).trim();
-    if (candidateName) {
-      const home = defaultGeminiHome();
-      try {
-        const projectsFile = join(home, "projects.json");
-        if (existsSync(projectsFile)) {
-          const content = JSON.parse(readFileSync(projectsFile, "utf8"));
-          const projects = (content?.projects ?? {}) as Record<string, string>;
-          for (const [projPath, pSlug] of Object.entries(projects)) {
-            if (projPath.includes(candidateName) || pSlug.includes(candidateName.toLowerCase())) {
-              effectiveCwd = projPath;
-              break;
-            }
-          }
-        }
-      } catch {}
-    }
-  }
-
-  const resolved = await geminiTranscriptPath(paneId, effectiveCwd, {
-    pid: typeof gProc?.pid === "number" ? gProc.pid : undefined,
-    sessionId: resumeId,
-  });
-
-  return resolved;
+  if (!gProc?.argv) return null;
+  const { pid } = gProc;
+  const sessionId = sessionSelector(gProc.argv);
+  const started = pid === undefined ? undefined : process.platform === "win32" ? windowsProcessStarted(pid) : processStartedAt(pid) ?? undefined;
+  if (sessionId === undefined && started === undefined) return null;
+  return geminiTranscriptPath(paneId, gProc.cwd || cwd, { pid, sessionId, processStartTimeMs: started });
 }
