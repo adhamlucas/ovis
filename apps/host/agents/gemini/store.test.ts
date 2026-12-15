@@ -213,7 +213,7 @@ it("matches Gemini's resume index, latest and full IDs even when another chat wa
       utimesSync(path, new Date(startTime), new Date(startTime));
       return path;
     };
-    session(1, "bootstrap", "main", "<session_context>setup</session_context>");
+    session(1, "bootstrap", "main", `<session_context>${"files".repeat(2000)}</session_context>`);
     session(2, "helper", "subagent");
     const first = session(3, "first");
     const id = "1abc1111-3333-4444-8888-123456789012";
@@ -229,6 +229,10 @@ it("matches Gemini's resume index, latest and full IDs even when another chat wa
     utimesSync(first, new Date(), new Date());
     expect(await resume("--resume", "latest")).toEqual({ path: third });
     expect(await resume("-r")).toEqual({ path: third });
+    // A later sibling can exist by the time Chat is opened for the first time.
+    const atLaunch = { geminiHome: home, processStartTimeMs: Date.parse("2026-12-09T04:30:00Z") };
+    expect(await geminiTranscriptPath("late-read", cwd, { ...atLaunch, sessionId: "latest" })).toEqual({ path: second });
+    expect(await geminiTranscriptPath("late-index", cwd, { ...atLaunch, sessionId: "3" })).toBeNull();
     expect(await resume("--resume", "01")).toBeNull();
     expect(await resume("--resume", "2foo")).toBeNull();
     expect(await resume("--resume", "4")).toBeNull();
@@ -261,6 +265,7 @@ it("never binds a fresh Gemini pane to a previous or ambiguous project chat", as
     expect(await geminiTranscriptPath("fresh", cwd, options)).toBeNull();
     const own = session(1);
     expect(await geminiTranscriptPath("fresh", cwd, options)).toEqual({ path: own });
+    expect(await geminiTranscriptPath("empty", cwd, { ...options, nextLaunch: async () => options.processStartTimeMs + 1000 })).toBeNull();
     const cleared = session(2);
     expect(await geminiTranscriptPath("other", cwd, options)).toBeNull();
     expect(await geminiTranscriptPath("fresh", cwd, options)).toEqual({ path: own });
