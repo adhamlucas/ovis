@@ -661,7 +661,7 @@ export async function resolveTranscript(pane: HerdrPane, cwd: string, codexHome?
       return { source: "gjc-transcript", path: found.path, gjcFile: found.identity };
     }
     if (agent === "gemini") {
-      const found = await geminiResolveTranscript(paneId, sessionCwd, known);
+      const found = await geminiResolveTranscript(paneId, sessionCwd, known, panes);
       if (!found) throw new ConversationUnavailable("no_session_path");
       if ("unwritten" in found) throw new ConversationNotStarted(found.unwritten.id, "gemini-transcript", found.unwritten.path);
       return { source: "gemini-transcript", path: found.path };

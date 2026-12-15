@@ -1,8 +1,10 @@
 import { closeSync, openSync, readdirSync, readFileSync, readSync, readlinkSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import type { HerdrPane } from "../../../../packages/protocol/protocol.ts";
+import { paneProcessInfo } from "../../herdr/client.ts";
 import { userHome } from "../../../../packages/protocol/user-home.ts";
 import { cleanGeminiPrompt } from "./transcript.ts";
-import { processStartedAt } from "../../platform/process-start.ts";
+import { processStartedAt, processStartUpperBound } from "../../platform/process-start.ts";
 import { windowsProcessStarted } from "../../platform/windows-processes.ts";
 import { jobProcessesBelow } from "../../platform/foreground-job.ts";
 
@@ -146,11 +148,11 @@ function readSession(file: SessionFile): Session | null {
   }
   if (!header?.sessionId || typeof header.sessionId !== "string" || header.kind === "subagent") return null;
   const time = Date.parse(header.startTime ?? header.lastUpdated ?? "");
-  const written = hasContent(preview) || (Buffer.byteLength(preview) >= 4096 && hasContent(readPreview(file.path, 256 * 1024) ?? ""));
+  const written = hasContent(preview) || (Buffer.byteLength(preview) >= 4096 && hasContent(readPreview(file.path, 256 * 1024) ?? "", true));
   return { path: file.path, id: header.sessionId, started: Number.isFinite(time) ? time : file.mtimeMs, written };
 }
 
-function hasContent(preview: string): boolean {
+function hasContent(preview: string, large = false): boolean {
   return preview.split("\n").some((line) => {
     if (!line) return false;
     try {
@@ -158,7 +160,7 @@ function hasContent(preview: string): boolean {
       return Array.isArray(record?.$set?.messages) ? record.$set.messages.some(hasMessage) : record && hasMessage(record);
     } catch {
       // A large user prompt can straddle the end of the bounded preview.
-      return line.includes('"type":"user"') && !line.includes('"functionResponse"');
+      return large && line.includes('"type":"user"') && !line.includes("<session_context>") && !line.includes('"functionResponse"');
     }
   });
 }
@@ -168,11 +170,13 @@ interface SessionOptions {
   pid?: number | undefined;
   processStartTimeMs?: number | undefined;
   sessionId?: string | undefined;
+  nextLaunch?: (started: number) => Promise<number | undefined>;
 }
 
 // Gemini CLI's SessionSelector numbers resumable conversations in start order, regardless
 // of which file was last edited. Fresh launches must never adopt an older conversation.
-function selectSession(files: SessionFile[], { sessionId, processStartTimeMs }: SessionOptions): Session | null {
+function selectSession(files: SessionFile[], { sessionId, processStartTimeMs, pid }: SessionOptions, next?: number): Session | null {
+  const resumeBefore = sessionId && pid && process.platform === "linux" ? processStartUpperBound(pid) ?? processStartTimeMs : processStartTimeMs;
   if (sessionId === undefined && processStartTimeMs === undefined) return files[0] ? readSession(files[0]) : null;
   const byId = new Map<string, Session>();
   for (const file of files) {
@@ -181,8 +185,11 @@ function selectSession(files: SessionFile[], { sessionId, processStartTimeMs }: 
     if (!session || byId.has(session.id)) continue;
     if (session.id === sessionId) return session;
     if (sessionId !== undefined) {
-      if (!session.written) continue;
-    } else if (processStartTimeMs !== undefined && session.started < processStartTimeMs) continue;
+      if (!session.written || (resumeBefore !== undefined && session.started > resumeBefore)) continue;
+    } else {
+      if (processStartTimeMs !== undefined && session.started < processStartTimeMs) continue;
+      if (next !== undefined && session.started >= next) continue;
+    }
     byId.set(session.id, session);
   }
   const sessions = [...byId.values()];
@@ -255,7 +262,9 @@ export async function geminiTranscriptPath(
   } else {
     boundSessions.delete(paneId);
   }
-  const selected = selectSession(geminiSessionFiles(chatsDir), request);
+  const next = request.sessionId === undefined && request.processStartTimeMs !== undefined
+    ? await options.nextLaunch?.(request.processStartTimeMs) : undefined;
+  const selected = selectSession(geminiSessionFiles(chatsDir), request, next);
   if (!selected) return null;
   const { id, path } = selected;
   if (!selected.written) return { unwritten: { id, path } };
@@ -275,10 +284,34 @@ function sessionSelector(argv: string[]): string | undefined {
   return undefined;
 }
 
+function startedAt(pid: number): number | undefined {
+  return process.platform === "win32" ? windowsProcessStarted(pid) : processStartedAt(pid) ?? undefined;
+}
+
+// Gemini can delete an earlier pane's empty log when a different session resumes.
+// Never infer that pane's chat from a file created by a later launch in the same folder.
+async function nextGeminiLaunch(paneId: string, cwd: string, since: number, panes: readonly HerdrPane[]): Promise<number | undefined> {
+  let next: number | undefined;
+  for (const pane of panes) {
+    if (pane.pane_id === paneId || (pane.agent && pane.agent !== "gemini")) continue;
+    const directory = pane.foreground_cwd || pane.cwd;
+    if (!directory || normalize(directory) !== normalize(cwd)) continue;
+    const peer = await paneProcessInfo(pane.pane_id).catch(() => null);
+    if (!peer) return since;
+    const process = peer.foreground_processes?.find((entry) => isGeminiProcess(entry.argv ?? []));
+    if (!process || sessionSelector(process.argv ?? []) !== undefined) continue;
+    const start = startedAt(process.pid);
+    if (start === undefined) return since;
+    if (start >= since && (next === undefined || start < next)) next = start;
+  }
+  return next;
+}
+
 export async function geminiResolveTranscript(
   paneId: string,
   cwd: string,
   known?: { foreground_processes?: { pid?: number; argv?: string[] | null; cwd?: string | null }[] } | null,
+  panes: readonly HerdrPane[] = [],
 ) {
   let gProc = known?.foreground_processes?.find((p) => Array.isArray(p.argv) && isGeminiProcess(p.argv));
 
@@ -302,7 +335,11 @@ export async function geminiResolveTranscript(
   if (!gProc?.argv) return null;
   const { pid } = gProc;
   const sessionId = sessionSelector(gProc.argv);
-  const started = pid === undefined ? undefined : process.platform === "win32" ? windowsProcessStarted(pid) : processStartedAt(pid) ?? undefined;
+  const started = pid === undefined ? undefined : startedAt(pid);
   if (sessionId === undefined && started === undefined) return null;
-  return geminiTranscriptPath(paneId, gProc.cwd || cwd, { pid, sessionId, processStartTimeMs: started });
+  const directory = gProc.cwd || cwd;
+  return geminiTranscriptPath(paneId, directory, {
+    pid, sessionId, processStartTimeMs: started,
+    nextLaunch: (since) => nextGeminiLaunch(paneId, directory, since, panes),
+  });
 }
