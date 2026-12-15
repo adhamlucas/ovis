@@ -251,8 +251,10 @@ it("says why a conversation could not be read, in the few words the chat can exp
     expect(await ask(new Unavailable("no_recognized_transcript"))).toEqual({ source: "scrollback", turns: [] });
     panes[pane] = { agent: "droid", process: [] };
     expect(await ask(new Unavailable("no_recognized_transcript"))).toEqual({ source: "scrollback", turns: [], unavailable: "no_reader" });
-    panes[pane] = { agent: "devin", process: [] };
-    expect(await ask(new Unavailable("no_recognized_transcript"))).toEqual({ source: "scrollback", turns: [] });
+    for (const agent of ["devin", "gemini"]) {
+      panes[pane] = { agent, process: [] };
+      expect(await ask(new Unavailable("no_recognized_transcript"))).toEqual({ source: "scrollback", turns: [] });
+    }
     panes[pane] = { agent: "copilot", process: [] };
     expect(await ask(new Unavailable("transcript_missing"))).toEqual({ source: "scrollback", turns: [] });
     expect(await ask(new Unavailable("no_session_id"))).toEqual({ source: "scrollback", turns: [] });
