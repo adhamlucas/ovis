@@ -26,6 +26,8 @@ it("identifies gemini CLI processes", () => {
   expect(isGeminiProcess(["claude"])).toBe(false);
   expect(isGeminiProcess(["codex"])).toBe(false);
   expect(isGeminiProcess(["node", "server.js"])).toBe(false);
+  expect(isGeminiProcess(["node", "/srv/gemini-cli-tests/server.js"])).toBe(false);
+  expect(isGeminiProcess(["node", "/repo/node_modules/@google/gemini-cli/tools/other.js"])).toBe(false);
   expect(isGeminiProcess([])).toBe(false);
 });
 
@@ -178,18 +180,96 @@ it("resolves transcript directly from worktree cwd or resume selector in geminiR
     // 1. Process cwd takes precedence over initial pane root
     const fromCwd = await geminiResolveTranscript("p-cwd", "/initial/pane/root", {
       foreground_processes: [
-        { pid: 6000, argv: ["gemini"], cwd: worktree },
+        { pid: process.pid, argv: ["gemini"], cwd: worktree },
       ],
     });
     expect(fromCwd).toEqual({ path: wtSession });
 
-    // 2. Resume selector matching by prefix
-    const fromResume = await geminiTranscriptPath("p-resume", worktree, { geminiHome: home, sessionId: "wt-uuid" });
+    // 2. Resume selector matching by ID
+    const fromResume = await geminiTranscriptPath("p-resume", worktree, { geminiHome: home, sessionId: "wt-uuid-12345678" });
     expect(fromResume).toEqual({ path: wtSession });
   } finally {
     forgetGeminiState();
     if (origHome !== undefined) process.env.GEMINI_HOME = origHome;
     else delete process.env.GEMINI_HOME;
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+it("matches Gemini's resume index, latest and full IDs even when another chat was edited last", async () => {
+  const home = tempDir("gemini-resume-");
+  const previous = process.env.GEMINI_HOME;
+  process.env.GEMINI_HOME = home;
+  try {
+    const cwd = join(home, "project");
+    const dir = geminiChatsDir("project", home);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(home, "projects.json"), JSON.stringify({ projects: { [cwd]: "project" } }));
+    const session = (hour: number, id: string, kind = "main", prompt = id) => {
+      const startTime = `2026-12-09T0${hour}:00:00Z`;
+      const path = join(dir, `session-${hour}-${id.slice(0, 8)}.jsonl`);
+      writeFileSync(path, JSON.stringify({ sessionId: id, startTime, kind }) + "\n"
+        + JSON.stringify({ id: "prompt", type: "user", content: [{ text: prompt }] }) + "\n");
+      utimesSync(path, new Date(startTime), new Date(startTime));
+      return path;
+    };
+    session(1, "bootstrap", "main", "<session_context>setup</session_context>");
+    session(2, "helper", "subagent");
+    const first = session(3, "first");
+    const id = "1abc1111-3333-4444-8888-123456789012";
+    const second = session(4, id);
+    const third = session(5, "third");
+    const resume = (...args: string[]) => geminiResolveTranscript("resume", cwd, {
+      foreground_processes: [{ argv: ["gemini", ...args], cwd }],
+    });
+    expect(await resume("--resume", "1")).toEqual({ path: first });
+    expect(await resume("--resume", id)).toEqual({ path: second });
+    expect(await resume("-r", "2")).toEqual({ path: second });
+    expect(await resume("--resume=2")).toEqual({ path: second });
+    utimesSync(first, new Date(), new Date());
+    expect(await resume("--resume", "latest")).toEqual({ path: third });
+    expect(await resume("-r")).toEqual({ path: third });
+    expect(await resume("--resume", "01")).toBeNull();
+    expect(await resume("--resume", "2foo")).toBeNull();
+    expect(await resume("--resume", "4")).toBeNull();
+    expect(await resume("--resume", "unknown")).toBeNull();
+    expect(await geminiResolveTranscript("shell", cwd, { foreground_processes: [{ argv: ["bash"] }] })).toBeNull();
+  } finally {
+    forgetGeminiState();
+    if (previous === undefined) delete process.env.GEMINI_HOME;
+    else process.env.GEMINI_HOME = previous;
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+it("never binds a fresh Gemini pane to a previous or ambiguous project chat", async () => {
+  const home = tempDir("gemini-start-");
+  try {
+    const cwd = join(home, "project");
+    const dir = geminiChatsDir("project", home);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(home, "projects.json"), JSON.stringify({ projects: { [cwd]: "project" } }));
+    const options = { geminiHome: home, processStartTimeMs: Date.parse("2026-12-10T01:00:00Z") };
+    const session = (minute: number) => {
+      const path = join(dir, `session-${minute}.jsonl`);
+      const startTime = new Date(options.processStartTimeMs + minute * 60_000).toISOString();
+      writeFileSync(path, JSON.stringify({ sessionId: String(minute), startTime }) + "\n"
+        + JSON.stringify({ id: "prompt", type: "user", content: "hello" }) + "\n");
+      return path;
+    };
+    session(-1);
+    expect(await geminiTranscriptPath("fresh", cwd, options)).toBeNull();
+    const own = session(1);
+    expect(await geminiTranscriptPath("fresh", cwd, options)).toEqual({ path: own });
+    const cleared = session(2);
+    expect(await geminiTranscriptPath("other", cwd, options)).toBeNull();
+    expect(await geminiTranscriptPath("fresh", cwd, options)).toEqual({ path: own });
+    writeFileSync(join(home, "tmp", "project", "logs.json"), JSON.stringify([
+      { sessionId: "1", type: "user", message: "/clear", timestamp: "2026-12-10T01:01:59Z" },
+    ]));
+    expect(await geminiTranscriptPath("fresh", cwd, options)).toEqual({ path: cleared });
+  } finally {
+    forgetGeminiState();
+    rmSync(home, { recursive: true, force: true });
   }
 });
