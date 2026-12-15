@@ -326,6 +326,18 @@ it("still reports an agent pane herdr gives no folder, and does not count it as 
   } finally { warn.mockRestore(); }
 });
 
+it("offers Gemini commands for an unlabeled Node launch and drops them when the shell returns", async () => {
+  const pane = "w:gemini";
+  const names = async (argv: string[]) => {
+    panes[pane] = { process: [{ pid: 2147483645, argv, cwd: root }] };
+    const url = new URL(`http://x/api/pane/commands?pane_id=${pane}`);
+    const response = await handlePaneRequest(new Request(url), url, url.pathname, {}, agents);
+    return ((await response!.json()) as { commands: { name: string }[] }).commands.map((command) => command.name);
+  };
+  expect(await names(["node", "/usr/local/bin/gemini", "-m", "gemini-2.5-flash"])).toContain("compress");
+  expect(await names(["/bin/bash"])).toEqual([]);
+});
+
 it("names an omo pane that herdr labels pi omo in the commands route, and types into it as omo only once omo holds a session", async () => {
   panes["w:p1"] = { agent: "pi", process: [{ ...OMO_PROCESS, cwd: root }] };
   panes["w:p2"] = { agent: "pi", process: [{ pid: 2147483646, argv: ["/usr/bin/pi"], cwd: root }] };
