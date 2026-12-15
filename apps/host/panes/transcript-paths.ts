@@ -163,8 +163,13 @@ export async function stoppedAgentJob(shellPid: number, agent: string, { pid = n
   return false;
 }
 
+function foregroundGemini(info: KnownProcesses): boolean {
+  return info?.foreground_processes?.some(({ argv }) => Array.isArray(argv) && isGeminiProcess(argv)) ?? false;
+}
+
 export async function paneProcessRoots(paneId: string, agent: string | null | undefined): Promise<{
   omo: { agentDir: string | null; pluginDir: string | null; held: boolean } | null;
+  foregroundAgent?: "gemini";
   environ: string[] | null;
   pid: number | null;
   cwd: string | null;
@@ -221,7 +226,8 @@ export async function paneProcessRoots(paneId: string, agent: string | null | un
     }
     return { omo: { agentDir, pluginDir, held: identity.held }, environ: processEnviron(process.pid), pid: process.pid, cwd: process.cwd || null, ...(processes ? { processes } : {}) };
   }
-  return { omo: null, environ: matched ? processEnviron(matched.pid) : null, pid: matched?.pid ?? null, cwd: matched?.cwd || null, ...(processes ? { processes } : {}) };
+  return { omo: null, environ: matched ? processEnviron(matched.pid) : null, pid: matched?.pid ?? null, cwd: matched?.cwd || null,
+    ...(processes ? { processes } : {}), ...(foregroundGemini(processes) ? { foregroundAgent: "gemini" } : {}) };
 }
 
 /**
@@ -569,7 +575,10 @@ export async function resolveTranscript(pane: HerdrPane, cwd: string, codexHome?
       isGjcProcess(Array.isArray(process.argv) ? process.argv.map(String) : []),
     );
     if (running || await gjcPidUnderShell(processInfo?.shell_pid)) agent = "gjc";
-    else if (foreground.some((process) => isGeminiProcess(Array.isArray(process.argv) ? process.argv.map(String) : []))) agent = "gemini";
+    else if (foregroundGemini(processInfo)) {
+      agent = "gemini";
+      known = processInfo;
+    }
     else if (foreground.some((process) => Array.isArray(process.argv) && isDshProcess(process.argv))) {
       agent = "dsh";
       if (known === undefined) known = processInfo ?? null;
@@ -652,9 +661,10 @@ export async function resolveTranscript(pane: HerdrPane, cwd: string, codexHome?
       return { source: "gjc-transcript", path: found.path, gjcFile: found.identity };
     }
     if (agent === "gemini") {
-      const found = await geminiResolveTranscript(paneId, sessionCwd, known, pane.title ?? pane.terminal_title);
+      const found = await geminiResolveTranscript(paneId, sessionCwd, known);
       if (!found) throw new ConversationUnavailable("no_session_path");
-      return "unwritten" in found ? Promise.reject(new ConversationNotStarted(found.unwritten.id, "gemini-transcript", found.unwritten.path)) : { source: "gemini-transcript", path: found.path };
+      if ("unwritten" in found) throw new ConversationNotStarted(found.unwritten.id, "gemini-transcript", found.unwritten.path);
+      return { source: "gemini-transcript", path: found.path };
     }
     if (agent === "pi") {
       const found = await piTranscriptPath(paneId, undefined, {
