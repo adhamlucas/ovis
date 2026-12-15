@@ -4,13 +4,12 @@ import { toolSummary } from "../common/transcript-records.ts";
 import { trimOutput } from "../common/tool-output.ts";
 
 export function cleanGeminiPrompt(text: string): string {
-  let cleaned = text
+  return text
     .replace(/<session_context>[\s\S]*?<\/session_context>/g, "")
     .replace(/<loaded_context>[\s\S]*?<\/loaded_context>/g, "")
     .replace(/<hook_context>[\s\S]*?<\/hook_context>/g, "")
     .replace(/\n*--- Content from referenced files ---[\s\S]*?(?:--- End of content ---|$)/g, "")
     .trim();
-  return cleaned;
 }
 
 interface GeminiToolCall {
@@ -44,7 +43,7 @@ interface GeminiMessageRecord {
   id?: string;
   type?: "user" | "gemini";
   timestamp?: string | number;
-  content?: string | { text?: string; functionResponse?: { id?: string; name?: string; response?: { output?: unknown; error?: unknown } } }[];
+  content?: string | { text?: string; thought?: boolean; functionResponse?: { id?: string; name?: string; response?: { output?: unknown; error?: unknown } } }[];
   displayContent?: { text?: string }[];
   thoughts?: GeminiThought[];
   toolCalls?: GeminiToolCall[];
@@ -249,7 +248,7 @@ export function parseGeminiTranscript(text: string, _path?: string): Conversatio
       const text = typeof record.content === "string"
         ? record.content
         : Array.isArray(record.content)
-          ? record.content.map((p) => p?.text ?? "").join("")
+          ? record.content.map((p) => p?.thought ? "" : p?.text ?? "").join("")
           : "";
 
       if (text.trim().length > 0) {
